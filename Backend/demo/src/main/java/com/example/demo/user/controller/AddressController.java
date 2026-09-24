@@ -1,0 +1,67 @@
+package com.example.demo.user.controller;
+
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.demo.user.dto.request.AddressRequest;
+import com.example.demo.user.dto.response.AddressResponse;
+import com.example.demo.user.service.UserService;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/me/addresses")
+public class AddressController {
+    private final UserService userService;
+
+    public AddressController(UserService userService) {
+        this.userService = userService;
+    }
+
+    @PostMapping
+    public ResponseEntity<AddressResponse> createAddress(
+            @Valid @RequestBody AddressRequest addressRequest) {
+        Long userId = null;
+        AddressResponse response = userService.createAddress(userId, addressRequest);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<AddressResponse>> getAddresses() {
+        Long userId = null;
+        List<AddressResponse> responses = userService.getAddresses(userId);
+        return ResponseEntity.ok(responses);
+    }
+
+    @GetMapping("/{addressId}")
+    public ResponseEntity<AddressResponse> getAddressById(@PathVariable Long addressId) {
+        Long userId = null;
+        AddressResponse response = userService.getAddressById(userId, addressId);
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/{addressId}")
+    public ResponseEntity<AddressResponse> updateAddress(
+            @PathVariable Long addressId,
+            @Valid @RequestBody AddressRequest addressRequest) {
+        Long userId = null;
+        AddressResponse response = userService.updateAddress(userId, addressId, addressRequest);
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/{addressId}")
+    public ResponseEntity<Void> deleteAddress(@PathVariable Long addressId) {
+        Long userId = null;
+        userService.deleteAddress(userId, addressId);
+        return ResponseEntity.noContent().build();
+    }
+}

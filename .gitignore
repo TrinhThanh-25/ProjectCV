@@ -1,0 +1,73 @@
+# Modules and local tooling not included in the current backend release
+/Frontend/
+/.tools/
+/.codex/
+/.agents/
+/Backend/demo/postman/
+/Backend/demo/src/test/java/com/example/demo/example/
+/Backend/demo/API_ENDPOINTS.md
+/Backend/demo/HELP.md
+/Database-Design/logical-erd.md
+
+# Keep Flyway migrations; exclude manual database scripts and sample data
+/Backend/demo/src/main/resources/db/*
+!/Backend/demo/src/main/resources/db/migration/
+
+# Local configuration, environment values and credentials
+.env
+.env.*
+*.env
+application-local.properties
+application-local.yml
+application-local.yaml
+application-secrets.properties
+application-secrets.yml
+application-secrets.yaml
+secrets/
+credentials/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.postman_environment.json
+*.postman_globals.json
+
+# Build output and dependencies
+target/
+build/
+dist/
+out/
+node_modules/
+.gradle/
+coverage/
+*.class
+*.jar
+!maven-wrapper.jar
+
+# Editors and machine-specific files
+.vscode/
+.idea/
+.settings/
+.classpath
+.project
+.factorypath
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs, dumps and temporary files
+logs/
+*.log
+*.dump
+*.backup
+*.hprof
+*.tmp
+*.temp
+*.bak
+*.swp
+*~

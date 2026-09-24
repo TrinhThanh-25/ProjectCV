@@ -1,0 +1,82 @@
+@startchen promotion
+title Multi-vendor E-commerce Platform - Promotion
+
+left to right direction
+
+entity "PlatformVoucher" as PlatformVoucher {
+  voucherCode
+  discountType
+  discountValue
+  minimumSpend
+  maximumDiscount
+  validFrom
+  validUntil
+  usageLimit
+}
+
+entity "ShopVoucher" as ShopVoucher {
+  voucherCode
+  discountType
+  discountValue
+  minimumSpend
+  maximumDiscount
+  validFrom
+  validUntil
+  usageLimit
+}
+
+entity "User" as User {
+}
+
+entity "Checkout" as Checkout {
+}
+
+entity "Shop" as Shop {
+}
+
+entity "Order" as Order {
+}
+
+relationship "Allocates platform voucher" as AllocatesPlatformVoucher {
+  quantity
+}
+User -(0,N)- AllocatesPlatformVoucher
+AllocatesPlatformVoucher -(0,N)- PlatformVoucher
+
+relationship "Redeems platform voucher" as RedeemsPlatformVoucher {
+  appliedDiscount
+  redeemedAt
+  redemptionStatus
+}
+PlatformVoucher -(0,N)- RedeemsPlatformVoucher
+RedeemsPlatformVoucher -(0,N)- Checkout
+
+relationship "Issues shop voucher" as IssuesShopVoucher {
+}
+Shop -(0,N)- IssuesShopVoucher
+IssuesShopVoucher =(1,1)= ShopVoucher
+
+relationship "Redeems shop voucher" as RedeemsShopVoucher {
+  appliedDiscount
+  redeemedAt
+  redemptionStatus
+}
+ShopVoucher -(0,N)- RedeemsShopVoucher
+RedeemsShopVoucher -(0,N)- Order
+
+relationship "Places checkout" as PlacesCheckout {
+}
+User -(0,N)- PlacesCheckout
+PlacesCheckout =(1,1)= Checkout
+
+relationship "Splits into orders" as SplitsIntoOrders {
+}
+Checkout =(1,N)= SplitsIntoOrders
+SplitsIntoOrders =(1,1)= Order
+
+relationship "Receives order" as ReceivesOrder {
+}
+Shop -(0,N)- ReceivesOrder
+ReceivesOrder =(1,1)= Order
+
+@endchen

@@ -1,0 +1,175 @@
+@startchen overview
+title Multi-vendor E-commerce Platform - Overview
+
+left to right direction
+
+entity "User" as User {
+}
+
+entity "Shop" as Shop {
+}
+
+entity "Product" as Product {
+}
+
+entity "ProductVariant" as Variant {
+}
+
+entity "Cart" as Cart {
+}
+
+entity "Checkout" as Checkout {
+}
+
+entity "Order" as Order {
+}
+
+entity "OrderItem" as OrderItem <<associative>> {
+  productNameSnapshot
+  variantOptionsSnapshot
+  unitPriceSnapshot
+  quantity
+  discountAmount
+  lineTotal
+}
+
+entity "Payment" as Payment {
+}
+
+entity "Shipment" as Shipment {
+}
+
+entity "ShipmentTrackingEvent" as ShipmentTrackingEvent {
+}
+
+entity "PlatformVoucher" as PlatformVoucher {
+}
+
+entity "ShopVoucher" as ShopVoucher {
+}
+
+entity "ReturnRequest" as ReturnRequest {
+}
+
+entity "Refund" as Refund {
+}
+
+entity "Review" as Review {
+}
+
+relationship "Owns shop" as OwnsShop {
+}
+User -(0,1)- OwnsShop
+OwnsShop =(1,1)= Shop
+
+relationship "Follows shop" as FollowsShop {
+  followedAt
+}
+User -(0,N)- FollowsShop
+FollowsShop -(0,N)- Shop
+
+relationship "Lists product" as ListsProduct {
+}
+Shop -(0,N)- ListsProduct
+ListsProduct =(1,1)= Product
+
+relationship "Has variant" as HasVariant {
+}
+Product =(1,N)= HasVariant
+HasVariant =(1,1)= Variant
+
+relationship "Owns cart" as OwnsCart {
+}
+User -(0,1)- OwnsCart
+OwnsCart =(1,1)= Cart
+
+relationship "Contains cart item" as ContainsCartItem {
+  quantity
+  addedAt
+}
+Cart -(0,N)- ContainsCartItem
+ContainsCartItem -(0,N)- Variant
+
+relationship "Places checkout" as PlacesCheckout {
+}
+User -(0,N)- PlacesCheckout
+PlacesCheckout =(1,1)= Checkout
+
+relationship "Splits into orders" as SplitsIntoOrders {
+}
+Checkout =(1,N)= SplitsIntoOrders
+SplitsIntoOrders =(1,1)= Order
+
+relationship "Receives order" as ReceivesOrder {
+}
+Shop -(0,N)- ReceivesOrder
+ReceivesOrder =(1,1)= Order
+
+relationship "Contains order item" as ContainsOrderItem {
+}
+Order =(1,N)= ContainsOrderItem
+ContainsOrderItem =(1,1)= OrderItem
+
+relationship "Purchases variant" as PurchasesVariant {
+}
+Variant -(0,N)- PurchasesVariant
+PurchasesVariant =(1,1)= OrderItem
+
+relationship "Records payment" as RecordsPayment {
+}
+Checkout -(0,N)- RecordsPayment
+RecordsPayment =(1,1)= Payment
+
+relationship "Ships in" as ShipsIn {
+}
+Order -(0,N)- ShipsIn
+ShipsIn =(1,1)= Shipment
+
+relationship "Records tracking event" as RecordsTrackingEvent {
+}
+Shipment -(0,N)- RecordsTrackingEvent
+RecordsTrackingEvent =(1,1)= ShipmentTrackingEvent
+
+relationship "Allocates platform voucher" as AllocatesPlatformVoucher {
+  quantity
+}
+User -(0,N)- AllocatesPlatformVoucher
+AllocatesPlatformVoucher -(0,N)- PlatformVoucher
+
+relationship "Issues shop voucher" as IssuesShopVoucher {
+}
+Shop -(0,N)- IssuesShopVoucher
+IssuesShopVoucher =(1,1)= ShopVoucher
+
+relationship "Has return request" as HasReturnRequest {
+}
+Order -(0,N)- HasReturnRequest
+HasReturnRequest =(1,1)= ReturnRequest
+
+relationship "Refunds payment" as RefundsPayment {
+}
+Payment -(0,N)- RefundsPayment
+RefundsPayment =(1,1)= Refund
+
+relationship "Receives refund" as ReceivesRefund {
+}
+Order -(0,N)- ReceivesRefund
+ReceivesRefund =(1,1)= Refund
+
+relationship "Has review" as HasReview {
+}
+OrderItem -(0,1)- HasReview
+HasReview =(1,1)= Review
+
+relationship "Writes review" as WritesReview {
+}
+User -(0,N)- WritesReview
+WritesReview =(1,1)= Review
+
+relationship "Adds to wishlist" as AddsToWishlist {
+  addedAt
+}
+User -(0,N)- AddsToWishlist
+AddsToWishlist -(0,N)- Product
+
+@endchen

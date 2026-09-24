@@ -1,0 +1,55 @@
+@startchen account-shop
+title Accounts and Shop Ownership
+
+left to right direction
+
+entity "User" as User {
+  displayName
+  email
+  phoneNumber
+  accountStatus
+  gender
+  dateOfBirth
+}
+
+entity "Role" as Role {
+  roleName
+}
+
+entity "Address" as Address {
+  recipientName
+  recipientPhone
+  addressText
+  isDefault
+}
+
+entity "Shop" as Shop {
+  shopName
+  description
+  shopStatus
+  address
+  joinDate
+}
+
+relationship "Has role" as HasRole {
+}
+User -(0,N)- HasRole
+HasRole -(0,N)- Role
+
+relationship "Saves address" as SavesAddress {
+}
+User -(0,N)- SavesAddress
+SavesAddress =(1,1)= Address
+
+relationship "Owns shop" as OwnsShop {
+}
+User -(0,1)- OwnsShop
+OwnsShop =(1,1)= Shop
+
+relationship "Follows shop" as FollowsShop {
+  followedAt
+}
+User -(0,N)- FollowsShop
+FollowsShop -(0,N)- Shop
+
+@endchen
