@@ -4,11 +4,14 @@ import com.example.demo.media.dto.request.MediaAssetRequest;
 import com.example.demo.media.dto.response.MediaAssetResponse;
 
 public interface MediaService {
-    MediaAssetResponse createMediaAsset(MediaAssetRequest mediaAssetRequest);
+    MediaAssetResponse createMediaAsset(Long userId, MediaAssetRequest mediaAssetRequest);
 
-    MediaAssetResponse getMediaAssetById(Long id);
+    MediaAssetResponse getMediaAsset(Long id);
 
-    MediaAssetResponse updateMediaAsset(Long id, MediaAssetRequest mediaAssetRequest);
+    MediaAssetResponse updateMediaAsset(
+            Long userId,
+            Long id,
+            MediaAssetRequest mediaAssetRequest);
 
-    void deleteMediaAsset(Long id);
+    void deleteMediaAsset(Long userId, Long id);
 }

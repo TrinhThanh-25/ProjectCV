@@ -3,10 +3,9 @@ package com.example.demo.order.entity;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.example.demo.payment.entity.Refund;
 import com.example.demo.order.enums.OrderStatus;
+import com.example.demo.payment.entity.Payment;
 import com.example.demo.promotion.entity.ShopVoucherRedemption;
-import com.example.demo.returnrequest.entity.ReturnRequest;
 import com.example.demo.shipping.entity.Shipment;
 import com.example.demo.shop.entity.Shop;
 import jakarta.persistence.Column;
@@ -17,15 +16,21 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-@Table(name = "orders")
+@Table(name = "orders", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"checkout_id", "shop_id"})
+})
 @Getter
 @Setter
 public class Order {
@@ -33,7 +38,7 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "order_number")
+    @Column(name = "order_number", unique = true)
     private String orderNumber;
 
     @Column(name = "placed_at")
@@ -64,26 +69,27 @@ public class Order {
     @Column(name = "delivery_address_snapshot")
     private String deliveryAddressSnapshot;
 
-    @ManyToOne
-    @JoinColumn(name = "checkout_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "checkout_id", nullable = false)
+    @NotNull
     private Checkout checkout;
 
-    @ManyToOne
-    @JoinColumn(name = "shop_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "shop_id", nullable = false)
+    @NotNull
     private Shop shop;
 
     @OneToMany(mappedBy = "order")
+    @NotEmpty
     private List<OrderItem> orderItems;
 
     @OneToMany(mappedBy = "order")
     private List<Shipment> shipments;
 
-    @OneToMany(mappedBy = "order")
-    private List<ShopVoucherRedemption> shopVoucherRedemptions;
+    @OneToOne(mappedBy = "order")
+    private ShopVoucherRedemption shopVoucherRedemption;
 
     @OneToMany(mappedBy = "order")
-    private List<ReturnRequest> returnRequests;
+    private List<Payment> payments;
 
-    @OneToMany(mappedBy = "order")
-    private List<Refund> refunds;
 }

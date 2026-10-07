@@ -4,7 +4,6 @@ title Shopping Carts, Checkouts and Seller Orders
 left to right direction
 
 entity "Cart" as Cart {
-  updatedAt
 }
 
 entity "Checkout" as Checkout {
@@ -48,6 +47,12 @@ entity "Shop" as Shop {
 entity "Product" as Product {
 }
 
+entity "PlatformVoucher" as PlatformVoucher {
+}
+
+entity "ShopVoucher" as ShopVoucher {
+}
+
 relationship "Owns cart" as OwnsCart {
 }
 User -(0,1)- OwnsCart
@@ -56,9 +61,24 @@ OwnsCart =(1,1)= Cart
 relationship "Contains cart item" as ContainsCartItem {
   quantity
   addedAt
+  isSelected
 }
 Cart -(0,N)- ContainsCartItem
-ContainsCartItem -(0,N)- Variant
+Variant -(0,N)- ContainsCartItem
+
+relationship "Applies platform voucher" as AppliesPlatformVoucher {
+}
+Cart -(0,1)- AppliesPlatformVoucher
+PlatformVoucher -(0,N)- AppliesPlatformVoucher
+
+note bottom of AppliesPlatformVoucher
+  The selected voucher must have an allocation for the Cart owner.
+end note
+
+relationship "Applies voucher to shop group" as AppliesShopVoucher {
+}
+Cart -(0,N)- AppliesShopVoucher
+ShopVoucher -(0,N)- AppliesShopVoucher
 
 relationship "Places checkout" as PlacesCheckout {
 }
@@ -74,6 +94,27 @@ relationship "Receives order" as ReceivesOrder {
 }
 Shop -(0,N)- ReceivesOrder
 ReceivesOrder =(1,1)= Order
+
+relationship "Issues shop voucher" as IssuesShopVoucher {
+}
+Shop -(0,N)- IssuesShopVoucher
+IssuesShopVoucher =(1,1)= ShopVoucher
+
+relationship "Redeems platform voucher" as RedeemsPlatformVoucher {
+  appliedDiscount
+  redeemedAt
+  redemptionStatus
+}
+PlatformVoucher -(0,N)- RedeemsPlatformVoucher
+RedeemsPlatformVoucher -(0,1)- Checkout
+
+relationship "Redeems shop voucher" as RedeemsShopVoucher {
+  appliedDiscount
+  redeemedAt
+  redemptionStatus
+}
+ShopVoucher -(0,N)- RedeemsShopVoucher
+RedeemsShopVoucher -(0,1)- Order
 
 relationship "Contains order item" as ContainsOrderItem {
 }

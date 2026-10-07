@@ -20,8 +20,8 @@ public class MediaAssetConverter {
         return mediaAssetResponse;
     }
 
-    public List<MediaAssetResponse> toResponseList(List<MediaAsset> entities) {
-        return entities.stream().map(this::toResponse).toList();
+    public List<MediaAssetResponse> toResponseList(List<MediaAsset> mediaAssets) {
+        return mediaAssets.stream().map(this::toResponse).toList();
     }
 
     public void updateEntity(

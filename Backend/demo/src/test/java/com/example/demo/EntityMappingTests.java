@@ -10,12 +10,13 @@ import org.junit.jupiter.api.Test;
 
 class EntityMappingTests {
     private static final String[] ENTITY_NAMES = {
+            "auth.entity.SocialAccount",
             "cart.entity.Cart",
             "cart.entity.CartItem",
+            "cart.entity.CartShopVoucher",
             "catalog.entity.Category",
             "catalog.entity.Inventory",
             "catalog.entity.Product",
-            "catalog.entity.ProductImage",
             "catalog.entity.ProductVariant",
             "engagement.entity.Review",
             "engagement.entity.UserShopFollow",
@@ -25,20 +26,18 @@ class EntityMappingTests {
             "order.entity.Order",
             "order.entity.OrderItem",
             "payment.entity.Payment",
-            "payment.entity.Refund",
             "promotion.entity.PlatformVoucher",
             "promotion.entity.PlatformVoucherRedemption",
             "promotion.entity.ShopVoucher",
             "promotion.entity.ShopVoucherRedemption",
             "promotion.entity.UserPlatformVoucher",
-            "returnrequest.entity.ReturnItem",
-            "returnrequest.entity.ReturnRequest",
             "shipping.entity.Carrier",
             "shipping.entity.Shipment",
             "shipping.entity.ShipmentItem",
             "shipping.entity.ShipmentTrackingEvent",
             "shop.entity.Shop",
             "user.entity.Address",
+            "user.entity.Permission",
             "user.entity.Role",
             "user.entity.User"
     };

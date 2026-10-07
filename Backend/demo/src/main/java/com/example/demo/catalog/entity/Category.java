@@ -26,11 +26,14 @@ public class Category {
     @Column(name = "category_name")
     private String categoryName;
 
+    @Column(name = "image_url", length = 2048)
+    private String imageUrl;
+
     @OneToMany(mappedBy = "parent")
     private List<Category> children;
 
-    @ManyToOne
-    @JoinColumn(name = "parent_id")
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "parent_id", nullable = true)
     private Category parent;
 
     @OneToMany(mappedBy = "category")

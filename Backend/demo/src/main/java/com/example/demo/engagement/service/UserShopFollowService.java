@@ -3,12 +3,10 @@ package com.example.demo.engagement.service;
 import java.util.List;
 
 import com.example.demo.engagement.dto.response.UserShopFollowResponse;
-import com.example.demo.shop.dto.response.ShopResponse;
+import com.example.demo.shop.dto.response.ShopSummaryResponse;
 
 public interface UserShopFollowService {
-    List<ShopResponse> getFollowedShops(Long userId);
-
-    UserShopFollowResponse getShopFollow(Long userId, Long shopId);
+    List<ShopSummaryResponse> getFollowedShops(Long userId);
 
     UserShopFollowResponse followShop(Long userId, Long shopId);
 

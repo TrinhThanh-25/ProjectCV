@@ -66,7 +66,7 @@ PurchasesVariant =(1,1)= OrderItem
 
 relationship "Records payment" as RecordsPayment {
 }
-Checkout -(0,N)- RecordsPayment
+Order -(0,N)- RecordsPayment
 RecordsPayment =(1,1)= Payment
 
 relationship "Ships in" as ShipsIn {

@@ -3,7 +3,6 @@ package com.example.demo.order.entity;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.example.demo.payment.entity.Payment;
 import com.example.demo.promotion.entity.PlatformVoucherRedemption;
 import com.example.demo.order.enums.CheckoutStatus;
 import com.example.demo.order.enums.CurrencyCode;
@@ -16,9 +15,12 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -46,16 +48,15 @@ public class Checkout {
     @Column(name = "checkout_status")
     private CheckoutStatus checkoutStatus;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    @NotNull
     private User user;
 
     @OneToMany(mappedBy = "checkout")
+    @NotEmpty
     private List<Order> orders;
 
-    @OneToMany(mappedBy = "checkout")
-    private List<Payment> payments;
-
-    @OneToMany(mappedBy = "checkout")
-    private List<PlatformVoucherRedemption> platformVoucherRedemptions;
+    @OneToOne(mappedBy = "checkout")
+    private PlatformVoucherRedemption platformVoucherRedemption;
 }

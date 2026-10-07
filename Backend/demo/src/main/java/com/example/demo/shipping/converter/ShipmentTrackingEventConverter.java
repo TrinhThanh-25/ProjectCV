@@ -1,23 +1,13 @@
 package com.example.demo.shipping.converter;
 
-import com.example.demo.shipping.dto.request.ShipmentTrackingEventRequest;
 import com.example.demo.shipping.dto.response.ShipmentTrackingEventResponse;
 import com.example.demo.shipping.entity.ShipmentTrackingEvent;
+import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
 @Component
 public class ShipmentTrackingEventConverter {
-
-    public ShipmentTrackingEvent toEntity(ShipmentTrackingEventRequest request) {
-        ShipmentTrackingEvent event = new ShipmentTrackingEvent();
-        event.setStatus(request.getStatus());
-        event.setTitle(request.getTitle());
-        event.setDescription(request.getDescription());
-        event.setLocation(request.getLocation());
-        event.setOccurredAt(request.getOccurredAt());
-        return event;
-    }
 
     public ShipmentTrackingEventResponse toResponse(ShipmentTrackingEvent event) {
         ShipmentTrackingEventResponse response = new ShipmentTrackingEventResponse();
@@ -32,17 +22,22 @@ public class ShipmentTrackingEventConverter {
     }
 
     public List<ShipmentTrackingEventResponse> toResponseList(List<ShipmentTrackingEvent> events) {
-        return events.stream().map(this::toResponse).toList();
+        if (events == null) {
+            return List.of();
+        }
+        Comparator<ShipmentTrackingEvent> newestFirst = Comparator
+                .comparing(
+                        ShipmentTrackingEvent::getOccurredAt,
+                        Comparator.nullsLast(Comparator.reverseOrder())
+                )
+                .thenComparing(
+                        ShipmentTrackingEvent::getId,
+                        Comparator.nullsLast(Comparator.reverseOrder())
+                );
+        return events.stream()
+                .sorted(newestFirst)
+                .map(this::toResponse)
+                .toList();
     }
 
-    public void updateEntity(
-            ShipmentTrackingEventRequest request,
-            ShipmentTrackingEvent event) {
-
-        event.setStatus(request.getStatus());
-        event.setTitle(request.getTitle());
-        event.setDescription(request.getDescription());
-        event.setLocation(request.getLocation());
-        event.setOccurredAt(request.getOccurredAt());
-    }
 }

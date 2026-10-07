@@ -9,6 +9,8 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 public class PlatformVoucherRequest {
+    private String title;
+    private String description;
     private String voucherCode;
     private DiscountType discountType;
     private BigDecimal discountValue;

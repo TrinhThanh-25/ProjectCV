@@ -5,15 +5,30 @@ left to right direction
 
 entity "User" as User {
   displayName
+  username
+  password
   email
   phoneNumber
   accountStatus
   gender
   dateOfBirth
+  joinedAt
 }
 
 entity "Role" as Role {
   roleName
+}
+
+entity "Permission" as Permission {
+  permissionName
+}
+
+entity "SocialAccount" as SocialAccount {
+  provider
+  providerUserId
+  providerEmail
+  linkedAt
+  lastLoginAt
 }
 
 entity "Address" as Address {
@@ -48,18 +63,12 @@ entity "ProductVariant" as Variant {
   weight
 }
 
-entity "ProductImage" as ProductImage {
-  imageUrl
-  displayOrder
-}
-
 entity "Inventory" as Inventory {
   onHandQuantity
   reservedQuantity
 }
 
 entity "Cart" as Cart {
-  updatedAt
 }
 
 entity "Checkout" as Checkout {
@@ -120,6 +129,8 @@ entity "ShipmentTrackingEvent" as ShipmentTrackingEvent {
 }
 
 entity "PlatformVoucher" as PlatformVoucher {
+  title
+  description
   voucherCode
   discountType
   discountValue
@@ -131,6 +142,8 @@ entity "PlatformVoucher" as PlatformVoucher {
 }
 
 entity "ShopVoucher" as ShopVoucher {
+  title
+  description
   voucherCode
   discountType
   discountValue
@@ -150,28 +163,30 @@ entity "Review" as Review {
 entity "MediaAsset" as MediaAsset {
 }
 
-entity "ReturnRequest" as ReturnRequest {
-  reason
-  requestStatus
-  requestedAt
-  acceptedAt
-}
-
-entity "Refund" as Refund {
-  amount
-  reason
-  refundStatus
-  refundedAt
-}
 relationship "Has role" as HasRole {
 }
 User -(0,N)- HasRole
 HasRole -(0,N)- Role
 
+relationship "Grants permission" as GrantsPermission {
+}
+Role -(0,N)- GrantsPermission
+GrantsPermission -(0,N)- Permission
+
+relationship "Links social account" as LinksSocialAccount {
+}
+User -(0,N)- LinksSocialAccount
+LinksSocialAccount =(1,1)= SocialAccount
+
 relationship "Saves address" as SavesAddress {
 }
 User -(0,N)- SavesAddress
 SavesAddress =(1,1)= Address
+
+relationship "Owns media" as OwnsMedia {
+}
+User -(0,N)- OwnsMedia
+OwnsMedia =(1,1)= MediaAsset
 
 relationship "Owns shop" as OwnsShop {
 }
@@ -204,11 +219,6 @@ relationship "Has variant" as HasVariant {
 Product =(1,N)= HasVariant
 HasVariant =(1,1)= Variant
 
-relationship "Has image" as HasImage {
-}
-Product -(0,N)- HasImage
-HasImage =(1,1)= ProductImage
-
 relationship "Tracks stock" as TracksStock {
 }
 Variant =(1,1)= TracksStock
@@ -222,9 +232,10 @@ OwnsCart =(1,1)= Cart
 relationship "Contains cart item" as ContainsCartItem {
   quantity
   addedAt
+  isSelected
 }
 Cart -(0,N)- ContainsCartItem
-ContainsCartItem -(0,N)- Variant
+Variant -(0,N)- ContainsCartItem
 
 relationship "Places checkout" as PlacesCheckout {
 }
@@ -253,7 +264,7 @@ PurchasesVariant =(1,1)= OrderItem
 
 relationship "Records payment" as RecordsPayment {
 }
-Checkout -(0,N)- RecordsPayment
+Order -(0,N)- RecordsPayment
 RecordsPayment =(1,1)= Payment
 
 relationship "Ships in" as ShipsIn {
@@ -283,10 +294,20 @@ relationship "Allocates platform voucher" as AllocatesPlatformVoucher {
 User -(0,N)- AllocatesPlatformVoucher
 AllocatesPlatformVoucher -(0,N)- PlatformVoucher
 
+relationship "Applies platform voucher" as AppliesPlatformVoucher {
+}
+Cart -(0,1)- AppliesPlatformVoucher
+PlatformVoucher -(0,N)- AppliesPlatformVoucher
+
 relationship "Issues shop voucher" as IssuesShopVoucher {
 }
 Shop -(0,N)- IssuesShopVoucher
 IssuesShopVoucher =(1,1)= ShopVoucher
+
+relationship "Applies voucher to shop group" as AppliesShopVoucher {
+}
+Cart -(0,N)- AppliesShopVoucher
+ShopVoucher -(0,N)- AppliesShopVoucher
 
 relationship "Redeems platform voucher" as RedeemsPlatformVoucher {
   appliedDiscount
@@ -294,7 +315,7 @@ relationship "Redeems platform voucher" as RedeemsPlatformVoucher {
   redemptionStatus
 }
 PlatformVoucher -(0,N)- RedeemsPlatformVoucher
-RedeemsPlatformVoucher -(0,N)- Checkout
+RedeemsPlatformVoucher -(0,1)- Checkout
 
 relationship "Redeems shop voucher" as RedeemsShopVoucher {
   appliedDiscount
@@ -302,7 +323,7 @@ relationship "Redeems shop voucher" as RedeemsShopVoucher {
   redemptionStatus
 }
 ShopVoucher -(0,N)- RedeemsShopVoucher
-RedeemsShopVoucher -(0,N)- Order
+RedeemsShopVoucher -(0,1)- Order
 
 relationship "Has review" as HasReview {
 }
@@ -319,32 +340,5 @@ relationship "Adds to wishlist" as AddsToWishlist {
 }
 User -(0,N)- AddsToWishlist
 AddsToWishlist -(0,N)- Product
-
-relationship "Has return request" as HasReturnRequest {
-}
-Order -(0,N)- HasReturnRequest
-HasReturnRequest =(1,1)= ReturnRequest
-
-relationship "Returns item" as ReturnsItem {
-  quantity
-  itemCondition
-}
-ReturnRequest =(1,N)= ReturnsItem
-ReturnsItem -(0,N)- OrderItem
-
-relationship "Receives refund" as ReceivesRefund {
-}
-Order -(0,N)- ReceivesRefund
-ReceivesRefund =(1,1)= Refund
-
-relationship "Refunds payment" as RefundsPayment {
-}
-Payment -(0,N)- RefundsPayment
-RefundsPayment =(1,1)= Refund
-
-relationship "Results in refund" as ResultsInRefund {
-}
-ReturnRequest -(0,N)- ResultsInRefund
-ResultsInRefund -(0,1)- Refund
 
 @endchen

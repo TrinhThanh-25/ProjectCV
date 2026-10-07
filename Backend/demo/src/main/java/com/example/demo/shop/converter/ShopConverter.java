@@ -1,7 +1,7 @@
 package com.example.demo.shop.converter;
 
-import com.example.demo.shop.dto.request.ShopRequest;
 import com.example.demo.shop.dto.response.ShopResponse;
+import com.example.demo.shop.dto.response.ShopSummaryResponse;
 import com.example.demo.shop.entity.Shop;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -9,15 +9,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class ShopConverter {
-
-    public Shop toEntity(ShopRequest shopRequest) {
-        Shop shop = new Shop();
-        shop.setShopName(shopRequest.getShopName());
-        shop.setDescription(shopRequest.getDescription());
-        shop.setShopStatus(shopRequest.getShopStatus());
-        shop.setAddress(shopRequest.getAddress());
-        return shop;
-    }
 
     public ShopResponse toResponse(
             Shop shop,
@@ -33,6 +24,7 @@ public class ShopConverter {
         shopResponse.setDescription(shop.getDescription());
         shopResponse.setShopStatus(shop.getShopStatus());
         shopResponse.setAddress(shop.getAddress());
+        shopResponse.setProfileImageUrl(shop.getProfileImageUrl());
         shopResponse.setJoinDate(shop.getJoinDate());
         shopResponse.setJoinedDays(calculateJoinedDays(shop.getJoinDate()));
         shopResponse.setOwnerId(shop.getOwner() == null ? null : shop.getOwner().getId());
@@ -44,14 +36,23 @@ public class ShopConverter {
         return shopResponse;
     }
 
-    public void updateEntity(
-            ShopRequest shopRequest,
-            Shop shop
-    ) {
-        shop.setShopName(shopRequest.getShopName());
-        shop.setDescription(shopRequest.getDescription());
-        shop.setShopStatus(shopRequest.getShopStatus());
-        shop.setAddress(shopRequest.getAddress());
+    public ShopSummaryResponse toSummaryResponse(
+            Shop shop,
+            Long followerCount,
+            Double rating,
+            Long ratingCount,
+            Long productCount) {
+        ShopSummaryResponse response = new ShopSummaryResponse();
+        response.setId(shop.getId());
+        response.setShopName(shop.getShopName());
+        response.setProfileImageUrl(shop.getProfileImageUrl());
+        response.setShopStatus(shop.getShopStatus());
+        response.setFollowerCount(followerCount);
+        response.setRating(rating);
+        response.setRatingCount(ratingCount);
+        response.setProductCount(productCount);
+        response.setJoinedDays(calculateJoinedDays(shop.getJoinDate()));
+        return response;
     }
 
     private Long calculateJoinedDays(LocalDateTime joinDate) {

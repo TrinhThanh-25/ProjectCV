@@ -1,19 +1,13 @@
 package com.example.demo.payment.dto.request;
 
 import com.example.demo.payment.enums.PaymentMethod;
-import com.example.demo.payment.enums.PaymentStatus;
+import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 @Getter
 @Setter
 public class PaymentRequest {
+    @NotNull
     private PaymentMethod paymentMethod;
-    private String providerReference;
-    private BigDecimal amount;
-    private PaymentStatus paymentStatus;
-    private LocalDateTime paidAt;
-    private Long checkoutId;
 }

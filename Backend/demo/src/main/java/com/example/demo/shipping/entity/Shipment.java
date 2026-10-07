@@ -16,6 +16,8 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -28,7 +30,7 @@ public class Shipment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "tracking_number")
+    @Column(name = "tracking_number", unique = true)
     private String trackingNumber;
 
     @Enumerated(EnumType.STRING)
@@ -44,15 +46,18 @@ public class Shipment {
     @Column(name = "delivered_at")
     private LocalDateTime deliveredAt;
 
-    @ManyToOne
-    @JoinColumn(name = "order_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "order_id", nullable = false)
+    @NotNull
     private Order order;
 
-    @ManyToOne
-    @JoinColumn(name = "carrier_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "carrier_id", nullable = false)
+    @NotNull
     private Carrier carrier;
 
     @OneToMany(mappedBy = "shipment")
+    @NotEmpty
     private List<ShipmentItem> shipmentItems;
 
     @OneToMany(mappedBy = "shipment")

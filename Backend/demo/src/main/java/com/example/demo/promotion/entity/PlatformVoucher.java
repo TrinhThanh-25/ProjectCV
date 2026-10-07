@@ -1,5 +1,6 @@
 package com.example.demo.promotion.entity;
 
+import com.example.demo.cart.entity.Cart;
 import com.example.demo.promotion.enums.DiscountType;
 import lombok.Getter;
 import lombok.Setter;
@@ -26,7 +27,13 @@ public class PlatformVoucher {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "voucher_code")
+    @Column(name = "title")
+    private String title;
+
+    @Column(name = "description")
+    private String description;
+
+    @Column(name = "voucher_code", unique = true)
     private String voucherCode;
 
     @Enumerated(EnumType.STRING)
@@ -56,4 +63,7 @@ public class PlatformVoucher {
 
     @OneToMany(mappedBy = "platformVoucher")
     private List<PlatformVoucherRedemption> redemptions;
+
+    @OneToMany(mappedBy = "platformVoucher")
+    private List<Cart> carts;
 }

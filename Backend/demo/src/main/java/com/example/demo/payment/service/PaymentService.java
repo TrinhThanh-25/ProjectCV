@@ -1,17 +1,14 @@
 package com.example.demo.payment.service;
 
-import java.util.List;
-
+import com.example.demo.order.entity.Order;
 import com.example.demo.payment.dto.request.PaymentRequest;
 import com.example.demo.payment.dto.response.PaymentResponse;
-import com.example.demo.payment.dto.response.RefundResponse;
 
 public interface PaymentService {
-    PaymentResponse createPayment(Long userId, PaymentRequest paymentRequest);
+    PaymentResponse createPendingPaymentForOrder(
+            Order order,
+            PaymentRequest request);
 
-    List<PaymentResponse> getPayments(Long userId);
-
-    PaymentResponse getPaymentById(Long userId, Long paymentId);
-
-    List<RefundResponse> getPaymentRefunds(Long userId, Long paymentId);
+    PaymentResponse getLatestPaymentForOrder(Long orderId);
+    PaymentResponse completePaymentForOrder(Order order);
 }

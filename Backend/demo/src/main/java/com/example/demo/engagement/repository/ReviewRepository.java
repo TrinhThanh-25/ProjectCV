@@ -8,20 +8,24 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ReviewRepository extends JpaRepository<Review, Long> {
-    List<Review> findByOrderItemProductVariantProductId(Long productId);
+    boolean existsByOrderItemId(Long orderItemId);
 
-    Optional<Review> findByIdAndOrderItemProductVariantProductId(Long reviewId, Long productId);
+    List<Review> findByOrderItemProductVariantProductId(Long productId);
 
     Optional<Review> findByUserIdAndOrderItemOrderIdAndOrderItemId(
             Long userId,
             Long orderId,
             Long orderItemId);
 
-    List<Review> findByUserId(Long userId);
-
-    Optional<Review> findByUserIdAndId(Long userId, Long reviewId);
-
     long countByOrderItemProductVariantProductShopId(Long shopId);
+
+    long countByOrderItemProductVariantProductId(Long productId);
+
+    @Query(
+            "SELECT AVG(review.rating) FROM Review review "
+                    + "WHERE review.orderItem.productVariant.product.id = :productId"
+    )
+    Double findAverageRatingByProductId(@Param("productId") Long productId);
 
     @Query(
             "SELECT AVG(review.rating) FROM Review review "

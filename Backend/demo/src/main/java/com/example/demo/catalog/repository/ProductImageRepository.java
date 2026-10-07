@@ -1,9 +1,0 @@
-package com.example.demo.catalog.repository;
-
-import com.example.demo.catalog.entity.ProductImage;
-import java.util.List;
-import org.springframework.data.jpa.repository.JpaRepository;
-
-public interface ProductImageRepository extends JpaRepository<ProductImage, Long> {
-    List<ProductImage> findByProductId(Long productId);
-}

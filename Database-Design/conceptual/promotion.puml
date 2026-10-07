@@ -4,6 +4,8 @@ title Multi-vendor E-commerce Platform - Promotion
 left to right direction
 
 entity "PlatformVoucher" as PlatformVoucher {
+  title
+  description
   voucherCode
   discountType
   discountValue
@@ -15,6 +17,8 @@ entity "PlatformVoucher" as PlatformVoucher {
 }
 
 entity "ShopVoucher" as ShopVoucher {
+  title
+  description
   voucherCode
   discountType
   discountValue
@@ -26,6 +30,9 @@ entity "ShopVoucher" as ShopVoucher {
 }
 
 entity "User" as User {
+}
+
+entity "Cart" as Cart {
 }
 
 entity "Checkout" as Checkout {
@@ -43,18 +50,32 @@ relationship "Allocates platform voucher" as AllocatesPlatformVoucher {
 User -(0,N)- AllocatesPlatformVoucher
 AllocatesPlatformVoucher -(0,N)- PlatformVoucher
 
+relationship "Applies platform voucher" as AppliesPlatformVoucher {
+}
+Cart -(0,1)- AppliesPlatformVoucher
+PlatformVoucher -(0,N)- AppliesPlatformVoucher
+
+note bottom of AppliesPlatformVoucher
+  The selected voucher must have an allocation for the Cart owner.
+end note
+
 relationship "Redeems platform voucher" as RedeemsPlatformVoucher {
   appliedDiscount
   redeemedAt
   redemptionStatus
 }
 PlatformVoucher -(0,N)- RedeemsPlatformVoucher
-RedeemsPlatformVoucher -(0,N)- Checkout
+RedeemsPlatformVoucher -(0,1)- Checkout
 
 relationship "Issues shop voucher" as IssuesShopVoucher {
 }
 Shop -(0,N)- IssuesShopVoucher
 IssuesShopVoucher =(1,1)= ShopVoucher
+
+relationship "Applies voucher to shop group" as AppliesShopVoucher {
+}
+Cart -(0,N)- AppliesShopVoucher
+ShopVoucher -(0,N)- AppliesShopVoucher
 
 relationship "Redeems shop voucher" as RedeemsShopVoucher {
   appliedDiscount
@@ -62,7 +83,7 @@ relationship "Redeems shop voucher" as RedeemsShopVoucher {
   redemptionStatus
 }
 ShopVoucher -(0,N)- RedeemsShopVoucher
-RedeemsShopVoucher -(0,N)- Order
+RedeemsShopVoucher -(0,1)- Order
 
 relationship "Places checkout" as PlacesCheckout {
 }

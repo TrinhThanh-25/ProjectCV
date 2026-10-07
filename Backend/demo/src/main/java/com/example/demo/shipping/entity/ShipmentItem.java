@@ -12,9 +12,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "shipment_items")
+@Table(name = "shipment_items", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"shipment_id", "order_item_id"})
+})
 @Getter
 @Setter
 public class ShipmentItem {
@@ -25,11 +29,13 @@ public class ShipmentItem {
     @Column(name = "quantity")
     private Integer quantity;
 
-    @ManyToOne
-    @JoinColumn(name = "shipment_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "shipment_id", nullable = false)
+    @NotNull
     private Shipment shipment;
 
-    @ManyToOne
-    @JoinColumn(name = "order_item_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "order_item_id", nullable = false)
+    @NotNull
     private OrderItem orderItem;
 }

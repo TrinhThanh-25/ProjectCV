@@ -15,11 +15,15 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
+import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
 import java.util.List;
 
 @Entity
-@Table(name = "product_variants")
+@Table(name = "product_variants", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"product_id", "option_combination"})
+})
 @Getter
 @Setter
 public class ProductVariant {
@@ -27,7 +31,7 @@ public class ProductVariant {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "sku")
+    @Column(name = "sku", unique = true)
     private String sku;
 
     @Column(name = "option_combination")
@@ -39,11 +43,16 @@ public class ProductVariant {
     @Column(name = "weight")
     private BigDecimal weight;
 
-    @ManyToOne
-    @JoinColumn(name = "product_id")
+    @Column(name = "image_url", length = 2048)
+    private String imageUrl;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "product_id", nullable = false)
+    @NotNull
     private Product product;
 
     @OneToOne(mappedBy = "productVariant")
+    @NotNull
     private Inventory inventory;
 
     @OneToMany(mappedBy = "productVariant")

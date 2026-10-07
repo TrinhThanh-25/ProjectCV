@@ -20,11 +20,6 @@ entity "ProductVariant" as Variant {
   weight
 }
 
-entity "ProductImage" as ProductImage {
-  imageUrl
-  displayOrder
-}
-
 entity "Inventory" as Inventory {
   onHandQuantity
   reservedQuantity
@@ -52,11 +47,6 @@ relationship "Has variant" as HasVariant {
 }
 Product =(1,N)= HasVariant
 HasVariant =(1,1)= Variant
-
-relationship "Has image" as HasImage {
-}
-Product -(0,N)- HasImage
-HasImage =(1,1)= ProductImage
 
 relationship "Tracks stock" as TracksStock {
 }

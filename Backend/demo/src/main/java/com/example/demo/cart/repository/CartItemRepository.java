@@ -9,4 +9,8 @@ public interface CartItemRepository extends JpaRepository<CartItem, Long> {
     Optional<CartItem> findByCartUserIdAndId(Long userId, Long itemId);
 
     List<CartItem> findByCartUserId(Long userId);
+
+    Optional<CartItem> findByCartUserIdAndProductVariantId(Long userId, Long productVariantId);
+
+    List<CartItem> findByCartUserIdAndProductVariantProductShopId(Long userId, Long shopId);
 }

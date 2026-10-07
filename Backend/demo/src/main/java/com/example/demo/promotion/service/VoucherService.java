@@ -1,49 +1,36 @@
 package com.example.demo.promotion.service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
-import com.example.demo.promotion.dto.request.PlatformVoucherRequest;
-import com.example.demo.promotion.dto.request.ShopVoucherRequest;
-import com.example.demo.promotion.dto.response.PlatformVoucherRedemptionResponse;
-import com.example.demo.promotion.dto.response.PlatformVoucherResponse;
-import com.example.demo.promotion.dto.response.ShopVoucherResponse;
-import com.example.demo.promotion.dto.response.ShopVoucherRedemptionResponse;
-import com.example.demo.promotion.dto.response.UserPlatformVoucherResponse;
+import com.example.demo.promotion.dto.response.PlatformVoucherDetailResponse;
+import com.example.demo.promotion.dto.response.PlatformVoucherSummaryResponse;
+import com.example.demo.promotion.dto.response.ShopVoucherDetailResponse;
+import com.example.demo.promotion.dto.response.ShopVoucherSummaryResponse;
+import com.example.demo.promotion.entity.PlatformVoucher;
+import com.example.demo.promotion.entity.ShopVoucher;
 
 public interface VoucherService {
-    List<UserPlatformVoucherResponse> getUserPlatformVouchers(Long userId);
+    List<PlatformVoucherSummaryResponse> getUserPlatformVouchers(Long userId);
 
-    UserPlatformVoucherResponse getUserPlatformVoucherById(Long userId, Long allocationId);
+    PlatformVoucherDetailResponse getPlatformVoucherForUser(Long userId, Long voucherId);
 
-    List<ShopVoucherResponse> getShopVouchers(Long shopId);
+    List<ShopVoucherSummaryResponse> getShopVouchers(Long shopId);
 
-    ShopVoucherResponse getShopVoucherById(Long shopId, Long voucherId);
+    ShopVoucherDetailResponse getShopVoucher(Long shopId, Long voucherId);
 
-    PlatformVoucherResponse createPlatformVoucher(PlatformVoucherRequest platformVoucherRequest);
+    List<PlatformVoucherSummaryResponse> getPlatformVouchers();
 
-    List<PlatformVoucherResponse> getPlatformVouchers();
+    PlatformVoucherDetailResponse getPlatformVoucher(Long voucherId);
 
-    PlatformVoucherResponse getPlatformVoucherById(Long voucherId);
+    ShopVoucher getApplicableShopVoucher(Long shopId, Long voucherId);
 
-    PlatformVoucherResponse updatePlatformVoucher(
-            Long voucherId,
-            PlatformVoucherRequest platformVoucherRequest);
+    PlatformVoucher getAvailablePlatformVoucher(Long userId, Long voucherId);
 
-    void deletePlatformVoucher(Long voucherId);
+    void validatePlatformVoucherMinimumSpend(PlatformVoucher voucher, BigDecimal eligibleTotal);
 
-    List<UserPlatformVoucherResponse> getPlatformVoucherAllocations(Long voucherId);
+    BigDecimal calculateDiscount(ShopVoucher voucher, BigDecimal subtotal);
 
-    List<PlatformVoucherRedemptionResponse> getPlatformVoucherRedemptions(Long voucherId);
+    BigDecimal calculateDiscount(PlatformVoucher voucher, BigDecimal subtotal);
 
-    ShopVoucherResponse createShopVoucher(Long userId, ShopVoucherRequest shopVoucherRequest);
-
-    List<ShopVoucherResponse> getShopVouchersByOwnerId(Long userId);
-
-    ShopVoucherResponse getShopVoucherByOwnerIdAndId(Long userId, Long voucherId);
-
-    ShopVoucherResponse updateShopVoucher(Long userId, Long voucherId, ShopVoucherRequest shopVoucherRequest);
-
-    void deleteShopVoucher(Long userId, Long voucherId);
-
-    List<ShopVoucherRedemptionResponse> getShopVoucherRedemptions(Long userId, Long voucherId);
 }

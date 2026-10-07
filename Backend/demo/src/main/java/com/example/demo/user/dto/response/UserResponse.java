@@ -12,9 +12,11 @@ import lombok.Setter;
 public class UserResponse {
     private Long id;
     private String displayName;
+    private String username;
     private String email;
     private String phoneNumber;
     private AccountStatus accountStatus;
     private Gender gender;
     private LocalDateTime dateOfBirth;
+    private String profileImageUrl;
 }

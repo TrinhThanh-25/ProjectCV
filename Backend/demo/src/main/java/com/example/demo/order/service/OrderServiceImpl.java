@@ -1,89 +1,106 @@
 package com.example.demo.order.service;
 
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.order.converter.OrderConverter;
-import com.example.demo.order.converter.OrderItemConverter;
-import com.example.demo.order.dto.request.OrderRequest;
-import com.example.demo.order.dto.response.OrderItemResponse;
 import com.example.demo.order.dto.response.OrderResponse;
+import com.example.demo.order.dto.response.OrderSummaryResponse;
 import com.example.demo.order.entity.Order;
 import com.example.demo.order.entity.OrderItem;
 import com.example.demo.order.enums.OrderStatus;
 import com.example.demo.order.repository.OrderItemRepository;
 import com.example.demo.order.repository.OrderRepository;
-import com.example.demo.common.exception.ResourceNotFoundException;
-import com.example.demo.user.entity.User;
-import com.example.demo.user.repository.UserRepository;
-import java.util.List;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import com.example.demo.payment.service.PaymentService;
+import com.example.demo.shipping.service.ShippingService;
 
 @Service
 public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
-    private final UserRepository userRepository;
     private final OrderConverter orderConverter;
-    private final OrderItemConverter orderItemConverter;
+    private final ShippingService shippingService;
+    private final PaymentService paymentService;
 
     public OrderServiceImpl(
             OrderRepository orderRepository,
             OrderItemRepository orderItemRepository,
-            UserRepository userRepository,
             OrderConverter orderConverter,
-            OrderItemConverter orderItemConverter) {
+            ShippingService shippingService,
+            PaymentService paymentService) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
-        this.userRepository = userRepository;
         this.orderConverter = orderConverter;
-        this.orderItemConverter = orderItemConverter;
+        this.shippingService = shippingService;
+        this.paymentService = paymentService;
     }
 
     @Override
-    @Transactional
-    public OrderResponse createOrder(Long userId, OrderRequest orderRequest) {
-        getUser(userId);
-        Order order = orderConverter.toEntity(orderRequest);
-        order = orderRepository.save(order);
-        return orderConverter.toResponse(order);
+    public List<OrderSummaryResponse> getOrdersForUser(Long userId) {
+        List<Order> orders = orderRepository.findByCheckoutUserIdOrderByPlacedAtDescIdDesc(userId);
+        return orderConverter.toSummaryResponseList(orders);
     }
 
     @Override
-    public List<OrderResponse> getOrders(Long userId) {
-        getUser(userId);
-        List<Order> orders = orderRepository.findByCheckoutUserId(userId);
-        return orderConverter.toResponseList(orders);
+    public OrderResponse getOrder(Long userId, Long orderId) {
+        Order order = getRequiredOrderForUser(userId, orderId);
+        OrderResponse response = orderConverter.toResponse(order);
+        response.setShipments(shippingService.getShipmentsForOrder(order.getId()));
+        response.setPayment(paymentService.getLatestPaymentForOrder(order.getId()));
+        return response;
     }
 
     @Override
-    public OrderResponse getOrderById(Long userId, Long orderId) {
-        getUser(userId);
-        Order order = orderRepository.findByCheckoutUserIdAndId(userId, orderId)
+    public Order getRequiredOrderForUser(Long userId, Long orderId) {
+        return orderRepository.findByCheckoutUserIdAndId(userId, orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
-        return orderConverter.toResponse(order);
     }
 
     @Override
-    @Transactional
-    public OrderResponse cancelOrder(Long userId, Long orderId) {
-        getUser(userId);
-        Order order = orderRepository.findByCheckoutUserIdAndId(userId, orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
-        order.setOrderStatus(OrderStatus.CANCELLED);
-        Order savedOrder = orderRepository.save(order);
-        return orderConverter.toResponse(savedOrder);
+    public OrderItem getReviewableOrderItem(Long userId, Long orderId, Long orderItemId) {
+        OrderItem orderItem = orderItemRepository.findByOrderCheckoutUserIdAndOrderIdAndId(
+                        userId,
+                        orderId,
+                        orderItemId
+                )
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Order item not found"
+                ));
+        OrderStatus orderStatus = orderItem.getOrder().getOrderStatus();
+        if (orderStatus != OrderStatus.DELIVERED && orderStatus != OrderStatus.COMPLETED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only items from delivered or completed orders can be reviewed"
+            );
+        }
+        return orderItem;
     }
 
     @Override
-    public List<OrderItemResponse> getOrderItems(Long userId, Long orderId) {
-        getUser(userId);
-        orderRepository.findByCheckoutUserIdAndId(userId, orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
-        List<OrderItem> orderItems = orderItemRepository.findByOrderCheckoutUserIdAndOrderId(userId, orderId);
-        return orderItemConverter.toResponseList(orderItems);
+    public long getSoldQuantityForProduct(Long productId) {
+        Long quantity = orderItemRepository.sumQuantityByProductIdAndOrderStatus(
+                productId,
+                OrderStatus.COMPLETED
+        );
+        return quantity == null ? 0L : quantity;
     }
 
-    private User getUser(Long userId) {
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    @Override
+    public void payForOrder(Long userId, Long orderId) {
+        Order order = getRequiredOrderForUser(userId, orderId);
+        if (order.getOrderStatus() != OrderStatus.PENDING) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only pending orders can be paid for"
+            );
+        }
+        // call payment online gateway to process payment
+        // if failed, still pending but set expiration time to 5 minutes later.
+        // if successful, set payment status to SUCCESS and minus stock quantity of each product variant, minus voucher quantity, and set order status to PAID 
     }
 }

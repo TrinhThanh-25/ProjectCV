@@ -1,6 +1,7 @@
 package com.example.demo.promotion.controller;
 
-import com.example.demo.promotion.dto.response.ShopVoucherResponse;
+import com.example.demo.promotion.dto.response.ShopVoucherDetailResponse;
+import com.example.demo.promotion.dto.response.ShopVoucherSummaryResponse;
 import com.example.demo.promotion.service.VoucherService;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
@@ -19,17 +20,19 @@ public class ShopVoucherController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ShopVoucherResponse>> getShopVouchers(@PathVariable Long shopId) {
-        List<ShopVoucherResponse> shopVoucherResponses = voucherService.getShopVouchers(shopId);
+    public ResponseEntity<List<ShopVoucherSummaryResponse>> getShopVouchers(
+            @PathVariable Long shopId) {
+        List<ShopVoucherSummaryResponse> shopVoucherResponses =
+                voucherService.getShopVouchers(shopId);
         return ResponseEntity.ok(shopVoucherResponses);
     }
 
     @GetMapping("/{voucherId}")
-    public ResponseEntity<ShopVoucherResponse> getShopVoucherById(
+    public ResponseEntity<ShopVoucherDetailResponse> getShopVoucher(
             @PathVariable Long shopId,
             @PathVariable Long voucherId) {
-        ShopVoucherResponse shopVoucherResponse =
-                voucherService.getShopVoucherById(shopId, voucherId);
+        ShopVoucherDetailResponse shopVoucherResponse =
+                voucherService.getShopVoucher(shopId, voucherId);
         return ResponseEntity.ok(shopVoucherResponse);
     }
 }

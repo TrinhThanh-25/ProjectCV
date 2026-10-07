@@ -48,12 +48,6 @@ entity "PlatformVoucher" as PlatformVoucher {
 entity "ShopVoucher" as ShopVoucher {
 }
 
-entity "ReturnRequest" as ReturnRequest {
-}
-
-entity "Refund" as Refund {
-}
-
 entity "Review" as Review {
 }
 
@@ -86,9 +80,10 @@ OwnsCart =(1,1)= Cart
 relationship "Contains cart item" as ContainsCartItem {
   quantity
   addedAt
+  isSelected
 }
 Cart -(0,N)- ContainsCartItem
-ContainsCartItem -(0,N)- Variant
+Variant -(0,N)- ContainsCartItem
 
 relationship "Places checkout" as PlacesCheckout {
 }
@@ -117,7 +112,7 @@ PurchasesVariant =(1,1)= OrderItem
 
 relationship "Records payment" as RecordsPayment {
 }
-Checkout -(0,N)- RecordsPayment
+Order -(0,N)- RecordsPayment
 RecordsPayment =(1,1)= Payment
 
 relationship "Ships in" as ShipsIn {
@@ -136,25 +131,40 @@ relationship "Allocates platform voucher" as AllocatesPlatformVoucher {
 User -(0,N)- AllocatesPlatformVoucher
 AllocatesPlatformVoucher -(0,N)- PlatformVoucher
 
+relationship "Applies platform voucher" as AppliesPlatformVoucher {
+}
+Cart -(0,1)- AppliesPlatformVoucher
+PlatformVoucher -(0,N)- AppliesPlatformVoucher
+
+note bottom of AppliesPlatformVoucher
+  The selected voucher must have an allocation for the Cart owner.
+end note
+
 relationship "Issues shop voucher" as IssuesShopVoucher {
 }
 Shop -(0,N)- IssuesShopVoucher
 IssuesShopVoucher =(1,1)= ShopVoucher
 
-relationship "Has return request" as HasReturnRequest {
+relationship "Applies voucher to shop group" as AppliesShopVoucher {
 }
-Order -(0,N)- HasReturnRequest
-HasReturnRequest =(1,1)= ReturnRequest
+Cart -(0,N)- AppliesShopVoucher
+ShopVoucher -(0,N)- AppliesShopVoucher
 
-relationship "Refunds payment" as RefundsPayment {
+relationship "Redeems platform voucher" as RedeemsPlatformVoucher {
+  appliedDiscount
+  redeemedAt
+  redemptionStatus
 }
-Payment -(0,N)- RefundsPayment
-RefundsPayment =(1,1)= Refund
+PlatformVoucher -(0,N)- RedeemsPlatformVoucher
+RedeemsPlatformVoucher -(0,1)- Checkout
 
-relationship "Receives refund" as ReceivesRefund {
+relationship "Redeems shop voucher" as RedeemsShopVoucher {
+  appliedDiscount
+  redeemedAt
+  redemptionStatus
 }
-Order -(0,N)- ReceivesRefund
-ReceivesRefund =(1,1)= Refund
+ShopVoucher -(0,N)- RedeemsShopVoucher
+RedeemsShopVoucher -(0,1)- Order
 
 relationship "Has review" as HasReview {
 }

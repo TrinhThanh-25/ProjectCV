@@ -1,5 +1,4 @@
 # Modules and local tooling not included in the current backend release
-/Frontend/
 /.tools/
 /.codex/
 /.agents/
