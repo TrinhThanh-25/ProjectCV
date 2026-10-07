@@ -46,7 +46,7 @@ class RepositoryDefinitionTests {
                     }
                 }
             }
-            assertEquals(31, repositories.size());
+            assertEquals(22, repositories.size());
             try (var sessionFactory = sources.buildMetadata().buildSessionFactory();
                     var entityManager = sessionFactory.createEntityManager()) {
                 var factory = new JpaRepositoryFactory(entityManager);

@@ -4,9 +4,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.example.demo.cart.entity.Cart;
+import com.example.demo.auth.entity.SocialAccount;
 import com.example.demo.engagement.entity.Review;
 import com.example.demo.engagement.entity.UserShopFollow;
 import com.example.demo.engagement.entity.Wishlist;
+import com.example.demo.media.entity.MediaAsset;
 import com.example.demo.order.entity.Checkout;
 import com.example.demo.promotion.entity.UserPlatformVoucher;
 import com.example.demo.shop.entity.Shop;
@@ -25,6 +27,7 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -41,7 +44,13 @@ public class User {
     @Column(name = "display_name")
     private String displayName;
 
-    @Column(name = "email")
+    @Column(name = "username", unique = true)
+    private String username;
+
+    @Column(name = "password")
+    private String password;
+
+    @Column(name = "email", unique = true)
     private String email;
 
     @Column(name = "phone_number")
@@ -57,6 +66,12 @@ public class User {
 
     @Column(name = "date_of_birth")
     private LocalDateTime dateOfBirth;
+
+    @Column(name = "joined_at")
+    private LocalDateTime joinedAt;
+
+    @Column(name = "profile_image_url", length = 2048)
+    private String profileImageUrl;
 
     @ManyToMany
     @JoinTable(name = "user_roles",
@@ -87,4 +102,18 @@ public class User {
 
     @OneToMany(mappedBy = "user")
     private List<UserShopFollow> shopFollows;
+
+    @OneToMany(mappedBy = "user")
+    private List<MediaAsset> mediaAssets;
+
+    @OneToMany(mappedBy = "user")
+    private List<SocialAccount> socialAccounts;
+
+    @PrePersist
+    public void initializeJoinedAt() {
+        if (joinedAt == null) {
+            joinedAt = LocalDateTime.now();
+        }
+    }
+
 }

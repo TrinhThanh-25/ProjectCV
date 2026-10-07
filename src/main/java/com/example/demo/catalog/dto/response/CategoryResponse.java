@@ -8,5 +8,6 @@ import lombok.Setter;
 public class CategoryResponse {
     private Long id;
     private String categoryName;
+    private String imageUrl;
     private Long parentId;
 }

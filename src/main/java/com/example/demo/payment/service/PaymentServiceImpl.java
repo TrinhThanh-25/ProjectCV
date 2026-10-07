@@ -1,77 +1,90 @@
 package com.example.demo.payment.service;
 
+import java.math.BigDecimal;
+
+import org.springframework.stereotype.Service;
+
+import com.example.demo.common.exception.ResourceNotFoundException;
+import com.example.demo.order.entity.Order;
 import com.example.demo.payment.converter.PaymentConverter;
-import com.example.demo.payment.converter.RefundConverter;
 import com.example.demo.payment.dto.request.PaymentRequest;
 import com.example.demo.payment.dto.response.PaymentResponse;
-import com.example.demo.payment.dto.response.RefundResponse;
 import com.example.demo.payment.entity.Payment;
-import com.example.demo.payment.entity.Refund;
+import com.example.demo.payment.enums.PaymentStatus;
 import com.example.demo.payment.repository.PaymentRepository;
-import com.example.demo.payment.repository.RefundRepository;
-import com.example.demo.common.exception.ResourceNotFoundException;
-import com.example.demo.user.entity.User;
-import com.example.demo.user.repository.UserRepository;
-import java.util.List;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepository;
-    private final RefundRepository refundRepository;
-    private final UserRepository userRepository;
     private final PaymentConverter paymentConverter;
-    private final RefundConverter refundConverter;
 
     public PaymentServiceImpl(
             PaymentRepository paymentRepository,
-            RefundRepository refundRepository,
-            UserRepository userRepository,
-            PaymentConverter paymentConverter,
-            RefundConverter refundConverter) {
+            PaymentConverter paymentConverter) {
         this.paymentRepository = paymentRepository;
-        this.refundRepository = refundRepository;
-        this.userRepository = userRepository;
         this.paymentConverter = paymentConverter;
-        this.refundConverter = refundConverter;
     }
 
     @Override
-    @Transactional
-    public PaymentResponse createPayment(Long userId, PaymentRequest paymentRequest) {
-        getUser(userId);
-        Payment payment = paymentConverter.toEntity(paymentRequest);
-        payment = paymentRepository.save(payment);
-        return paymentConverter.toResponse(payment);
+    public PaymentResponse createPendingPaymentForOrder(
+            Order order,
+            PaymentRequest request) {
+        validateOrderForPayment(order);
+        if (request == null || request.getPaymentMethod() == null) {
+            throw new IllegalArgumentException("Payment method is required");
+        }
+        validateLatestPaymentAllowsRetry(order.getId());
+
+        Payment payment = new Payment();
+        payment.setOrder(order);
+        payment.setPaymentMethod(request.getPaymentMethod());
+        payment.setAmount(order.getPayableTotal());
+        payment.setPaymentStatus(PaymentStatus.PENDING);
+        payment.setProviderReference(null);
+        payment.setPaidAt(null);
+
+        return paymentConverter.toResponse(paymentRepository.save(payment));
     }
 
     @Override
-    public List<PaymentResponse> getPayments(Long userId) {
-        getUser(userId);
-        List<Payment> payments = paymentRepository.findByCheckoutUserId(userId);
-        return payments.stream().map(paymentConverter::toResponse).toList();
-    }
-
-    @Override
-    public PaymentResponse getPaymentById(Long userId, Long paymentId) {
-        getUser(userId);
-        Payment payment = paymentRepository.findByCheckoutUserIdAndId(userId, paymentId)
+    public PaymentResponse getLatestPaymentForOrder(Long orderId) {
+        Payment payment = paymentRepository.findFirstByOrderIdOrderByIdDesc(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
         return paymentConverter.toResponse(payment);
     }
 
     @Override
-    public List<RefundResponse> getPaymentRefunds(Long userId, Long paymentId) {
-        getUser(userId);
-        paymentRepository.findByCheckoutUserIdAndId(userId, paymentId)
+    public PaymentResponse completePaymentForOrder(Order order) {
+        validateOrderForPayment(order);
+        Payment payment = paymentRepository.findFirstByOrderIdOrderByIdDesc(order.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
-        List<Refund> refunds = refundRepository.findByPaymentCheckoutUserIdAndPaymentId(userId, paymentId);
-        return refundConverter.toResponseList(refunds);
+        if (payment.getPaymentStatus() != PaymentStatus.PENDING) {
+            throw new IllegalStateException("Only pending payments can be completed");
+        }
+        payment.setPaymentStatus(PaymentStatus.SUCCESS);
+        payment.setPaidAt(java.time.LocalDateTime.now());
+        return paymentConverter.toResponse(paymentRepository.save(payment));
     }
 
-    private User getUser(Long userId) {
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    private void validateLatestPaymentAllowsRetry(Long orderId) {
+        paymentRepository.findFirstByOrderIdOrderByIdDesc(orderId)
+                .ifPresent(payment -> {
+                    if (payment.getPaymentStatus() != PaymentStatus.FAILED) {
+                        throw new IllegalStateException(
+                                "A pending or successful payment already exists for order"
+                        );
+                    }
+                });
     }
+
+    private void validateOrderForPayment(Order order) {
+        if (order == null || order.getId() == null) {
+            throw new IllegalArgumentException("Order must be saved before creating payment");
+        }
+        if (order.getPayableTotal() == null
+                || order.getPayableTotal().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Order payable total is invalid");
+        }
+    }
+
 }

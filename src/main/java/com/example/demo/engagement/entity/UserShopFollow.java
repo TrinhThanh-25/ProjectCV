@@ -13,10 +13,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
+import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "user_shop_follows")
+@Table(name = "user_shop_follows", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"user_id", "shop_id"})
+})
 @Getter
 @Setter
 public class UserShopFollow {
@@ -27,11 +31,13 @@ public class UserShopFollow {
     @Column(name = "followed_at")
     private LocalDateTime followedAt;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    @NotNull
     private User user;
 
-    @ManyToOne
-    @JoinColumn(name = "shop_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "shop_id", nullable = false)
+    @NotNull
     private Shop shop;
 }

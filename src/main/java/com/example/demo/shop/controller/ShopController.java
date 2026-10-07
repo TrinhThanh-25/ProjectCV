@@ -3,12 +3,14 @@ package com.example.demo.shop.controller;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.example.demo.catalog.dto.response.ProductResponse;
+import com.example.demo.catalog.dto.response.ProductCardResponse;
 import com.example.demo.catalog.service.ProductService;
 import com.example.demo.shop.dto.response.ShopResponse;
 import com.example.demo.shop.service.ShopService;
@@ -25,15 +27,17 @@ public class ShopController {
     }
 
     @GetMapping("/{shopId}")
-    public ResponseEntity<ShopResponse> getShopById(@PathVariable Long shopId) {
-        Long userId = null;
-        ShopResponse shopResponse = shopService.getShopById(userId, shopId);
+    public ResponseEntity<ShopResponse> getShop(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long shopId) {
+        Long userId = Long.valueOf(jwt.getClaim("userId").toString());
+        ShopResponse shopResponse = shopService.getShop(userId, shopId);
         return ResponseEntity.ok(shopResponse);
     }
 
-    @GetMapping("/{shopId}/products") //TODO: Add pagination and filtering
-    public ResponseEntity<List<ProductResponse>> getShopProducts(@PathVariable Long shopId) {
-        List<ProductResponse> productResponses = productService.getProductsByShopId(shopId);
+    @GetMapping("/{shopId}/products")
+    public ResponseEntity<List<ProductCardResponse>> getShopProducts(@PathVariable Long shopId) {
+        List<ProductCardResponse> productResponses = productService.getProductsForShop(shopId);
         return ResponseEntity.ok(productResponses);
     }
 }

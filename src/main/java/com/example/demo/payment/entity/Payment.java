@@ -3,7 +3,7 @@ package com.example.demo.payment.entity;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.example.demo.order.entity.Checkout;
+import com.example.demo.order.entity.Order;
 import com.example.demo.payment.enums.PaymentMethod;
 import com.example.demo.payment.enums.PaymentStatus;
 import jakarta.persistence.Column;
@@ -13,13 +13,12 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Entity
 @Table(name = "payments")
@@ -34,7 +33,7 @@ public class Payment {
     @Column(name = "payment_method")
     private PaymentMethod paymentMethod;
 
-    @Column(name = "provider_reference")
+    @Column(name = "provider_reference", unique = true)
     private String providerReference;
 
     @Column(name = "amount")
@@ -47,10 +46,9 @@ public class Payment {
     @Column(name = "paid_at")
     private LocalDateTime paidAt;
 
-    @ManyToOne
-    @JoinColumn(name = "checkout_id")
-    private Checkout checkout;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "order_id", nullable = false)
+    @NotNull
+    private Order order;
 
-    @OneToMany(mappedBy = "payment")
-    private List<Refund> refunds;
 }

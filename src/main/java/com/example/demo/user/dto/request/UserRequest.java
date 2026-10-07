@@ -10,6 +10,7 @@ import lombok.Setter;
 @Setter
 public class UserRequest {
     private String displayName;
+    private String username;
     private String email;
     private String phoneNumber;
     private Gender gender;

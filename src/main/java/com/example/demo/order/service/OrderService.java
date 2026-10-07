@@ -2,18 +2,21 @@ package com.example.demo.order.service;
 
 import java.util.List;
 
-import com.example.demo.order.dto.request.OrderRequest;
-import com.example.demo.order.dto.response.OrderItemResponse;
 import com.example.demo.order.dto.response.OrderResponse;
+import com.example.demo.order.dto.response.OrderSummaryResponse;
+import com.example.demo.order.entity.Order;
+import com.example.demo.order.entity.OrderItem;
 
 public interface OrderService {
-    OrderResponse createOrder(Long userId, OrderRequest orderRequest);
+    List<OrderSummaryResponse> getOrdersForUser(Long userId);
 
-    List<OrderResponse> getOrders(Long userId);
+    OrderResponse getOrder(Long userId, Long orderId);
 
-    OrderResponse getOrderById(Long userId, Long orderId);
+    Order getRequiredOrderForUser(Long userId, Long orderId);
 
-    OrderResponse cancelOrder(Long userId, Long orderId);
+    OrderItem getReviewableOrderItem(Long userId, Long orderId, Long orderItemId);
 
-    List<OrderItemResponse> getOrderItems(Long userId, Long orderId);
+    long getSoldQuantityForProduct(Long productId);
+
+    void payForOrder(Long userId, Long orderId);
 }

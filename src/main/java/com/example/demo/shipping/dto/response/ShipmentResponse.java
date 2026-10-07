@@ -1,9 +1,12 @@
 package com.example.demo.shipping.dto.response;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 import com.example.demo.shipping.enums.ShipmentStatus;
+
 import lombok.Getter;
 import lombok.Setter;
-import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -16,4 +19,12 @@ public class ShipmentResponse {
     private LocalDateTime deliveredAt;
     private Long orderId;
     private Long carrierId;
+    private String carrierName;
+
+    private List<ShipmentTrackingEventResponse> trackingEvents;
+
+    //snapshot address and recipient info
+    private String recipientNameSnapshot;
+    private String recipientPhoneSnapshot;
+    private String deliveryAddressSnapshot;
 }

@@ -1,21 +1,26 @@
 package com.example.demo.cart.entity;
 
-import lombok.Getter;
-import lombok.Setter;
+import java.time.LocalDateTime;
 
 import com.example.demo.catalog.entity.ProductVariant;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import java.time.LocalDateTime;
+import jakarta.validation.constraints.NotNull;
+import jakarta.persistence.UniqueConstraint;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
-@Table(name = "cart_items")
+@Table(name = "cart_items", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"cart_id", "product_variant_id"})
+})
 @Getter
 @Setter
 public class CartItem {
@@ -29,11 +34,16 @@ public class CartItem {
     @Column(name = "added_at")
     private LocalDateTime addedAt;
 
-    @ManyToOne
-    @JoinColumn(name = "cart_id")
+    @Column(name = "is_selected")
+    private Boolean isSelected;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "cart_id", nullable = false)
+    @NotNull
     private Cart cart;
 
-    @ManyToOne
-    @JoinColumn(name = "product_variant_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "product_variant_id", nullable = false)
+    @NotNull
     private ProductVariant productVariant;
 }

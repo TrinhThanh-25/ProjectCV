@@ -21,7 +21,7 @@ public class Carrier {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "carrier_name")
+    @Column(name = "carrier_name", unique = true)
     private String carrierName;
 
     @OneToMany(mappedBy = "carrier")

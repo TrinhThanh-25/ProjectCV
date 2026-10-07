@@ -1,8 +1,8 @@
 package com.example.demo.catalog.dto.response;
 
+import java.math.BigDecimal;
 import lombok.Getter;
 import lombok.Setter;
-import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -12,5 +12,9 @@ public class ProductVariantResponse {
     private String optionCombination;
     private BigDecimal sellingPrice;
     private BigDecimal weight;
+    private String imageUrl;
     private Long productId;
+    // max(onHandQuantity - reservedQuantity, 0); null means not yet calculated.
+    private Integer availableStock;
+    private Boolean purchasable;
 }

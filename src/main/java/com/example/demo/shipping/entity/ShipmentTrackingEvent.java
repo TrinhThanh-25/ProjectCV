@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.Setter;
@@ -40,7 +41,8 @@ public class ShipmentTrackingEvent {
     @Column(name = "occurred_at")
     private LocalDateTime occurredAt;
 
-    @ManyToOne
-    @JoinColumn(name = "shipment_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "shipment_id", nullable = false)
+    @NotNull
     private Shipment shipment;
 }

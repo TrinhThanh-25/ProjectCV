@@ -13,6 +13,7 @@ public class ShopResponse {
     private String description;
     private ShopStatus shopStatus;
     private String address;
+    private String profileImageUrl;
     private LocalDateTime joinDate;
     private Long joinedDays;
     private Long ownerId;

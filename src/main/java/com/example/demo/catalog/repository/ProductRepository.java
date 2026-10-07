@@ -1,16 +1,32 @@
 package com.example.demo.catalog.repository;
 
-import com.example.demo.catalog.entity.Product;
 import java.util.List;
 import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import com.example.demo.catalog.entity.Product;
+import com.example.demo.catalog.enums.ProductStatus;
+import com.example.demo.shop.enums.ShopStatus;
+
 public interface ProductRepository extends JpaRepository<Product, Long> {
-    List<Product> findByShopId(Long shopId);
+    long countByShopIdAndProductStatusAndShopShopStatus(
+            Long shopId,
+            ProductStatus productStatus,
+            ShopStatus shopStatus);
 
-    long countByShopId(Long shopId);
+    List<Product> findByProductStatusAndShopShopStatus(
+            ProductStatus productStatus,
+            ShopStatus shopStatus);
 
-    List<Product> findByShopOwnerId(Long userId);
+    List<Product> findByProductStatusAndShopShopStatusAndShopId(
+            ProductStatus productStatus,
+            ShopStatus shopStatus,
+            Long shopId);
 
-    Optional<Product> findByShopOwnerIdAndId(Long userId, Long productId);
+    Optional<Product> findByIdAndProductStatusAndShopShopStatus(
+            Long productId,
+            ProductStatus productStatus,
+            ShopStatus shopStatus);
+
 }

@@ -6,6 +6,5 @@ public enum ShipmentStatus {
     SHIPPED,
     IN_TRANSIT,
     DELIVERED,
-    FAILED,
-    RETURNED
+    FAILED
 }

@@ -29,8 +29,8 @@ public class AddressConverter {
         return addressResponse;
     }
 
-    public List<AddressResponse> toResponseList(List<Address> entities) {
-        return entities.stream().map(this::toResponse).toList();
+    public List<AddressResponse> toResponseList(List<Address> addresses) {
+        return addresses.stream().map(this::toResponse).toList();
     }
 
     public void updateEntity(

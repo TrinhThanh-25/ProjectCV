@@ -1,13 +1,24 @@
 package com.example.demo.cart.dto.response;
 
+import java.math.BigDecimal;
+import java.util.List;
+
 import lombok.Getter;
 import lombok.Setter;
-import java.time.LocalDateTime;
 
 @Getter
 @Setter
 public class CartResponse {
     private Long id;
-    private LocalDateTime updatedAt;
-    private Long userId;
+    private List<CartShopResponse> shops;
+    private Long platformVoucherId;
+
+    private Integer selectedCount;
+    private Integer totalQuantity;
+
+    private BigDecimal merchandiseTotal;
+    private BigDecimal shopDiscountTotal;
+    private BigDecimal platformDiscountTotal;
+    private BigDecimal discountTotal;
+    private BigDecimal totalPrice;
 }

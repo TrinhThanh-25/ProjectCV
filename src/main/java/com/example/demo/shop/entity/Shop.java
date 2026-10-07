@@ -21,6 +21,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -49,8 +50,12 @@ public class Shop {
     @Column(name = "join_date")
     private LocalDateTime joinDate;
 
-    @OneToOne
-    @JoinColumn(name = "owner_id")
+    @Column(name = "profile_image_url", length = 2048)
+    private String profileImageUrl;
+
+    @OneToOne(optional = false)
+    @JoinColumn(name = "owner_id", nullable = false, unique = true)
+    @NotNull
     private User owner;
 
     @OneToMany(mappedBy = "shop")
@@ -64,4 +69,5 @@ public class Shop {
 
     @OneToMany(mappedBy = "shop")
     private List<UserShopFollow> followers;
+
 }

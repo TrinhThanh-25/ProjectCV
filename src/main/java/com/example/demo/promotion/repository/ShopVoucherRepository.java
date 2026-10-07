@@ -1,16 +1,28 @@
 package com.example.demo.promotion.repository;
 
 import com.example.demo.promotion.entity.ShopVoucher;
+import com.example.demo.shop.enums.ShopStatus;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ShopVoucherRepository extends JpaRepository<ShopVoucher, Long> {
-    List<ShopVoucher> findByShopId(Long shopId);
+    List<ShopVoucher> findByShopIdAndShopShopStatusAndValidUntilGreaterThanEqual(
+            Long shopId,
+            ShopStatus shopStatus,
+            LocalDateTime validUntil);
 
-    Optional<ShopVoucher> findByIdAndShopId(Long voucherId, Long shopId);
+    Optional<ShopVoucher> findByIdAndShopIdAndShopShopStatusAndValidUntilGreaterThanEqual(
+            Long voucherId,
+            Long shopId,
+            ShopStatus shopStatus,
+            LocalDateTime validUntil);
 
-    List<ShopVoucher> findByShopOwnerId(Long userId);
-
-    Optional<ShopVoucher> findByShopOwnerIdAndId(Long userId, Long voucherId);
+    Optional<ShopVoucher> findByIdAndShopIdAndShopShopStatusAndValidFromLessThanEqualAndValidUntilGreaterThanEqual(
+            Long voucherId,
+            Long shopId,
+            ShopStatus shopStatus,
+            LocalDateTime validFrom,
+            LocalDateTime validUntil);
 }

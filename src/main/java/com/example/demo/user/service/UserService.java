@@ -5,12 +5,13 @@ import com.example.demo.user.dto.request.AddressRequest;
 import com.example.demo.user.dto.response.AddressResponse;
 import com.example.demo.user.dto.response.RoleResponse;
 import com.example.demo.user.dto.response.UserResponse;
+import com.example.demo.user.dto.response.UserProfileResponse;
 import java.util.List;
 
 public interface UserService {
-    UserResponse createUser(UserRequest userRequest);
+    UserResponse getUser(Long userId);
 
-    UserResponse getUserById(Long userId);
+    UserProfileResponse getUserProfile(Long userId);
 
     UserResponse updateUser(Long userId, UserRequest userRequest);
 
@@ -22,7 +23,7 @@ public interface UserService {
 
     List<AddressResponse> getAddresses(Long userId);
 
-    AddressResponse getAddressById(Long userId, Long addressId);
+    AddressResponse getAddress(Long userId, Long addressId);
 
     AddressResponse updateAddress(Long userId, Long addressId, AddressRequest addressRequest);
 

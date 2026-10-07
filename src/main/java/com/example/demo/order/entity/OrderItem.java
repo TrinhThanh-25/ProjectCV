@@ -5,7 +5,6 @@ import lombok.Setter;
 
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.engagement.entity.Review;
-import com.example.demo.returnrequest.entity.ReturnItem;
 import com.example.demo.shipping.entity.ShipmentItem;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -17,11 +16,15 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
+import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
 import java.util.List;
 
 @Entity
-@Table(name = "order_items")
+@Table(name = "order_items", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"order_id", "product_variant_id"})
+})
 @Getter
 @Setter
 public class OrderItem {
@@ -35,6 +38,9 @@ public class OrderItem {
     @Column(name = "variant_options_snapshot")
     private String variantOptionsSnapshot;
 
+    @Column(name = "image_url_snapshot", length = 2048)
+    private String imageUrlSnapshot;
+
     @Column(name = "unit_price_snapshot")
     private BigDecimal unitPriceSnapshot;
 
@@ -47,12 +53,14 @@ public class OrderItem {
     @Column(name = "line_total")
     private BigDecimal lineTotal;
 
-    @ManyToOne
-    @JoinColumn(name = "order_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "order_id", nullable = false)
+    @NotNull
     private Order order;
 
-    @ManyToOne
-    @JoinColumn(name = "product_variant_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "product_variant_id", nullable = false)
+    @NotNull
     private ProductVariant productVariant;
 
     @OneToMany(mappedBy = "orderItem")
@@ -61,6 +69,4 @@ public class OrderItem {
     @OneToOne(mappedBy = "orderItem")
     private Review review;
 
-    @OneToMany(mappedBy = "orderItem")
-    private List<ReturnItem> returnItems;
 }

@@ -13,9 +13,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "user_platform_vouchers")
+@Table(name = "user_platform_vouchers", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"user_id", "platform_voucher_id"})
+})
 @Getter
 @Setter
 public class UserPlatformVoucher {
@@ -26,11 +30,13 @@ public class UserPlatformVoucher {
     @Column(name = "quantity")
     private Integer quantity;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    @NotNull
     private User user;
 
-    @ManyToOne
-    @JoinColumn(name = "platform_voucher_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "platform_voucher_id", nullable = false)
+    @NotNull
     private PlatformVoucher platformVoucher;
 }

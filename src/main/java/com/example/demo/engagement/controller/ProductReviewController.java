@@ -22,15 +22,7 @@ public class ProductReviewController {
 
     @GetMapping
     public ResponseEntity<List<ReviewResponse>> getProductReviews(@PathVariable Long productId) {
-        List<ReviewResponse> reviews = reviewService.getReviewsByProductId(productId);
+        List<ReviewResponse> reviews = reviewService.getReviewsForProduct(productId);
         return ResponseEntity.ok(reviews);
-    }
-
-    @GetMapping("/{reviewId}")
-    public ResponseEntity<ReviewResponse> getProductReviewById(
-            @PathVariable Long productId,
-            @PathVariable Long reviewId) {
-        ReviewResponse review = reviewService.getReviewById(productId, reviewId);
-        return ResponseEntity.ok(review);
     }
 }

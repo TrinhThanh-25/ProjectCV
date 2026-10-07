@@ -1,13 +1,17 @@
 package com.example.demo.cart.dto.request;
 
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import lombok.Getter;
 import lombok.Setter;
-import java.time.LocalDateTime;
 
 @Getter
 @Setter
 public class CartItemRequest {
+    @NotNull
+    @Positive
     private Integer quantity;
-    private LocalDateTime addedAt;
+
+    @NotNull
     private Long productVariantId;
 }

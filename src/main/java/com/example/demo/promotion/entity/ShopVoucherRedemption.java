@@ -13,8 +13,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -37,11 +39,12 @@ public class ShopVoucherRedemption {
     @Column(name = "redemption_status")
     private RedemptionStatus redemptionStatus;
 
-    @ManyToOne
-    @JoinColumn(name = "shop_voucher_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "shop_voucher_id", nullable = false)
+    @NotNull
     private ShopVoucher shopVoucher;
 
-    @ManyToOne
-    @JoinColumn(name = "order_id")
+    @OneToOne(optional = true)
+    @JoinColumn(name = "order_id", nullable = true, unique = true)
     private Order order;
 }
