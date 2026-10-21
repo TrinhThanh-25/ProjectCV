@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/media")
 public class MediaController {
+
     private final MediaService mediaService;
 
     public MediaController(MediaService mediaService) {

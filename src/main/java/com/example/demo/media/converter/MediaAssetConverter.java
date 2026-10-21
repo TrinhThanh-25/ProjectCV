@@ -10,8 +10,7 @@ import org.springframework.stereotype.Component;
 public class MediaAssetConverter {
 
     public MediaAsset toEntity(MediaAssetRequest mediaAssetRequest) {
-        MediaAsset mediaAsset = new MediaAsset();
-        return mediaAsset;
+        return new MediaAsset();
     }
 
     public MediaAssetResponse toResponse(MediaAsset mediaAsset) {
@@ -24,10 +23,5 @@ public class MediaAssetConverter {
         return mediaAssets.stream().map(this::toResponse).toList();
     }
 
-    public void updateEntity(
-            MediaAssetRequest mediaAssetRequest,
-            MediaAsset mediaAsset
-    ) {
-
-    }
+    public void updateEntity(MediaAssetRequest mediaAssetRequest, MediaAsset mediaAsset) {}
 }

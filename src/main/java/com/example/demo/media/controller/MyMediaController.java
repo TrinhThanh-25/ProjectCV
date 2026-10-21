@@ -1,5 +1,6 @@
 package com.example.demo.media.controller;
 
+import com.example.demo.auth.util.JwtUtils;
 import com.example.demo.media.dto.request.MediaAssetRequest;
 import com.example.demo.media.dto.response.MediaAssetResponse;
 import com.example.demo.media.service.MediaService;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/me/media")
 @PreAuthorize("hasAuthority('MEDIA_MANAGE')")
 public class MyMediaController {
+
     private final MediaService mediaService;
 
     public MyMediaController(MediaService mediaService) {
@@ -28,28 +30,31 @@ public class MyMediaController {
 
     @PostMapping
     public ResponseEntity<MediaAssetResponse> createMediaAsset(
-            @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody MediaAssetRequest mediaAssetRequest) {
-        Long userId = Long.valueOf(jwt.getClaim("userId").toString());
+        @AuthenticationPrincipal Jwt jwt,
+        @Valid @RequestBody MediaAssetRequest mediaAssetRequest
+    ) {
+        Long userId = JwtUtils.getUserId(jwt);
         MediaAssetResponse response = mediaService.createMediaAsset(userId, mediaAssetRequest);
         return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<MediaAssetResponse> updateMediaAsset(
-            @AuthenticationPrincipal Jwt jwt,
-            @PathVariable Long id,
-            @Valid @RequestBody MediaAssetRequest mediaAssetRequest) {
-        Long userId = Long.valueOf(jwt.getClaim("userId").toString());
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable Long id,
+        @Valid @RequestBody MediaAssetRequest mediaAssetRequest
+    ) {
+        Long userId = JwtUtils.getUserId(jwt);
         MediaAssetResponse response = mediaService.updateMediaAsset(userId, id, mediaAssetRequest);
         return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteMediaAsset(
-            @AuthenticationPrincipal Jwt jwt,
-            @PathVariable Long id) {
-        Long userId = Long.valueOf(jwt.getClaim("userId").toString());
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable Long id
+    ) {
+        Long userId = JwtUtils.getUserId(jwt);
         mediaService.deleteMediaAsset(userId, id);
         return ResponseEntity.noContent().build();
     }
