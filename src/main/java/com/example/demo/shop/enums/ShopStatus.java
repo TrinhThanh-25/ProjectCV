@@ -4,5 +4,5 @@ public enum ShopStatus {
     PENDING,
     ACTIVE,
     SUSPENDED,
-    CLOSED
+    CLOSED,
 }
