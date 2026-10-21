@@ -11,13 +11,14 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserShopFollowRepository extends JpaRepository<UserShopFollow, Long> {
     @Query(
-            "SELECT userShopFollow.shop FROM UserShopFollow userShopFollow "
-                    + "WHERE userShopFollow.user.id = :userId "
-                    + "AND userShopFollow.shop.shopStatus = :shopStatus"
+        "SELECT userShopFollow.shop FROM UserShopFollow userShopFollow " +
+            "WHERE userShopFollow.user.id = :userId " +
+            "AND userShopFollow.shop.shopStatus = :shopStatus"
     )
     List<Shop> findFollowedShopsByUserId(
-            @Param("userId") Long userId,
-            @Param("shopStatus") ShopStatus shopStatus);
+        @Param("userId") Long userId,
+        @Param("shopStatus") ShopStatus shopStatus
+    );
 
     Optional<UserShopFollow> findByUserIdAndShopId(Long userId, Long shopId);
 

@@ -1,64 +1,66 @@
 package com.example.demo.engagement.converter;
 
+import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.engagement.dto.request.ReviewRequest;
 import com.example.demo.engagement.dto.response.ReviewResponse;
 import com.example.demo.engagement.entity.Review;
-import com.example.demo.user.dto.response.UserSummaryResponse;
+import com.example.demo.order.entity.OrderItem;
+import com.example.demo.user.converter.UserConverter;
+import java.util.ArrayList;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class ReviewConverter {
 
+    private final UserConverter userConverter;
+
     public Review toEntity(ReviewRequest reviewRequest) {
-        Review review = new Review();
-        review.setRating(reviewRequest.getRating());
-        review.setComment(reviewRequest.getComment());
-        review.setImageUrls(copyImageUrls(reviewRequest.getImageUrls()));
-        return review;
+        return Review.builder()
+            .rating(reviewRequest.getRating())
+            .comment(reviewRequest.getComment())
+            .imageUrls(copyImageUrls(reviewRequest.getImageUrls()))
+            .build();
     }
 
     public ReviewResponse toResponse(Review review) {
-        ReviewResponse reviewResponse = new ReviewResponse();
-        reviewResponse.setId(review.getId());
-        reviewResponse.setRating(review.getRating());
-        reviewResponse.setComment(review.getComment());
-        reviewResponse.setCreatedAt(review.getCreatedAt());
-        reviewResponse.setImageUrls(copyImageUrls(review.getImageUrls()));
-        reviewResponse.setOrderItemId(review.getOrderItem() == null ? null : review.getOrderItem().getId());
-        reviewResponse.setUserId(review.getUser() == null ? null : review.getUser().getId());
+        ReviewResponse.ReviewResponseBuilder reviewResponseBuilder = ReviewResponse.builder()
+            .id(review.getId())
+            .rating(review.getRating())
+            .comment(review.getComment())
+            .createdAt(review.getCreatedAt())
+            .imageUrls(copyImageUrls(review.getImageUrls()))
+            .orderItemId(review.getOrderItem() == null ? null : review.getOrderItem().getId())
+            .userId(review.getUser() == null ? null : review.getUser().getId());
         if (review.getUser() != null) {
-            UserSummaryResponse author = new UserSummaryResponse();
-            author.setId(review.getUser().getId());
-            author.setUsername(review.getUser().getUsername());
-            author.setDisplayName(review.getUser().getDisplayName());
-            reviewResponse.setAuthor(author);
+            reviewResponseBuilder.author(userConverter.toSummaryResponse(review.getUser()));
         }
-        if (review.getOrderItem() != null) {
-            reviewResponse.setProductName(review.getOrderItem().getProductNameSnapshot());
-            reviewResponse.setVariantOptions(review.getOrderItem().getVariantOptionsSnapshot());
-            if (review.getOrderItem().getProductVariant() != null
-                    && review.getOrderItem().getProductVariant().getProduct() != null) {
-                reviewResponse.setProductId(review.getOrderItem().getProductVariant().getProduct().getId());
+        OrderItem orderItem = review.getOrderItem();
+        if (orderItem != null) {
+            reviewResponseBuilder
+                .productName(orderItem.getProductNameSnapshot())
+                .variantOptions(orderItem.getVariantOptionsSnapshot());
+            ProductVariant variant = orderItem.getProductVariant();
+            if (variant != null && variant.getProduct() != null) {
+                reviewResponseBuilder.productId(variant.getProduct().getId());
             }
         }
-        return reviewResponse;
+        return reviewResponseBuilder.build();
     }
 
     public List<ReviewResponse> toResponseList(List<Review> reviews) {
         return reviews.stream().map(this::toResponse).toList();
     }
 
-    public void updateEntity(
-            ReviewRequest reviewRequest,
-            Review review
-    ) {
+    public void updateEntity(ReviewRequest reviewRequest, Review review) {
         review.setRating(reviewRequest.getRating());
         review.setComment(reviewRequest.getComment());
         review.setImageUrls(copyImageUrls(reviewRequest.getImageUrls()));
     }
 
     private List<String> copyImageUrls(List<String> imageUrls) {
-        return imageUrls == null ? List.of() : List.copyOf(imageUrls);
+        return imageUrls == null ? new ArrayList<>() : new ArrayList<>(imageUrls);
     }
 }

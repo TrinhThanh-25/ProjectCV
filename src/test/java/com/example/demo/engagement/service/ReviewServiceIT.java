@@ -1,0 +1,118 @@
+package com.example.demo.engagement.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.example.demo.common.exception.BusinessConflictException;
+import com.example.demo.common.exception.ResourceNotFoundException;
+import com.example.demo.config.ServiceIntegrationSupport;
+import com.example.demo.engagement.dto.request.ReviewRequest;
+import com.example.demo.engagement.dto.response.ReviewResponse;
+import com.example.demo.engagement.entity.Review;
+import com.example.demo.engagement.exception.OrderItemNotReviewableException;
+import com.example.demo.fixture.engagement.ReviewFixtures;
+import com.example.demo.fixture.order.OrderFixtures;
+import com.example.demo.order.enums.OrderStatus;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+class ReviewServiceIT extends ServiceIntegrationSupport {
+
+    private OrderFixtures orders;
+
+    private ReviewFixtures reviews;
+
+    @Autowired
+    ReviewService service;
+
+    @BeforeEach
+    void setUpFixtures() {
+        orders = new OrderFixtures(entityManager, transactionManager);
+        reviews = new ReviewFixtures(entityManager, transactionManager);
+    }
+
+    @Test
+    void createReview_shouldPersistAuthorAvatarAndHistoricalSnapshots() {
+        OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.COMPLETED);
+        jdbc.update(
+            "UPDATE users SET profile_image_url='https://example.test/avatar.png' WHERE id=?",
+            purchase.userId()
+        );
+        ReviewResponse created = service.createReview(
+            purchase.userId(),
+            purchase.orderId(),
+            purchase.itemId(),
+            request(4)
+        );
+        ReviewResponse loaded = service
+            .getReviewsForProduct(purchase.catalog().productId())
+            .getFirst();
+
+        assertThat(loaded.getId()).isEqualTo(created.getId());
+        assertThat(loaded.getAuthor().getProfileImageUrl()).isEqualTo(
+            "https://example.test/avatar.png"
+        );
+        assertThat(loaded.getProductName()).isEqualTo("Historical product");
+        assertThat(loaded.getImageUrls().size()).isEqualTo(1);
+    }
+
+    @Test
+    void createReview_shouldRejectDuplicateReview() {
+        OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.DELIVERED);
+        reviews.review(purchase, 3);
+
+        assertThrows(BusinessConflictException.class, () ->
+            service.createReview(
+                purchase.userId(),
+                purchase.orderId(),
+                purchase.itemId(),
+                request(4)
+            )
+        );
+    }
+
+    @Test
+    void createReview_shouldRejectPendingOrder() {
+        OrderFixtures.Purchase pending = orders.purchase(OrderStatus.PENDING);
+
+        assertThrows(OrderItemNotReviewableException.class, () ->
+            service.createReview(pending.userId(), pending.orderId(), pending.itemId(), request(4))
+        );
+    }
+
+    @Test
+    void updateReviewForOrderItem_shouldPersistUpdatedRating() {
+        OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.COMPLETED);
+        reviews.review(purchase, 4);
+        service.updateReviewForOrderItem(
+            purchase.userId(),
+            purchase.orderId(),
+            purchase.itemId(),
+            request(5)
+        );
+
+        assertThat(
+            service.getReviewsForProduct(purchase.catalog().productId()).getFirst().getRating()
+        ).isEqualTo(5);
+    }
+
+    @Test
+    void updateReviewForOrderItem_shouldRejectForeignReview() {
+        OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.DELIVERED);
+        reviews.review(purchase, 3);
+
+        assertThrows(ResourceNotFoundException.class, () ->
+            service.updateReviewForOrderItem(-1L, purchase.orderId(), purchase.itemId(), request(5))
+        );
+    }
+
+    private ReviewRequest request(int rating) {
+        ReviewRequest request = new ReviewRequest();
+        request.setRating(rating);
+        request.setComment("Review comment");
+        request.setImageUrls(List.of("https://example.test/review.png"));
+        return request;
+    }
+}
