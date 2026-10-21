@@ -9,20 +9,15 @@ import org.springframework.stereotype.Component;
 public class PaymentConverter {
 
     public PaymentResponse toResponse(Payment payment) {
-        PaymentResponse paymentResponse = new PaymentResponse();
-        paymentResponse.setId(payment.getId());
-        paymentResponse.setPaymentMethod(payment.getPaymentMethod());
-        paymentResponse.setProviderReference(payment.getProviderReference());
-        paymentResponse.setAmount(payment.getAmount());
-        paymentResponse.setPaymentStatus(payment.getPaymentStatus());
-        paymentResponse.setPaidAt(payment.getPaidAt());
-        paymentResponse.setOrderId(payment.getOrder() == null ? null : payment.getOrder().getId());
-        paymentResponse.setCurrency(
-                payment.getOrder() == null || payment.getOrder().getCheckout() == null
-                        ? null
-                        : payment.getOrder().getCheckout().getCurrency()
-        );
-        return paymentResponse;
+        return PaymentResponse.builder()
+            .id(payment.getId())
+            .paymentMethod(payment.getPaymentMethod())
+            .providerReference(payment.getProviderReference())
+            .amount(payment.getAmount())
+            .paymentStatus(payment.getPaymentStatus())
+            .paidAt(payment.getPaidAt())
+            .orderId(payment.getOrder() == null ? null : payment.getOrder().getId())
+            .build();
     }
 
     public List<PaymentResponse> toResponseList(List<Payment> entities) {

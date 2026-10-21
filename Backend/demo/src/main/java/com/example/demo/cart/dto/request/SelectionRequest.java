@@ -6,7 +6,8 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class CartSelectionRequest {
+public class SelectionRequest {
+
     @NotNull
     private Boolean selected;
 }

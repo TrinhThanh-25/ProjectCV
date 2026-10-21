@@ -1,9 +1,5 @@
 package com.example.demo.payment.service;
 
-import java.math.BigDecimal;
-
-import org.springframework.stereotype.Service;
-
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.order.entity.Order;
 import com.example.demo.payment.converter.PaymentConverter;
@@ -11,80 +7,88 @@ import com.example.demo.payment.dto.request.PaymentRequest;
 import com.example.demo.payment.dto.response.PaymentResponse;
 import com.example.demo.payment.entity.Payment;
 import com.example.demo.payment.enums.PaymentStatus;
+import com.example.demo.payment.exception.PaymentProcessingException;
 import com.example.demo.payment.repository.PaymentRepository;
+import com.example.demo.payment.validator.PaymentValidator;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PaymentServiceImpl implements PaymentService {
+
+    private final PaymentValidator paymentValidator;
     private final PaymentRepository paymentRepository;
     private final PaymentConverter paymentConverter;
 
     public PaymentServiceImpl(
-            PaymentRepository paymentRepository,
-            PaymentConverter paymentConverter) {
+        PaymentRepository paymentRepository,
+        PaymentConverter paymentConverter,
+        PaymentValidator paymentValidator
+    ) {
+        this.paymentValidator = paymentValidator;
         this.paymentRepository = paymentRepository;
         this.paymentConverter = paymentConverter;
     }
 
     @Override
-    public PaymentResponse createPendingPaymentForOrder(
-            Order order,
-            PaymentRequest request) {
-        validateOrderForPayment(order);
-        if (request == null || request.getPaymentMethod() == null) {
-            throw new IllegalArgumentException("Payment method is required");
-        }
-        validateLatestPaymentAllowsRetry(order.getId());
+    @Transactional
+    public Payment createPendingPaymentForOrder(Order order, PaymentRequest request) {
+        paymentValidator.validateOrderForPayment(order);
+        paymentValidator.validatePaymentRequest(request);
+        paymentRepository
+            .findFirstByOrderIdOrderByIdDesc(order.getId())
+            .ifPresent(paymentValidator::validateRetryAllowed);
 
-        Payment payment = new Payment();
-        payment.setOrder(order);
-        payment.setPaymentMethod(request.getPaymentMethod());
-        payment.setAmount(order.getPayableTotal());
-        payment.setPaymentStatus(PaymentStatus.PENDING);
-        payment.setProviderReference(null);
-        payment.setPaidAt(null);
-
-        return paymentConverter.toResponse(paymentRepository.save(payment));
+        Payment payment = Payment.builder()
+            .order(order)
+            .paymentMethod(request.getPaymentMethod())
+            .amount(order.getPayableTotal())
+            .paymentStatus(PaymentStatus.PENDING)
+            .providerReference(null)
+            .paidAt(null)
+            .build();
+        return paymentRepository.save(payment);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public PaymentResponse getLatestPaymentForOrder(Long orderId) {
-        Payment payment = paymentRepository.findFirstByOrderIdOrderByIdDesc(orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+        Payment payment = getLatestPaymentEntity(orderId);
         return paymentConverter.toResponse(payment);
     }
 
     @Override
-    public PaymentResponse completePaymentForOrder(Order order) {
-        validateOrderForPayment(order);
-        Payment payment = paymentRepository.findFirstByOrderIdOrderByIdDesc(order.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
-        if (payment.getPaymentStatus() != PaymentStatus.PENDING) {
-            throw new IllegalStateException("Only pending payments can be completed");
-        }
-        payment.setPaymentStatus(PaymentStatus.SUCCESS);
-        payment.setPaidAt(java.time.LocalDateTime.now());
-        return paymentConverter.toResponse(paymentRepository.save(payment));
-    }
-
-    private void validateLatestPaymentAllowsRetry(Long orderId) {
-        paymentRepository.findFirstByOrderIdOrderByIdDesc(orderId)
-                .ifPresent(payment -> {
-                    if (payment.getPaymentStatus() != PaymentStatus.FAILED) {
-                        throw new IllegalStateException(
-                                "A pending or successful payment already exists for order"
-                        );
-                    }
-                });
-    }
-
-    private void validateOrderForPayment(Order order) {
-        if (order == null || order.getId() == null) {
-            throw new IllegalArgumentException("Order must be saved before creating payment");
-        }
-        if (order.getPayableTotal() == null
-                || order.getPayableTotal().compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("Order payable total is invalid");
+    @Transactional
+    public void processPaymentForOrder(Order order) {
+        // call payment gateway to process payment
+        // if successful, update payment status to SUCCESS and set paidAt to current time
+        if (true) {
+            // simulate payment gateway response
+            Payment payment = getLatestPaymentEntity(order.getId());
+            paymentValidator.validatePendingPayment(payment);
+            payment.setPaymentStatus(PaymentStatus.SUCCESS);
+            payment.setPaidAt(LocalDateTime.now());
+            paymentRepository.save(payment);
+        } else {
+            throw new PaymentProcessingException("Payment processing failed");
         }
     }
 
+    @Override
+    @Transactional
+    public void updatePendingPaymentAmount(Long orderId, BigDecimal amount) {
+        paymentValidator.validateAmount(amount);
+        Payment payment = getLatestPaymentEntity(orderId);
+        paymentValidator.validatePendingPayment(payment);
+        payment.setAmount(amount);
+        paymentRepository.saveAndFlush(payment);
+    }
+
+    private Payment getLatestPaymentEntity(Long orderId) {
+        return paymentRepository
+            .findFirstByOrderIdOrderByIdDesc(orderId)
+            .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+    }
 }

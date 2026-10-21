@@ -8,6 +8,11 @@ import lombok.Setter;
 @Getter
 @Setter
 public class PaymentRequest {
+
     @NotNull
     private PaymentMethod paymentMethod;
+
+    public PaymentRequest(PaymentMethod paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
 }
