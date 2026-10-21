@@ -1,28 +1,16 @@
 package com.example.demo.auth.service;
 
-import java.util.Optional;
-
-import org.springframework.stereotype.Service;
-
 import com.example.demo.auth.entity.SocialAccount;
 import com.example.demo.auth.enums.SocialProvider;
-import com.example.demo.auth.repository.SocialAccountRepository;
+import com.example.demo.user.entity.User;
+import java.util.Optional;
 
-@Service
-public class SocialAccountService {
-    private final SocialAccountRepository socialAccountRepository;
+public interface SocialAccountService {
+    Optional<SocialAccount> getSocialAccountEntity(SocialProvider provider, String providerUserId);
 
-    public SocialAccountService(SocialAccountRepository socialAccountRepository) {
-        this.socialAccountRepository = socialAccountRepository;
-    }
+    void saveSocialAccount(SocialAccount socialAccount);
 
-    public Optional<SocialAccount> findSocialAccount(
-            SocialProvider provider,
-            String providerUserId) {
-        return socialAccountRepository.findByProviderAndProviderUserId(provider, providerUserId);
-    }
+    void validateProviderUserId(String providerUserId);
 
-    public SocialAccount saveSocialAccount(SocialAccount socialAccount) {
-        return socialAccountRepository.save(socialAccount);
-    }
+    User getLinkedUserEntity(SocialAccount account);
 }

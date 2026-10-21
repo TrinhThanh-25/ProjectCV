@@ -2,5 +2,6 @@ package com.example.demo.auth.enums;
 
 public enum SocialProvider {
     GOOGLE,
-    FACEBOOK
+    // Retained only for reading historical social_accounts rows; login is no longer supported.
+    FACEBOOK,
 }

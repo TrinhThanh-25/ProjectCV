@@ -1,17 +1,16 @@
 package com.example.demo.auth.oauth2.user;
 
+import com.example.demo.user.entity.User;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
-
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
-import com.example.demo.user.entity.User;
-
 public class CustomOidcUser implements OidcUser {
+
     private final OidcUser delegate;
     private final User user;
 

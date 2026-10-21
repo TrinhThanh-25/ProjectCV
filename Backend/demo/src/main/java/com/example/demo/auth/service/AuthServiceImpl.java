@@ -1,41 +1,43 @@
 package com.example.demo.auth.service;
 
+import com.example.demo.auth.dto.request.ChangePasswordRequest;
+import com.example.demo.auth.dto.request.LoginRequest;
+import com.example.demo.cart.service.CartService;
+import com.example.demo.user.entity.User;
+import com.example.demo.user.service.UserService;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-
-import com.example.demo.auth.dto.request.ChangePasswordRequest;
-import com.example.demo.auth.dto.request.LoginRequest;
-import com.example.demo.cart.service.CartService;
-import com.example.demo.user.entity.User;
-import com.example.demo.user.service.UserAccountService;
-
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthServiceImpl implements AuthService {
+
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
-    private final UserAccountService userAccountService;
+    private final UserService userService;
     private final CartService cartService;
 
     public AuthServiceImpl(
-            AuthenticationManager authenticationManager,
-            JwtService jwtService,
-            UserAccountService userAccountService,
-            CartService cartService) {
+        AuthenticationManager authenticationManager,
+        JwtService jwtService,
+        UserService userService,
+        CartService cartService
+    ) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
-        this.userAccountService = userAccountService;
+        this.userService = userService;
         this.cartService = cartService;
     }
 
     @Override
+    @Transactional
     public String register(LoginRequest registerRequest) {
-        User user = userAccountService.registerUser(
-                registerRequest.getUsername(),
-                registerRequest.getPassword()
+        User user = userService.getRegisteredUserEntity(
+            registerRequest.getUsername(),
+            registerRequest.getPassword()
         );
         cartService.createCartForUser(user);
 
@@ -44,6 +46,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public String login(LoginRequest loginRequest) {
         Authentication authentication = authenticate(loginRequest);
         return jwtService.generateAccessToken(authentication);
@@ -55,17 +58,21 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional
     public void changePassword(Long userId, ChangePasswordRequest changePasswordRequest) {
-        userAccountService.changePassword(userId, changePasswordRequest.getCurrentPassword(), changePasswordRequest.getNewPassword());
+        userService.changePassword(
+            userId,
+            changePasswordRequest.getCurrentPassword(),
+            changePasswordRequest.getNewPassword()
+        );
     }
 
     private Authentication authenticate(LoginRequest loginRequest) {
         UsernamePasswordAuthenticationToken authenticationToken =
-                UsernamePasswordAuthenticationToken.unauthenticated(
-                        loginRequest.getUsername(),
-                        loginRequest.getPassword()
-                );
+            UsernamePasswordAuthenticationToken.unauthenticated(
+                loginRequest.getUsername(),
+                loginRequest.getPassword()
+            );
         return authenticationManager.authenticate(authenticationToken);
     }
-
 }
