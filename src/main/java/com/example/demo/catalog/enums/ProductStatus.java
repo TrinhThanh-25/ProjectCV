@@ -4,5 +4,5 @@ public enum ProductStatus {
     DRAFT,
     ACTIVE,
     INACTIVE,
-    DELETED
+    DELETED,
 }
