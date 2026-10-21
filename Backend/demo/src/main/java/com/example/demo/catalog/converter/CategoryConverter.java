@@ -13,12 +13,13 @@ public class CategoryConverter {
         categoryResponse.setId(category.getId());
         categoryResponse.setCategoryName(category.getCategoryName());
         categoryResponse.setImageUrl(category.getImageUrl());
-        categoryResponse.setParentId(category.getParent() == null ? null : category.getParent().getId());
+        categoryResponse.setParentId(
+            category.getParent() == null ? null : category.getParent().getId()
+        );
         return categoryResponse;
     }
 
     public List<CategoryResponse> toResponseList(List<Category> categories) {
         return categories.stream().map(this::toResponse).toList();
     }
-
 }

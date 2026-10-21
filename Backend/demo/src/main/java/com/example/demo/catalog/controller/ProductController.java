@@ -1,21 +1,20 @@
 package com.example.demo.catalog.controller;
 
+import com.example.demo.catalog.dto.response.ProductCardResponse;
+import com.example.demo.catalog.dto.response.ProductDetailResponse;
+import com.example.demo.catalog.dto.response.ProductVariantResponse;
+import com.example.demo.catalog.service.ProductService;
 import java.util.List;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.example.demo.catalog.dto.response.ProductCardResponse;
-import com.example.demo.catalog.dto.response.ProductDetailResponse;
-import com.example.demo.catalog.dto.response.ProductVariantResponse;
-import com.example.demo.catalog.service.ProductService;
-
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {
+
     private final ProductService productService;
 
     public ProductController(ProductService productService) {
@@ -36,7 +35,8 @@ public class ProductController {
 
     @GetMapping("/{productId}/variants")
     public ResponseEntity<List<ProductVariantResponse>> getProductVariants(
-            @PathVariable Long productId) {
+        @PathVariable Long productId
+    ) {
         List<ProductVariantResponse> variants = productService.getProductVariants(productId);
         return ResponseEntity.ok(variants);
     }
