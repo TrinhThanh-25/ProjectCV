@@ -2,6 +2,10 @@
 /.tools/
 /.codex/
 /.agents/
+/.github/
+/Frontend/
+/data-collector/
+/Database-Design/
 /Backend/demo/postman/
 /Backend/demo/src/test/java/com/example/demo/example/
 /Backend/demo/API_ENDPOINTS.md
@@ -19,6 +23,12 @@
 application-local.properties
 application-local.yml
 application-local.yaml
+application-local-*.properties
+application-local-*.yml
+application-local-*.yaml
+application-*-local.properties
+application-*-local.yml
+application-*-local.yaml
 application-secrets.properties
 application-secrets.yml
 application-secrets.yaml
@@ -70,3 +80,5 @@ logs/
 *.bak
 *.swp
 *~
+
+TODOlist.md
