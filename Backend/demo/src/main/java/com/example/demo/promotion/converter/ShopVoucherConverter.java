@@ -3,85 +3,79 @@ package com.example.demo.promotion.converter;
 import com.example.demo.promotion.dto.response.ShopVoucherDetailResponse;
 import com.example.demo.promotion.dto.response.ShopVoucherSummaryResponse;
 import com.example.demo.promotion.entity.ShopVoucher;
-import com.example.demo.promotion.enums.RedemptionStatus;
-import java.time.Duration;
-import java.time.LocalDateTime;
+import com.example.demo.promotion.util.VoucherUtils;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Component;
 
 @Component
 public class ShopVoucherConverter {
 
-    public ShopVoucherSummaryResponse toSummaryResponse(ShopVoucher shopVoucher) {
-        ShopVoucherSummaryResponse response = new ShopVoucherSummaryResponse();
-        response.setId(shopVoucher.getId());
-        response.setTitle(shopVoucher.getTitle());
-        response.setValidFrom(shopVoucher.getValidFrom());
-        response.setValidUntil(shopVoucher.getValidUntil());
-        response.setRemainingSeconds(calculateRemainingSeconds(
-                shopVoucher.getValidFrom(),
-                shopVoucher.getValidUntil()
-        ));
-        response.setAvailable(isAvailable(shopVoucher));
-        return response;
+    public ShopVoucherSummaryResponse toSummaryResponse(ShopVoucher shopVoucher, long usedCount) {
+        return ShopVoucherSummaryResponse.builder()
+            .id(shopVoucher.getId())
+            .title(shopVoucher.getTitle())
+            .validFrom(shopVoucher.getValidFrom())
+            .validUntil(shopVoucher.getValidUntil())
+            .remainingSeconds(
+                VoucherUtils.getRemainingSeconds(
+                    shopVoucher.getValidFrom(),
+                    shopVoucher.getValidUntil()
+                )
+            )
+            .available(isAvailable(shopVoucher, usedCount))
+            .build();
     }
 
     public List<ShopVoucherSummaryResponse> toSummaryResponseList(
-            List<ShopVoucher> shopVouchers) {
-        return shopVouchers.stream().map(this::toSummaryResponse).toList();
+        List<ShopVoucher> shopVouchers,
+        Map<Long, Long> usedCounts
+    ) {
+        return shopVouchers
+            .stream()
+            .map(voucher ->
+                toSummaryResponse(voucher, usedCounts.getOrDefault(voucher.getId(), 0L))
+            )
+            .toList();
     }
 
-    public ShopVoucherDetailResponse toDetailResponse(ShopVoucher shopVoucher) {
-        ShopVoucherDetailResponse response = new ShopVoucherDetailResponse();
-        response.setId(shopVoucher.getId());
-        response.setShopId(shopVoucher.getShop().getId());
-        response.setTitle(shopVoucher.getTitle());
-        response.setDescription(shopVoucher.getDescription());
-        response.setVoucherCode(shopVoucher.getVoucherCode());
-        response.setDiscountType(shopVoucher.getDiscountType());
-        response.setDiscountValue(shopVoucher.getDiscountValue());
-        response.setMinimumSpend(shopVoucher.getMinimumSpend());
-        response.setMaximumDiscount(shopVoucher.getMaximumDiscount());
-        response.setValidFrom(shopVoucher.getValidFrom());
-        response.setValidUntil(shopVoucher.getValidUntil());
-        response.setRemainingSeconds(calculateRemainingSeconds(
-                shopVoucher.getValidFrom(),
-                shopVoucher.getValidUntil()
-        ));
-        response.setUsageLimit(shopVoucher.getUsageLimit());
-        response.setRemainingUsage(calculateRemainingUsage(shopVoucher));
-        response.setAvailable(isAvailable(shopVoucher));
-        return response;
+    public ShopVoucherDetailResponse toDetailResponse(ShopVoucher shopVoucher, long usedCount) {
+        return ShopVoucherDetailResponse.builder()
+            .id(shopVoucher.getId())
+            .shopId(shopVoucher.getShop().getId())
+            .title(shopVoucher.getTitle())
+            .description(shopVoucher.getDescription())
+            .voucherCode(shopVoucher.getVoucherCode())
+            .discountType(shopVoucher.getDiscountType())
+            .discountValue(shopVoucher.getDiscountValue())
+            .minimumSpend(shopVoucher.getMinimumSpend())
+            .maximumDiscount(shopVoucher.getMaximumDiscount())
+            .validFrom(shopVoucher.getValidFrom())
+            .validUntil(shopVoucher.getValidUntil())
+            .remainingSeconds(
+                VoucherUtils.getRemainingSeconds(
+                    shopVoucher.getValidFrom(),
+                    shopVoucher.getValidUntil()
+                )
+            )
+            .usageLimit(shopVoucher.getUsageLimit())
+            .remainingUsage(calculateRemainingUsage(shopVoucher, usedCount))
+            .available(isAvailable(shopVoucher, usedCount))
+            .build();
     }
 
-    private Integer calculateRemainingUsage(ShopVoucher shopVoucher) {
+    private Integer calculateRemainingUsage(ShopVoucher shopVoucher, long usedCount) {
         if (shopVoucher.getUsageLimit() == null) {
             return null;
         }
-        long appliedRedemptions = shopVoucher.getRedemptions() == null
-                ? 0L
-                : shopVoucher.getRedemptions().stream()
-                        .filter(redemption -> redemption.getRedemptionStatus() == RedemptionStatus.APPLIED)
-                        .count();
-        return Math.max(shopVoucher.getUsageLimit() - Math.toIntExact(appliedRedemptions), 0);
+        return (int) Math.max((long) shopVoucher.getUsageLimit() - usedCount, 0L);
     }
 
-    private Long calculateRemainingSeconds(LocalDateTime validFrom, LocalDateTime validUntil) {
-        if (validUntil == null || !isActive(validFrom, validUntil)) {
-            return null;
-        }
-        return Math.max(Duration.between(LocalDateTime.now(), validUntil).getSeconds(), 0L);
-    }
-
-    private boolean isAvailable(ShopVoucher shopVoucher) {
-        Integer remainingUsage = calculateRemainingUsage(shopVoucher);
-        return isActive(shopVoucher.getValidFrom(), shopVoucher.getValidUntil())
-                && (remainingUsage == null || remainingUsage > 0);
-    }
-
-    private boolean isActive(LocalDateTime validFrom, LocalDateTime validUntil) {
-        LocalDateTime now = LocalDateTime.now();
-        return (validFrom == null || !validFrom.isAfter(now))
-                && (validUntil == null || !validUntil.isBefore(now));
+    private boolean isAvailable(ShopVoucher shopVoucher, long usedCount) {
+        Integer remainingUsage = calculateRemainingUsage(shopVoucher, usedCount);
+        return (
+            VoucherUtils.isActive(shopVoucher.getValidFrom(), shopVoucher.getValidUntil()) &&
+            VoucherUtils.hasRemainingUsage(remainingUsage)
+        );
     }
 }

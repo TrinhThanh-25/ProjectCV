@@ -1,50 +1,61 @@
 package com.example.demo.promotion.entity;
 
-import lombok.Getter;
-import lombok.Setter;
-
 import com.example.demo.order.entity.Order;
-import com.example.demo.promotion.enums.RedemptionStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
-import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "shop_voucher_redemptions")
 @Getter
 @Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class ShopVoucherRedemption {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Positive
     private Long id;
 
     @Column(name = "applied_discount")
+    @NotNull
+    @Positive
+    @Digits(integer = 36, fraction = 2)
     private BigDecimal appliedDiscount;
 
     @Column(name = "redeemed_at")
+    @NotNull
+    @PastOrPresent
     private LocalDateTime redeemedAt;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "redemption_status")
-    private RedemptionStatus redemptionStatus;
-
-    @ManyToOne(optional = false)
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "shop_voucher_id", nullable = false)
     @NotNull
     private ShopVoucher shopVoucher;
 
-    @OneToOne(optional = true)
-    @JoinColumn(name = "order_id", nullable = true, unique = true)
+    @OneToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "order_id", nullable = false, unique = true)
+    @NotNull
     private Order order;
 }

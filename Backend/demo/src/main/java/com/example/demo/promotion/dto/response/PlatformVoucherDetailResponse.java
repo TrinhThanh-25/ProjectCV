@@ -3,12 +3,20 @@ package com.example.demo.promotion.dto.response;
 import com.example.demo.promotion.enums.DiscountType;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Getter
 @Setter
+@Builder(toBuilder = true)
+@NoArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class PlatformVoucherDetailResponse {
+
     private Long id;
     private String title;
     private String description;

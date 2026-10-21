@@ -2,7 +2,7 @@ package com.example.demo.promotion.controller;
 
 import com.example.demo.promotion.dto.response.PlatformVoucherDetailResponse;
 import com.example.demo.promotion.dto.response.PlatformVoucherSummaryResponse;
-import com.example.demo.promotion.service.VoucherService;
+import com.example.demo.promotion.service.PlatformVoucherService;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,24 +13,26 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/platform-vouchers")
 public class VoucherController {
-    private final VoucherService voucherService;
 
-    public VoucherController(VoucherService voucherService) {
-        this.voucherService = voucherService;
+    private final PlatformVoucherService platformVoucherService;
+
+    public VoucherController(PlatformVoucherService platformVoucherService) {
+        this.platformVoucherService = platformVoucherService;
     }
 
     @GetMapping
     public ResponseEntity<List<PlatformVoucherSummaryResponse>> getPlatformVouchers() {
         List<PlatformVoucherSummaryResponse> platformVoucherResponses =
-                voucherService.getPlatformVouchers();
+            platformVoucherService.getPlatformVouchers();
         return ResponseEntity.ok(platformVoucherResponses);
     }
 
     @GetMapping("/{voucherId}")
     public ResponseEntity<PlatformVoucherDetailResponse> getPlatformVoucher(
-            @PathVariable Long voucherId) {
+        @PathVariable Long voucherId
+    ) {
         PlatformVoucherDetailResponse platformVoucherResponse =
-                voucherService.getPlatformVoucher(voucherId);
+            platformVoucherService.getPlatformVoucher(voucherId);
         return ResponseEntity.ok(platformVoucherResponse);
     }
 }
