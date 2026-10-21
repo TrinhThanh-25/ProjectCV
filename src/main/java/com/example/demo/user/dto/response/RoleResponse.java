@@ -8,6 +8,7 @@ import lombok.Setter;
 @Getter
 @Setter
 public class RoleResponse {
+
     private Long id;
     private RoleName roleName;
     private List<PermissionResponse> permissions;

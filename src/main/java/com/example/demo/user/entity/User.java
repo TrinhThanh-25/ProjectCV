@@ -1,10 +1,7 @@
 package com.example.demo.user.entity;
 
-import java.time.LocalDateTime;
-import java.util.List;
-
-import com.example.demo.cart.entity.Cart;
 import com.example.demo.auth.entity.SocialAccount;
+import com.example.demo.cart.entity.Cart;
 import com.example.demo.engagement.entity.Review;
 import com.example.demo.engagement.entity.UserShopFollow;
 import com.example.demo.engagement.entity.Wishlist;
@@ -14,11 +11,13 @@ import com.example.demo.promotion.entity.UserPlatformVoucher;
 import com.example.demo.shop.entity.Shop;
 import com.example.demo.user.enums.AccountStatus;
 import com.example.demo.user.enums.Gender;
-
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -29,35 +28,62 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Set;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
 @Table(name = "users")
 @Getter
 @Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class User {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Positive
     private Long id;
 
     @Column(name = "display_name")
+    @Size(max = 255)
     private String displayName;
 
     @Column(name = "username", unique = true)
+    @NotBlank
+    @Size(min = 3, max = 255)
     private String username;
 
     @Column(name = "password")
+    @Size(max = 255)
     private String password;
 
     @Column(name = "email", unique = true)
+    @Email
+    @Size(max = 255)
     private String email;
 
     @Column(name = "phone_number")
+    @Size(max = 30)
     private String phoneNumber;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "account_status")
+    @NotNull
     private AccountStatus accountStatus;
 
     @Enumerated(EnumType.STRING)
@@ -65,48 +91,91 @@ public class User {
     private Gender gender;
 
     @Column(name = "date_of_birth")
+    @PastOrPresent
     private LocalDateTime dateOfBirth;
 
     @Column(name = "joined_at")
+    @NotNull
+    @PastOrPresent
     private LocalDateTime joinedAt;
 
     @Column(name = "profile_image_url", length = 2048)
+    @Size(max = 2048)
     private String profileImageUrl;
 
-    @ManyToMany
-    @JoinTable(name = "user_roles",
-            joinColumns = @JoinColumn(name = "user_id"),
-            inverseJoinColumns = @JoinColumn(name = "role_id"))
-    private List<Role> roles;
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "user_roles",
+        joinColumns = @JoinColumn(
+            name = "user_id",
+            foreignKey = @ForeignKey(options = "on delete cascade")
+        ),
+        inverseJoinColumns = @JoinColumn(
+            name = "role_id",
+            foreignKey = @ForeignKey(options = "on delete cascade")
+        )
+    )
+    @NotEmpty
+    private Set<Role> roles;
 
-    @OneToMany(mappedBy = "user")
+    @OneToMany(
+        mappedBy = "user",
+        fetch = FetchType.LAZY,
+        cascade = CascadeType.REMOVE,
+        orphanRemoval = true
+    )
     private List<Address> addresses;
 
-    @OneToOne(mappedBy = "owner")
+    @OneToOne(mappedBy = "owner", fetch = FetchType.LAZY)
     private Shop shop;
 
-    @OneToOne(mappedBy = "user")
+    @OneToOne(
+        mappedBy = "user",
+        fetch = FetchType.LAZY,
+        cascade = CascadeType.REMOVE,
+        orphanRemoval = true
+    )
     private Cart cart;
 
-    @OneToMany(mappedBy = "user")
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
     private List<Checkout> checkouts;
 
-    @OneToMany(mappedBy = "user")
+    @OneToMany(
+        mappedBy = "user",
+        fetch = FetchType.LAZY,
+        cascade = CascadeType.REMOVE,
+        orphanRemoval = true
+    )
     private List<UserPlatformVoucher> userPlatformVouchers;
 
-    @OneToMany(mappedBy = "user")
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
     private List<Review> reviews;
 
-    @OneToMany(mappedBy = "user")
+    @OneToMany(
+        mappedBy = "user",
+        fetch = FetchType.LAZY,
+        cascade = CascadeType.REMOVE,
+        orphanRemoval = true
+    )
     private List<Wishlist> wishlistItems;
 
-    @OneToMany(mappedBy = "user")
+    @OneToMany(
+        mappedBy = "user",
+        fetch = FetchType.LAZY,
+        cascade = CascadeType.REMOVE,
+        orphanRemoval = true
+    )
     private List<UserShopFollow> shopFollows;
 
-    @OneToMany(mappedBy = "user")
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
     private List<MediaAsset> mediaAssets;
 
-    @OneToMany(mappedBy = "user")
+    @OneToMany(
+        mappedBy = "user",
+        fetch = FetchType.LAZY,
+        cascade = CascadeType.REMOVE,
+        orphanRemoval = true
+    )
     private List<SocialAccount> socialAccounts;
 
     @PrePersist
@@ -115,5 +184,4 @@ public class User {
             joinedAt = LocalDateTime.now();
         }
     }
-
 }

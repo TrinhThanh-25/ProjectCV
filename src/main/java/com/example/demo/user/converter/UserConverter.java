@@ -12,28 +12,28 @@ import org.springframework.stereotype.Component;
 public class UserConverter {
 
     public User toEntity(UserRequest userRequest) {
-        User user = new User();
-        user.setDisplayName(userRequest.getDisplayName());
-        user.setUsername(userRequest.getUsername());
-        user.setEmail(userRequest.getEmail());
-        user.setPhoneNumber(userRequest.getPhoneNumber());
-        user.setGender(userRequest.getGender());
-        user.setDateOfBirth(userRequest.getDateOfBirth());
-        return user;
+        return User.builder()
+            .displayName(userRequest.getDisplayName())
+            .username(userRequest.getUsername())
+            .email(userRequest.getEmail())
+            .phoneNumber(userRequest.getPhoneNumber())
+            .gender(userRequest.getGender())
+            .dateOfBirth(userRequest.getDateOfBirth())
+            .build();
     }
 
     public UserResponse toResponse(User user) {
-        UserResponse userResponse = new UserResponse();
-        userResponse.setId(user.getId());
-        userResponse.setDisplayName(user.getDisplayName());
-        userResponse.setUsername(user.getUsername());
-        userResponse.setEmail(user.getEmail());
-        userResponse.setPhoneNumber(user.getPhoneNumber());
-        userResponse.setAccountStatus(user.getAccountStatus());
-        userResponse.setGender(user.getGender());
-        userResponse.setDateOfBirth(user.getDateOfBirth());
-        userResponse.setProfileImageUrl(user.getProfileImageUrl());
-        return userResponse;
+        return UserResponse.builder()
+            .id(user.getId())
+            .displayName(user.getDisplayName())
+            .username(user.getUsername())
+            .email(user.getEmail())
+            .phoneNumber(user.getPhoneNumber())
+            .accountStatus(user.getAccountStatus())
+            .gender(user.getGender())
+            .dateOfBirth(user.getDateOfBirth())
+            .profileImageUrl(user.getProfileImageUrl())
+            .build();
     }
 
     public List<UserResponse> toResponseList(List<User> users) {
@@ -54,26 +54,26 @@ public class UserConverter {
     }
 
     public UserProfileResponse toProfileResponse(
-            User user,
-            Long followingCount,
-            Long followerCount,
-            Double rating) {
-        UserProfileResponse response = new UserProfileResponse();
-        response.setUsername(user.getUsername());
-        response.setProfileImageUrl(user.getProfileImageUrl());
-        response.setFollowingCount(followingCount);
-        response.setFollowerCount(followerCount);
-        response.setRating(rating);
-        response.setJoinedAt(user.getJoinedAt());
-        return response;
+        User user,
+        Long followingCount,
+        Long followerCount,
+        Double rating
+    ) {
+        return UserProfileResponse.builder()
+            .username(user.getUsername())
+            .profileImageUrl(user.getProfileImageUrl())
+            .followingCount(followingCount)
+            .followerCount(followerCount)
+            .rating(rating)
+            .joinedAt(user.getJoinedAt())
+            .build();
     }
 
-    public void updateEntity(
-            UserRequest userRequest,
-            User user
-    ) {
+    public void updateEntity(UserRequest userRequest, User user) {
         user.setDisplayName(userRequest.getDisplayName());
-        user.setUsername(userRequest.getUsername());
+        if (userRequest.getUsername() != null) {
+            user.setUsername(userRequest.getUsername());
+        }
         user.setEmail(userRequest.getEmail());
         user.setPhoneNumber(userRequest.getPhoneNumber());
         user.setGender(userRequest.getGender());

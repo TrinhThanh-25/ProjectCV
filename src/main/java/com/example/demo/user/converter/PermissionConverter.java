@@ -1,11 +1,9 @@
 package com.example.demo.user.converter;
 
-import java.util.List;
-
-import org.springframework.stereotype.Component;
-
 import com.example.demo.user.dto.response.PermissionResponse;
 import com.example.demo.user.entity.Permission;
+import java.util.List;
+import org.springframework.stereotype.Component;
 
 @Component
 public class PermissionConverter {
