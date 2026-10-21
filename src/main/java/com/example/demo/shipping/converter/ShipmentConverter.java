@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class ShipmentConverter {
+
     private final ShipmentTrackingEventConverter trackingEventConverter;
 
     public ShipmentConverter(ShipmentTrackingEventConverter trackingEventConverter) {
@@ -14,33 +15,34 @@ public class ShipmentConverter {
     }
 
     public ShipmentResponse toResponse(Shipment shipment) {
-        ShipmentResponse shipmentResponse = new ShipmentResponse();
-        shipmentResponse.setId(shipment.getId());
-        shipmentResponse.setTrackingNumber(shipment.getTrackingNumber());
-        shipmentResponse.setShipmentStatus(shipment.getShipmentStatus());
-        shipmentResponse.setEstimatedDeliveryAt(shipment.getEstimatedDeliveryAt());
-        shipmentResponse.setShippedAt(shipment.getShippedAt());
-        shipmentResponse.setDeliveredAt(shipment.getDeliveredAt());
-        shipmentResponse.setOrderId(shipment.getOrder() == null ? null : shipment.getOrder().getId());
-        shipmentResponse.setCarrierId(shipment.getCarrier() == null ? null : shipment.getCarrier().getId());
-        shipmentResponse.setCarrierName(
-                shipment.getCarrier() == null ? null : shipment.getCarrier().getCarrierName()
-        );
-        shipmentResponse.setTrackingEvents(
-                trackingEventConverter.toResponseList(shipment.getTrackingEvents())
-        );
+        ShipmentResponse.ShipmentResponseBuilder shipmentResponseBuilder =
+            ShipmentResponse.builder()
+                .id(shipment.getId())
+                .trackingNumber(shipment.getTrackingNumber())
+                .shipmentStatus(shipment.getShipmentStatus())
+                .estimatedDeliveryAt(shipment.getEstimatedDeliveryAt())
+                .shippedAt(shipment.getShippedAt())
+                .deliveredAt(shipment.getDeliveredAt())
+                .orderId(shipment.getOrder() == null ? null : shipment.getOrder().getId())
+                .carrierId(shipment.getCarrier() == null ? null : shipment.getCarrier().getId())
+                .carrierName(
+                    shipment.getCarrier() == null ? null : shipment.getCarrier().getCarrierName()
+                )
+                .trackingEvents(
+                    trackingEventConverter.toResponseList(shipment.getTrackingEvents())
+                );
         if (shipment.getOrder() != null) {
-            shipmentResponse.setRecipientNameSnapshot(
-                    shipment.getOrder().getRecipientNameSnapshot()
+            shipmentResponseBuilder.recipientNameSnapshot(
+                shipment.getOrder().getRecipientNameSnapshot()
             );
-            shipmentResponse.setRecipientPhoneSnapshot(
-                    shipment.getOrder().getRecipientPhoneSnapshot()
+            shipmentResponseBuilder.recipientPhoneSnapshot(
+                shipment.getOrder().getRecipientPhoneSnapshot()
             );
-            shipmentResponse.setDeliveryAddressSnapshot(
-                    shipment.getOrder().getDeliveryAddressSnapshot()
+            shipmentResponseBuilder.deliveryAddressSnapshot(
+                shipment.getOrder().getDeliveryAddressSnapshot()
             );
         }
-        return shipmentResponse;
+        return shipmentResponseBuilder.build();
     }
 
     public List<ShipmentResponse> toResponseList(List<Shipment> shipments) {
@@ -49,5 +51,4 @@ public class ShipmentConverter {
         }
         return shipments.stream().map(this::toResponse).toList();
     }
-
 }
