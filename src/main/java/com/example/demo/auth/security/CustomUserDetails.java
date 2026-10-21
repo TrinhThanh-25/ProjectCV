@@ -1,17 +1,16 @@
 package com.example.demo.auth.security;
 
+import com.example.demo.user.entity.User;
+import com.example.demo.user.enums.AccountStatus;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
-
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import com.example.demo.user.entity.User;
-import com.example.demo.user.enums.AccountStatus;
-
 public class CustomUserDetails implements UserDetails {
+
     private final User user;
 
     public CustomUserDetails(User user) {
@@ -40,10 +39,13 @@ public class CustomUserDetails implements UserDetails {
                 authorities.add(new SimpleGrantedAuthority("ROLE_" + role.getRoleName().name()));
             }
             if (role.getPermissions() != null) {
-                role.getPermissions().stream()
-                        .filter(permission -> permission.getPermissionName() != null)
-                        .map(permission -> new SimpleGrantedAuthority(permission.getPermissionName().name()))
-                        .forEach(authorities::add);
+                role.getPermissions()
+                    .stream()
+                    .filter(permission -> permission.getPermissionName() != null)
+                    .map(permission ->
+                        new SimpleGrantedAuthority(permission.getPermissionName().name())
+                    )
+                    .forEach(authorities::add);
             }
         });
 
@@ -57,8 +59,10 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        return user.getAccountStatus() != AccountStatus.SUSPENDED
-                && user.getAccountStatus() != AccountStatus.BANNED;
+        return (
+            user.getAccountStatus() != AccountStatus.SUSPENDED &&
+            user.getAccountStatus() != AccountStatus.BANNED
+        );
     }
 
     @Override

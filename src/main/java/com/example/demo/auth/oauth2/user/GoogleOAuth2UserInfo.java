@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.Objects;
 
 public class GoogleOAuth2UserInfo implements OAuth2UserInfo {
+
     private final Map<String, Object> attributes;
 
     public GoogleOAuth2UserInfo(Map<String, Object> attributes) {

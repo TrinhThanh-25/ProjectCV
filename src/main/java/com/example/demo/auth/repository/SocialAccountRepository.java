@@ -7,7 +7,9 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface SocialAccountRepository extends JpaRepository<SocialAccount, Long> {
-    @EntityGraph(attributePaths = {"user", "user.roles", "user.roles.permissions"})
+    @EntityGraph(attributePaths = { "user", "user.roles", "user.roles.permissions" })
     Optional<SocialAccount> findByProviderAndProviderUserId(
-            SocialProvider provider, String providerUserId);
+        SocialProvider provider,
+        String providerUserId
+    );
 }
