@@ -6,7 +6,6 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ShipmentRepository extends JpaRepository<Shipment, Long> {
-
-    @EntityGraph(attributePaths = {"carrier", "trackingEvents"})
+    @EntityGraph(attributePaths = { "carrier", "trackingEvents", "order" })
     List<Shipment> findByOrderIdOrderByIdAsc(Long orderId);
 }

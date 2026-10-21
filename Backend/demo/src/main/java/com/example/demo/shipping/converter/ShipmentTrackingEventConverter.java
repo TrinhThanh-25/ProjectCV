@@ -10,34 +10,28 @@ import org.springframework.stereotype.Component;
 public class ShipmentTrackingEventConverter {
 
     public ShipmentTrackingEventResponse toResponse(ShipmentTrackingEvent event) {
-        ShipmentTrackingEventResponse response = new ShipmentTrackingEventResponse();
-        response.setId(event.getId());
-        response.setStatus(event.getStatus());
-        response.setTitle(event.getTitle());
-        response.setDescription(event.getDescription());
-        response.setLocation(event.getLocation());
-        response.setOccurredAt(event.getOccurredAt());
-        response.setShipmentId(event.getShipment() == null ? null : event.getShipment().getId());
-        return response;
+        return ShipmentTrackingEventResponse.builder()
+            .id(event.getId())
+            .status(event.getStatus())
+            .title(event.getTitle())
+            .description(event.getDescription())
+            .location(event.getLocation())
+            .occurredAt(event.getOccurredAt())
+            .shipmentId(event.getShipment() == null ? null : event.getShipment().getId())
+            .build();
     }
 
     public List<ShipmentTrackingEventResponse> toResponseList(List<ShipmentTrackingEvent> events) {
         if (events == null) {
             return List.of();
         }
-        Comparator<ShipmentTrackingEvent> newestFirst = Comparator
-                .comparing(
-                        ShipmentTrackingEvent::getOccurredAt,
-                        Comparator.nullsLast(Comparator.reverseOrder())
-                )
-                .thenComparing(
-                        ShipmentTrackingEvent::getId,
-                        Comparator.nullsLast(Comparator.reverseOrder())
-                );
-        return events.stream()
-                .sorted(newestFirst)
-                .map(this::toResponse)
-                .toList();
+        Comparator<ShipmentTrackingEvent> newestFirst = Comparator.comparing(
+            ShipmentTrackingEvent::getOccurredAt,
+            Comparator.nullsLast(Comparator.reverseOrder())
+        ).thenComparing(
+            ShipmentTrackingEvent::getId,
+            Comparator.nullsLast(Comparator.reverseOrder())
+        );
+        return events.stream().sorted(newestFirst).map(this::toResponse).toList();
     }
-
 }
