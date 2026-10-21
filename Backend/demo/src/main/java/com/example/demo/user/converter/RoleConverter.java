@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class RoleConverter {
+
     private final PermissionConverter permissionConverter;
 
     public RoleConverter(PermissionConverter permissionConverter) {
@@ -17,14 +18,15 @@ public class RoleConverter {
         RoleResponse roleResponse = new RoleResponse();
         roleResponse.setId(role.getId());
         roleResponse.setRoleName(role.getRoleName());
-        roleResponse.setPermissions(role.getPermissions() == null
+        roleResponse.setPermissions(
+            role.getPermissions() == null
                 ? List.of()
-                : permissionConverter.toResponseList(role.getPermissions()));
+                : permissionConverter.toResponseList(role.getPermissions())
+        );
         return roleResponse;
     }
 
     public List<RoleResponse> toResponseList(List<Role> roles) {
         return roles.stream().map(this::toResponse).toList();
     }
-
 }
