@@ -1,0 +1,50 @@
+package com.example.demo.engagement.controller;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.example.demo.config.ApiIntegrationSupport;
+import com.example.demo.fixture.catalog.ProductFixtures;
+import com.example.demo.fixture.order.OrderFixtures;
+import com.example.demo.order.enums.OrderStatus;
+import org.junit.jupiter.api.Test;
+
+class ProductReviewControllerIT extends ApiIntegrationSupport {
+
+    @Test
+    void getProductReviews_shouldReturnPersistedAuthorAndHistoricalProductSnapshot()
+        throws Exception {
+        OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.COMPLETED);
+        reviews.review(purchase, 4);
+        jdbc.update(
+            "UPDATE users SET profile_image_url='https://example.test/avatar.png' WHERE id=?",
+            purchase.userId()
+        );
+
+        mvc.perform(
+            get("/api/products/{id}/reviews", purchase.catalog().productId()).cookie(
+                accessToken(purchase.userId())
+            )
+        )
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].rating").value(4))
+            .andExpect(jsonPath("$[0].productName").value("Historical product"))
+            .andExpect(
+                jsonPath("$[0].author.profileImageUrl").value("https://example.test/avatar.png")
+            );
+    }
+
+    @Test
+    void getProductReviews_shouldReturnEmptyList_whenProductHasNoReviews() throws Exception {
+        ProductFixtures.Catalog catalog = products.catalog();
+
+        mvc.perform(
+            get("/api/products/{id}/reviews", catalog.productId()).cookie(
+                accessToken(catalog.ownerId())
+            )
+        )
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+    }
+}

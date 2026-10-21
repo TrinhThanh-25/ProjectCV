@@ -1,61 +1,62 @@
 package com.example.demo.engagement.service;
 
-import java.time.LocalDateTime;
-import java.util.List;
-
-import org.springframework.stereotype.Service;
-
-import com.example.demo.catalog.service.ProductAccessService;
+import com.example.demo.catalog.service.ProductService;
+import com.example.demo.common.exception.BusinessConflictException;
+import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.engagement.converter.ReviewConverter;
 import com.example.demo.engagement.dto.request.ReviewRequest;
 import com.example.demo.engagement.dto.response.ReviewResponse;
 import com.example.demo.engagement.entity.Review;
 import com.example.demo.engagement.repository.ReviewRepository;
 import com.example.demo.order.entity.OrderItem;
-import com.example.demo.order.service.OrderService;
+import com.example.demo.order.service.OrderItemService;
 import com.example.demo.user.entity.User;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import java.time.LocalDateTime;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ReviewServiceImpl implements ReviewService {
+
     private final ReviewRepository reviewRepository;
-    private final ProductAccessService productAccessService;
-    private final OrderService orderService;
+    private final ProductService productService;
+    private final OrderItemService orderItemService;
     private final ReviewConverter reviewConverter;
 
     public ReviewServiceImpl(
-            ReviewRepository reviewRepository,
-            ProductAccessService productAccessService,
-            OrderService orderService,
-            ReviewConverter reviewConverter) {
+        ReviewRepository reviewRepository,
+        ProductService productService,
+        OrderItemService orderItemService,
+        ReviewConverter reviewConverter
+    ) {
         this.reviewRepository = reviewRepository;
-        this.productAccessService = productAccessService;
-        this.orderService = orderService;
+        this.productService = productService;
+        this.orderItemService = orderItemService;
         this.reviewConverter = reviewConverter;
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ReviewResponse> getReviewsForProduct(Long productId) {
-        productAccessService.findPublicProduct(productId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
-        return reviewRepository.findByOrderItemProductVariantProductId(productId).stream()
-                .map(reviewConverter::toResponse)
-                .toList();
+        productService.getProductEntity(productId);
+        return reviewConverter.toResponseList(
+            reviewRepository.findByOrderItemProductVariantProductId(productId)
+        );
     }
 
     @Override
+    @Transactional
     public ReviewResponse createReview(
-            Long userId,
-            Long orderId,
-            Long orderItemId,
-            ReviewRequest reviewRequest) {
-        validateRequest(reviewRequest);
-        OrderItem orderItem = orderService.getReviewableOrderItem(userId, orderId, orderItemId);
+        Long userId,
+        Long orderId,
+        Long orderItemId,
+        ReviewRequest reviewRequest
+    ) {
+        OrderItem orderItem = orderItemService.getOrderItemEntity(userId, orderId, orderItemId);
+        orderItemService.validateReviewableOrderItem(orderItem);
         User user = orderItem.getOrder().getCheckout().getUser();
-        if (reviewRepository.existsByOrderItemId(orderItemId)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Order item already reviewed");
-        }
+        validateNotReviewed(orderItemId);
         Review review = reviewConverter.toEntity(reviewRequest);
         review.setUser(user);
         review.setOrderItem(orderItem);
@@ -65,28 +66,31 @@ public class ReviewServiceImpl implements ReviewService {
     }
 
     @Override
+    @Transactional
     public ReviewResponse updateReviewForOrderItem(
-            Long userId,
-            Long orderId,
-            Long orderItemId,
-            ReviewRequest reviewRequest) {
-        validateRequest(reviewRequest);
-        orderService.getReviewableOrderItem(userId, orderId, orderItemId);
-        Review review = reviewRepository.findByUserIdAndOrderItemOrderIdAndOrderItemId(
-                        userId,
-                        orderId,
-                        orderItemId
-                )
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
+        Long userId,
+        Long orderId,
+        Long orderItemId,
+        ReviewRequest reviewRequest
+    ) {
+        orderItemService.validateReviewableOrderItem(
+            orderItemService.getOrderItemEntity(userId, orderId, orderItemId)
+        );
+        Review review = getReviewEntity(userId, orderId, orderItemId);
         reviewConverter.updateEntity(reviewRequest, review);
         review = reviewRepository.save(review);
         return reviewConverter.toResponse(review);
     }
 
-    private void validateRequest(ReviewRequest request) {
-        if (request == null || request.getRating() == null
-                || request.getRating() < 1 || request.getRating() > 5) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rating must be between 1 and 5");
+    private void validateNotReviewed(Long orderItemId) {
+        if (reviewRepository.existsByOrderItemId(orderItemId)) {
+            throw new BusinessConflictException("Order item already reviewed");
         }
+    }
+
+    private Review getReviewEntity(Long userId, Long orderId, Long orderItemId) {
+        return reviewRepository
+            .findByUserIdAndOrderItemOrderIdAndOrderItemId(userId, orderId, orderItemId)
+            .orElseThrow(() -> new ResourceNotFoundException("Review not found"));
     }
 }

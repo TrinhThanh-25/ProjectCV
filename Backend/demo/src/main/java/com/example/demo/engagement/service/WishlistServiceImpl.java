@@ -1,88 +1,78 @@
 package com.example.demo.engagement.service;
 
+import com.example.demo.catalog.dto.response.ProductCardResponse;
 import com.example.demo.catalog.entity.Product;
-import com.example.demo.catalog.service.ProductAccessService;
+import com.example.demo.catalog.service.ProductService;
+import com.example.demo.common.exception.BusinessConflictException;
 import com.example.demo.common.exception.ResourceNotFoundException;
-import com.example.demo.catalog.converter.ProductConverter;
-import com.example.demo.catalog.dto.response.ProductResponse;
 import com.example.demo.engagement.entity.Wishlist;
 import com.example.demo.engagement.repository.WishlistRepository;
 import com.example.demo.user.entity.User;
-import com.example.demo.user.service.UserAccountService;
+import com.example.demo.user.service.UserService;
 import java.time.LocalDateTime;
-import java.math.BigDecimal;
-import com.example.demo.catalog.entity.ProductVariant;
-import com.example.demo.engagement.repository.ReviewRepository;
-import com.example.demo.order.service.OrderService;
 import java.util.List;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class WishlistServiceImpl implements WishlistService {
+
     private final WishlistRepository wishlistRepository;
-    private final UserAccountService userAccountService;
-    private final ProductAccessService productAccessService;
-    private final ProductConverter productConverter;
-    private final ReviewRepository reviewRepository;
-    private final OrderService orderService;
+    private final UserService userService;
+    private final ProductService productService;
 
     public WishlistServiceImpl(
-            WishlistRepository wishlistRepository,
-            UserAccountService userAccountService,
-            ProductAccessService productAccessService,
-            ProductConverter productConverter,
-            ReviewRepository reviewRepository,
-            OrderService orderService) {
+        WishlistRepository wishlistRepository,
+        UserService userService,
+        ProductService productService
+    ) {
         this.wishlistRepository = wishlistRepository;
-        this.userAccountService = userAccountService;
-        this.productAccessService = productAccessService;
-        this.productConverter = productConverter;
-        this.reviewRepository = reviewRepository;
-        this.orderService = orderService;
+        this.userService = userService;
+        this.productService = productService;
     }
 
     @Override
-    public List<ProductResponse> getWishlist(Long userId) {
-        return wishlistRepository.findByUserIdOrderByAddedAtDesc(userId).stream()
-                .map(Wishlist::getProduct)
-                .map(this::toProductResponse)
-                .toList();
+    @Transactional(readOnly = true)
+    public List<ProductCardResponse> getWishlist(Long userId) {
+        userService.getUserEntity(userId);
+        List<Product> products = wishlistRepository
+            .findByUserIdOrderByAddedAtDesc(userId)
+            .stream()
+            .map(Wishlist::getProduct)
+            .toList();
+        return productService.getProductCards(products);
     }
 
     @Override
-    public ProductResponse addProduct(Long userId, Long productId) {
-        User user = userAccountService.getRequiredUser(userId);
-        Product product = productAccessService.getRequiredPublicProduct(productId);
-        if (wishlistRepository.findByUserIdAndProductId(userId, productId).isPresent()) {
-            throw new IllegalStateException("Product already exists in wishlist");
-        }
+    @Transactional
+    public ProductCardResponse addProduct(Long userId, Long productId) {
+        User user = userService.getUserEntity(userId);
+        Product product = productService.getProductEntity(productId);
+        validateNotInWishlist(userId, productId);
         Wishlist wishlist = new Wishlist();
         wishlist.setUser(user);
         wishlist.setProduct(product);
         wishlist.setAddedAt(LocalDateTime.now());
         wishlist = wishlistRepository.save(wishlist);
-        return toProductResponse(wishlist.getProduct());
+        return productService.getProductCard(wishlist.getProduct());
     }
 
     @Override
+    @Transactional
     public void removeProduct(Long userId, Long productId) {
-        Wishlist wishlist = wishlistRepository.findByUserIdAndProductId(userId, productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found in wishlist"));
+        Wishlist wishlist = getWishlistEntity(userId, productId);
         wishlistRepository.delete(wishlist);
     }
 
-    private ProductResponse toProductResponse(Product product) {
-        ProductResponse response = productConverter.toResponse(product);
-        List<BigDecimal> prices = product.getVariants().stream()
-                .map(ProductVariant::getSellingPrice)
-                .filter(price -> price != null)
-                .toList();
-        response.setMinPrice(prices.stream().min(BigDecimal::compareTo).orElse(BigDecimal.ZERO));
-        response.setMaxPrice(prices.stream().max(BigDecimal::compareTo).orElse(BigDecimal.ZERO));
-        Double rating = reviewRepository.findAverageRatingByProductId(product.getId());
-        response.setRating(rating == null ? 0.0 : rating);
-        response.setSoldCount(orderService.getSoldQuantityForProduct(product.getId()));
-        return response;
+    private void validateNotInWishlist(Long userId, Long productId) {
+        if (wishlistRepository.findByUserIdAndProductId(userId, productId).isPresent()) {
+            throw new BusinessConflictException("Product already exists in wishlist");
+        }
     }
 
+    private Wishlist getWishlistEntity(Long userId, Long productId) {
+        return wishlistRepository
+            .findByUserIdAndProductId(userId, productId)
+            .orElseThrow(() -> new ResourceNotFoundException("Product not found in wishlist"));
+    }
 }
