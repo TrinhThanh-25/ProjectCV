@@ -1,106 +1,226 @@
 package com.example.demo.order.service;
 
-import java.util.List;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
-
+import com.example.demo.cart.entity.Cart;
+import com.example.demo.cart.entity.CartItem;
+import com.example.demo.cart.service.CartItemService;
+import com.example.demo.catalog.service.ProductVariantService;
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.order.converter.OrderConverter;
 import com.example.demo.order.dto.response.OrderResponse;
 import com.example.demo.order.dto.response.OrderSummaryResponse;
+import com.example.demo.order.entity.Checkout;
 import com.example.demo.order.entity.Order;
 import com.example.demo.order.entity.OrderItem;
 import com.example.demo.order.enums.OrderStatus;
-import com.example.demo.order.repository.OrderItemRepository;
 import com.example.demo.order.repository.OrderRepository;
+import com.example.demo.order.validator.OrderValidator;
+import com.example.demo.payment.dto.request.PaymentRequest;
+import com.example.demo.payment.entity.Payment;
 import com.example.demo.payment.service.PaymentService;
+import com.example.demo.promotion.entity.ShopVoucher;
+import com.example.demo.promotion.service.ShopVoucherRedemptionService;
 import com.example.demo.shipping.service.ShippingService;
+import com.example.demo.shop.entity.Shop;
+import com.example.demo.user.entity.Address;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class OrderServiceImpl implements OrderService {
+
+    private final OrderValidator orderValidator;
     private final OrderRepository orderRepository;
-    private final OrderItemRepository orderItemRepository;
     private final OrderConverter orderConverter;
     private final ShippingService shippingService;
     private final PaymentService paymentService;
+    private final ProductVariantService productVariantService;
+    private final CartItemService cartItemService;
+    private final OrderItemService orderItemService;
+    private final ShopVoucherRedemptionService shopVoucherRedemptionService;
 
     public OrderServiceImpl(
-            OrderRepository orderRepository,
-            OrderItemRepository orderItemRepository,
-            OrderConverter orderConverter,
-            ShippingService shippingService,
-            PaymentService paymentService) {
+        OrderRepository orderRepository,
+        OrderConverter orderConverter,
+        ShippingService shippingService,
+        PaymentService paymentService,
+        ProductVariantService productVariantService,
+        CartItemService cartItemService,
+        OrderItemService orderItemService,
+        ShopVoucherRedemptionService shopVoucherRedemptionService,
+        OrderValidator orderValidator
+    ) {
+        this.orderValidator = orderValidator;
         this.orderRepository = orderRepository;
-        this.orderItemRepository = orderItemRepository;
         this.orderConverter = orderConverter;
         this.shippingService = shippingService;
         this.paymentService = paymentService;
+        this.productVariantService = productVariantService;
+        this.cartItemService = cartItemService;
+        this.orderItemService = orderItemService;
+        this.shopVoucherRedemptionService = shopVoucherRedemptionService;
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<OrderSummaryResponse> getOrdersForUser(Long userId) {
         List<Order> orders = orderRepository.findByCheckoutUserIdOrderByPlacedAtDescIdDesc(userId);
         return orderConverter.toSummaryResponseList(orders);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public OrderResponse getOrder(Long userId, Long orderId) {
-        Order order = getRequiredOrderForUser(userId, orderId);
-        OrderResponse response = orderConverter.toResponse(order);
-        response.setShipments(shippingService.getShipmentsForOrder(order.getId()));
-        response.setPayment(paymentService.getLatestPaymentForOrder(order.getId()));
-        return response;
-    }
-
-    @Override
-    public Order getRequiredOrderForUser(Long userId, Long orderId) {
-        return orderRepository.findByCheckoutUserIdAndId(userId, orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
-    }
-
-    @Override
-    public OrderItem getReviewableOrderItem(Long userId, Long orderId, Long orderItemId) {
-        OrderItem orderItem = orderItemRepository.findByOrderCheckoutUserIdAndOrderIdAndId(
-                        userId,
-                        orderId,
-                        orderItemId
-                )
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Order item not found"
-                ));
-        OrderStatus orderStatus = orderItem.getOrder().getOrderStatus();
-        if (orderStatus != OrderStatus.DELIVERED && orderStatus != OrderStatus.COMPLETED) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Only items from delivered or completed orders can be reviewed"
-            );
-        }
-        return orderItem;
-    }
-
-    @Override
-    public long getSoldQuantityForProduct(Long productId) {
-        Long quantity = orderItemRepository.sumQuantityByProductIdAndOrderStatus(
-                productId,
-                OrderStatus.COMPLETED
+        Order order = getOrderEntity(userId, orderId);
+        return orderConverter.toResponse(
+            order,
+            shippingService.getShipmentsForOrder(order.getId()),
+            paymentService.getLatestPaymentForOrder(order.getId())
         );
-        return quantity == null ? 0L : quantity;
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Order getOrderEntity(Long orderId) {
+        return getOrderEntity(orderRepository.findById(orderId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Order getOrderEntity(Long userId, Long orderId) {
+        return getOrderEntity(orderRepository.findByCheckoutUserIdAndId(userId, orderId));
+    }
+
+    @Override
+    @Transactional
     public void payForOrder(Long userId, Long orderId) {
-        Order order = getRequiredOrderForUser(userId, orderId);
-        if (order.getOrderStatus() != OrderStatus.PENDING) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Only pending orders can be paid for"
+        Order order = getOrderEntity(userId, orderId);
+        orderValidator.validatePayableOrder(order);
+        paymentService.processPaymentForOrder(order);
+        reduceStockQuantity(order);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Order createOrder(
+        Checkout checkout,
+        Cart cart,
+        Shop shop,
+        Address deliveryAddress,
+        BigDecimal shippingFee
+    ) {
+        Long shopId = shop.getId();
+        List<CartItem> cartItemsForShop = cartItemService.getSelectedCartItemsEntityForShop(
+            cart.getUser().getId(),
+            shopId
+        );
+        ShopVoucher shopVoucher = getShopVoucherForOrder(cart, shopId);
+
+        Order order = Order.builder()
+            .checkout(checkout)
+            .orderNumber(UUID.randomUUID().toString())
+            .placedAt(LocalDateTime.now())
+            .orderStatus(OrderStatus.PENDING)
+            .shippingFee(shippingFee)
+            .recipientNameSnapshot(deliveryAddress.getRecipientName())
+            .recipientPhoneSnapshot(deliveryAddress.getRecipientPhone())
+            .deliveryAddressSnapshot(deliveryAddress.getAddressText())
+            .shop(shop)
+            .build();
+        List<OrderItem> orderItems = createListOrderItems(order, cartItemsForShop);
+        orderValidator.validateOrderItems(orderItems);
+        order.setOrderItems(orderItems);
+
+        BigDecimal merchandiseTotal = calculateMerchandiseTotal(order);
+        order.setMerchandiseTotal(merchandiseTotal);
+        BigDecimal discountTotal = shopVoucherRedemptionService.calculateAppliedDiscount(
+            order,
+            shopVoucher
+        );
+        order.setDiscountTotal(discountTotal);
+        order.setPayableTotal(calculatePayableTotal(merchandiseTotal, discountTotal, shippingFee));
+        return order;
+    }
+
+    @Override
+    @Transactional
+    public Order saveOrder(Order order, Cart cart, PaymentRequest paymentRequest) {
+        orderValidator.validateSavedCheckout(order);
+        Order savedOrder = orderRepository.saveAndFlush(order);
+        savedOrder.setOrderItems(orderItemService.saveOrderItems(savedOrder.getOrderItems()));
+        savedOrder.setPayments(createListPayments(savedOrder, paymentRequest));
+        shopVoucherRedemptionService.createShopVoucherRedemption(
+            savedOrder,
+            getShopVoucherForOrder(cart, savedOrder.getShop().getId())
+        );
+        return savedOrder;
+    }
+
+    @Override
+    @Transactional
+    public void applyPlatformDiscount(Order order, BigDecimal discount) {
+        orderValidator.validatePlatformDiscount(order, discount);
+        // Shop discount stays in discountTotal; platform usage has its checkout-level snapshot.
+        order.setPayableTotal(order.getPayableTotal().subtract(discount));
+        Order savedOrder = orderRepository.saveAndFlush(order);
+        paymentService.updatePendingPaymentAmount(savedOrder.getId(), savedOrder.getPayableTotal());
+    }
+
+    private Order getOrderEntity(Optional<Order> order) {
+        return order.orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+    }
+
+    private ShopVoucher getShopVoucherForOrder(Cart cart, Long shopId) {
+        return cart
+            .getShopVouchers()
+            .stream()
+            .map(selection -> selection.getShopVoucher())
+            .filter(voucher -> Objects.equals(voucher.getShop().getId(), shopId))
+            .findFirst()
+            .orElse(null);
+    }
+
+    private void reduceStockQuantity(Order order) {
+        for (OrderItem orderItem : order.getOrderItems()) {
+            productVariantService.reduceStock(
+                orderItem.getProductVariant().getId(),
+                orderItem.getQuantity()
             );
         }
-        // call payment online gateway to process payment
-        // if failed, still pending but set expiration time to 5 minutes later.
-        // if successful, set payment status to SUCCESS and minus stock quantity of each product variant, minus voucher quantity, and set order status to PAID 
+    }
+
+    private List<OrderItem> createListOrderItems(Order order, List<CartItem> cartItems) {
+        orderValidator.validateSelectedCartItems(cartItems);
+        List<OrderItem> items = new ArrayList<>();
+        for (CartItem cartItem : cartItems) {
+            items.add(orderItemService.createOrderItem(order, cartItem));
+        }
+        return items;
+    }
+
+    private List<Payment> createListPayments(Order order, PaymentRequest paymentRequest) {
+        return new ArrayList<>(
+            List.of(paymentService.createPendingPaymentForOrder(order, paymentRequest))
+        );
+    }
+
+    private BigDecimal calculateMerchandiseTotal(Order order) {
+        List<OrderItem> items = order.getOrderItems();
+        orderValidator.validateItemsForMerchandiseTotal(items);
+        return items.stream().map(OrderItem::getLineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal calculatePayableTotal(
+        BigDecimal merchandiseTotal,
+        BigDecimal discountTotal,
+        BigDecimal shippingFee
+    ) {
+        return merchandiseTotal.subtract(discountTotal).add(shippingFee);
     }
 }

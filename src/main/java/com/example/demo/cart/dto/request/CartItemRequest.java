@@ -8,10 +8,12 @@ import lombok.Setter;
 @Getter
 @Setter
 public class CartItemRequest {
+
     @NotNull
     @Positive
     private Integer quantity;
 
     @NotNull
+    @Positive
     private Long productVariantId;
 }

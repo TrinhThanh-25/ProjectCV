@@ -1,99 +1,81 @@
 package com.example.demo.cart.converter;
 
-import com.example.demo.catalog.entity.Inventory;
-import com.example.demo.catalog.entity.Product;
-import com.example.demo.catalog.entity.ProductVariant;
-import com.example.demo.catalog.enums.ProductStatus;
-import java.util.List;
-import org.springframework.stereotype.Component;
 import com.example.demo.cart.dto.request.CartItemRequest;
 import com.example.demo.cart.dto.response.CartItemResponse;
 import com.example.demo.cart.entity.CartItem;
+import com.example.demo.catalog.entity.Product;
+import com.example.demo.catalog.entity.ProductVariant;
+import com.example.demo.catalog.util.ProductVariantUtils;
 import com.example.demo.shop.entity.Shop;
-import com.example.demo.shop.enums.ShopStatus;
+import java.math.BigDecimal;
+import java.util.List;
+import org.springframework.stereotype.Component;
 
 @Component
 public class CartItemConverter {
 
     public CartItem toEntity(CartItemRequest cartItemRequest) {
-        CartItem cartItem = new CartItem();
-        cartItem.setQuantity(cartItemRequest.getQuantity());
-        cartItem.setIsSelected(true);
-        return cartItem;
+        return CartItem.builder().quantity(cartItemRequest.getQuantity()).isSelected(true).build();
     }
 
     public CartItemResponse toResponse(CartItem cartItem) {
-        CartItemResponse cartItemResponse = new CartItemResponse();
-        cartItemResponse.setId(cartItem.getId());
-        cartItemResponse.setQuantity(cartItem.getQuantity());
-        cartItemResponse.setIsSelected(Boolean.TRUE.equals(cartItem.getIsSelected()));
+        CartItemResponse.CartItemResponseBuilder cartItemResponseBuilder =
+            CartItemResponse.builder()
+                .id(cartItem.getId())
+                .quantity(cartItem.getQuantity())
+                .isSelected(Boolean.TRUE.equals(cartItem.getIsSelected()));
 
         ProductVariant variant = cartItem.getProductVariant();
         if (variant == null) {
-            cartItemResponse.setAvailableStock(0);
-            cartItemResponse.setIsSoldOut(true);
-            cartItemResponse.setIsPurchasable(false);
-            return cartItemResponse;
+            return cartItemResponseBuilder
+                .availableStock(0)
+                .isSoldOut(true)
+                .isPurchasable(false)
+                .build();
         }
 
-        cartItemResponse.setProductVariantId(variant.getId());
-        cartItemResponse.setProductVariantName(variant.getOptionCombination());
-        cartItemResponse.setUnitPrice(variant.getSellingPrice());
-        if (variant.getSellingPrice() != null && cartItem.getQuantity() != null) {
-            cartItemResponse.setTotalPrice(
-                    variant.getSellingPrice().multiply(java.math.BigDecimal.valueOf(cartItem.getQuantity()))
+        cartItemResponseBuilder
+            .productVariantId(variant.getId())
+            .productVariantName(variant.getOptionCombination())
+            .unitPrice(variant.getSellingPrice());
+        if (
+            ProductVariantUtils.isValidPrice(variant.getSellingPrice()) &&
+            cartItem.getQuantity() != null &&
+            cartItem.getQuantity() > 0
+        ) {
+            cartItemResponseBuilder.totalPrice(
+                variant.getSellingPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity()))
             );
         }
 
-        int availableStock = calculateAvailableStock(variant.getInventory());
-        cartItemResponse.setAvailableStock(availableStock);
-        cartItemResponse.setIsSoldOut(availableStock <= 0);
+        int availableStock = ProductVariantUtils.getAvailableStock(variant);
+        cartItemResponseBuilder.availableStock(availableStock).isSoldOut(availableStock <= 0);
 
         Product product = variant.getProduct();
         Shop shop = product == null ? null : product.getShop();
         if (product != null) {
-            cartItemResponse.setProductId(product.getId());
-            cartItemResponse.setProductName(product.getProductName());
-            cartItemResponse.setProductStatus(product.getProductStatus());
+            cartItemResponseBuilder
+                .productId(product.getId())
+                .productName(product.getProductName())
+                .productStatus(product.getProductStatus());
         }
         if (shop != null) {
-            cartItemResponse.setShopId(shop.getId());
-            cartItemResponse.setShopName(shop.getShopName());
-            cartItemResponse.setShopStatus(shop.getShopStatus());
+            cartItemResponseBuilder
+                .shopId(shop.getId())
+                .shopName(shop.getShopName())
+                .shopStatus(shop.getShopStatus());
         }
 
-        boolean validQuantity = cartItem.getQuantity() != null
-                && cartItem.getQuantity() > 0
-                && cartItem.getQuantity() <= availableStock;
-        cartItemResponse.setIsPurchasable(
-                product != null
-                        && product.getProductStatus() == ProductStatus.ACTIVE
-                        && shop != null
-                        && shop.getShopStatus() == ShopStatus.ACTIVE
-                        && validQuantity
-        );
-        return cartItemResponse;
+        return cartItemResponseBuilder
+            .isPurchasable(ProductVariantUtils.isPurchasable(variant, cartItem.getQuantity()))
+            .build();
     }
 
     public List<CartItemResponse> toResponseList(List<CartItem> cartItems) {
         return cartItems.stream().map(this::toResponse).toList();
     }
 
-    public void updateEntity(
-            CartItemRequest cartItemRequest,
-            CartItem cartItem
-    ) {
+    public void updateEntity(CartItemRequest cartItemRequest, CartItem cartItem) {
         cartItem.setQuantity(cartItemRequest.getQuantity());
     }
-
-    private int calculateAvailableStock(Inventory inventory) {
-        if (inventory == null || inventory.getOnHandQuantity() == null) {
-            return 0;
-        }
-        int reservedQuantity = inventory.getReservedQuantity() == null
-                ? 0
-                : inventory.getReservedQuantity();
-        return Math.max(inventory.getOnHandQuantity() - reservedQuantity, 0);
-    }
-
 }

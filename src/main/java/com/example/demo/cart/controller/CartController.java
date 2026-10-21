@@ -1,10 +1,11 @@
 package com.example.demo.cart.controller;
 
+import com.example.demo.auth.util.JwtUtils;
 import com.example.demo.cart.dto.request.CartItemRequest;
-import com.example.demo.cart.dto.request.CartItemSelectionRequest;
 import com.example.demo.cart.dto.request.CartPlatformVoucherRequest;
-import com.example.demo.cart.dto.request.CartSelectionRequest;
 import com.example.demo.cart.dto.request.CartShopVoucherRequest;
+import com.example.demo.cart.dto.request.CheckoutRequest;
+import com.example.demo.cart.dto.request.SelectionRequest;
 import com.example.demo.cart.dto.response.CartResponse;
 import com.example.demo.cart.service.CartService;
 import jakarta.validation.Valid;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/me/cart")
 @PreAuthorize("hasAuthority('CART_MANAGE')")
 public class CartController {
+
     private final CartService cartService;
 
     public CartController(CartService cartService) {
@@ -33,84 +35,94 @@ public class CartController {
 
     @GetMapping
     public ResponseEntity<CartResponse> getCart(@AuthenticationPrincipal Jwt jwt) {
-        return ResponseEntity.ok(cartService.getCart(getUserId(jwt)));
+        return ResponseEntity.ok(cartService.getCart(JwtUtils.getUserId(jwt)));
     }
 
     @PostMapping("/items")
     public ResponseEntity<CartResponse> addCartItem(
-            @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody CartItemRequest request) {
-        return ResponseEntity.ok(cartService.addCartItem(getUserId(jwt), request));
+        @AuthenticationPrincipal Jwt jwt,
+        @Valid @RequestBody CartItemRequest request
+    ) {
+        return ResponseEntity.ok(cartService.addCartItem(JwtUtils.getUserId(jwt), request));
     }
 
     @PutMapping("/items/{itemId}")
     public ResponseEntity<CartResponse> updateCartItem(
-            @AuthenticationPrincipal Jwt jwt,
-            @PathVariable Long itemId,
-            @Valid @RequestBody CartItemRequest request) {
-        return ResponseEntity.ok(cartService.updateCartItem(getUserId(jwt), itemId, request));
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable Long itemId,
+        @Valid @RequestBody CartItemRequest request
+    ) {
+        return ResponseEntity.ok(
+            cartService.updateCartItem(JwtUtils.getUserId(jwt), itemId, request)
+        );
     }
 
     @DeleteMapping("/items/{itemId}")
     public ResponseEntity<CartResponse> deleteCartItem(
-            @AuthenticationPrincipal Jwt jwt,
-            @PathVariable Long itemId) {
-        return ResponseEntity.ok(cartService.deleteCartItem(getUserId(jwt), itemId));
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable Long itemId
+    ) {
+        return ResponseEntity.ok(cartService.deleteCartItem(JwtUtils.getUserId(jwt), itemId));
     }
 
     @PutMapping("/items/{itemId}/selection")
     public ResponseEntity<CartResponse> updateItemSelection(
-            @AuthenticationPrincipal Jwt jwt,
-            @PathVariable Long itemId,
-            @Valid @RequestBody CartItemSelectionRequest request) {
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable Long itemId,
+        @Valid @RequestBody SelectionRequest request
+    ) {
         return ResponseEntity.ok(
-                cartService.updateItemSelection(getUserId(jwt), itemId, request)
+            cartService.updateItemSelection(JwtUtils.getUserId(jwt), itemId, request)
         );
     }
 
     @PutMapping("/selection")
     public ResponseEntity<CartResponse> updateAllSelections(
-            @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody CartSelectionRequest request) {
-        return ResponseEntity.ok(cartService.updateAllSelections(getUserId(jwt), request));
+        @AuthenticationPrincipal Jwt jwt,
+        @Valid @RequestBody SelectionRequest request
+    ) {
+        return ResponseEntity.ok(cartService.updateAllSelections(JwtUtils.getUserId(jwt), request));
     }
 
     @PutMapping("/platform-voucher")
     public ResponseEntity<CartResponse> applyPlatformVoucher(
-            @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody CartPlatformVoucherRequest request) {
-        return ResponseEntity.ok(cartService.applyPlatformVoucher(getUserId(jwt), request));
+        @AuthenticationPrincipal Jwt jwt,
+        @Valid @RequestBody CartPlatformVoucherRequest request
+    ) {
+        return ResponseEntity.ok(
+            cartService.applyPlatformVoucher(JwtUtils.getUserId(jwt), request)
+        );
     }
 
     @DeleteMapping("/platform-voucher")
     public ResponseEntity<CartResponse> removePlatformVoucher(@AuthenticationPrincipal Jwt jwt) {
-        return ResponseEntity.ok(cartService.removePlatformVoucher(getUserId(jwt)));
+        return ResponseEntity.ok(cartService.removePlatformVoucher(JwtUtils.getUserId(jwt)));
     }
 
     @PutMapping("/shops/{shopId}/voucher")
     public ResponseEntity<CartResponse> applyShopVoucher(
-            @AuthenticationPrincipal Jwt jwt,
-            @PathVariable Long shopId,
-            @Valid @RequestBody CartShopVoucherRequest request) {
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable Long shopId,
+        @Valid @RequestBody CartShopVoucherRequest request
+    ) {
         return ResponseEntity.ok(
-                cartService.applyShopVoucher(getUserId(jwt), shopId, request)
+            cartService.applyShopVoucher(JwtUtils.getUserId(jwt), shopId, request)
         );
     }
 
     @DeleteMapping("/shops/{shopId}/voucher")
     public ResponseEntity<CartResponse> removeShopVoucher(
-            @AuthenticationPrincipal Jwt jwt,
-            @PathVariable Long shopId) {
-        return ResponseEntity.ok(cartService.removeShopVoucher(getUserId(jwt), shopId));
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable Long shopId
+    ) {
+        return ResponseEntity.ok(cartService.removeShopVoucher(JwtUtils.getUserId(jwt), shopId));
     }
 
-    // TODO: Implement checkout endpoint
     @PostMapping("/checkout")
-    public ResponseEntity<CartResponse> checkout(@AuthenticationPrincipal Jwt jwt) {
-        return ResponseEntity.ok(cartService.checkout(getUserId(jwt)));
-    }
-
-    private Long getUserId(Jwt jwt) {
-        return Long.valueOf(jwt.getClaim("userId").toString());
+    public ResponseEntity<CartResponse> checkout(
+        @AuthenticationPrincipal Jwt jwt,
+        @Valid @RequestBody CheckoutRequest request
+    ) {
+        return ResponseEntity.ok(cartService.checkout(JwtUtils.getUserId(jwt), request));
     }
 }
