@@ -8,10 +8,7 @@ public interface MediaService {
 
     MediaAssetResponse getMediaAsset(Long id);
 
-    MediaAssetResponse updateMediaAsset(
-            Long userId,
-            Long id,
-            MediaAssetRequest mediaAssetRequest);
+    MediaAssetResponse updateMediaAsset(Long userId, Long id, MediaAssetRequest mediaAssetRequest);
 
     void deleteMediaAsset(Long userId, Long id);
 }

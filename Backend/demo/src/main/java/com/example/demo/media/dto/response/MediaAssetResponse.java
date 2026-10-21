@@ -7,6 +7,7 @@ import lombok.Setter;
 @Getter
 @Setter
 public class MediaAssetResponse {
+
     private Long id;
     private String url;
     private String thumbnailUrl;
