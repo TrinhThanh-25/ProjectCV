@@ -2,12 +2,15 @@ package com.example.demo.shop.dto.response;
 
 import com.example.demo.shop.enums.ShopStatus;
 import java.time.LocalDateTime;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
 @Getter
 @Setter
+@Builder
 public class ShopResponse {
+
     private Long id;
     private String shopName;
     private String description;

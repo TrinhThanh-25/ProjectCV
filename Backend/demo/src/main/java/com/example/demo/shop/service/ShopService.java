@@ -1,16 +1,19 @@
 package com.example.demo.shop.service;
 
-import com.example.demo.shop.entity.Shop;
-import com.example.demo.shop.dto.response.ShopSummaryResponse;
-import java.util.Optional;
 import com.example.demo.shop.dto.response.ShopResponse;
+import com.example.demo.shop.dto.response.ShopSummaryResponse;
+import com.example.demo.shop.entity.Shop;
+import java.util.List;
+import java.util.Optional;
 
 public interface ShopService {
     ShopResponse getShop(Long userId, Long shopId);
-    Shop getActiveShop(Long shopId);
 
-    Optional<Shop> findOwnedShop(Long userId);
+    Shop getShopEntity(Long shopId);
+
+    Optional<Shop> getOwnedShopEntity(Long userId);
 
     ShopSummaryResponse getShopSummary(Shop shop);
 
+    List<ShopSummaryResponse> getShopSummaries(List<Shop> shops);
 }
