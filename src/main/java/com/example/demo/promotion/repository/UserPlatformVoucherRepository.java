@@ -1,22 +1,25 @@
 package com.example.demo.promotion.repository;
 
-import java.time.LocalDateTime;
+import com.example.demo.promotion.entity.UserPlatformVoucher;
 import java.util.List;
 import java.util.Optional;
-
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import com.example.demo.promotion.entity.UserPlatformVoucher;
-
 public interface UserPlatformVoucherRepository extends JpaRepository<UserPlatformVoucher, Long> {
-    Optional<UserPlatformVoucher> findByUserIdAndPlatformVoucherId(Long userId, Long platformVoucherId);
+    @EntityGraph(attributePaths = "platformVoucher")
+    List<UserPlatformVoucher> findByUserIdAndQuantityGreaterThan(Long userId, Integer quantity);
 
-    Optional<UserPlatformVoucher> findByUserIdAndPlatformVoucherIdAndPlatformVoucherValidUntilGreaterThanEqual(
-            Long userId,
-            Long platformVoucherId,
-            LocalDateTime validUntil);
+    @EntityGraph(attributePaths = "platformVoucher")
+    Optional<UserPlatformVoucher> findByUserIdAndPlatformVoucherIdAndQuantityGreaterThan(
+        Long userId,
+        Long platformVoucherId,
+        Integer quantity
+    );
 
-    List<UserPlatformVoucher> findByUserIdAndPlatformVoucherValidUntilGreaterThanEqual(
-            Long userId,
-            LocalDateTime validUntil);
+    @EntityGraph(attributePaths = "platformVoucher")
+    Optional<UserPlatformVoucher> findByUserIdAndPlatformVoucherId(
+        Long userId,
+        Long platformVoucherId
+    );
 }
