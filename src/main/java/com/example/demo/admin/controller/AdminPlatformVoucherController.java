@@ -1,10 +1,7 @@
 package com.example.demo.admin.controller;
 
-import com.example.demo.admin.service.AdminPlatformVoucherService;
-import com.example.demo.promotion.dto.request.PlatformVoucherRequest;
-import com.example.demo.promotion.dto.response.PlatformVoucherDetailResponse;
-import jakarta.validation.Valid;
-import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,39 +17,32 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin/platform-vouchers")
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminPlatformVoucherController {
-    private final AdminPlatformVoucherService adminPlatformVoucherService;
-
-    public AdminPlatformVoucherController(AdminPlatformVoucherService adminPlatformVoucherService) {
-        this.adminPlatformVoucherService = adminPlatformVoucherService;
-    }
 
     @PostMapping
-    public ResponseEntity<PlatformVoucherDetailResponse> createPlatformVoucher(
-            @Valid @RequestBody PlatformVoucherRequest platformVoucherRequest) {
-        return null;
+    public ResponseEntity<Void> createPlatformVoucher(@RequestBody Map<String, Object> request) {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @GetMapping
-    public ResponseEntity<List<PlatformVoucherDetailResponse>> getPlatformVouchers() {
-        return null;
+    public ResponseEntity<Void> getPlatformVouchers() {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @GetMapping("/{voucherId}")
-    public ResponseEntity<PlatformVoucherDetailResponse> getPlatformVoucher(
-            @PathVariable Long voucherId) {
-        return null;
+    public ResponseEntity<Void> getPlatformVoucher(@PathVariable Long voucherId) {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @PutMapping("/{voucherId}")
-    public ResponseEntity<PlatformVoucherDetailResponse> updatePlatformVoucher(
-            @PathVariable Long voucherId,
-            @Valid @RequestBody PlatformVoucherRequest platformVoucherRequest) {
-        return null;
+    public ResponseEntity<Void> updatePlatformVoucher(
+        @PathVariable Long voucherId,
+        @RequestBody Map<String, Object> request
+    ) {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @DeleteMapping("/{voucherId}")
     public ResponseEntity<Void> deletePlatformVoucher(@PathVariable Long voucherId) {
-        return null;
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
-
 }

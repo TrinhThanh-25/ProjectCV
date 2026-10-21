@@ -1,9 +1,7 @@
 package com.example.demo.admin.controller;
 
-import com.example.demo.admin.service.AdminShopService;
-import com.example.demo.shop.dto.response.ShopResponse;
 import com.example.demo.shop.enums.ShopStatus;
-import java.util.List;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,26 +14,22 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin/shops")
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminShopController {
-    private final AdminShopService adminShopService;
-
-    public AdminShopController(AdminShopService adminShopService) {
-        this.adminShopService = adminShopService;
-    }
 
     @GetMapping
-    public ResponseEntity<List<ShopResponse>> getShops() {
-        return null;
+    public ResponseEntity<Void> getShops() {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @GetMapping("/{shopId}")
-    public ResponseEntity<ShopResponse> getShop(@PathVariable Long shopId) {
-        return null;
+    public ResponseEntity<Void> getShop(@PathVariable Long shopId) {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
     @PutMapping("/{shopId}/status/{shopStatus}")
-    public ResponseEntity<ShopResponse> updateShopStatus(
-            @PathVariable Long shopId,
-            @PathVariable ShopStatus shopStatus) {
-        return null;
+    public ResponseEntity<Void> updateShopStatus(
+        @PathVariable Long shopId,
+        @PathVariable ShopStatus shopStatus
+    ) {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 }
