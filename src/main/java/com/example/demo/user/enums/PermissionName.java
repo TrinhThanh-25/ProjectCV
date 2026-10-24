@@ -1,0 +1,17 @@
+package com.example.demo.user.enums;
+
+public enum PermissionName {
+    PROFILE_MANAGE,
+    ADDRESS_MANAGE,
+    CART_MANAGE,
+    WISHLIST_MANAGE,
+    SHOP_FOLLOW_MANAGE,
+    ORDER_MANAGE,
+    PAYMENT_MANAGE,
+    REVIEW_MANAGE,
+    SHIPMENT_READ,
+    PLATFORM_VOUCHER_READ,
+    MEDIA_MANAGE,
+    USER_MANAGE,
+    PLATFORM_VOUCHER_MANAGE,
+}

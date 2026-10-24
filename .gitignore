@@ -1,25 +1,12 @@
-# Modules and local tooling not included in the current backend release
-/.tools/
-/.codex/
-/.agents/
-/.github/
-/Frontend/
-/data-collector/
-/Database-Design/
-/Backend/demo/postman/
-/Backend/demo/src/test/java/com/example/demo/example/
-/Backend/demo/API_ENDPOINTS.md
-/Backend/demo/HELP.md
-/Database-Design/logical-erd.md
-
-# Keep Flyway migrations; exclude manual database scripts and sample data
-/Backend/demo/src/main/resources/db/*
-!/Backend/demo/src/main/resources/db/migration/
-
-# Local configuration, environment values and credentials
+# Local environment files and credentials
+/certs/
 .env
 .env.*
 *.env
+# Only sanitized templates may be committed.
+!.env.example
+!.env.*.example
+!.env.template
 application-local.properties
 application-local.yml
 application-local.yaml
@@ -34,6 +21,11 @@ application-secrets.yml
 application-secrets.yaml
 secrets/
 credentials/
+.aws/
+.ssh/
+deploy_key
+id_rsa
+id_ed25519
 *.pem
 *.key
 *.p12
@@ -43,33 +35,45 @@ credentials/
 *.postman_environment.json
 *.postman_globals.json
 
-# Build output and dependencies
+# Build output, dependencies, and generated reports
 target/
 build/
 dist/
 out/
 node_modules/
 .gradle/
+.m2/
 coverage/
+htmlcov/
+.allure/
+allure-results/
+allure-report/
 *.class
 *.jar
-!maven-wrapper.jar
+!.mvn/wrapper/maven-wrapper.jar
 
-# Editors and machine-specific files
+# IDE and operating system files
 .vscode/
 .idea/
 .settings/
+.apt_generated/
 .classpath
 .project
 .factorypath
+.springBeans
+.sts4-cache/
 *.iml
 *.ipr
 *.iws
+/nbproject/private/
+/nbbuild/
+/nbdist/
+/.nb-gradle/
 .DS_Store
 Thumbs.db
 Desktop.ini
 
-# Logs, dumps and temporary files
+# Logs, database dumps, and temporary files
 logs/
 *.log
 *.dump
@@ -79,9 +83,37 @@ logs/
 *.temp
 *.bak
 *.swp
+*.swo
 *~
+*.pid
+hs_err_pid*
+replay_pid*
 
-TODOlist.md
+# Local infrastructure data and tooling
+/.tools/
+/.codex/
+/.agents/
+/Frontend/
+/data-collector/
+/Database-Design/
+/postman/
+/src/test/java/com/example/demo/example/
+/API_ENDPOINTS.md
+/HELP.md
+/TODOlist.md
+/postgres-data/
+/localstack-data/
+/docker-data/
 
-# Backend development is maintained on version branches.
-/Backend/
+# Local documentation, specifications, and server-managed deployment files.
+/.specify/
+/specs/
+/docs/
+/compose.dev.yml
+/nginx.conf
+
+# Keep application migrations; exclude manual scripts and local seed data.
+/src/main/resources/db/*
+!/src/main/resources/db/migration/
+
+# Keep source, tests, Maven configuration, production Compose, and workflows versioned.
