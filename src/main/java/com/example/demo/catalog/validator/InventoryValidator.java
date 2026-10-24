@@ -32,12 +32,6 @@ public class InventoryValidator {
         }
     }
 
-    public void validateReservedQuantity(int reservedQuantity) {
-        if (reservedQuantity < 0) {
-            throw new InvalidInventoryStateException("Reserved quantity cannot be negative");
-        }
-    }
-
     public void validateStockReduction(Inventory inventory, Integer quantity) {
         validateQuantity(quantity);
         validateInventory(inventory);

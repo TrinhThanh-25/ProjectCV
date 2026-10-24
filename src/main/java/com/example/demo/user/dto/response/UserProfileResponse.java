@@ -1,6 +1,6 @@
 package com.example.demo.user.dto.response;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,9 +16,9 @@ import lombok.Setter;
 public class UserProfileResponse {
 
     private String username;
-    private String profileImageUrl;
+    private Long profileImageId;
     private Long followingCount;
     private Long followerCount;
     private Double rating;
-    private LocalDateTime joinedAt;
+    private Instant joinedAt;
 }

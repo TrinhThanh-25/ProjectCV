@@ -1,5 +1,6 @@
 package com.example.demo.user.dto.response;
 
+
 import lombok.Getter;
 import lombok.Setter;
 
@@ -10,5 +11,5 @@ public class UserSummaryResponse {
     private Long id;
     private String username;
     private String displayName;
-    private String profileImageUrl;
+    private Long profileImageId;
 }

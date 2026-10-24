@@ -1,11 +1,18 @@
 package com.example.demo.promotion.controller;
 
 import com.example.demo.auth.util.JwtUtils;
+import com.example.demo.common.pagination.PaginationSupport;
+import com.example.demo.common.response.PageResponse;
 import com.example.demo.promotion.dto.response.PlatformVoucherDetailResponse;
 import com.example.demo.promotion.dto.response.PlatformVoucherSummaryResponse;
 import com.example.demo.promotion.service.UserPlatformVoucherService;
-import java.util.List;
+import java.util.Map;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -19,6 +26,11 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("hasAuthority('PLATFORM_VOUCHER_READ')")
 public class UserPlatformVoucherController {
 
+    private static final Map<String, String> SORT_FIELDS = Map.of(
+        "id", "platformVoucher.id", "title", "platformVoucher.title", "validUntil", "platformVoucher.validUntil",
+        "validFrom", "platformVoucher.validFrom", "quantity", "quantity"
+    );
+
     private final UserPlatformVoucherService userPlatformVoucherService;
 
     public UserPlatformVoucherController(UserPlatformVoucherService userPlatformVoucherService) {
@@ -26,12 +38,14 @@ public class UserPlatformVoucherController {
     }
 
     @GetMapping
-    public ResponseEntity<List<PlatformVoucherSummaryResponse>> getPlatformVouchers(
-        @AuthenticationPrincipal Jwt jwt
+    public ResponseEntity<PageResponse<PlatformVoucherSummaryResponse>> getPlatformVouchers(
+        @AuthenticationPrincipal Jwt jwt,
+        @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
+        @RequestParam MultiValueMap<String, String> parameters
     ) {
         Long userId = JwtUtils.getUserId(jwt);
-        List<PlatformVoucherSummaryResponse> responses =
-            userPlatformVoucherService.getPlatformVouchers(userId);
+        PageResponse<PlatformVoucherSummaryResponse> responses =
+            userPlatformVoucherService.getPlatformVouchers(userId, PaginationSupport.prepare(pageable, SORT_FIELDS, parameters));
         return ResponseEntity.ok(responses);
     }
 

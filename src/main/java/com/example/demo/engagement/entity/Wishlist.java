@@ -15,7 +15,7 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.OnDelete;
@@ -35,10 +35,10 @@ public class Wishlist {
     @Positive
     private Long id;
 
-    @Column(name = "added_at")
+    @Column(name = "added_at", updatable = false)
     @NotNull
     @PastOrPresent
-    private LocalDateTime addedAt;
+    private Instant addedAt;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)

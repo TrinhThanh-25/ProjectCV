@@ -22,7 +22,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
@@ -74,10 +74,10 @@ public class PlatformVoucher {
     private BigDecimal maximumDiscount;
 
     @Column(name = "valid_from")
-    private LocalDateTime validFrom;
+    private Instant validFrom;
 
     @Column(name = "valid_until")
-    private LocalDateTime validUntil;
+    private Instant validUntil;
 
     @Column(name = "usage_limit")
     @PositiveOrZero

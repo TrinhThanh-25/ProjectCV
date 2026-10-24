@@ -2,7 +2,11 @@ package com.example.demo.catalog.service;
 
 import com.example.demo.catalog.enums.ProductStatus;
 import com.example.demo.catalog.repository.ProductRepository;
+import com.example.demo.common.repository.EntityCount;
 import com.example.demo.shop.enums.ShopStatus;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,10 +20,16 @@ public class ProductStatisticsServiceImpl implements ProductStatisticsService {
     @Override
     @Transactional(readOnly = true)
     public long getProductCountForShop(Long shopId) {
-        return productRepository.countByShopIdAndProductStatusAndShopShopStatus(
-            shopId,
-            ProductStatus.ACTIVE,
-            ShopStatus.ACTIVE
-        );
+        return getProductCountsForShops(List.of(shopId)).getOrDefault(shopId, 0L);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Long> getProductCountsForShops(List<Long> shopIds) {
+        if (shopIds.isEmpty()) {
+            return Map.of();
+        }
+        return productRepository.countProductsByShopIds(shopIds, ProductStatus.ACTIVE, ShopStatus.ACTIVE)
+            .stream().collect(Collectors.toMap(EntityCount::getId, EntityCount::getCount));
     }
 }

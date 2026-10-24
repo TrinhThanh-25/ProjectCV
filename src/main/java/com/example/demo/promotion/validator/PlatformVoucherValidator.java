@@ -19,6 +19,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class PlatformVoucherValidator {
 
+    public void validateCheckoutForDiscount(Checkout checkout) {
+        if (checkout == null || checkout.getOrders() == null || checkout.getOrders().isEmpty()) {
+            throw new InvalidCheckoutStateException(
+                "Checkout and its orders must be provided to calculate applied discount"
+            );
+        }
+    }
+
     public void validateAppliedDiscount(BigDecimal discount) {
         if (discount.signum() <= 0) {
             throw new VoucherNotApplicableException(

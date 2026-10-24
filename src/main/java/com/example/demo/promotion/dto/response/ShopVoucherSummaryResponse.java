@@ -1,6 +1,6 @@
 package com.example.demo.promotion.dto.response;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -17,8 +17,8 @@ public class ShopVoucherSummaryResponse {
 
     private Long id;
     private String title;
-    private LocalDateTime validFrom;
-    private LocalDateTime validUntil;
+    private Instant validFrom;
+    private Instant validUntil;
     private Long remainingSeconds;
     private Boolean available;
 }

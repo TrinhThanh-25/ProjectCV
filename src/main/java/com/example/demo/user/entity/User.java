@@ -5,7 +5,7 @@ import com.example.demo.cart.entity.Cart;
 import com.example.demo.engagement.entity.Review;
 import com.example.demo.engagement.entity.UserShopFollow;
 import com.example.demo.engagement.entity.Wishlist;
-import com.example.demo.media.entity.MediaAsset;
+import com.example.demo.media.entity.ImageUpload;
 import com.example.demo.order.entity.Checkout;
 import com.example.demo.promotion.entity.UserPlatformVoucher;
 import com.example.demo.shop.entity.Shop;
@@ -24,6 +24,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
@@ -35,6 +36,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -94,14 +96,14 @@ public class User {
     @PastOrPresent
     private LocalDateTime dateOfBirth;
 
-    @Column(name = "joined_at")
+    @Column(name = "joined_at", updatable = false)
     @NotNull
     @PastOrPresent
-    private LocalDateTime joinedAt;
+    private Instant joinedAt;
 
-    @Column(name = "profile_image_url", length = 2048)
-    @Size(max = 2048)
-    private String profileImageUrl;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "profile_image_id")
+    private ImageUpload profileImage;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -167,9 +169,6 @@ public class User {
     )
     private List<UserShopFollow> shopFollows;
 
-    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
-    private List<MediaAsset> mediaAssets;
-
     @OneToMany(
         mappedBy = "user",
         fetch = FetchType.LAZY,
@@ -181,7 +180,7 @@ public class User {
     @PrePersist
     public void initializeJoinedAt() {
         if (joinedAt == null) {
-            joinedAt = LocalDateTime.now();
+            joinedAt = Instant.now();
         }
     }
 }

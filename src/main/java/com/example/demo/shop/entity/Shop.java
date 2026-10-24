@@ -2,6 +2,7 @@ package com.example.demo.shop.entity;
 
 import com.example.demo.catalog.entity.Product;
 import com.example.demo.engagement.entity.UserShopFollow;
+import com.example.demo.media.entity.ImageUpload;
 import com.example.demo.order.entity.Order;
 import com.example.demo.promotion.entity.ShopVoucher;
 import com.example.demo.shop.enums.ShopStatus;
@@ -15,6 +16,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
@@ -23,7 +25,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
@@ -58,14 +60,14 @@ public class Shop {
     @Size(max = 255)
     private String address;
 
-    @Column(name = "join_date")
+    @Column(name = "join_date", updatable = false)
     @NotNull
     @PastOrPresent
-    private LocalDateTime joinDate;
+    private Instant joinDate;
 
-    @Column(name = "profile_image_url", length = 2048)
-    @Size(max = 2048)
-    private String profileImageUrl;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "profile_image_id")
+    private ImageUpload profileImage;
 
     @OneToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false, unique = true)

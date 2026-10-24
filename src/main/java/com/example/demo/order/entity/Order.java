@@ -30,7 +30,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -61,10 +61,10 @@ public class Order {
     @Size(max = 255)
     private String orderNumber;
 
-    @Column(name = "placed_at")
+    @Column(name = "placed_at", updatable = false)
     @NotNull
     @PastOrPresent
-    private LocalDateTime placedAt;
+    private Instant placedAt;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "order_status")

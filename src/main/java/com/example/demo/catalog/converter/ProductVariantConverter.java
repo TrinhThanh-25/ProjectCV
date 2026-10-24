@@ -17,7 +17,7 @@ public class ProductVariantConverter {
             .optionCombination(productVariant.getOptionCombination())
             .sellingPrice(productVariant.getSellingPrice())
             .weight(productVariant.getWeight())
-            .imageUrl(productVariant.getImageUrl())
+            .imageId(productVariant.getImage() == null ? null : productVariant.getImage().getId())
             .productId(
                 productVariant.getProduct() == null ? null : productVariant.getProduct().getId()
             )

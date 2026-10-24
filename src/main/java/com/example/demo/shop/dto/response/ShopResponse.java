@@ -1,7 +1,7 @@
 package com.example.demo.shop.dto.response;
 
 import com.example.demo.shop.enums.ShopStatus;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
@@ -16,8 +16,8 @@ public class ShopResponse {
     private String description;
     private ShopStatus shopStatus;
     private String address;
-    private String profileImageUrl;
-    private LocalDateTime joinDate;
+    private Long profileImageId;
+    private Instant joinDate;
     private Long joinedDays;
     private Long ownerId;
     private Long followerCount;

@@ -5,6 +5,7 @@ import com.example.demo.user.dto.request.AddressRequest;
 import com.example.demo.user.dto.response.AddressResponse;
 import com.example.demo.user.service.AddressService;
 import jakarta.validation.Valid;
+import java.net.URI;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,7 +38,7 @@ public class AddressController {
     ) {
         Long userId = JwtUtils.getUserId(jwt);
         AddressResponse response = addressService.createAddress(userId, addressRequest);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.created(URI.create("/api/me/addresses/" + response.getId())).body(response);
     }
 
     @GetMapping

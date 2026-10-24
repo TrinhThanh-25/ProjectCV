@@ -26,16 +26,6 @@ public class GoogleOAuth2UserInfo implements OAuth2UserInfo {
         return stringAttribute("name");
     }
 
-    @Override
-    public String getImageUrl() {
-        return stringAttribute("picture");
-    }
-
-    @Override
-    public Map<String, Object> getAttributes() {
-        return attributes;
-    }
-
     private String stringAttribute(String key) {
         Object value = attributes.get(key);
         return value instanceof String text && !text.isBlank() ? text : null;

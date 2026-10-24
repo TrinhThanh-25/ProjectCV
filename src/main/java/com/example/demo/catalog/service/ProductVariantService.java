@@ -5,6 +5,8 @@ import com.example.demo.catalog.entity.ProductVariant;
 import java.util.List;
 
 public interface ProductVariantService {
+    List<ProductVariant> getProductVariantEntitiesForProducts(List<Long> productIds);
+
     ProductVariant getProductVariantEntity(Long variantId);
 
     void validateQuantity(ProductVariant variant, Integer quantity);
@@ -17,7 +19,7 @@ public interface ProductVariantService {
 
     void reduceStock(Long variantId, Integer quantity);
 
-    void releaseReservedStock(Long variantId, Integer quantity);
-    List<ProductVariant> getProductVariantsEntity(Long productId);
+    void lockStock(List<Long> variantIds);
+    List<ProductVariant> getProductVariantEntities(Long productId);
     List<ProductVariantResponse> getProductVariants(Long productId);
 }

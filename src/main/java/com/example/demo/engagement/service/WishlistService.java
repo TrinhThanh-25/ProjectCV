@@ -1,10 +1,11 @@
 package com.example.demo.engagement.service;
 
 import com.example.demo.catalog.dto.response.ProductCardResponse;
-import java.util.List;
+import com.example.demo.common.response.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface WishlistService {
-    List<ProductCardResponse> getWishlist(Long userId);
+    PageResponse<ProductCardResponse> getWishlist(Long userId, Pageable pageable);
 
     ProductCardResponse addProduct(Long userId, Long productId);
 

@@ -9,13 +9,11 @@ import java.util.List;
 public interface CartItemService {
     CartItem getCartItemEntity(Long userId, Long itemId);
 
-    List<CartItem> getCartItemsEntity(Long userId);
-
     void addCartItem(Cart cart, ProductVariant variant, CartItemRequest request);
 
     void deleteCartItem(CartItem cartItem);
 
     void updateCartItem(CartItem cartItem, CartItemRequest request);
 
-    List<CartItem> getSelectedCartItemsEntityForShop(Long userId, Long shopId);
+    List<CartItem> getSelectedCartItemEntitiesForShop(Long userId, Long shopId);
 }

@@ -13,7 +13,7 @@ import com.example.demo.shop.entity.Shop;
 import com.example.demo.user.entity.Address;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -41,7 +41,7 @@ public class CheckoutServiceImpl implements CheckoutService {
         Address deliveryAddress
     ) {
         Checkout checkout = Checkout.builder()
-            .placedAt(LocalDateTime.now())
+            .placedAt(Instant.now())
             .user(cart.getUser())
             .build();
         checkout.setOrders(createListOrders(checkout, cart, deliveryAddress));

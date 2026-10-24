@@ -3,28 +3,28 @@ package com.example.demo.promotion.util;
 import com.example.demo.promotion.enums.DiscountType;
 import java.math.BigDecimal;
 import java.time.Duration;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public final class VoucherUtils {
 
     private VoucherUtils() {}
 
-    public static boolean isActive(LocalDateTime validFrom, LocalDateTime validUntil) {
-        LocalDateTime now = LocalDateTime.now();
+    public static boolean isActive(Instant validFrom, Instant validUntil) {
+        Instant now = Instant.now();
         return (
             (validFrom == null || !validFrom.isAfter(now)) &&
             (validUntil == null || !validUntil.isBefore(now))
         );
     }
 
-    public static Long getRemainingSeconds(LocalDateTime validFrom, LocalDateTime validUntil) {
+    public static Long getRemainingSeconds(Instant validFrom, Instant validUntil) {
         if (validUntil == null || !isActive(validFrom, validUntil)) {
             return null;
         }
-        return Math.max(Duration.between(LocalDateTime.now(), validUntil).getSeconds(), 0L);
+        return Math.max(Duration.between(Instant.now(), validUntil).getSeconds(), 0L);
     }
 
-    public static boolean isNotExpired(LocalDateTime validUntil, LocalDateTime now) {
+    public static boolean isNotExpired(Instant validUntil, Instant now) {
         return validUntil == null || !validUntil.isBefore(now);
     }
 

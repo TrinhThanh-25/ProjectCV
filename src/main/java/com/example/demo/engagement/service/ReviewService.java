@@ -1,11 +1,12 @@
 package com.example.demo.engagement.service;
 
+import com.example.demo.common.response.PageResponse;
 import com.example.demo.engagement.dto.request.ReviewRequest;
 import com.example.demo.engagement.dto.response.ReviewResponse;
-import java.util.List;
+import org.springframework.data.domain.Pageable;
 
 public interface ReviewService {
-    List<ReviewResponse> getReviewsForProduct(Long productId);
+    PageResponse<ReviewResponse> getReviewsForProduct(Long productId, Pageable pageable);
 
     ReviewResponse createReview(
         Long userId,

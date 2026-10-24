@@ -6,7 +6,7 @@ import com.example.demo.auth.oauth2.user.OAuth2UserInfo;
 import com.example.demo.cart.service.CartService;
 import com.example.demo.user.entity.User;
 import com.example.demo.user.service.UserService;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -50,19 +50,18 @@ public class SocialLoginServiceImpl implements SocialLoginService {
             SocialAccount account = existingAccount.get();
             User linkedUser = socialAccountService.getLinkedUserEntity(account);
             account.setProviderEmail(email);
-            account.setLastLoginAt(LocalDateTime.now());
+            account.setLastLoginAt(Instant.now());
             socialAccountService.saveSocialAccount(account);
             return linkedUser;
         }
 
         User user = userService.getRegisteredSocialUserEntity(
             email,
-            userInfo.getName(),
-            userInfo.getImageUrl()
+            userInfo.getName()
         );
         cartService.createCartForUser(user);
 
-        LocalDateTime now = LocalDateTime.now();
+        Instant now = Instant.now();
         SocialAccount account = SocialAccount.builder()
             .provider(provider)
             .providerUserId(providerUserId)

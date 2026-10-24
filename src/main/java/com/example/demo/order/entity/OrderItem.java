@@ -2,6 +2,7 @@ package com.example.demo.order.entity;
 
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.engagement.entity.Review;
+import com.example.demo.media.entity.ImageUpload;
 import com.example.demo.shipping.entity.ShipmentItem;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
@@ -58,9 +59,9 @@ public class OrderItem {
     @Size(max = 255)
     private String variantOptionsSnapshot;
 
-    @Column(name = "image_url_snapshot", length = 2048)
-    @Size(max = 2048)
-    private String imageUrlSnapshot;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "image_id_snapshot")
+    private ImageUpload imageSnapshot;
 
     @Column(name = "unit_price_snapshot")
     @NotNull

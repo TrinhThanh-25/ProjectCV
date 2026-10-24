@@ -1,7 +1,7 @@
 package com.example.demo.shipping.dto.response;
 
 import com.example.demo.shipping.enums.ShipmentStatus;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -21,6 +21,6 @@ public class ShipmentTrackingEventResponse {
     private String title;
     private String description;
     private String location;
-    private LocalDateTime occurredAt;
+    private Instant occurredAt;
     private Long shipmentId;
 }

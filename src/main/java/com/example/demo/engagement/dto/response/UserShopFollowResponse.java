@@ -1,7 +1,7 @@
 package com.example.demo.engagement.dto.response;
 
 import com.example.demo.shop.dto.response.ShopSummaryResponse;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -17,7 +17,7 @@ import lombok.Setter;
 public class UserShopFollowResponse {
 
     private Long id;
-    private LocalDateTime followedAt;
+    private Instant followedAt;
     private Long userId;
     private Long shopId;
     private ShopSummaryResponse shop;

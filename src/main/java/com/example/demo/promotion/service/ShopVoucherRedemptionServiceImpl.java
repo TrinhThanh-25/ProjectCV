@@ -7,7 +7,7 @@ import com.example.demo.promotion.repository.ShopVoucherRedemptionRepository;
 import com.example.demo.promotion.util.VoucherDiscountCalculator;
 import com.example.demo.promotion.validator.ShopVoucherValidator;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +36,12 @@ public class ShopVoucherRedemptionServiceImpl implements ShopVoucherRedemptionSe
             order.getShop().getId(),
             voucher.getId()
         );
+        if (currentVoucher.getUsageLimit() != null) {
+            currentVoucher = shopVoucherService.getShopVoucherEntityForUpdate(
+                order.getShop().getId(),
+                voucher.getId()
+            );
+        }
         shopVoucherValidator.validateActive(currentVoucher);
         if (currentVoucher.getUsageLimit() != null) {
             shopVoucherValidator.validateQuota(
@@ -47,7 +53,7 @@ public class ShopVoucherRedemptionServiceImpl implements ShopVoucherRedemptionSe
         shopVoucherValidator.validateAppliedDiscount(discount);
         ShopVoucherRedemption redemption = ShopVoucherRedemption.builder()
             .appliedDiscount(discount)
-            .redeemedAt(LocalDateTime.now())
+            .redeemedAt(Instant.now())
             .shopVoucher(currentVoucher)
             .order(order)
             .build();

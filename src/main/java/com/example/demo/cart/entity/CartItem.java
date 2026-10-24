@@ -14,7 +14,7 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -46,10 +46,10 @@ public class CartItem {
     @Positive
     private Integer quantity;
 
-    @Column(name = "added_at")
+    @Column(name = "added_at", updatable = false)
     @NotNull
     @PastOrPresent
-    private LocalDateTime addedAt;
+    private Instant addedAt;
 
     @Column(name = "is_selected")
     @NotNull

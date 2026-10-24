@@ -1,6 +1,8 @@
 package com.example.demo.promotion.service;
 
+import com.example.demo.common.converter.PageConverter;
 import com.example.demo.common.exception.ResourceNotFoundException;
+import com.example.demo.common.response.PageResponse;
 import com.example.demo.promotion.converter.ShopVoucherConverter;
 import com.example.demo.promotion.dto.response.ShopVoucherDetailResponse;
 import com.example.demo.promotion.dto.response.ShopVoucherSummaryResponse;
@@ -10,11 +12,15 @@ import com.example.demo.promotion.repository.VoucherUsageCount;
 import com.example.demo.promotion.util.VoucherUtils;
 import com.example.demo.shop.enums.ShopStatus;
 import com.example.demo.shop.service.ShopService;
-import java.time.LocalDateTime;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,14 +28,33 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ShopVoucherServiceImpl implements ShopVoucherService {
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     private final ShopVoucherRepository repository;
     private final ShopVoucherConverter converter;
     private final ShopService shopService;
 
     @Override
+    @Transactional
+    public ShopVoucher getShopVoucherEntityForUpdate(Long shopId, Long voucherId) {
+        ShopVoucher voucher = repository
+            .findForUpdateByIdAndShopId(voucherId, shopId)
+            .orElseThrow(() -> new ResourceNotFoundException("Shop voucher not found or expired"));
+        entityManager.refresh(voucher);
+        if (
+            voucher.getShop().getShopStatus() != ShopStatus.ACTIVE ||
+            !isRetrievableVoucher(voucher, Instant.now())
+        ) {
+            throw new ResourceNotFoundException("Shop voucher not found or expired");
+        }
+        return voucher;
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public ShopVoucher getShopVoucherEntity(Long shopId, Long voucherId) {
-        LocalDateTime now = LocalDateTime.now();
+        Instant now = Instant.now();
         ShopVoucher voucher = repository
             .findByIdAndShopIdAndShopShopStatus(voucherId, shopId, ShopStatus.ACTIVE)
             .filter(candidate -> isRetrievableVoucher(candidate, now))
@@ -39,18 +64,14 @@ public class ShopVoucherServiceImpl implements ShopVoucherService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ShopVoucherSummaryResponse> getShopVouchers(Long shopId) {
+    public PageResponse<ShopVoucherSummaryResponse> getShopVouchers(Long shopId, Pageable pageable) {
         shopService.getShopEntity(shopId);
-        LocalDateTime now = LocalDateTime.now();
-        List<ShopVoucher> vouchers = repository
-            .findByShopIdAndShopShopStatus(shopId, ShopStatus.ACTIVE)
-            .stream()
-            .filter(voucher -> isRetrievableVoucher(voucher, now))
-            .toList();
+        Instant now = Instant.now();
+        Page<ShopVoucher> vouchers = repository.findRetrievableByShopId(shopId, ShopStatus.ACTIVE, now, pageable);
         Map<Long, Long> counts = getRedemptionCounts(
             vouchers.stream().map(ShopVoucher::getId).toList()
         );
-        return converter.toSummaryResponseList(vouchers, counts);
+        return PageConverter.toResponse(vouchers, converter.toSummaryResponseList(vouchers.getContent(), counts));
     }
 
     @Override
@@ -77,7 +98,7 @@ public class ShopVoucherServiceImpl implements ShopVoucherService {
             );
     }
 
-    private boolean isRetrievableVoucher(ShopVoucher voucher, LocalDateTime now) {
+    private boolean isRetrievableVoucher(ShopVoucher voucher, Instant now) {
         return (
             VoucherUtils.isNotExpired(voucher.getValidUntil(), now) &&
             VoucherUtils.hasRemainingUsage(voucher.getUsageLimit(), 0)

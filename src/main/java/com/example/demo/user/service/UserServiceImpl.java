@@ -3,6 +3,7 @@ package com.example.demo.user.service;
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.engagement.service.ReviewStatisticsService;
 import com.example.demo.engagement.service.UserShopFollowStatisticsService;
+import com.example.demo.media.service.ImageReferenceService;
 import com.example.demo.shop.entity.Shop;
 import com.example.demo.shop.service.ShopService;
 import com.example.demo.user.converter.UserConverter;
@@ -14,8 +15,9 @@ import com.example.demo.user.entity.User;
 import com.example.demo.user.enums.AccountStatus;
 import com.example.demo.user.repository.UserRepository;
 import com.example.demo.user.validator.UserValidator;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,6 +27,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UserServiceImpl implements UserService {
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     private final UserValidator userValidator;
     private final UserRepository userRepository;
     private final UserConverter userConverter;
@@ -33,6 +38,7 @@ public class UserServiceImpl implements UserService {
     private final ReviewStatisticsService reviewStatisticsService;
     private final PasswordEncoder passwordEncoder;
     private final RoleService roleService;
+    private final ImageReferenceService imageReferenceService;
 
     public UserServiceImpl(
         UserRepository userRepository,
@@ -42,7 +48,8 @@ public class UserServiceImpl implements UserService {
         ReviewStatisticsService reviewStatisticsService,
         PasswordEncoder passwordEncoder,
         RoleService roleService,
-        UserValidator userValidator
+        UserValidator userValidator,
+        ImageReferenceService imageReferenceService
     ) {
         this.userValidator = userValidator;
         this.userRepository = userRepository;
@@ -52,6 +59,7 @@ public class UserServiceImpl implements UserService {
         this.reviewStatisticsService = reviewStatisticsService;
         this.passwordEncoder = passwordEncoder;
         this.roleService = roleService;
+        this.imageReferenceService = imageReferenceService;
     }
 
     @Override
@@ -88,11 +96,27 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
+    public User getUserEntityForUpdate(Long userId) {
+        User user = userRepository
+            .findForUpdateById(userId)
+            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        // The repository holds the lock; refresh an instance that may already be managed.
+        entityManager.refresh(user);
+        return user;
+    }
+
+    @Override
+    @Transactional
     public UserResponse updateUser(Long userId, UserRequest userRequest) {
-        User existingUser = getUserEntity(userId);
+        User existingUser = getUserEntityForUpdate(userId);
         userValidator.validateUsernameAvailable(userRequest.getUsername(), userId);
         userValidator.validateEmailAvailable(userRequest.getEmail(), userId);
         userConverter.updateEntity(userRequest, existingUser);
+        if (userRequest.getProfileImageId() != null) {
+            existingUser.setProfileImage(
+                imageReferenceService.getImageUploadEntity(userId, userRequest.getProfileImageId())
+            );
+        }
         User updatedUser = userRepository.save(existingUser);
         return userConverter.toResponse(updatedUser);
     }
@@ -106,23 +130,13 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public Optional<User> getUserByEmailEntity(String email) {
-        if (email == null || email.isBlank()) {
-            return Optional.empty();
-        }
-        return userRepository.findByEmail(email);
-    }
-
-    @Override
     @Transactional
-    public User getRegisteredSocialUserEntity(String email, String displayName, String imageUrl) {
+    public User getRegisteredSocialUserEntity(String email, String displayName) {
         userValidator.validateEmailAvailable(email, null);
         User user = User.builder()
             .username("social_" + UUID.randomUUID())
             .email(email)
             .displayName(displayName)
-            .profileImageUrl(imageUrl)
             .accountStatus(AccountStatus.ACTIVE)
             .roles(Set.of(roleService.getDefaultUserRoleEntity()))
             .build();
@@ -148,7 +162,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void changePassword(Long userId, String currentPassword, String newPassword) {
         userValidator.validateNewPassword(newPassword);
-        User user = getUserEntity(userId);
+        User user = getUserEntityForUpdate(userId);
         userValidator.validatePasswordChange(user, currentPassword, newPassword);
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);

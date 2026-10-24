@@ -4,7 +4,7 @@ import com.example.demo.order.enums.OrderStatus;
 import com.example.demo.payment.dto.response.PaymentResponse;
 import com.example.demo.shipping.dto.response.ShipmentResponse;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -22,7 +22,7 @@ public class OrderResponse {
 
     private Long id;
     private String orderNumber;
-    private LocalDateTime placedAt;
+    private Instant placedAt;
     private OrderStatus orderStatus;
     private BigDecimal merchandiseTotal;
     private BigDecimal discountTotal;

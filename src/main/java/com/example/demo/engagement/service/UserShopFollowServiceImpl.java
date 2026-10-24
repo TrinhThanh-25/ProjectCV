@@ -1,7 +1,9 @@
 package com.example.demo.engagement.service;
 
+import com.example.demo.common.converter.PageConverter;
 import com.example.demo.common.exception.BusinessConflictException;
 import com.example.demo.common.exception.ResourceNotFoundException;
+import com.example.demo.common.response.PageResponse;
 import com.example.demo.engagement.converter.UserShopFollowConverter;
 import com.example.demo.engagement.dto.response.UserShopFollowResponse;
 import com.example.demo.engagement.entity.UserShopFollow;
@@ -12,8 +14,10 @@ import com.example.demo.shop.enums.ShopStatus;
 import com.example.demo.shop.service.ShopService;
 import com.example.demo.user.entity.User;
 import com.example.demo.user.service.UserService;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,11 +43,13 @@ public class UserShopFollowServiceImpl implements UserShopFollowService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ShopSummaryResponse> getFollowedShops(Long userId) {
+    public PageResponse<ShopSummaryResponse> getFollowedShops(Long userId, Pageable pageable) {
         userService.getUserEntity(userId);
-        return shopService.getShopSummaries(
-            userShopFollowRepository.findFollowedShopsByUserId(userId, ShopStatus.ACTIVE)
+        Page<UserShopFollow> follows = userShopFollowRepository.findByUserIdAndShopShopStatus(
+            userId, ShopStatus.ACTIVE, pageable
         );
+        List<Shop> shops = follows.getContent().stream().map(UserShopFollow::getShop).toList();
+        return PageConverter.toResponse(follows, shopService.getShopSummaries(shops));
     }
 
     @Override
@@ -55,7 +61,7 @@ public class UserShopFollowServiceImpl implements UserShopFollowService {
         UserShopFollow userShopFollow = new UserShopFollow();
         userShopFollow.setUser(user);
         userShopFollow.setShop(shop);
-        userShopFollow.setFollowedAt(LocalDateTime.now());
+        userShopFollow.setFollowedAt(Instant.now());
         UserShopFollow savedFollow = userShopFollowRepository.save(userShopFollow);
         return userShopFollowConverter.toResponse(savedFollow, shopService.getShopSummary(shop));
     }

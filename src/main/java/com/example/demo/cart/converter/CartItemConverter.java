@@ -74,8 +74,4 @@ public class CartItemConverter {
     public List<CartItemResponse> toResponseList(List<CartItem> cartItems) {
         return cartItems.stream().map(this::toResponse).toList();
     }
-
-    public void updateEntity(CartItemRequest cartItemRequest, CartItem cartItem) {
-        cartItem.setQuantity(cartItemRequest.getQuantity());
-    }
 }

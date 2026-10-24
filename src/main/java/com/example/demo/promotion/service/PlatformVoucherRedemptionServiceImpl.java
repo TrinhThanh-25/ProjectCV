@@ -2,7 +2,6 @@ package com.example.demo.promotion.service;
 
 import com.example.demo.order.entity.Checkout;
 import com.example.demo.order.entity.Order;
-import com.example.demo.order.exception.InvalidCheckoutStateException;
 import com.example.demo.promotion.entity.PlatformVoucher;
 import com.example.demo.promotion.entity.PlatformVoucherRedemption;
 import com.example.demo.promotion.entity.UserPlatformVoucher;
@@ -10,7 +9,7 @@ import com.example.demo.promotion.repository.PlatformVoucherRedemptionRepository
 import com.example.demo.promotion.util.VoucherDiscountCalculator;
 import com.example.demo.promotion.validator.PlatformVoucherValidator;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +43,9 @@ public class PlatformVoucherRedemptionServiceImpl implements PlatformVoucherRede
         PlatformVoucher currentVoucher = platformVoucherService.getPlatformVoucherEntity(
             voucher.getId()
         );
+        if (currentVoucher.getUsageLimit() != null) {
+            currentVoucher = platformVoucherService.getPlatformVoucherEntityForUpdate(voucher.getId());
+        }
         platformVoucherValidator.validateActive(currentVoucher);
         if (currentVoucher.getUsageLimit() != null) {
             platformVoucherValidator.validateQuota(
@@ -51,15 +53,16 @@ public class PlatformVoucherRedemptionServiceImpl implements PlatformVoucherRede
                 repository.countByPlatformVoucherId(currentVoucher.getId())
             );
         }
-        UserPlatformVoucher allocation = userPlatformVoucherService.getUserPlatformVoucherEntity(
-            checkout.getUser().getId(),
-            currentVoucher.getId()
-        );
+        UserPlatformVoucher allocation =
+            userPlatformVoucherService.getUserPlatformVoucherEntityForUpdate(
+                checkout.getUser().getId(),
+                currentVoucher.getId()
+            );
         BigDecimal discount = calculateAppliedDiscount(checkout, currentVoucher);
         platformVoucherValidator.validateAppliedDiscount(discount);
         PlatformVoucherRedemption redemption = PlatformVoucherRedemption.builder()
             .appliedDiscount(discount)
-            .redeemedAt(LocalDateTime.now())
+            .redeemedAt(Instant.now())
             .platformVoucher(currentVoucher)
             .checkout(checkout)
             .build();
@@ -75,11 +78,7 @@ public class PlatformVoucherRedemptionServiceImpl implements PlatformVoucherRede
         if (voucher == null) {
             return BigDecimal.ZERO;
         }
-        if (checkout == null || checkout.getOrders() == null || checkout.getOrders().isEmpty()) {
-            throw new InvalidCheckoutStateException(
-                "Checkout and its orders must be provided to calculate applied discount"
-            );
-        }
+        platformVoucherValidator.validateCheckoutForDiscount(checkout);
         platformVoucherValidator.validateDiscountConfiguration(voucher);
 
         // Calculate on merchandise after shop discounts, excluding shipping and platform discount.

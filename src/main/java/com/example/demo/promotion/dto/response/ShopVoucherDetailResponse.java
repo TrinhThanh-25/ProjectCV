@@ -2,7 +2,7 @@ package com.example.demo.promotion.dto.response;
 
 import com.example.demo.promotion.enums.DiscountType;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -26,8 +26,8 @@ public class ShopVoucherDetailResponse {
     private BigDecimal discountValue;
     private BigDecimal minimumSpend;
     private BigDecimal maximumDiscount;
-    private LocalDateTime validFrom;
-    private LocalDateTime validUntil;
+    private Instant validFrom;
+    private Instant validUntil;
     private Long remainingSeconds;
     private Integer usageLimit;
     private Integer remainingUsage;

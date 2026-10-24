@@ -1,11 +1,18 @@
 package com.example.demo.order.controller;
 
 import com.example.demo.auth.util.JwtUtils;
+import com.example.demo.common.pagination.PaginationSupport;
+import com.example.demo.common.response.PageResponse;
 import com.example.demo.order.dto.response.OrderResponse;
 import com.example.demo.order.dto.response.OrderSummaryResponse;
 import com.example.demo.order.service.OrderService;
-import java.util.List;
+import java.util.Map;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -20,6 +27,10 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("hasAuthority('ORDER_MANAGE')")
 public class OrderController {
 
+    private static final Map<String, String> SORT_FIELDS = Map.of(
+        "id", "id", "placedAt", "placedAt", "payableTotal", "payableTotal", "orderNumber", "orderNumber"
+    );
+
     private final OrderService orderService;
 
     public OrderController(OrderService orderService) {
@@ -27,11 +38,15 @@ public class OrderController {
     }
 
     @GetMapping
-    public ResponseEntity<List<OrderSummaryResponse>> getOrdersForUser(
-        @AuthenticationPrincipal Jwt jwt
+    public ResponseEntity<PageResponse<OrderSummaryResponse>> getOrdersForUser(
+        @AuthenticationPrincipal Jwt jwt,
+        @PageableDefault(size = 20, sort = "placedAt", direction = Sort.Direction.DESC) Pageable pageable,
+        @RequestParam MultiValueMap<String, String> parameters
     ) {
         Long userId = JwtUtils.getUserId(jwt);
-        List<OrderSummaryResponse> orderResponses = orderService.getOrdersForUser(userId);
+        PageResponse<OrderSummaryResponse> orderResponses = orderService.getOrdersForUser(
+            userId, PaginationSupport.prepare(pageable, SORT_FIELDS, parameters)
+        );
         return ResponseEntity.ok(orderResponses);
     }
 

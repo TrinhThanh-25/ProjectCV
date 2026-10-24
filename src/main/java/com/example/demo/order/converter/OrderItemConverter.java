@@ -13,7 +13,7 @@ public class OrderItemConverter {
             .id(orderItem.getId())
             .productNameSnapshot(orderItem.getProductNameSnapshot())
             .variantOptionsSnapshot(orderItem.getVariantOptionsSnapshot())
-            .imageUrlSnapshot(orderItem.getImageUrlSnapshot())
+            .imageIdSnapshot(orderItem.getImageSnapshot() == null ? null : orderItem.getImageSnapshot().getId())
             .unitPriceSnapshot(orderItem.getUnitPriceSnapshot())
             .quantity(orderItem.getQuantity())
             .lineTotal(orderItem.getLineTotal())

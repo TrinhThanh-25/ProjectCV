@@ -29,7 +29,10 @@ import com.example.demo.user.entity.Address;
 import com.example.demo.user.entity.User;
 import com.example.demo.user.service.AddressService;
 import com.example.demo.user.service.UserService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -42,6 +45,9 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @RequiredArgsConstructor
 public class CartServiceImpl implements CartService {
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private final CartVoucherValidator cartVoucherValidator;
     private final CartRepository cartRepository;
@@ -67,7 +73,7 @@ public class CartServiceImpl implements CartService {
     @Override
     @Transactional
     public CartResponse addCartItem(Long userId, CartItemRequest request) {
-        Cart cart = getCartEntity(userId);
+        Cart cart = getCartEntityForUpdate(userId);
         ProductVariant variant = productVariantService.getProductVariantEntity(
             request.getProductVariantId()
         );
@@ -78,7 +84,7 @@ public class CartServiceImpl implements CartService {
     @Override
     @Transactional
     public CartResponse updateCartItem(Long userId, Long itemId, CartItemRequest request) {
-        Cart cart = getCartEntity(userId);
+        Cart cart = getCartEntityForUpdate(userId);
         CartItem cartItem = cartItemService.getCartItemEntity(userId, itemId);
         cartItemService.updateCartItem(cartItem, request);
         return buildCartResponse(cart);
@@ -86,17 +92,16 @@ public class CartServiceImpl implements CartService {
 
     @Override
     @Transactional
-    public CartResponse deleteCartItem(Long userId, Long itemId) {
-        Cart cart = getCartEntity(userId);
+    public void deleteCartItem(Long userId, Long itemId) {
+        getCartEntityForUpdate(userId);
         CartItem cartItem = cartItemService.getCartItemEntity(userId, itemId);
         cartItemService.deleteCartItem(cartItem);
-        return buildCartResponse(cart);
     }
 
     @Override
     @Transactional
     public CartResponse updateItemSelection(Long userId, Long itemId, SelectionRequest request) {
-        Cart cart = getCartEntity(userId);
+        Cart cart = getCartEntityForUpdate(userId);
         CartItem cartItem = cartItemService.getCartItemEntity(userId, itemId);
         cartItem.setIsSelected(request.getSelected());
         return buildCartResponse(cart);
@@ -105,7 +110,7 @@ public class CartServiceImpl implements CartService {
     @Override
     @Transactional
     public CartResponse updateAllSelections(Long userId, SelectionRequest request) {
-        Cart cart = getCartEntity(userId);
+        Cart cart = getCartEntityForUpdate(userId);
         for (CartItem item : cart.getCartItems()) {
             item.setIsSelected(request.getSelected());
         }
@@ -115,7 +120,7 @@ public class CartServiceImpl implements CartService {
     @Override
     @Transactional
     public CartResponse applyPlatformVoucher(Long userId, CartPlatformVoucherRequest request) {
-        Cart cart = getCartEntity(userId);
+        Cart cart = getCartEntityForUpdate(userId);
         UserPlatformVoucher userPlatformVoucher =
             userPlatformVoucherService.getUserPlatformVoucherEntity(
                 userId,
@@ -131,7 +136,7 @@ public class CartServiceImpl implements CartService {
     @Override
     @Transactional
     public CartResponse removePlatformVoucher(Long userId) {
-        Cart cart = getCartEntity(userId);
+        Cart cart = getCartEntityForUpdate(userId);
         cart.setPlatformVoucher(null);
         return buildCartResponse(cart);
     }
@@ -139,7 +144,7 @@ public class CartServiceImpl implements CartService {
     @Override
     @Transactional
     public CartResponse applyShopVoucher(Long userId, Long shopId, CartShopVoucherRequest request) {
-        Cart cart = getCartEntity(userId);
+        Cart cart = getCartEntityForUpdate(userId);
         ShopVoucher shopVoucher = shopVoucherService.getShopVoucherEntity(
             shopId,
             request.getShopVoucherId()
@@ -154,7 +159,7 @@ public class CartServiceImpl implements CartService {
     @Override
     @Transactional
     public CartResponse removeShopVoucher(Long userId, Long shopId) {
-        Cart cart = getCartEntity(userId);
+        Cart cart = getCartEntityForUpdate(userId);
         cartShopVoucherService.removeExistingShopVoucherForShop(cart, shopId);
         return buildCartResponse(cart);
     }
@@ -168,23 +173,66 @@ public class CartServiceImpl implements CartService {
     @Override
     @Transactional
     public CartResponse checkout(Long userId, CheckoutRequest checkoutRequest) {
-        Cart cart = getCartEntity(userId);
-        List<CartItem> selectedItems = cart
-            .getCartItems()
-            .stream()
-            .filter(item -> Boolean.TRUE.equals(item.getIsSelected()))
-            .toList();
-        cartValidator.validateCartForCheckout(selectedItems);
+        Cart cart = lockCheckoutResources(userId);
+        List<CartItem> selectedItems = getSelectedCartItemsEntity(cart);
         Address deliveryAddress = addressService.getAddressEntity(
             userId,
             checkoutRequest.getAddressId()
         );
+
         Checkout checkout = checkoutService.createCheckout(cart, checkoutRequest, deliveryAddress);
 
         reserveOrderStock(checkout);
         removeCheckedOutItems(cart, selectedItems, checkout);
         cartRepository.saveAndFlush(cart);
         return buildCartResponse(cart);
+    }
+
+    private Cart lockCheckoutResources(Long userId) {
+        Cart cart = getCartEntityForUpdate(userId);
+        List<CartItem> selectedItems = getSelectedCartItemsEntity(cart);
+        cartValidator.validateCartForCheckout(selectedItems);
+
+        // Acquire shared resources in one order before calculating or consuming them.
+        PlatformVoucher platformVoucher = cart.getPlatformVoucher();
+        if (platformVoucher != null && platformVoucher.getUsageLimit() != null) {
+            platformVoucherService.getPlatformVoucherEntityForUpdate(platformVoucher.getId());
+        }
+        List<Long> shopIds = selectedItems
+            .stream()
+            .map(item -> item.getProductVariant().getProduct().getShop().getId())
+            .distinct()
+            .toList();
+        cart.getShopVouchers()
+            .stream()
+            .map(selection -> selection.getShopVoucher())
+            .filter(voucher -> shopIds.contains(voucher.getShop().getId()))
+            .filter(voucher -> voucher.getUsageLimit() != null)
+            .distinct()
+            .sorted(Comparator.comparing(ShopVoucher::getId))
+            .forEach(voucher ->
+                shopVoucherService.getShopVoucherEntityForUpdate(
+                    voucher.getShop().getId(),
+                    voucher.getId()
+                )
+            );
+        if (platformVoucher != null) {
+            userPlatformVoucherService.getUserPlatformVoucherEntityForUpdate(
+                cart.getUser().getId(),
+                platformVoucher.getId()
+            );
+        }
+        productVariantService.lockStock(
+            selectedItems.stream().map(item -> item.getProductVariant().getId()).toList()
+        );
+        return cart;
+    }
+
+    private List<CartItem> getSelectedCartItemsEntity(Cart cart) {
+        return cart.getCartItems()
+            .stream()
+            .filter(item -> Boolean.TRUE.equals(item.getIsSelected()))
+            .toList();
     }
 
     private void reserveOrderStock(Checkout checkout) {
@@ -215,15 +263,33 @@ public class CartServiceImpl implements CartService {
     }
 
     private Cart getCartEntity(Long userId) {
-        User user = userService.getUserEntity(userId);
-        Cart cart = cartRepository.findByUserId(userId).orElseGet(() -> {
-            Cart newCart = new Cart();
-            newCart.setUser(user);
-            return cartRepository.save(newCart);
-        });
+        userService.getUserEntity(userId);
+        Cart cart = cartRepository.findByUserId(userId).orElseGet(() -> createCartEntity(userId));
         // Fetch the second bag separately; the persistence context reuses the same cart.
         cartRepository.findWithShopVouchersById(cart.getId());
         return cart;
+    }
+
+    private Cart getCartEntityForUpdate(Long userId) {
+        userService.getUserEntity(userId);
+        Cart cart = cartRepository
+            .findForUpdateByUserId(userId)
+            .orElseGet(() -> createCartEntity(userId));
+        entityManager.refresh(cart);
+        // Fetch associations after the repository has acquired the common Cart lock.
+        cartRepository.findByUserId(userId);
+        cartRepository.findWithShopVouchersById(cart.getId());
+        return cart;
+    }
+
+    private Cart createCartEntity(Long userId) {
+        User user = userService.getUserEntityForUpdate(userId);
+        // Recheck after waiting for User: the missing Cart row itself cannot be locked.
+        return cartRepository.findForUpdateByUserId(userId).orElseGet(() -> {
+            Cart cart = new Cart();
+            cart.setUser(user);
+            return cartRepository.save(cart);
+        });
     }
 
     private CartResponse buildCartResponse(Cart cart) {

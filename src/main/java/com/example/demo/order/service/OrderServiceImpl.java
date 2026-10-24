@@ -4,7 +4,9 @@ import com.example.demo.cart.entity.Cart;
 import com.example.demo.cart.entity.CartItem;
 import com.example.demo.cart.service.CartItemService;
 import com.example.demo.catalog.service.ProductVariantService;
+import com.example.demo.common.converter.PageConverter;
 import com.example.demo.common.exception.ResourceNotFoundException;
+import com.example.demo.common.response.PageResponse;
 import com.example.demo.order.converter.OrderConverter;
 import com.example.demo.order.dto.response.OrderResponse;
 import com.example.demo.order.dto.response.OrderSummaryResponse;
@@ -22,18 +24,25 @@ import com.example.demo.promotion.service.ShopVoucherRedemptionService;
 import com.example.demo.shipping.service.ShippingService;
 import com.example.demo.shop.entity.Shop;
 import com.example.demo.user.entity.Address;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class OrderServiceImpl implements OrderService {
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private final OrderValidator orderValidator;
     private final OrderRepository orderRepository;
@@ -69,9 +78,12 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<OrderSummaryResponse> getOrdersForUser(Long userId) {
-        List<Order> orders = orderRepository.findByCheckoutUserIdOrderByPlacedAtDescIdDesc(userId);
-        return orderConverter.toSummaryResponseList(orders);
+    public PageResponse<OrderSummaryResponse> getOrdersForUser(Long userId, Pageable pageable) {
+        Page<Order> orders = orderRepository.findByCheckoutUserId(userId, pageable);
+        if (orders.hasContent()) {
+            orderRepository.findWithOrderItemsByIdIn(orders.getContent().stream().map(Order::getId).toList());
+        }
+        return PageConverter.toResponse(orders, orderConverter.toSummaryResponseList(orders.getContent()));
     }
 
     @Override
@@ -87,12 +99,6 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional(readOnly = true)
-    public Order getOrderEntity(Long orderId) {
-        return getOrderEntity(orderRepository.findById(orderId));
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public Order getOrderEntity(Long userId, Long orderId) {
         return getOrderEntity(orderRepository.findByCheckoutUserIdAndId(userId, orderId));
     }
@@ -100,10 +106,21 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public void payForOrder(Long userId, Long orderId) {
-        Order order = getOrderEntity(userId, orderId);
-        orderValidator.validatePayableOrder(order);
+        Order order = lockPayForOrderResources(userId, orderId);
         paymentService.processPaymentForOrder(order);
         reduceStockQuantity(order);
+    }
+
+    private Order lockPayForOrderResources(Long userId, Long orderId) {
+        Order order = getOrderEntity(
+            orderRepository.findForUpdateByCheckoutUserIdAndId(userId, orderId)
+        );
+        entityManager.refresh(order);
+        orderValidator.validatePayableOrder(order);
+        productVariantService.lockStock(
+            order.getOrderItems().stream().map(item -> item.getProductVariant().getId()).toList()
+        );
+        return order;
     }
 
     @Override
@@ -116,7 +133,7 @@ public class OrderServiceImpl implements OrderService {
         BigDecimal shippingFee
     ) {
         Long shopId = shop.getId();
-        List<CartItem> cartItemsForShop = cartItemService.getSelectedCartItemsEntityForShop(
+        List<CartItem> cartItemsForShop = cartItemService.getSelectedCartItemEntitiesForShop(
             cart.getUser().getId(),
             shopId
         );
@@ -125,7 +142,7 @@ public class OrderServiceImpl implements OrderService {
         Order order = Order.builder()
             .checkout(checkout)
             .orderNumber(UUID.randomUUID().toString())
-            .placedAt(LocalDateTime.now())
+            .placedAt(Instant.now())
             .orderStatus(OrderStatus.PENDING)
             .shippingFee(shippingFee)
             .recipientNameSnapshot(deliveryAddress.getRecipientName())

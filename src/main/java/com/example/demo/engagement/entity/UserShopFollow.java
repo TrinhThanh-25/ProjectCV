@@ -15,7 +15,7 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.OnDelete;
@@ -35,10 +35,10 @@ public class UserShopFollow {
     @Positive
     private Long id;
 
-    @Column(name = "followed_at")
+    @Column(name = "followed_at", updatable = false)
     @NotNull
     @PastOrPresent
-    private LocalDateTime followedAt;
+    private Instant followedAt;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)

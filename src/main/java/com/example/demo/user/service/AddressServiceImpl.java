@@ -23,7 +23,7 @@ public class AddressServiceImpl implements AddressService {
     @Override
     @Transactional
     public AddressResponse createAddress(Long userId, AddressRequest addressRequest) {
-        User user = userService.getUserEntity(userId);
+        User user = userService.getUserEntityForUpdate(userId);
         clearOtherDefaultAddresses(userId, null, addressRequest.getIsDefault());
         Address address = addressConverter.toEntity(addressRequest);
         address.setUser(user);
@@ -53,6 +53,7 @@ public class AddressServiceImpl implements AddressService {
         Long addressId,
         AddressRequest addressRequest
     ) {
+        userService.getUserEntityForUpdate(userId);
         Address address = getAddressEntity(userId, addressId);
         clearOtherDefaultAddresses(userId, addressId, addressRequest.getIsDefault());
         addressConverter.updateEntity(addressRequest, address);
@@ -63,6 +64,7 @@ public class AddressServiceImpl implements AddressService {
     @Override
     @Transactional
     public void deleteAddress(Long userId, Long addressId) {
+        userService.getUserEntityForUpdate(userId);
         Address address = getAddressEntity(userId, addressId);
         addressRepository.delete(address);
     }

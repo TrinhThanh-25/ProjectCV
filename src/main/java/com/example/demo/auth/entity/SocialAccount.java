@@ -20,7 +20,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -62,15 +62,15 @@ public class SocialAccount {
     @Size(max = 255)
     private String providerEmail;
 
-    @Column(name = "linked_at")
+    @Column(name = "linked_at", updatable = false)
     @NotNull
     @PastOrPresent
-    private LocalDateTime linkedAt;
+    private Instant linkedAt;
 
     @Column(name = "last_login_at")
     @NotNull
     @PastOrPresent
-    private LocalDateTime lastLoginAt;
+    private Instant lastLoginAt;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)

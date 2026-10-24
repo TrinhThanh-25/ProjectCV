@@ -1,28 +1,29 @@
 package com.example.demo.engagement.entity;
 
+import com.example.demo.media.entity.ImageUpload;
 import com.example.demo.order.entity.OrderItem;
 import com.example.demo.user.entity.User;
-import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -51,21 +52,24 @@ public class Review {
     @Max(5)
     private Integer rating;
 
-    @Column(name = "comment")
-    @Size(max = 255)
+    @Column(name = "comment", columnDefinition = "TEXT")
     private String comment;
 
-    @Column(name = "created_at")
+    @Column(name = "created_at", updatable = false)
     @NotNull
     @PastOrPresent
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
-    @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(name = "review_images", joinColumns = @JoinColumn(name = "review_id"))
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "review_images",
+        joinColumns = @JoinColumn(name = "review_id"),
+        inverseJoinColumns = @JoinColumn(name = "image_upload_id")
+    )
     @OrderColumn(name = "display_order")
-    @Column(name = "image_url", length = 2048, nullable = false)
     @Size(max = 10)
-    private List<@NotBlank @Size(max = 2048) String> imageUrls;
+    @Builder.Default
+    private List<@NotNull ImageUpload> images = new ArrayList<>();
 
     @OneToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "order_item_id", nullable = false, unique = true)

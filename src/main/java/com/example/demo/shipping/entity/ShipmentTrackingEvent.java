@@ -17,7 +17,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -57,7 +57,7 @@ public class ShipmentTrackingEvent {
     @Column(name = "occurred_at")
     @NotNull
     @PastOrPresent
-    private LocalDateTime occurredAt;
+    private Instant occurredAt;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "shipment_id", nullable = false)

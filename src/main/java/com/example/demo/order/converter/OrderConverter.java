@@ -7,7 +7,6 @@ import com.example.demo.payment.dto.response.PaymentResponse;
 import com.example.demo.shipping.dto.response.ShipmentResponse;
 import com.example.demo.shop.converter.ShopConverter;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -16,11 +15,6 @@ public class OrderConverter {
     private final OrderItemConverter orderItemConverter;
     private final ShopConverter shopConverter;
 
-    public OrderConverter() {
-        this(new OrderItemConverter(), new ShopConverter());
-    }
-
-    @Autowired
     public OrderConverter(OrderItemConverter orderItemConverter, ShopConverter shopConverter) {
         this.orderItemConverter = orderItemConverter;
         this.shopConverter = shopConverter;

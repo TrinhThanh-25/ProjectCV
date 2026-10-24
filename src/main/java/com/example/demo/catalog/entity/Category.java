@@ -1,5 +1,6 @@
 package com.example.demo.catalog.entity;
 
+import com.example.demo.media.entity.ImageUpload;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -35,9 +36,9 @@ public class Category {
     @Size(max = 255)
     private String categoryName;
 
-    @Column(name = "image_url", length = 2048)
-    @Size(max = 2048)
-    private String imageUrl;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "image_id")
+    private ImageUpload image;
 
     @OneToMany(mappedBy = "parent", fetch = FetchType.LAZY)
     private List<Category> children;

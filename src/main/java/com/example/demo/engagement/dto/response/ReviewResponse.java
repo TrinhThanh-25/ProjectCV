@@ -1,7 +1,7 @@
 package com.example.demo.engagement.dto.response;
 
 import com.example.demo.user.dto.response.UserSummaryResponse;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -20,12 +20,12 @@ public class ReviewResponse {
     private Long id;
     private Integer rating;
     private String comment;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
     private Long orderItemId;
     private Long userId;
     private UserSummaryResponse author;
     private Long productId;
     private String productName;
     private String variantOptions;
-    private List<String> imageUrls;
+    private List<Long> imageIds;
 }

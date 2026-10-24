@@ -23,5 +23,5 @@ public class ProductDetailResponse extends ProductCardResponse {
     private ShopSummaryResponse shop;
 
     private String description;
-    private List<String> imageUrls;
+    private List<Long> imageIds;
 }

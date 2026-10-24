@@ -1,6 +1,7 @@
 package com.example.demo.catalog.entity;
 
 import com.example.demo.cart.entity.CartItem;
+import com.example.demo.media.entity.ImageUpload;
 import com.example.demo.order.entity.OrderItem;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -60,9 +61,9 @@ public class ProductVariant {
     @Digits(integer = 36, fraction = 2)
     private BigDecimal weight;
 
-    @Column(name = "image_url", length = 2048)
-    @Size(max = 2048)
-    private String imageUrl;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "image_id")
+    private ImageUpload image;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id", nullable = false)

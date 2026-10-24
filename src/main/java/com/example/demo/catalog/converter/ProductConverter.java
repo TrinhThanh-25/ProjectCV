@@ -4,10 +4,11 @@ import com.example.demo.catalog.dto.response.ProductCardResponse;
 import com.example.demo.catalog.dto.response.ProductDetailResponse;
 import com.example.demo.catalog.entity.Product;
 import com.example.demo.catalog.entity.ProductVariant;
+import com.example.demo.media.entity.ImageUpload;
 import com.example.demo.shop.dto.response.ShopSummaryResponse;
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.function.Function;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -28,7 +29,7 @@ public class ProductConverter {
         return ProductCardResponse.builder()
             .id(product.getId())
             .productName(product.getProductName())
-            .primaryImageUrl(getPrimaryImageUrl(product))
+            .primaryImageId(getPrimaryImageId(product))
             .productStatus(product.getProductStatus())
             .minPrice(minPrice)
             .maxPrice(maxPrice)
@@ -46,12 +47,12 @@ public class ProductConverter {
 
     public List<ProductCardResponse> toCardResponseList(
         List<Product> products,
-        Function<Product, CardStatistics> statisticsProvider
+        Map<Long, CardStatistics> statisticsById
     ) {
         return products
             .stream()
             .map(product -> {
-                CardStatistics statistics = statisticsProvider.apply(product);
+                CardStatistics statistics = statisticsById.get(product.getId());
                 return toCardResponse(
                     product,
                     statistics.minPrice(),
@@ -78,8 +79,8 @@ public class ProductConverter {
             .id(product.getId())
             .productName(product.getProductName())
             .description(product.getDescription())
-            .imageUrls(copyImageUrls(product))
-            .primaryImageUrl(getPrimaryImageUrl(product))
+            .imageIds(getImageIds(product))
+            .primaryImageId(getPrimaryImageId(product))
             .productStatus(product.getProductStatus())
             .shopId(product.getShop() == null ? null : product.getShop().getId())
             .categoryId(product.getCategory() == null ? null : product.getCategory().getId())
@@ -95,13 +96,15 @@ public class ProductConverter {
             .build();
     }
 
-    private List<String> copyImageUrls(Product product) {
-        return product.getImageUrls() == null ? List.of() : List.copyOf(product.getImageUrls());
+    private List<Long> getImageIds(Product product) {
+        return product.getImages() == null
+            ? List.of()
+            : product.getImages().stream().map(ImageUpload::getId).toList();
     }
 
-    private String getPrimaryImageUrl(Product product) {
-        return product.getImageUrls() == null || product.getImageUrls().isEmpty()
+    private Long getPrimaryImageId(Product product) {
+        return product.getImages() == null || product.getImages().isEmpty()
             ? null
-            : product.getImageUrls().getFirst();
+            : product.getImages().getFirst().getId();
     }
 }

@@ -17,7 +17,7 @@ public interface CartService {
 
     CartResponse updateCartItem(Long userId, Long itemId, CartItemRequest cartItemRequest);
 
-    CartResponse deleteCartItem(Long userId, Long itemId);
+    void deleteCartItem(Long userId, Long itemId);
 
     CartResponse updateItemSelection(Long userId, Long itemId, SelectionRequest selectionRequest);
 

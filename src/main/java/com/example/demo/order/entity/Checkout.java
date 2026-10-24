@@ -23,7 +23,7 @@ import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -46,10 +46,10 @@ public class Checkout {
     @Positive
     private Long id;
 
-    @Column(name = "placed_at")
+    @Column(name = "placed_at", updatable = false)
     @NotNull
     @PastOrPresent
-    private LocalDateTime placedAt;
+    private Instant placedAt;
 
     @Column(name = "payable_total")
     @NotNull

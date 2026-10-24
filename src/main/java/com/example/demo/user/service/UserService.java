@@ -6,7 +6,6 @@ import com.example.demo.user.dto.response.UserProfileResponse;
 import com.example.demo.user.dto.response.UserResponse;
 import com.example.demo.user.entity.User;
 import java.util.List;
-import java.util.Optional;
 
 public interface UserService {
     UserResponse getUser(Long userId);
@@ -17,11 +16,11 @@ public interface UserService {
 
     User getUserEntity(Long userId);
 
+    User getUserEntityForUpdate(Long userId);
+
     User getUserEntity(String username);
 
-    Optional<User> getUserByEmailEntity(String email);
-
-    User getRegisteredSocialUserEntity(String email, String displayName, String imageUrl);
+    User getRegisteredSocialUserEntity(String email, String displayName);
 
     User getRegisteredUserEntity(String username, String password);
 

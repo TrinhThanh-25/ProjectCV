@@ -58,11 +58,12 @@ public class CartController {
     }
 
     @DeleteMapping("/items/{itemId}")
-    public ResponseEntity<CartResponse> deleteCartItem(
+    public ResponseEntity<Void> deleteCartItem(
         @AuthenticationPrincipal Jwt jwt,
         @PathVariable Long itemId
     ) {
-        return ResponseEntity.ok(cartService.deleteCartItem(JwtUtils.getUserId(jwt), itemId));
+        cartService.deleteCartItem(JwtUtils.getUserId(jwt), itemId);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/items/{itemId}/selection")

@@ -2,9 +2,16 @@ package com.example.demo.engagement.controller;
 
 import com.example.demo.auth.util.JwtUtils;
 import com.example.demo.catalog.dto.response.ProductCardResponse;
+import com.example.demo.common.pagination.PaginationSupport;
+import com.example.demo.common.response.PageResponse;
 import com.example.demo.engagement.service.WishlistService;
-import java.util.List;
+import java.util.Map;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -20,6 +27,10 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("hasAuthority('WISHLIST_MANAGE')")
 public class WishlistController {
 
+    private static final Map<String, String> SORT_FIELDS = Map.of(
+        "id", "product.id", "addedAt", "addedAt", "productName", "product.productName"
+    );
+
     private final WishlistService wishlistService;
 
     public WishlistController(WishlistService wishlistService) {
@@ -27,9 +38,15 @@ public class WishlistController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ProductCardResponse>> getWishlist(@AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<PageResponse<ProductCardResponse>> getWishlist(
+        @AuthenticationPrincipal Jwt jwt,
+        @PageableDefault(size = 20, sort = "addedAt", direction = Sort.Direction.DESC) Pageable pageable,
+        @RequestParam MultiValueMap<String, String> parameters
+    ) {
         Long userId = JwtUtils.getUserId(jwt);
-        List<ProductCardResponse> responses = wishlistService.getWishlist(userId);
+        PageResponse<ProductCardResponse> responses = wishlistService.getWishlist(
+            userId, PaginationSupport.prepare(pageable, SORT_FIELDS, parameters)
+        );
         return ResponseEntity.ok(responses);
     }
 

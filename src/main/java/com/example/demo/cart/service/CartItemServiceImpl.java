@@ -8,7 +8,7 @@ import com.example.demo.cart.repository.CartItemRepository;
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.catalog.service.ProductVariantService;
 import com.example.demo.common.exception.ResourceNotFoundException;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -22,12 +22,6 @@ public class CartItemServiceImpl implements CartItemService {
     private final CartItemRepository repository;
     private final ProductVariantService productVariantService;
     private final CartItemConverter cartItemConverter;
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<CartItem> getCartItemsEntity(Long userId) {
-        return repository.findByCartUserId(userId);
-    }
 
     @Override
     @Transactional
@@ -46,7 +40,7 @@ public class CartItemServiceImpl implements CartItemService {
             item = cartItemConverter.toEntity(request);
             item.setCart(cart);
             item.setProductVariant(variant);
-            item.setAddedAt(LocalDateTime.now());
+            item.setAddedAt(Instant.now());
         }
         item.setQuantity((int) quantity);
         repository.save(item);
@@ -80,14 +74,13 @@ public class CartItemServiceImpl implements CartItemService {
     @Override
     @Transactional
     public void updateCartItem(CartItem cartItem, CartItemRequest request) {
-        if (
-            request.getProductVariantId() == null ||
-            cartItem.getProductVariant().getId().equals(request.getProductVariantId())
-        ) {
-            productVariantService.validateQuantity(
-                cartItem.getProductVariant(),
-                request.getQuantity()
-            );
+        Long targetVariantId = request.getProductVariantId() == null
+            ? cartItem.getProductVariant().getId()
+            : request.getProductVariantId();
+        ProductVariant targetVariant = productVariantService.getProductVariantEntity(targetVariantId);
+
+        if (cartItem.getProductVariant().getId().equals(targetVariantId)) {
+            productVariantService.validateQuantity(targetVariant, request.getQuantity());
             cartItem.setQuantity(request.getQuantity());
             return;
         }
@@ -95,32 +88,26 @@ public class CartItemServiceImpl implements CartItemService {
         CartItem existingItem = repository
             .findByCartUserIdAndProductVariantId(
                 cartItem.getCart().getUser().getId(),
-                request.getProductVariantId()
+                targetVariantId
             )
             .orElse(null);
         if (existingItem != null) {
-            int mergedQuantity = existingItem.getQuantity() + request.getQuantity();
-            productVariantService.validateQuantity(
-                existingItem.getProductVariant(),
-                mergedQuantity
-            );
-            existingItem.setQuantity(mergedQuantity);
+            long mergedQuantity = (long) existingItem.getQuantity() + request.getQuantity();
+            productVariantService.validateQuantity(targetVariant, mergedQuantity);
+            existingItem.setQuantity((int) mergedQuantity);
             repository.save(existingItem);
             deleteCartItem(cartItem);
             return;
         }
 
-        ProductVariant newVariant = productVariantService.getProductVariantEntity(
-            request.getProductVariantId()
-        );
-        productVariantService.validateQuantity(newVariant, request.getQuantity());
-        cartItem.setProductVariant(newVariant);
+        productVariantService.validateQuantity(targetVariant, request.getQuantity());
+        cartItem.setProductVariant(targetVariant);
         cartItem.setQuantity(request.getQuantity());
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<CartItem> getSelectedCartItemsEntityForShop(Long userId, Long shopId) {
+    public List<CartItem> getSelectedCartItemEntitiesForShop(Long userId, Long shopId) {
         return repository.findByCartUserIdAndProductVariantProductShopIdAndIsSelectedTrue(
             userId,
             shopId

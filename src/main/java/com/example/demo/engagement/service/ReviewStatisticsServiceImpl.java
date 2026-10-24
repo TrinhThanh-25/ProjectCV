@@ -1,6 +1,11 @@
 package com.example.demo.engagement.service;
 
+import com.example.demo.engagement.repository.RatingStatistics;
 import com.example.demo.engagement.repository.ReviewRepository;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,26 +19,48 @@ public class ReviewStatisticsServiceImpl implements ReviewStatisticsService {
     @Override
     @Transactional(readOnly = true)
     public double getProductRating(Long productId) {
-        Double rating = reviewRepository.findAverageRatingByProductId(productId);
-        return rating == null ? 0.0 : rating;
+        RatingStatistics statistics = getProductStatistics(List.of(productId)).get(productId);
+        return statistics == null ? 0.0 : statistics.getRating();
     }
 
     @Override
     @Transactional(readOnly = true)
     public long getProductReviewCount(Long productId) {
-        return reviewRepository.countByOrderItemProductVariantProductId(productId);
+        RatingStatistics statistics = getProductStatistics(List.of(productId)).get(productId);
+        return statistics == null ? 0L : statistics.getCount();
     }
 
     @Override
     @Transactional(readOnly = true)
     public double getShopRating(Long shopId) {
-        Double rating = reviewRepository.findAverageRatingByShopId(shopId);
-        return rating == null ? 0.0 : rating;
+        RatingStatistics statistics = getShopStatistics(List.of(shopId)).get(shopId);
+        return statistics == null ? 0.0 : statistics.getRating();
     }
 
     @Override
     @Transactional(readOnly = true)
     public long getShopReviewCount(Long shopId) {
-        return reviewRepository.countByOrderItemProductVariantProductShopId(shopId);
+        RatingStatistics statistics = getShopStatistics(List.of(shopId)).get(shopId);
+        return statistics == null ? 0L : statistics.getCount();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, RatingStatistics> getProductStatistics(List<Long> productIds) {
+        if (productIds.isEmpty()) {
+            return Map.of();
+        }
+        return reviewRepository.findProductStatistics(productIds).stream()
+            .collect(Collectors.toMap(RatingStatistics::getId, Function.identity()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, RatingStatistics> getShopStatistics(List<Long> shopIds) {
+        if (shopIds.isEmpty()) {
+            return Map.of();
+        }
+        return reviewRepository.findShopStatistics(shopIds).stream()
+            .collect(Collectors.toMap(RatingStatistics::getId, Function.identity()));
     }
 }

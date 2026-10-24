@@ -1,0 +1,14 @@
+package com.example.demo.media.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class CreateUploadRequest {
+    @NotBlank
+    @Size(max = 100)
+    private String contentType;
+}

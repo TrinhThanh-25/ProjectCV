@@ -49,7 +49,10 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
                 ("/api/auth/login".equals(path) ||
                     "/api/auth/register".equals(path) ||
                     "/api/auth/logout".equals(path))) ||
-            ("GET".equals(method) && "/api/csrf".equals(path))
+            ("GET".equals(method) &&
+                ("/api/csrf".equals(path) ||
+                    "/oauth2/authorization/google".equals(path) ||
+                    "/login/oauth2/code/google".equals(path)))
         );
     }
 }

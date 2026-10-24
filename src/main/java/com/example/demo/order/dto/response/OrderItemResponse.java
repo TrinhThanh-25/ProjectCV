@@ -18,7 +18,7 @@ public class OrderItemResponse {
     private Long id;
     private String productNameSnapshot;
     private String variantOptionsSnapshot;
-    private String imageUrlSnapshot;
+    private Long imageIdSnapshot;
     private BigDecimal unitPriceSnapshot;
     private Integer quantity;
     private BigDecimal lineTotal;

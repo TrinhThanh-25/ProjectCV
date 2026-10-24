@@ -15,7 +15,7 @@ public class ProductCardResponse {
 
     private Long id;
     private String productName;
-    private String primaryImageUrl;
+    private Long primaryImageId;
     // Price range across variants, in VND.
     private BigDecimal minPrice;
     private BigDecimal maxPrice;

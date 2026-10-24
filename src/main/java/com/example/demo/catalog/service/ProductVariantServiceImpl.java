@@ -10,12 +10,17 @@ import com.example.demo.catalog.util.ProductVariantUtils;
 import com.example.demo.catalog.validator.InventoryValidator;
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.shop.enums.ShopStatus;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ProductVariantServiceImpl implements ProductVariantService {
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private final InventoryValidator inventoryValidator;
     private final ProductVariantRepository productVariantRepository;
@@ -62,6 +67,7 @@ public class ProductVariantServiceImpl implements ProductVariantService {
     @Transactional
     public void reserveStock(Long variantId, Integer quantity) {
         ProductVariant variant = getProductVariantEntity(variantId);
+        lockInventory(variant);
         validateQuantity(variant, quantity);
         Inventory inventory = variant.getInventory();
         inventoryValidator.validateInventory(inventory);
@@ -72,6 +78,7 @@ public class ProductVariantServiceImpl implements ProductVariantService {
     @Transactional
     public void reduceStock(Long variantId, Integer quantity) {
         ProductVariant variant = getProductVariantEntity(variantId);
+        lockInventory(variant);
         Inventory inventory = variant.getInventory();
         inventoryValidator.validateStockReduction(inventory, quantity);
         inventory.setReservedQuantity(inventory.getReservedQuantity() - quantity);
@@ -80,25 +87,38 @@ public class ProductVariantServiceImpl implements ProductVariantService {
 
     @Override
     @Transactional
-    public void releaseReservedStock(Long variantId, Integer quantity) {
-        inventoryValidator.validateQuantity(quantity);
-        ProductVariant variant = getProductVariantEntity(variantId);
-        Inventory inventory = variant.getInventory();
-        inventoryValidator.validateInventory(inventory);
-        int reservedQuantity = inventory.getReservedQuantity() - quantity;
-        inventoryValidator.validateReservedQuantity(reservedQuantity);
-        inventory.setReservedQuantity(reservedQuantity);
+    public void lockStock(List<Long> variantIds) {
+        variantIds.stream()
+            .distinct()
+            .sorted()
+            .forEach(variantId -> lockInventory(getProductVariantEntity(variantId)));
+    }
+
+    private void lockInventory(ProductVariant variant) {
+        Inventory inventory = productVariantRepository
+            .findInventoryForUpdateByProductVariantId(variant.getId())
+            .orElseThrow(() -> new ResourceNotFoundException("Inventory not found"));
+        // Refresh after the locking query, since Cart/Order may have loaded stale stock.
+        // AUTO flush on the inventory query preserves this transaction's earlier reservations.
+        entityManager.refresh(inventory);
+        variant.setInventory(inventory);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<ProductVariant> getProductVariantsEntity(Long productId) {
-        return productVariantRepository.findByProductId(productId);
+    public List<ProductVariant> getProductVariantEntities(Long productId) {
+        return getProductVariantEntitiesForProducts(List.of(productId));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ProductVariantResponse> getProductVariants(Long productId) {
-        return productVariantConverter.toResponseList(getProductVariantsEntity(productId));
+        return productVariantConverter.toResponseList(getProductVariantEntities(productId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductVariant> getProductVariantEntitiesForProducts(List<Long> productIds) {
+        return productIds.isEmpty() ? List.of() : productVariantRepository.findByProductIdIn(productIds);
     }
 }

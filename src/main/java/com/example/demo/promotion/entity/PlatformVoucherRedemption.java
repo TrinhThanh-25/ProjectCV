@@ -16,7 +16,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -44,10 +44,10 @@ public class PlatformVoucherRedemption {
     @Digits(integer = 36, fraction = 2)
     private BigDecimal appliedDiscount;
 
-    @Column(name = "redeemed_at")
+    @Column(name = "redeemed_at", updatable = false)
     @NotNull
     @PastOrPresent
-    private LocalDateTime redeemedAt;
+    private Instant redeemedAt;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "platform_voucher_id", nullable = false)

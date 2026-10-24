@@ -3,7 +3,7 @@ package com.example.demo.payment.dto.response;
 import com.example.demo.payment.enums.PaymentMethod;
 import com.example.demo.payment.enums.PaymentStatus;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -23,6 +23,6 @@ public class PaymentResponse {
     private String providerReference;
     private BigDecimal amount;
     private PaymentStatus paymentStatus;
-    private LocalDateTime paidAt;
+    private Instant paidAt;
     private Long orderId;
 }

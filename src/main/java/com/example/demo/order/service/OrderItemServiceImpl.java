@@ -4,6 +4,7 @@ import com.example.demo.cart.entity.CartItem;
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.catalog.service.ProductVariantService;
 import com.example.demo.common.exception.ResourceNotFoundException;
+import com.example.demo.common.repository.EntityCount;
 import com.example.demo.order.entity.Order;
 import com.example.demo.order.entity.OrderItem;
 import com.example.demo.order.enums.OrderStatus;
@@ -11,6 +12,8 @@ import com.example.demo.order.repository.OrderItemRepository;
 import com.example.demo.order.validator.OrderItemValidator;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,7 +42,7 @@ public class OrderItemServiceImpl implements OrderItemService {
             .productVariant(variant)
             .productNameSnapshot(variant.getProduct().getProductName())
             .variantOptionsSnapshot(variant.getOptionCombination())
-            .imageUrlSnapshot(variant.getImageUrl())
+            .imageSnapshot(variant.getImage())
             .unitPriceSnapshot(price)
             .quantity(cartItem.getQuantity())
             .lineTotal(subtotal)
@@ -63,15 +66,21 @@ public class OrderItemServiceImpl implements OrderItemService {
     @Override
     @Transactional(readOnly = true)
     public long getSoldQuantityForProduct(Long productId) {
-        Long quantity = repository.sumQuantityByProductIdAndOrderStatus(
-            productId,
-            OrderStatus.COMPLETED
-        );
-        return quantity == null ? 0L : quantity;
+        return getSoldQuantitiesForProducts(List.of(productId)).getOrDefault(productId, 0L);
     }
 
     @Override
     public void validateReviewableOrderItem(OrderItem orderItem) {
         orderItemValidator.validateReviewableOrderItem(orderItem);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Long> getSoldQuantitiesForProducts(List<Long> productIds) {
+        if (productIds.isEmpty()) {
+            return Map.of();
+        }
+        return repository.sumQuantitiesByProductIds(productIds, OrderStatus.COMPLETED).stream()
+            .collect(Collectors.toMap(EntityCount::getId, EntityCount::getCount));
     }
 }

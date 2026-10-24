@@ -1,11 +1,12 @@
 package com.example.demo.engagement.service;
 
+import com.example.demo.common.response.PageResponse;
 import com.example.demo.engagement.dto.response.UserShopFollowResponse;
 import com.example.demo.shop.dto.response.ShopSummaryResponse;
-import java.util.List;
+import org.springframework.data.domain.Pageable;
 
 public interface UserShopFollowService {
-    List<ShopSummaryResponse> getFollowedShops(Long userId);
+    PageResponse<ShopSummaryResponse> getFollowedShops(Long userId, Pageable pageable);
 
     UserShopFollowResponse followShop(Long userId, Long shopId);
 

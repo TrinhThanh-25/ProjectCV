@@ -2,10 +2,9 @@ package com.example.demo.catalog.entity;
 
 import com.example.demo.catalog.enums.ProductStatus;
 import com.example.demo.engagement.entity.Wishlist;
+import com.example.demo.media.entity.ImageUpload;
 import com.example.demo.shop.entity.Shop;
-import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -14,6 +13,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderColumn;
@@ -43,8 +44,7 @@ public class Product {
     @Size(max = 255)
     private String productName;
 
-    @Column(name = "description")
-    @Size(max = 255)
+    @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
     @Enumerated(EnumType.STRING)
@@ -52,11 +52,14 @@ public class Product {
     @NotNull
     private ProductStatus productStatus;
 
-    @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(name = "product_images", joinColumns = @JoinColumn(name = "product_id"))
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "product_images",
+        joinColumns = @JoinColumn(name = "product_id"),
+        inverseJoinColumns = @JoinColumn(name = "image_upload_id")
+    )
     @OrderColumn(name = "display_order")
-    @Column(name = "image_url", length = 2048, nullable = false)
-    private List<@NotBlank @Size(max = 2048) String> imageUrls;
+    private List<@NotNull ImageUpload> images;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "shop_id", nullable = false)

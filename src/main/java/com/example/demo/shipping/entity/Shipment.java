@@ -22,7 +22,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
@@ -49,15 +49,15 @@ public class Shipment {
     private ShipmentStatus shipmentStatus;
 
     @Column(name = "estimated_delivery_at")
-    private LocalDateTime estimatedDeliveryAt;
+    private Instant estimatedDeliveryAt;
 
     @Column(name = "shipped_at")
     @PastOrPresent
-    private LocalDateTime shippedAt;
+    private Instant shippedAt;
 
     @Column(name = "delivered_at")
     @PastOrPresent
-    private LocalDateTime deliveredAt;
+    private Instant deliveredAt;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "order_id", nullable = false)

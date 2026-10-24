@@ -10,8 +10,6 @@ public interface CartItemRepository extends JpaRepository<CartItem, Long> {
     @EntityGraph(attributePaths = "productVariant.inventory")
     Optional<CartItem> findByCartUserIdAndId(Long userId, Long itemId);
 
-    List<CartItem> findByCartUserId(Long userId);
-
     @EntityGraph(attributePaths = "productVariant.inventory")
     Optional<CartItem> findByCartUserIdAndProductVariantId(Long userId, Long productVariantId);
 

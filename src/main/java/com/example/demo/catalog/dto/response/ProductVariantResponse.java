@@ -20,7 +20,7 @@ public class ProductVariantResponse {
     private String optionCombination;
     private BigDecimal sellingPrice;
     private BigDecimal weight;
-    private String imageUrl;
+    private Long imageId;
     private Long productId;
     // max(onHandQuantity - reservedQuantity, 0); null means not yet calculated.
     private Integer availableStock;

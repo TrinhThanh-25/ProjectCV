@@ -25,5 +25,5 @@ public class UserResponse {
     private AccountStatus accountStatus;
     private Gender gender;
     private LocalDateTime dateOfBirth;
-    private String profileImageUrl;
+    private Long profileImageId;
 }

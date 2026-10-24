@@ -3,10 +3,10 @@ package com.example.demo.shop.converter;
 import com.example.demo.shop.dto.response.ShopResponse;
 import com.example.demo.shop.dto.response.ShopSummaryResponse;
 import com.example.demo.shop.entity.Shop;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.function.Function;
+import java.util.Map;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -26,7 +26,7 @@ public class ShopConverter {
             .description(shop.getDescription())
             .shopStatus(shop.getShopStatus())
             .address(shop.getAddress())
-            .profileImageUrl(shop.getProfileImageUrl())
+            .profileImageId(shop.getProfileImage() == null ? null : shop.getProfileImage().getId())
             .joinDate(shop.getJoinDate())
             .joinedDays(calculateJoinedDays(shop.getJoinDate()))
             .ownerId(shop.getOwner() == null ? null : shop.getOwner().getId())
@@ -48,7 +48,7 @@ public class ShopConverter {
         return ShopSummaryResponse.builder()
             .id(shop.getId())
             .shopName(shop.getShopName())
-            .profileImageUrl(shop.getProfileImageUrl())
+            .profileImageId(shop.getProfileImage() == null ? null : shop.getProfileImage().getId())
             .shopStatus(shop.getShopStatus())
             .followerCount(followerCount)
             .rating(rating)
@@ -67,12 +67,12 @@ public class ShopConverter {
 
     public List<ShopSummaryResponse> toSummaryResponseList(
         List<Shop> shops,
-        Function<Shop, SummaryStatistics> statisticsProvider
+        Map<Long, SummaryStatistics> statisticsById
     ) {
         return shops
             .stream()
             .map(shop -> {
-                SummaryStatistics statistics = statisticsProvider.apply(shop);
+                SummaryStatistics statistics = statisticsById.get(shop.getId());
                 return toSummaryResponse(
                     shop,
                     statistics.followerCount(),
@@ -84,10 +84,10 @@ public class ShopConverter {
             .toList();
     }
 
-    private Long calculateJoinedDays(LocalDateTime joinDate) {
+    private Long calculateJoinedDays(Instant joinDate) {
         if (joinDate == null) {
             return null;
         }
-        return Math.max(0, ChronoUnit.DAYS.between(joinDate, LocalDateTime.now()));
+        return Math.max(0, ChronoUnit.DAYS.between(joinDate, Instant.now()));
     }
 }

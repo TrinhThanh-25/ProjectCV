@@ -11,7 +11,7 @@ import com.example.demo.payment.exception.PaymentProcessingException;
 import com.example.demo.payment.repository.PaymentRepository;
 import com.example.demo.payment.validator.PaymentValidator;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -69,7 +69,7 @@ public class PaymentServiceImpl implements PaymentService {
             Payment payment = getLatestPaymentEntity(order.getId());
             paymentValidator.validatePendingPayment(payment);
             payment.setPaymentStatus(PaymentStatus.SUCCESS);
-            payment.setPaidAt(LocalDateTime.now());
+            payment.setPaidAt(Instant.now());
             paymentRepository.save(payment);
         } else {
             throw new PaymentProcessingException("Payment processing failed");

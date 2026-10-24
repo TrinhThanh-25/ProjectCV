@@ -37,6 +37,8 @@ public class AddressConverter {
         address.setRecipientName(addressRequest.getRecipientName());
         address.setRecipientPhone(addressRequest.getRecipientPhone());
         address.setAddressText(addressRequest.getAddressText());
-        address.setIsDefault(addressRequest.getIsDefault());
+        if (addressRequest.getIsDefault() != null) {
+            address.setIsDefault(addressRequest.getIsDefault());
+        }
     }
 }

@@ -41,14 +41,4 @@ public class CheckoutValidator {
             throw new InvalidOrderTotalException("Order payable total is invalid");
         }
     }
-
-    public void validateAppliedDiscount(BigDecimal platformDiscount, BigDecimal orderTotal) {
-        if (
-            platformDiscount == null ||
-            platformDiscount.signum() < 0 ||
-            platformDiscount.compareTo(orderTotal) > 0
-        ) {
-            throw new InvalidOrderTotalException("Applied platform discount is invalid");
-        }
-    }
 }
