@@ -15,7 +15,7 @@ import com.example.demo.shipping.dto.response.ShipmentResponse;
 import com.example.demo.shop.converter.ShopConverter;
 import com.example.demo.shop.dto.response.ShopSummaryResponse;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,7 +35,7 @@ class OrderConverterTest {
     @InjectMocks
     private OrderConverter converter;
 
-    private final LocalDateTime placedAt = LocalDateTime.of(2025, 1, 2, 12, 0);
+    private final Instant placedAt = Instant.parse("2025-01-02T05:00:00Z");
 
     @Test
     void toResponse_shouldMapAllTotalsSnapshotsAndNestedResponses() {

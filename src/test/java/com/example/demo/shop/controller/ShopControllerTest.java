@@ -1,8 +1,13 @@
 package com.example.demo.shop.controller;
 
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
+import static com.example.demo.testdata.common.PaginationTestData.pageResponse;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.catalog.dto.response.ProductCardResponse;
 import com.example.demo.catalog.service.ProductService;
@@ -58,11 +63,11 @@ class ShopControllerTest extends ControllerTestSupport {
     void getShopProducts_shouldReturnOkWithShopProducts() throws Exception {
         ProductCardResponse response = new ProductCardResponse();
         response.setId(3L);
-        when(productService.getProductsForShop(2L)).thenReturn(List.of(response));
+        when(productService.getProductsForShop(2L, pageable())).thenReturn(pageResponse(List.of(response)));
         mvc.perform(get("/api/shops/2/products"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].id").value(3));
+            .andExpect(jsonPath("$.content[0].id").value(3));
 
-        verify(productService).getProductsForShop(2L);
+        verify(productService).getProductsForShop(2L, pageable());
     }
 }

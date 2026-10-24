@@ -1,7 +1,8 @@
 package com.example.demo.order.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.cart.entity.CartItem;
 import com.example.demo.catalog.entity.ProductVariant;

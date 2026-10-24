@@ -1,13 +1,35 @@
 package com.example.demo.cart.service;
 
-import static com.example.demo.testdata.cart.CartTestData.*;
+import static com.example.demo.testdata.cart.CartTestData.cart;
+import static com.example.demo.testdata.cart.CartTestData.cartItemRequest;
+import static com.example.demo.testdata.cart.CartTestData.cartWithMixedSelection;
+import static com.example.demo.testdata.cart.CartTestData.cartWithSelectedItems;
+import static com.example.demo.testdata.cart.CartTestData.cartWithVouchers;
+import static com.example.demo.testdata.cart.CartTestData.checkoutRequest;
+import static com.example.demo.testdata.cart.CartTestData.emptyCart;
+import static com.example.demo.testdata.cart.CartTestData.selectedCartItem;
 import static com.example.demo.testdata.catalog.ProductTestData.inStockVariant;
 import static com.example.demo.testdata.order.OrderTestData.pendingCheckout;
-import static com.example.demo.testdata.promotion.VoucherTestData.*;
+import static com.example.demo.testdata.promotion.VoucherTestData.platformVoucher;
+import static com.example.demo.testdata.promotion.VoucherTestData.shopVoucher;
+import static com.example.demo.testdata.promotion.VoucherTestData.userPlatformVoucher;
 import static com.example.demo.testdata.user.AddressTestData.address;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyInt;
+import static org.mockito.Mockito.anyLong;
+import static org.mockito.Mockito.anyMap;
+import static org.mockito.Mockito.argThat;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.same;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.cart.converter.CartConverter;
 import com.example.demo.cart.dto.request.CartItemRequest;
@@ -37,6 +59,7 @@ import com.example.demo.promotion.service.UserPlatformVoucherService;
 import com.example.demo.user.entity.Address;
 import com.example.demo.user.service.AddressService;
 import com.example.demo.user.service.UserService;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -49,9 +72,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class CartServiceImplTest {
+
+    @Mock
+    EntityManager entityManager;
 
     @Mock
     CartVoucherValidator cartVoucherValidator;
@@ -108,11 +135,12 @@ class CartServiceImplTest {
             checkoutService,
             new CartValidator()
         );
+        ReflectionTestUtils.setField(service, "entityManager", entityManager);
     }
 
     @Test
     void getCart_shouldBuildResponseUsingCurrentVoucherUsageAndUserAllocation() {
-        Cart cart = found(cartWithVouchers());
+        Cart cart = foundForRead(cartWithVouchers());
         UserPlatformVoucher allocation = userPlatformVoucher(cart.getPlatformVoucher(), 2);
         when(userPlatformVoucherService.getUserPlatformVoucherAllocationEntity(1L, 7L)).thenReturn(
             Optional.of(allocation)
@@ -129,6 +157,7 @@ class CartServiceImplTest {
     void getCart_shouldCreateCart_whenUserDoesNotHaveOne() {
         Cart cart = emptyCart();
         when(userService.getUserEntity(1L)).thenReturn(cart.getUser());
+        when(userService.getUserEntityForUpdate(1L)).thenReturn(cart.getUser());
         when(cartRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
         service.getCart(1L);
@@ -278,7 +307,7 @@ class CartServiceImplTest {
 
     @Test
     void createCartForUser_shouldReuseExistingCartWithoutSavingDuplicate() {
-        Cart cart = found(emptyCart());
+        Cart cart = foundForRead(emptyCart());
         service.createCartForUser(cart.getUser());
 
         verify(cartRepository, never()).save(any());
@@ -394,12 +423,9 @@ class CartServiceImplTest {
         assertThat(cart.getPlatformVoucher()).isNotNull();
         assertThat(cart.getShopVouchers()).hasSize(1);
 
-        verifyNoInteractions(
-            checkoutService,
-            productVariantService,
-            cartItemService,
-            cartShopVoucherService
-        );
+        verify(productVariantService).lockStock(List.of(4L));
+        verify(productVariantService, never()).reserveStock(anyLong(), anyInt());
+        verifyNoInteractions(checkoutService, cartItemService, cartShopVoucherService);
         verify(cartRepository, never()).saveAndFlush(any());
     }
 
@@ -421,11 +447,19 @@ class CartServiceImplTest {
         assertThat(cart.getPlatformVoucher()).isNotNull();
         assertThat(cart.getShopVouchers()).hasSize(1);
 
-        verifyNoInteractions(productVariantService, cartItemService, cartShopVoucherService);
+        verify(productVariantService).lockStock(List.of(4L));
+        verify(productVariantService, never()).reserveStock(anyLong(), anyInt());
+        verifyNoInteractions(cartItemService, cartShopVoucherService);
         verify(cartRepository, never()).saveAndFlush(any());
     }
 
     private Cart found(Cart cart) {
+        foundForRead(cart);
+        when(cartRepository.findForUpdateByUserId(1L)).thenReturn(Optional.of(cart));
+        return cart;
+    }
+
+    private Cart foundForRead(Cart cart) {
         when(userService.getUserEntity(1L)).thenReturn(cart.getUser());
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
         return cart;

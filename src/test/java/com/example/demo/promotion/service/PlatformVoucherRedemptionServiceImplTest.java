@@ -6,8 +6,12 @@ import static com.example.demo.testdata.promotion.VoucherTestData.platformVouche
 import static com.example.demo.testdata.promotion.VoucherTestData.platformVoucherRedemption;
 import static com.example.demo.testdata.promotion.VoucherTestData.userPlatformVoucher;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.order.entity.Checkout;
 import com.example.demo.promotion.entity.PlatformVoucher;
@@ -105,8 +109,9 @@ class PlatformVoucherRedemptionServiceImplTest {
         Checkout target = pendingCheckout();
         PlatformVoucher voucher = platformVoucher();
         when(platformVoucherService.getPlatformVoucherEntity(7L)).thenReturn(voucher);
+        when(platformVoucherService.getPlatformVoucherEntityForUpdate(7L)).thenReturn(voucher);
         UserPlatformVoucher allocation = userPlatformVoucher(voucher, 2);
-        when(userPlatformVoucherService.getUserPlatformVoucherEntity(1L, 7L)).thenReturn(
+        when(userPlatformVoucherService.getUserPlatformVoucherEntityForUpdate(1L, 7L)).thenReturn(
             allocation
         );
         when(platformVoucherRedemptionRepository.saveAndFlush(any())).thenAnswer(i ->
@@ -133,6 +138,7 @@ class PlatformVoucherRedemptionServiceImplTest {
         Checkout target = pendingCheckout();
         PlatformVoucher voucher = platformVoucher();
         when(platformVoucherService.getPlatformVoucherEntity(7L)).thenReturn(voucher);
+        when(platformVoucherService.getPlatformVoucherEntityForUpdate(7L)).thenReturn(voucher);
         when(
             platformVoucherRedemptionRepository.countByPlatformVoucherId(voucher.getId())
         ).thenReturn(10L);

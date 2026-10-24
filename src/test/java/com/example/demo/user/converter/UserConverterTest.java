@@ -1,9 +1,9 @@
 package com.example.demo.user.converter;
 
+import static com.example.demo.testdata.media.ImageUploadTestData.image;
 import static com.example.demo.testdata.user.UserTestData.profileUser;
 import static com.example.demo.testdata.user.UserTestData.userRequest;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 
 import com.example.demo.user.dto.request.UserRequest;
 import com.example.demo.user.dto.response.UserProfileResponse;
@@ -13,8 +13,8 @@ import com.example.demo.user.entity.Role;
 import com.example.demo.user.entity.User;
 import com.example.demo.user.enums.AccountStatus;
 import com.example.demo.user.enums.Gender;
+import java.time.Instant;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -24,61 +24,26 @@ class UserConverterTest {
 
     private final LocalDateTime birth = LocalDateTime.of(2000, 1, 2, 0, 0);
 
-    private final LocalDateTime joined = LocalDateTime.of(2025, 1, 2, 10, 30);
+    private final Instant joined = Instant.parse("2025-01-02T03:30:00Z");
 
     @Test
-    void toEntity_shouldMapRequestWithoutAssigningSecurityOrGeneratedFields() {
-        User result = converter.toEntity(request());
+    void toResponse_shouldMapAllFields() {
+        UserResponse result = converter.toResponse(user());
 
         assertThat(result)
             .usingRecursiveComparison()
-            .isEqualTo(
-                User.builder()
-                    .username("alice")
-                    .displayName("Alice")
-                    .email("alice@example.com")
-                    .phoneNumber("0901234567")
-                    .gender(Gender.FEMALE)
-                    .dateOfBirth(birth)
-                    .build()
-            );
+            .isEqualTo(expectedUser());
     }
 
     @Test
-    void toResponseList_shouldMapAllFieldsInInputOrder() {
-        User second = User.builder().id(2L).username("bob").build();
-
-        List<UserResponse> result = converter.toResponseList(List.of(user(), second));
+    void toSummaryResponse_shouldMapAllSummaryFields() {
+        UserSummaryResponse result = converter.toSummaryResponse(user());
 
         assertThat(result)
-            .usingRecursiveComparison()
-            .isEqualTo(
-                List.of(expectedUser(), UserResponse.builder().id(2L).username("bob").build())
-            );
-    }
-
-    @Test
-    void toResponseList_shouldReturnEmptyList_whenInputIsEmpty() {
-        assertThat(converter.toResponseList(List.of())).isEmpty();
-    }
-
-    @Test
-    void toSummaryResponseList_shouldMapAllFieldsInInputOrder() {
-        User second = User.builder().id(2L).username("bob").build();
-
-        List<UserSummaryResponse> result = converter.toSummaryResponseList(List.of(user(), second));
-
-        assertThat(result)
-            .extracting("id", "username", "displayName", "profileImageUrl")
+            .extracting("id", "username", "displayName", "profileImageId")
             .containsExactly(
-                tuple(1L, "alice", "Alice", "https://example.com/avatar.png"),
-                tuple(2L, "bob", null, null)
+                1L, "alice", "Alice", 22L
             );
-    }
-
-    @Test
-    void toSummaryResponseList_shouldReturnEmptyList_whenInputIsEmpty() {
-        assertThat(converter.toSummaryResponseList(List.of())).isEmpty();
     }
 
     @Test
@@ -90,7 +55,7 @@ class UserConverterTest {
             .isEqualTo(
                 UserProfileResponse.builder()
                     .username("alice")
-                    .profileImageUrl("https://example.com/avatar.png")
+                    .profileImageId(22L)
                     .followingCount(3L)
                     .followerCount(8L)
                     .rating(4.5)
@@ -111,7 +76,7 @@ class UserConverterTest {
             .isEqualTo(
                 UserProfileResponse.builder()
                     .username("alice")
-                    .profileImageUrl("https://example.com/avatar.png")
+                    .profileImageId(22L)
                     .build()
             );
     }
@@ -144,7 +109,7 @@ class UserConverterTest {
                     .dateOfBirth(birth.plusDays(1))
                     .joinedAt(joined)
                     .accountStatus(AccountStatus.ACTIVE)
-                    .profileImageUrl("https://example.com/avatar.png")
+                    .profileImage(image(22L))
                     .password("private-hash")
                     .roles(roles)
                     .build()
@@ -152,17 +117,13 @@ class UserConverterTest {
     }
 
     @Test
-    void updateEntity_shouldPreserveUsernameAndClearOtherNullableFields_whenUsernameIsOmitted() {
+    void updateEntity_shouldPreserveAllFields_whenRequestFieldsAreNull() {
         User user = user();
+        UserResponse before = converter.toResponse(user);
 
         converter.updateEntity(new UserRequest(), user);
 
-        assertThat(user.getUsername()).isEqualTo("alice");
-        assertThat(user.getDisplayName()).isNull();
-        assertThat(user.getEmail()).isNull();
-        assertThat(user.getPhoneNumber()).isNull();
-        assertThat(user.getGender()).isNull();
-        assertThat(user.getDateOfBirth()).isNull();
+        assertThat(converter.toResponse(user)).usingRecursiveComparison().isEqualTo(before);
     }
 
     private UserRequest request() {
@@ -190,7 +151,7 @@ class UserConverterTest {
             .accountStatus(AccountStatus.ACTIVE)
             .gender(Gender.FEMALE)
             .dateOfBirth(birth)
-            .profileImageUrl("https://example.com/avatar.png")
+            .profileImageId(22L)
             .build();
     }
 }

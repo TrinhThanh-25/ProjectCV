@@ -4,7 +4,8 @@ import static com.example.demo.testdata.promotion.VoucherTestData.availableUserP
 import static com.example.demo.testdata.promotion.VoucherTestData.expiredUserPlatformVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.upcomingPlatformVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.userPlatformVoucher;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.promotion.entity.UserPlatformVoucher;
 import com.example.demo.promotion.exception.VoucherInactiveException;

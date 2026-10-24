@@ -1,14 +1,13 @@
 package com.example.demo.engagement.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.demo.config.ServiceIntegrationSupport;
 import com.example.demo.fixture.catalog.ProductFixtures;
 import com.example.demo.fixture.engagement.EngagementFixtures;
 import com.example.demo.fixture.user.UserFixtures;
 import com.example.demo.shop.enums.ShopStatus;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,7 +36,7 @@ class UserShopFollowStatisticsServiceIT extends ServiceIntegrationSupport {
     void getShopFollowerCount_shouldIncludeClosedShopFollowers() {
         ProductFixtures.Catalog catalog = products.catalog();
         Long user = users.user();
-        engagement.follow(user, catalog.shopId(), LocalDateTime.now());
+        engagement.follow(user, catalog.shopId(), Instant.now());
         jdbc.update("UPDATE shops SET shop_status='CLOSED' WHERE id=?", catalog.shopId());
 
         assertThat(service.getShopFollowerCount(catalog.shopId())).isEqualTo(1);
@@ -48,7 +47,7 @@ class UserShopFollowStatisticsServiceIT extends ServiceIntegrationSupport {
     void getActiveShopFollowingCount_shouldExcludeClosedShops(ShopStatus status, int expected) {
         ProductFixtures.Catalog catalog = products.catalog();
         Long user = users.user();
-        engagement.follow(user, catalog.shopId(), LocalDateTime.now());
+        engagement.follow(user, catalog.shopId(), Instant.now());
         jdbc.update("UPDATE shops SET shop_status=? WHERE id=?", status.name(), catalog.shopId());
 
         assertThat(service.getActiveShopFollowingCount(user)).isEqualTo(expected);
@@ -58,7 +57,7 @@ class UserShopFollowStatisticsServiceIT extends ServiceIntegrationSupport {
     void isFollowing_shouldReturnTrue_whenUserFollowsShop() {
         ProductFixtures.Catalog catalog = products.catalog();
         Long user = users.user();
-        engagement.follow(user, catalog.shopId(), LocalDateTime.now());
+        engagement.follow(user, catalog.shopId(), Instant.now());
 
         assertThat(service.isFollowing(user, catalog.shopId())).isTrue();
     }

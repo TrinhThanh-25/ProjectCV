@@ -1,7 +1,6 @@
 package com.example.demo.engagement.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.demo.config.ServiceIntegrationSupport;
 import com.example.demo.fixture.catalog.ProductFixtures;

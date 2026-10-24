@@ -49,13 +49,6 @@ class CartItemRepositoryIT extends RepositoryIntegrationSupport {
     }
 
     @Test
-    void findByCartUserId_shouldReturnOnlyOwnersItems() {
-        assertThat(repository.findByCartUserId(catalog.ownerId()))
-            .extracting(CartItem::getId)
-            .containsExactly(itemId);
-    }
-
-    @Test
     void findByCartUserIdAndProductVariantId_shouldMatchVariantAndFetchInventory() {
         CartItem item = repository
             .findByCartUserIdAndProductVariantId(catalog.ownerId(), catalog.variantId())

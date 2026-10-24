@@ -7,7 +7,8 @@ import static com.example.demo.testdata.promotion.VoucherTestData.activePlatform
 import static com.example.demo.testdata.promotion.VoucherTestData.expiredPlatformVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.platformVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.upcomingPlatformVoucher;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.order.entity.Checkout;
 import com.example.demo.order.entity.Order;
@@ -190,5 +191,23 @@ class PlatformVoucherValidatorTest {
             Arguments.of("voucher has not started", upcomingPlatformVoucher()),
             Arguments.of("voucher expired", expiredPlatformVoucher())
         );
+    }
+
+    @ParameterizedTest(name = "checkout representation={0}")
+    @MethodSource("checkoutsWithoutOrders")
+    void validateCheckoutForDiscount_shouldRejectCheckout_whenOrdersAreMissing(Checkout checkout) {
+        assertThrows(InvalidCheckoutStateException.class, () -> validator.validateCheckoutForDiscount(checkout));
+    }
+
+    @Test
+    void validateCheckoutForDiscount_shouldAllowUnsavedCheckoutWithOrders() {
+        Checkout checkout = new Checkout();
+        checkout.setOrders(List.of(new Order()));
+
+        assertDoesNotThrow(() -> validator.validateCheckoutForDiscount(checkout));
+    }
+
+    private static Stream<Checkout> checkoutsWithoutOrders() {
+        return Stream.of(null, new Checkout(), Checkout.builder().orders(List.of()).build());
     }
 }

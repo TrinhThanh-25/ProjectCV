@@ -1,10 +1,20 @@
 package com.example.demo.user.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.config.ControllerTestSupport;
@@ -26,7 +36,7 @@ class AddressControllerTest extends ControllerTestSupport {
     AddressService addressService;
 
     @Test
-    void createAddress_shouldReturnOkAndBindAddressRequest() throws Exception {
+    void createAddress_shouldReturnCreatedAndBindAddressRequest() throws Exception {
         AddressRequest request = addressRequest();
         AddressResponse response = new AddressResponse();
         response.setId(9L);
@@ -38,7 +48,7 @@ class AddressControllerTest extends ControllerTestSupport {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         )
-            .andExpect(status().isOk())
+            .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id").value(9))
             .andExpect(jsonPath("$.recipientName").value("Alice"));
         ArgumentCaptor<AddressRequest> captor = ArgumentCaptor.forClass(AddressRequest.class);

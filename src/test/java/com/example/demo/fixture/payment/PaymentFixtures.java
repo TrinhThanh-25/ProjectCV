@@ -6,7 +6,8 @@ import com.example.demo.payment.entity.Payment;
 import com.example.demo.payment.enums.PaymentMethod;
 import com.example.demo.payment.enums.PaymentStatus;
 import jakarta.persistence.EntityManager;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.springframework.transaction.PlatformTransactionManager;
 
 public final class PaymentFixtures extends JpaFixtureSupport {
@@ -27,7 +28,7 @@ public final class PaymentFixtures extends JpaFixtureSupport {
                 .paymentStatus(status)
                 .amount(order.getPayableTotal())
                 .paidAt(
-                    status == PaymentStatus.SUCCESS ? LocalDateTime.now().minusMinutes(1) : null
+                    status == PaymentStatus.SUCCESS ? Instant.now().minus(1, ChronoUnit.MINUTES) : null
                 )
                 .build();
             entityManager.persist(payment);

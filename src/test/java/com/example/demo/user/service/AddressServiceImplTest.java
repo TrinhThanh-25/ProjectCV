@@ -5,8 +5,13 @@ import static com.example.demo.testdata.user.AddressTestData.addressRequest;
 import static com.example.demo.testdata.user.AddressTestData.defaultAddress;
 import static com.example.demo.testdata.user.UserTestData.user;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.user.converter.AddressConverter;
@@ -47,7 +52,7 @@ class AddressServiceImplTest {
         request.setIsDefault(true);
         Address created = defaultAddress();
         AddressResponse response = new AddressResponse();
-        when(userService.getUserEntity(1L)).thenReturn(owner);
+        when(userService.getUserEntityForUpdate(1L)).thenReturn(owner);
         when(addressRepository.findByUserIdAndIsDefaultTrue(1L)).thenReturn(List.of(old));
         when(addressConverter.toEntity(request)).thenReturn(created);
         when(addressRepository.save(created)).thenReturn(created);
@@ -64,7 +69,7 @@ class AddressServiceImplTest {
     void createAddress_shouldPreserveDefaults_whenNewAddressIsNotDefault() {
         AddressRequest request = addressRequest();
         Address created = address();
-        when(userService.getUserEntity(1L)).thenReturn(user());
+        when(userService.getUserEntityForUpdate(1L)).thenReturn(user());
         when(addressConverter.toEntity(request)).thenReturn(created);
         service.createAddress(1L, request);
 
@@ -74,7 +79,7 @@ class AddressServiceImplTest {
 
     @Test
     void createAddress_shouldRejectCreation_whenUserDoesNotExist() {
-        when(userService.getUserEntity(1L)).thenThrow(new ResourceNotFoundException("User"));
+        when(userService.getUserEntityForUpdate(1L)).thenThrow(new ResourceNotFoundException("User"));
 
         assertThrows(ResourceNotFoundException.class, () ->
             service.createAddress(1L, addressRequest())

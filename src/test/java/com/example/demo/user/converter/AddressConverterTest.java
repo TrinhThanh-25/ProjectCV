@@ -110,6 +110,17 @@ class AddressConverterTest {
             );
     }
 
+    @Test
+    void updateEntity_shouldPreserveDefaultFlag_whenRequestFlagIsNull() {
+        Address address = Address.builder().isDefault(true).build();
+        AddressRequest request = request();
+        request.setIsDefault(null);
+
+        converter.updateEntity(request, address);
+
+        assertThat(address.getIsDefault()).isTrue();
+    }
+
     private AddressRequest request() {
         AddressRequest request = addressRequest();
         request.setIsDefault(true);

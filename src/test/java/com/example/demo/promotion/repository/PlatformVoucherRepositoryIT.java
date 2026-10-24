@@ -1,14 +1,16 @@
 package com.example.demo.promotion.repository;
 
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.demo.config.RepositoryIntegrationSupport;
 import com.example.demo.fixture.order.OrderFixtures;
 import com.example.demo.fixture.promotion.VoucherFixtures;
 import com.example.demo.order.enums.OrderStatus;
 import com.example.demo.promotion.entity.PlatformVoucher;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -36,19 +38,19 @@ class PlatformVoucherRepositoryIT extends RepositoryIntegrationSupport {
         Long unlimited = vouchers.platformVoucher(null);
         Long future = vouchers.platformVoucher(10);
         Long expired = vouchers.platformVoucher(10);
-        LocalDateTime now = LocalDateTime.now();
+        Instant now = Instant.now();
         jdbc.update(
             "UPDATE platform_vouchers SET valid_until=? WHERE id=?",
-            now.plusDays(1),
+            now.plus(1, ChronoUnit.DAYS).atOffset(ZoneOffset.UTC),
             future
         );
         jdbc.update(
             "UPDATE platform_vouchers SET valid_until=? WHERE id=?",
-            now.minusDays(1),
+            now.minus(1, ChronoUnit.DAYS).atOffset(ZoneOffset.UTC),
             expired
         );
         List<Long> ids = repository
-            .findByValidUntilIsNullOrValidUntilGreaterThanEqual(now)
+            .findByValidUntilIsNullOrValidUntilGreaterThanEqual(now, pageable())
             .stream()
             .map(PlatformVoucher::getId)
             .toList();

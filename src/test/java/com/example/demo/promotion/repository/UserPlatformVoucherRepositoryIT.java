@@ -1,12 +1,13 @@
 package com.example.demo.promotion.repository;
 
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.demo.config.RepositoryIntegrationSupport;
 import com.example.demo.fixture.promotion.VoucherFixtures;
 import com.example.demo.fixture.user.UserFixtures;
 import com.example.demo.promotion.entity.UserPlatformVoucher;
+import java.time.Instant;
 import java.util.List;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,17 +30,16 @@ class UserPlatformVoucherRepositoryIT extends RepositoryIntegrationSupport {
     }
 
     @Test
-    void findByUserIdAndQuantityGreaterThan_shouldFetchOnlyOwnedPositiveAllocations() {
+    void findRetrievableByUserId_shouldFetchOnlyOwnedPositiveAllocations() {
         Long user = users.user();
         Long available = vouchers.platformVoucher(10);
         Long empty = vouchers.platformVoucher(10);
         vouchers.allocation(user, available, 2);
         vouchers.allocation(user, empty, 0);
         vouchers.allocation(users.user(), available, 3);
-        List<UserPlatformVoucher> allocations = repository.findByUserIdAndQuantityGreaterThan(
-            user,
-            0
-        );
+        List<UserPlatformVoucher> allocations = repository.findRetrievableByUserId(
+            user, Instant.now(), pageable()
+        ).getContent();
 
         assertThat(allocations.size()).isEqualTo(1);
         assertThat(allocations.getFirst().getPlatformVoucher().getId()).isEqualTo(available);

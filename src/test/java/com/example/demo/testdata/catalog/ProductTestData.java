@@ -1,6 +1,7 @@
 package com.example.demo.testdata.catalog;
 
 import static com.example.demo.testdata.common.MoneyTestData.money;
+import static com.example.demo.testdata.media.ImageUploadTestData.image;
 import static com.example.demo.testdata.shop.ShopTestData.activeShop;
 import static com.example.demo.testdata.shop.ShopTestData.closedShop;
 import static com.example.demo.testdata.shop.ShopTestData.shop;
@@ -32,7 +33,7 @@ public final class ProductTestData {
         variant.setProduct(product());
         variant.setSellingPrice(money("100.00"));
         variant.setOptionCombination("Blue / M");
-        variant.setImageUrl("https://example.com/item.png");
+        variant.setImage(image(20L));
         Inventory inventory = new Inventory();
         inventory.setOnHandQuantity(10);
         inventory.setReservedQuantity(2);
@@ -44,26 +45,8 @@ public final class ProductTestData {
         Product product = product();
         product.setShop(activeShop());
         product.setCategory(category());
-        product.setImageUrls(new ArrayList<>());
+        product.setImages(new ArrayList<>());
         product.setVariants(new ArrayList<>());
-        return product;
-    }
-
-    public static Product inactiveProduct() {
-        Product product = activeProduct();
-        product.setProductStatus(ProductStatus.INACTIVE);
-        return product;
-    }
-
-    public static Product draftProduct() {
-        Product product = activeProduct();
-        product.setProductStatus(ProductStatus.DRAFT);
-        return product;
-    }
-
-    public static Product deletedProduct() {
-        Product product = activeProduct();
-        product.setProductStatus(ProductStatus.DELETED);
         return product;
     }
 
@@ -73,13 +56,6 @@ public final class ProductTestData {
         variant.setSku("DEMO-BLUE-M");
         variant.getInventory().setProductVariant(variant);
         variant.getProduct().getVariants().add(variant);
-        return variant;
-    }
-
-    public static ProductVariant outOfStockVariant() {
-        ProductVariant variant = inStockVariant();
-        variant.getInventory().setOnHandQuantity(0);
-        variant.getInventory().setReservedQuantity(0);
         return variant;
     }
 
@@ -111,14 +87,6 @@ public final class ProductTestData {
         Category category = new Category();
         category.setId(6L);
         category.setCategoryName("Demo category");
-        return category;
-    }
-
-    public static Category childCategory() {
-        Category category = category();
-        category.setId(7L);
-        category.setCategoryName("Child category");
-        category.setParent(category());
         return category;
     }
 }

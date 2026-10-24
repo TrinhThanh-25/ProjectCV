@@ -8,7 +8,8 @@ import com.example.demo.fixture.common.JpaFixtureSupport;
 import com.example.demo.promotion.entity.ShopVoucher;
 import com.example.demo.user.entity.User;
 import jakarta.persistence.EntityManager;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.springframework.transaction.PlatformTransactionManager;
 
 public final class CartFixtures extends JpaFixtureSupport {
@@ -36,7 +37,7 @@ public final class CartFixtures extends JpaFixtureSupport {
                 .productVariant(entityManager.getReference(ProductVariant.class, variantId))
                 .quantity(quantity)
                 .isSelected(selected)
-                .addedAt(LocalDateTime.now().minusMinutes(1))
+                .addedAt(Instant.now().minus(1, ChronoUnit.MINUTES))
                 .build();
             entityManager.persist(item);
             return item.getId();

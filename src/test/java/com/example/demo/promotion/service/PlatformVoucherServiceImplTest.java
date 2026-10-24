@@ -1,9 +1,15 @@
 package com.example.demo.promotion.service;
 
+import static com.example.demo.testdata.common.PaginationTestData.page;
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static com.example.demo.testdata.promotion.VoucherTestData.platformVoucher;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.promotion.converter.PlatformVoucherConverter;
@@ -15,11 +21,11 @@ import com.example.demo.promotion.repository.VoucherUsageCount;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.Mock;
 
 @ExtendWith(MockitoExtension.class)
 class PlatformVoucherServiceImplTest {
@@ -50,8 +56,8 @@ class PlatformVoucherServiceImplTest {
     void getPlatformVouchers_shouldIncludeUsageCountsInResponses() {
         PlatformVoucher voucher = platformVoucher();
         when(
-            platformVoucherRepository.findByValidUntilIsNullOrValidUntilGreaterThanEqual(any())
-        ).thenReturn(List.of(voucher));
+            platformVoucherRepository.findByValidUntilIsNullOrValidUntilGreaterThanEqual(any(), eq(pageable()))
+        ).thenReturn(page(List.of(voucher)));
         List<PlatformVoucherSummaryResponse> responses = List.of(
             new PlatformVoucherSummaryResponse()
         );
@@ -59,7 +65,7 @@ class PlatformVoucherServiceImplTest {
             responses
         );
 
-        assertThat(service.getPlatformVouchers()).isSameAs(responses);
+        assertThat(service.getPlatformVouchers(pageable()).content()).containsExactlyElementsOf(responses);
     }
 
     @Test

@@ -9,51 +9,53 @@ import com.example.demo.payment.entity.Payment;
 import com.example.demo.payment.enums.PaymentMethod;
 import com.example.demo.payment.enums.PaymentStatus;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.List;
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
 class PaymentConverterTest {
 
     private final PaymentConverter converter = new PaymentConverter();
 
-    private final LocalDateTime paidAt = LocalDateTime.of(2025, 1, 1, 12, 0);
+    private final Instant paidAt = Instant.parse("2025-01-01T05:00:00Z");
 
     @Test
-    void toResponseList_shouldMapEachPaymentInInputOrder() {
+    void toResponse_shouldMapSuccessfulPaymentFields() {
+        PaymentResponse result = converter.toResponse(payment());
+
+        assertThat(result)
+            .usingRecursiveComparison()
+            .isEqualTo(
+                PaymentResponse.builder()
+                    .id(9L)
+                    .orderId(6L)
+                    .amount(new BigDecimal("95"))
+                    .paymentMethod(PaymentMethod.MOMO)
+                    .paymentStatus(PaymentStatus.SUCCESS)
+                    .providerReference("provider-ref")
+                    .paidAt(paidAt)
+                    .build()
+            );
+    }
+
+    @Test
+    void toResponse_shouldPreserveMissingOrderAndPendingPaymentFields() {
         Payment second = pendingPayment();
         second.setId(2L);
         second.setOrder(null);
         second.setAmount(BigDecimal.ZERO);
 
-        List<PaymentResponse> result = converter.toResponseList(List.of(payment(), second));
+        PaymentResponse result = converter.toResponse(second);
 
         assertThat(result)
             .usingRecursiveComparison()
             .isEqualTo(
-                List.of(
-                    PaymentResponse.builder()
-                        .id(9L)
-                        .orderId(6L)
-                        .amount(new BigDecimal("95"))
-                        .paymentMethod(PaymentMethod.MOMO)
-                        .paymentStatus(PaymentStatus.SUCCESS)
-                        .providerReference("provider-ref")
-                        .paidAt(paidAt)
-                        .build(),
-                    PaymentResponse.builder()
-                        .id(2L)
-                        .amount(BigDecimal.ZERO)
-                        .paymentMethod(PaymentMethod.MOMO)
-                        .paymentStatus(PaymentStatus.PENDING)
-                        .build()
-                )
+                PaymentResponse.builder()
+                    .id(2L)
+                    .amount(BigDecimal.ZERO)
+                    .paymentMethod(PaymentMethod.MOMO)
+                    .paymentStatus(PaymentStatus.PENDING)
+                    .build()
             );
-    }
-
-    @Test
-    void toResponseList_shouldReturnEmptyList_whenInputIsEmpty() {
-        assertThat(converter.toResponseList(List.of())).isEmpty();
     }
 
     private Payment payment() {

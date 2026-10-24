@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.demo.promotion.enums.DiscountType;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -20,8 +21,8 @@ class VoucherUtilsTest {
     @MethodSource("validityPeriods")
     void isActive_shouldRequireCurrentTimeWithinOpenOrBoundedPeriod(
         String scenario,
-        LocalDateTime from,
-        LocalDateTime until,
+        Instant from,
+        Instant until,
         boolean expected
     ) {
         assertThat(VoucherUtils.isActive(from, until)).isEqualTo(expected);
@@ -31,8 +32,8 @@ class VoucherUtilsTest {
     @MethodSource("periodsWithoutCountdown")
     void getRemainingSeconds_shouldReturnNull_whenVoucherIsNotActiveAndExpiring(
         String scenario,
-        LocalDateTime from,
-        LocalDateTime until
+        Instant from,
+        Instant until
     ) {
         assertThat(VoucherUtils.getRemainingSeconds(from, until)).isNull();
     }
@@ -41,7 +42,7 @@ class VoucherUtilsTest {
     void getRemainingSeconds_shouldReturnBoundedCountdown_whenVoucherIsActiveAndExpiring() {
         Long remaining = VoucherUtils.getRemainingSeconds(
             null,
-            LocalDateTime.now().plusSeconds(90)
+            Instant.now().plusSeconds(90)
         );
 
         assertThat(remaining).isNotNull();
@@ -51,8 +52,8 @@ class VoucherUtilsTest {
     @ParameterizedTest(name = "expiry offset in nanoseconds={0} → notExpired={1}")
     @CsvSource(value = { "NULL, true", "0, true", "-1, false" }, nullValues = "NULL")
     void isNotExpired_shouldIncludeExactBoundaryAndSupportNoExpiry(Long offset, boolean expected) {
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime until = offset == null ? null : now.plusNanos(offset);
+        Instant now = Instant.now();
+        Instant until = offset == null ? null : now.plusNanos(offset);
 
         assertThat(VoucherUtils.isNotExpired(until, now)).isEqualTo(expected);
     }
@@ -165,21 +166,21 @@ class VoucherUtilsTest {
     }
 
     static Stream<Arguments> validityPeriods() {
-        LocalDateTime now = LocalDateTime.now();
+        Instant now = Instant.now();
         return Stream.of(
             Arguments.of("no validity bounds", null, null, true),
-            Arguments.of("within validity period", now.minusDays(1), now.plusDays(1), true),
-            Arguments.of("starts tomorrow", now.plusDays(1), null, false),
-            Arguments.of("expired yesterday", null, now.minusDays(1), false)
+            Arguments.of("within validity period", now.minus(1, ChronoUnit.DAYS), now.plus(1, ChronoUnit.DAYS), true),
+            Arguments.of("starts tomorrow", now.plus(1, ChronoUnit.DAYS), null, false),
+            Arguments.of("expired yesterday", null, now.minus(1, ChronoUnit.DAYS), false)
         );
     }
 
     static Stream<Arguments> periodsWithoutCountdown() {
-        LocalDateTime now = LocalDateTime.now();
+        Instant now = Instant.now();
         return Stream.of(
             Arguments.of("no expiry", null, null),
-            Arguments.of("not yet active", now.plusDays(1), now.plusDays(2)),
-            Arguments.of("already expired", null, now.minusDays(1))
+            Arguments.of("not yet active", now.plus(1, ChronoUnit.DAYS), now.plus(2, ChronoUnit.DAYS)),
+            Arguments.of("already expired", null, now.minus(1, ChronoUnit.DAYS))
         );
     }
 }

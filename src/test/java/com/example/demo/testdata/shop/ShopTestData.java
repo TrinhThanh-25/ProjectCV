@@ -28,18 +28,6 @@ public final class ShopTestData {
         return shop;
     }
 
-    public static Shop pendingShop() {
-        Shop shop = activeShop();
-        shop.setShopStatus(ShopStatus.PENDING);
-        return shop;
-    }
-
-    public static Shop suspendedShop() {
-        Shop shop = activeShop();
-        shop.setShopStatus(ShopStatus.SUSPENDED);
-        return shop;
-    }
-
     public static Shop closedShop() {
         Shop shop = activeShop();
         shop.setShopStatus(ShopStatus.CLOSED);

@@ -1,12 +1,14 @@
 package com.example.demo.promotion.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.config.ApiIntegrationSupport;
 import com.example.demo.fixture.order.OrderFixtures;
 import com.example.demo.order.enums.OrderStatus;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 
 class VoucherControllerIT extends ApiIntegrationSupport {
@@ -18,15 +20,15 @@ class VoucherControllerIT extends ApiIntegrationSupport {
         Long user = identities.user();
         jdbc.update(
             "UPDATE platform_vouchers SET valid_until=? WHERE id=?",
-            LocalDateTime.of(2000, 1, 1, 0, 0),
+            Instant.parse("1999-12-31T17:00:00Z").atOffset(ZoneOffset.UTC),
             expired
         );
 
         mvc.perform(get("/api/platform-vouchers").cookie(accessToken(user)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.length()").value(1))
-            .andExpect(jsonPath("$[0].id").value(active))
-            .andExpect(jsonPath("$[0].available").value(true));
+            .andExpect(jsonPath("$.content.length()").value(1))
+            .andExpect(jsonPath("$.content[0].id").value(active))
+            .andExpect(jsonPath("$.content[0].available").value(true));
     }
 
     @Test

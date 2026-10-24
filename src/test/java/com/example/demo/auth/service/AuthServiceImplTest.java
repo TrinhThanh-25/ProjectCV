@@ -1,10 +1,15 @@
 package com.example.demo.auth.service;
 
-import static com.example.demo.testdata.auth.AuthTestData.*;
+import static com.example.demo.testdata.auth.AuthTestData.changePasswordRequest;
+import static com.example.demo.testdata.auth.AuthTestData.loginRequest;
+import static com.example.demo.testdata.auth.AuthTestData.registerRequest;
 import static com.example.demo.testdata.user.UserTestData.activeUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.auth.dto.request.ChangePasswordRequest;
 import com.example.demo.auth.dto.request.LoginRequest;

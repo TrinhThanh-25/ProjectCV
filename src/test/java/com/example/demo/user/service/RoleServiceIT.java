@@ -1,7 +1,7 @@
 package com.example.demo.user.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.config.ServiceIntegrationSupport;
 import com.example.demo.fixture.user.UserFixtures;

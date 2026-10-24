@@ -1,11 +1,16 @@
 package com.example.demo.engagement.service;
 
+import static com.example.demo.testdata.common.PaginationTestData.page;
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static com.example.demo.testdata.engagement.EngagementTestData.shopFollow;
 import static com.example.demo.testdata.shop.ShopTestData.shop;
 import static com.example.demo.testdata.user.UserTestData.user;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.common.exception.BusinessConflictException;
 import com.example.demo.common.exception.ResourceNotFoundException;
@@ -20,12 +25,12 @@ import com.example.demo.user.entity.User;
 import com.example.demo.user.service.UserService;
 import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.Mock;
 
 @ExtendWith(MockitoExtension.class)
 class UserShopFollowServiceImplTest {
@@ -47,14 +52,14 @@ class UserShopFollowServiceImplTest {
 
     @Test
     void getFollowedShops_shouldReturnOnlyActiveFollowedShops() {
-        List<Shop> shopsList = List.of(shop());
-        when(userShopFollowRepository.findFollowedShopsByUserId(1L, ShopStatus.ACTIVE)).thenReturn(
-            shopsList
-        );
+        UserShopFollow follow = shopFollow();
+        List<Shop> shopsList = List.of(follow.getShop());
+        when(userShopFollowRepository.findByUserIdAndShopShopStatus(1L, ShopStatus.ACTIVE, pageable()))
+            .thenReturn(page(List.of(follow)));
         List<ShopSummaryResponse> response = List.of(new ShopSummaryResponse());
         when(shopService.getShopSummaries(shopsList)).thenReturn(response);
 
-        assertThat(service.getFollowedShops(1L)).isSameAs(response);
+        assertThat(service.getFollowedShops(1L, pageable()).content()).containsExactlyElementsOf(response);
 
         verify(userService).getUserEntity(1L);
     }

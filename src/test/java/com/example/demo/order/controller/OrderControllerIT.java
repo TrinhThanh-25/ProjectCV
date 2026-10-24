@@ -1,8 +1,10 @@
 package com.example.demo.order.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.config.ApiIntegrationSupport;
 import com.example.demo.fixture.catalog.ProductFixtures;
@@ -10,7 +12,7 @@ import com.example.demo.fixture.order.OrderFixtures;
 import com.example.demo.order.enums.OrderStatus;
 import com.example.demo.payment.enums.PaymentStatus;
 import com.example.demo.user.enums.PermissionName;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -24,8 +26,8 @@ class OrderControllerIT extends ApiIntegrationSupport {
 
         mvc.perform(get("/api/me/orders").cookie(accessToken(own.userId())))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.length()").value(1))
-            .andExpect(jsonPath("$[0].id").value(own.orderId()));
+            .andExpect(jsonPath("$.content.length()").value(1))
+            .andExpect(jsonPath("$.content[0].id").value(own.orderId()));
     }
 
     @Test
@@ -116,7 +118,7 @@ class OrderControllerIT extends ApiIntegrationSupport {
         assertThat(
             jdbc.queryForObject(
                 "SELECT paid_at FROM payments WHERE order_id=?",
-                LocalDateTime.class,
+                OffsetDateTime.class,
                 purchase.orderId()
             )
         ).isNull();

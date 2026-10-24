@@ -1,11 +1,16 @@
 package com.example.demo.engagement.service;
 
 import static com.example.demo.testdata.catalog.ProductTestData.product;
+import static com.example.demo.testdata.common.PaginationTestData.page;
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static com.example.demo.testdata.engagement.EngagementTestData.wishlistItem;
 import static com.example.demo.testdata.user.UserTestData.user;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.catalog.dto.response.ProductCardResponse;
 import com.example.demo.catalog.entity.Product;
@@ -18,12 +23,12 @@ import com.example.demo.user.entity.User;
 import com.example.demo.user.service.UserService;
 import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.Mock;
 
 @ExtendWith(MockitoExtension.class)
 class WishlistServiceImplTest {
@@ -44,11 +49,11 @@ class WishlistServiceImplTest {
     void getWishlist_shouldPreserveProductOrder() {
         Wishlist entry = wishlistItem();
         Product product = entry.getProduct();
-        when(wishlistRepository.findByUserIdOrderByAddedAtDesc(1L)).thenReturn(List.of(entry));
+        when(wishlistRepository.findByUserId(1L, pageable())).thenReturn(page(List.of(entry)));
         List<ProductCardResponse> responses = List.of(new ProductCardResponse());
         when(productService.getProductCards(List.of(product))).thenReturn(responses);
 
-        assertThat(service.getWishlist(1L)).isSameAs(responses);
+        assertThat(service.getWishlist(1L, pageable()).content()).containsExactlyElementsOf(responses);
 
         verify(userService).getUserEntity(1L);
     }

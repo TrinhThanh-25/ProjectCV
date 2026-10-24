@@ -1,7 +1,8 @@
 package com.example.demo.engagement.service;
 
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.common.exception.BusinessConflictException;
 import com.example.demo.common.exception.ResourceNotFoundException;
@@ -34,7 +35,7 @@ class UserShopFollowServiceIT extends ServiceIntegrationSupport {
         ProductFixtures.Catalog catalog = products.catalog();
         service.followShop(user, catalog.shopId());
 
-        assertThat(service.getFollowedShops(user).size()).isEqualTo(1);
+        assertThat(service.getFollowedShops(user, pageable()).content()).hasSize(1);
     }
 
     @Test
@@ -65,7 +66,7 @@ class UserShopFollowServiceIT extends ServiceIntegrationSupport {
         service.followShop(user, catalog.shopId());
         service.unfollowShop(user, catalog.shopId());
 
-        assertThat(service.getFollowedShops(user).isEmpty()).isTrue();
+        assertThat(service.getFollowedShops(user, pageable()).content()).isEmpty();
     }
 
     @Test

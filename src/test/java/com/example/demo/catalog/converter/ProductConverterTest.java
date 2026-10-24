@@ -2,6 +2,7 @@ package com.example.demo.catalog.converter;
 
 import static com.example.demo.testdata.catalog.ProductTestData.product;
 import static com.example.demo.testdata.catalog.ProductTestData.variant;
+import static com.example.demo.testdata.media.ImageUploadTestData.image;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
@@ -14,6 +15,7 @@ import com.example.demo.catalog.entity.Category;
 import com.example.demo.catalog.entity.Product;
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.catalog.enums.ProductStatus;
+import com.example.demo.media.entity.ImageUpload;
 import com.example.demo.shop.dto.response.ShopSummaryResponse;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -42,7 +44,7 @@ class ProductConverterTest {
     @Test
     void toCardResponse_shouldMapIdentityFirstImageAndSuppliedStatistics() {
         Product product = product();
-        product.setImageUrls(List.of("first", "second"));
+        product.setImages(List.of(image(20L), image(21L)));
 
         ProductCardResponse result = converter.toCardResponse(
             product,
@@ -59,7 +61,7 @@ class ProductConverterTest {
                     .id(3L)
                     .productName("Demo product")
                     .productStatus(ProductStatus.ACTIVE)
-                    .primaryImageUrl("first")
+                    .primaryImageId(20L)
                     .minPrice(BigDecimal.ONE)
                     .maxPrice(BigDecimal.TEN)
                     .soldCount(5L)
@@ -70,12 +72,12 @@ class ProductConverterTest {
 
     @ParameterizedTest(name = "images={0}")
     @NullAndEmptySource
-    void toCardResponse_shouldOmitPrimaryImage_whenImagesAreMissingOrEmpty(List<String> images) {
+    void toCardResponse_shouldOmitPrimaryImage_whenImagesAreMissingOrEmpty(List<ImageUpload> images) {
         Product product = product();
-        product.setImageUrls(images);
+        product.setImages(images);
 
         assertThat(
-            converter.toCardResponse(product, null, null, null, null).getPrimaryImageUrl()
+            converter.toCardResponse(product, null, null, null, null).getPrimaryImageId()
         ).isNull();
     }
 
@@ -84,11 +86,11 @@ class ProductConverterTest {
         Product first = product();
         first.setId(9L);
         first.setProductName("First");
-        first.setImageUrls(List.of("first"));
+        first.setImages(List.of(image(20L)));
         Product second = product();
         second.setId(2L);
         second.setProductName("Second");
-        second.setImageUrls(List.of());
+        second.setImages(List.of());
         Map<Long, CardStatistics> statistics = Map.of(
             9L,
             new CardStatistics(BigDecimal.ONE, BigDecimal.TEN, 5L, 4.0),
@@ -96,9 +98,7 @@ class ProductConverterTest {
             new CardStatistics(null, null, 0L, null)
         );
 
-        List<ProductCardResponse> result = converter.toCardResponseList(List.of(first, second), p ->
-            statistics.get(p.getId())
-        );
+        List<ProductCardResponse> result = converter.toCardResponseList(List.of(first, second), statistics);
 
         assertThat(result)
             .usingRecursiveComparison()
@@ -107,7 +107,7 @@ class ProductConverterTest {
                     ProductCardResponse.builder()
                         .id(9L)
                         .productName("First")
-                        .primaryImageUrl("first")
+                        .primaryImageId(20L)
                         .productStatus(ProductStatus.ACTIVE)
                         .minPrice(BigDecimal.ONE)
                         .maxPrice(BigDecimal.TEN)
@@ -127,9 +127,7 @@ class ProductConverterTest {
     @Test
     void toCardResponseList_shouldReturnEmptyList_whenInputIsEmpty() {
         assertThat(
-            converter.toCardResponseList(List.of(), p -> {
-                throw new AssertionError("Empty input must not request statistics");
-            })
+            converter.toCardResponseList(List.of(), Map.of())
         ).isEmpty();
     }
 
@@ -140,8 +138,8 @@ class ProductConverterTest {
         Category category = new Category();
         category.setId(6L);
         product.setCategory(category);
-        ArrayList<String> images = new ArrayList<>(List.of("first", "second"));
-        product.setImageUrls(images);
+        ArrayList<ImageUpload> images = new ArrayList<>(List.of(image(20L), image(21L)));
+        product.setImages(images);
         List<ProductVariant> variants = List.of(variant());
         List<ProductVariantResponse> variantResponses = List.of(
             ProductVariantResponse.builder().id(4L).sku("SKU").build()
@@ -172,8 +170,8 @@ class ProductConverterTest {
                     .id(3L)
                     .productName("Demo product")
                     .description("Description")
-                    .imageUrls(List.of("first", "second"))
-                    .primaryImageUrl("first")
+                    .imageIds(List.of(20L, 21L))
+                    .primaryImageId(20L)
                     .productStatus(ProductStatus.ACTIVE)
                     .shopId(2L)
                     .categoryId(6L)
@@ -189,18 +187,18 @@ class ProductConverterTest {
                     .build()
             );
 
-        images.add("later");
+        images.add(image(22L));
 
-        assertThat(result.getImageUrls()).containsExactly("first", "second");
+        assertThat(result.getImageIds()).containsExactly(20L, 21L);
     }
 
     @ParameterizedTest(name = "images={0}")
     @NullAndEmptySource
     void toDetailResponse_shouldDefaultImagesAndOmitShopId_whenImagesAndShopAreMissing(
-        List<String> images
+        List<ImageUpload> images
     ) {
         Product product = product();
-        product.setImageUrls(images);
+        product.setImages(images);
         product.setShop(null);
         Category category = new Category();
         product.setCategory(category);
@@ -219,8 +217,8 @@ class ProductConverterTest {
             null
         );
 
-        assertThat(result.getImageUrls()).isEmpty();
-        assertThat(result.getPrimaryImageUrl()).isNull();
+        assertThat(result.getImageIds()).isEmpty();
+        assertThat(result.getPrimaryImageId()).isNull();
         assertThat(result.getShopId()).isNull();
         assertThat(result.getShop()).isNull();
         assertThat(result.getVariants()).isEmpty();

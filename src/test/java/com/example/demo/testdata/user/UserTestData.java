@@ -1,7 +1,7 @@
 package com.example.demo.testdata.user;
 
 import static com.example.demo.testdata.common.TimeTestData.EVENT_TIME;
-import static com.example.demo.testdata.common.TimeTestData.PAST;
+import static com.example.demo.testdata.media.ImageUploadTestData.image;
 
 import com.example.demo.user.dto.request.UserRequest;
 import com.example.demo.user.entity.Permission;
@@ -11,6 +11,7 @@ import com.example.demo.user.enums.AccountStatus;
 import com.example.demo.user.enums.Gender;
 import com.example.demo.user.enums.PermissionName;
 import com.example.demo.user.enums.RoleName;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -31,24 +32,6 @@ public final class UserTestData {
         return user;
     }
 
-    public static User inactiveUser() {
-        User user = activeUser();
-        user.setAccountStatus(AccountStatus.INACTIVE);
-        return user;
-    }
-
-    public static User suspendedUser() {
-        User user = activeUser();
-        user.setAccountStatus(AccountStatus.SUSPENDED);
-        return user;
-    }
-
-    public static User bannedUser() {
-        User user = activeUser();
-        user.setAccountStatus(AccountStatus.BANNED);
-        return user;
-    }
-
     public static User adminUser() {
         User user = activeUser();
         user.setRoles(new LinkedHashSet<>(List.of(adminRole())));
@@ -60,7 +43,7 @@ public final class UserTestData {
         user.setDisplayName("Alice");
         user.setEmail("alice@example.com");
         user.setPhoneNumber("0901234567");
-        user.setProfileImageUrl("https://example.com/avatar.png");
+        user.setProfileImage(image(22L));
         return user;
     }
 
@@ -71,7 +54,7 @@ public final class UserTestData {
         request.setEmail("alice@example.com");
         request.setPhoneNumber("0901234567");
         request.setGender(Gender.FEMALE);
-        request.setDateOfBirth(PAST.plusDays(1));
+        request.setDateOfBirth(LocalDateTime.of(2000, 1, 2, 0, 0));
         return request;
     }
 

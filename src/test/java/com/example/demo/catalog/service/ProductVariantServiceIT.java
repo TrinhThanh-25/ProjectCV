@@ -1,11 +1,10 @@
 package com.example.demo.catalog.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.catalog.exception.InsufficientStockException;
-import com.example.demo.catalog.exception.InvalidInventoryStateException;
 import com.example.demo.config.ServiceIntegrationSupport;
 import com.example.demo.fixture.catalog.ProductFixtures;
 import org.junit.jupiter.api.BeforeEach;
@@ -73,27 +72,4 @@ class ProductVariantServiceIT extends ServiceIntegrationSupport {
         ).isEqualTo(0);
     }
 
-    @Test
-    void releaseReservedStock_shouldPersistReleasedReservation() {
-        ProductFixtures.Catalog graph = products.catalog();
-        service.reserveStock(graph.variantId(), 3);
-        service.reduceStock(graph.variantId(), 2);
-        service.releaseReservedStock(graph.variantId(), 3);
-
-        assertThat(
-            service.getProductVariantEntity(graph.variantId()).getInventory().getReservedQuantity()
-        ).isEqualTo(0);
-    }
-
-    @Test
-    void releaseReservedStock_shouldPreserveInventory_whenReleaseExceedsReservation() {
-        ProductFixtures.Catalog graph = products.catalog();
-
-        assertThrows(InvalidInventoryStateException.class, () ->
-            service.releaseReservedStock(graph.variantId(), 3)
-        );
-        assertThat(
-            service.getProductVariantEntity(graph.variantId()).getInventory().getReservedQuantity()
-        ).isEqualTo(2);
-    }
 }

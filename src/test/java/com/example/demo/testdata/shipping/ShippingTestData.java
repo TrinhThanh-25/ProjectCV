@@ -9,6 +9,7 @@ import com.example.demo.shipping.entity.Shipment;
 import com.example.demo.shipping.entity.ShipmentItem;
 import com.example.demo.shipping.entity.ShipmentTrackingEvent;
 import com.example.demo.shipping.enums.ShipmentStatus;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,7 +30,7 @@ public final class ShippingTestData {
         shipment.setId(19L);
         shipment.setTrackingNumber("TRACK-19");
         shipment.setShipmentStatus(ShipmentStatus.PENDING);
-        shipment.setEstimatedDeliveryAt(EVENT_TIME.plusDays(2));
+        shipment.setEstimatedDeliveryAt(EVENT_TIME.plus(2, ChronoUnit.DAYS));
         shipment.setOrder(order);
         shipment.setCarrier(carrier());
         shipment.setTrackingEvents(new ArrayList<>());
@@ -46,14 +47,14 @@ public final class ShippingTestData {
     public static Shipment inTransitShipment() {
         Shipment shipment = pendingShipment();
         shipment.setShipmentStatus(ShipmentStatus.IN_TRANSIT);
-        shipment.setShippedAt(EVENT_TIME.plusHours(1));
+        shipment.setShippedAt(EVENT_TIME.plus(1, ChronoUnit.HOURS));
         return shipment;
     }
 
     public static Shipment deliveredShipment() {
         Shipment shipment = inTransitShipment();
         shipment.setShipmentStatus(ShipmentStatus.DELIVERED);
-        shipment.setDeliveredAt(EVENT_TIME.plusDays(1));
+        shipment.setDeliveredAt(EVENT_TIME.plus(1, ChronoUnit.DAYS));
         return shipment;
     }
 
@@ -66,7 +67,7 @@ public final class ShippingTestData {
         event.setTitle("Received at hub");
         event.setDescription("Package received");
         event.setLocation("HCM");
-        event.setOccurredAt(EVENT_TIME.plusHours(2));
+        event.setOccurredAt(EVENT_TIME.plus(2, ChronoUnit.HOURS));
         shipment.getTrackingEvents().add(event);
         return event;
     }

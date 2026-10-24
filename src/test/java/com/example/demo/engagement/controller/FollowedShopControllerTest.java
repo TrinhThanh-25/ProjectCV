@@ -1,9 +1,15 @@
 package com.example.demo.engagement.controller;
 
-import static org.mockito.Mockito.*;
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
+import static com.example.demo.testdata.common.PaginationTestData.pageResponse;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.common.exception.BusinessConflictException;
 import com.example.demo.config.ControllerTestSupport;
@@ -25,12 +31,12 @@ class FollowedShopControllerTest extends ControllerTestSupport {
     void getFollowedShops_shouldReturnOkForAuthenticatedUser() throws Exception {
         ShopSummaryResponse response = new ShopSummaryResponse();
         response.setId(2L);
-        when(userShopFollowService.getFollowedShops(1L)).thenReturn(List.of(response));
+        when(userShopFollowService.getFollowedShops(1L, pageable("followedAt"))).thenReturn(pageResponse(List.of(response)));
         mvc.perform(get("/api/me/followed-shops"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].id").value(2));
+            .andExpect(jsonPath("$.content[0].id").value(2));
 
-        verify(userShopFollowService).getFollowedShops(1L);
+        verify(userShopFollowService).getFollowedShops(1L, pageable("followedAt"));
     }
 
     @Test

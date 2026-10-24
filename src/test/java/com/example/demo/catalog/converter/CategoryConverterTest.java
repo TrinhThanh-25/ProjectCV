@@ -1,43 +1,38 @@
 package com.example.demo.catalog.converter;
 
+import static com.example.demo.testdata.media.ImageUploadTestData.image;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 
 import com.example.demo.catalog.dto.response.CategoryResponse;
 import com.example.demo.catalog.entity.Category;
-import java.util.List;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class CategoryConverterTest {
 
     private final CategoryConverter converter = new CategoryConverter();
 
-    @Test
-    void toResponseList_shouldMapAllFieldsInInputOrder() {
-        Category root = category(1L, "Root", "root-image");
-        Category child = category(2L, "Child", "child-image");
-        child.setParent(root);
+    @ParameterizedTest(name = "hasParent={0}")
+    @ValueSource(booleans = { true, false })
+    void toResponse_shouldMapAllFieldsWithOptionalParent(boolean hasParent) {
+        Category root = category(1L, "Root", 20L);
+        Category child = category(2L, "Child", 21L);
+        child.setParent(hasParent ? root : null);
 
-        List<CategoryResponse> result = converter.toResponseList(List.of(child, root));
+        CategoryResponse result = converter.toResponse(child);
 
         assertThat(result)
-            .extracting("id", "categoryName", "imageUrl", "parentId")
+            .extracting("id", "categoryName", "imageId", "parentId")
             .containsExactly(
-                tuple(2L, "Child", "child-image", 1L),
-                tuple(1L, "Root", "root-image", null)
+                2L, "Child", 21L, hasParent ? 1L : null
             );
     }
 
-    @Test
-    void toResponseList_shouldReturnEmptyList_whenInputIsEmpty() {
-        assertThat(converter.toResponseList(List.of())).isEmpty();
-    }
-
-    private Category category(Long id, String name, String image) {
+    private Category category(Long id, String name, Long imageId) {
         Category category = new Category();
         category.setId(id);
         category.setCategoryName(name);
-        category.setImageUrl(image);
+        category.setImage(image(imageId));
         return category;
     }
 }

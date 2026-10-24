@@ -1,6 +1,9 @@
 package com.example.demo.auth.security;
 
-import static com.example.demo.testdata.user.UserTestData.*;
+import static com.example.demo.testdata.user.UserTestData.activeUser;
+import static com.example.demo.testdata.user.UserTestData.adminUser;
+import static com.example.demo.testdata.user.UserTestData.user;
+import static com.example.demo.testdata.user.UserTestData.userRole;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.demo.user.entity.User;

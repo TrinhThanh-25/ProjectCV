@@ -2,8 +2,10 @@ package com.example.demo.auth.service;
 
 import static com.example.demo.testdata.auth.AuthTestData.googleAccount;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.auth.entity.SocialAccount;
 import com.example.demo.auth.enums.SocialProvider;

@@ -3,7 +3,8 @@ package com.example.demo.auth.oauth2.user;
 import static com.example.demo.testdata.auth.AuthTestData.googleAttributes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 
 import com.example.demo.auth.enums.SocialProvider;
 import com.example.demo.auth.exception.InvalidSocialAccountStateException;

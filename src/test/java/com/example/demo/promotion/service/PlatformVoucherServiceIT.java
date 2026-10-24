@@ -1,13 +1,15 @@
 package com.example.demo.promotion.service;
 
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.demo.config.ServiceIntegrationSupport;
 import com.example.demo.fixture.order.OrderFixtures;
 import com.example.demo.fixture.promotion.VoucherFixtures;
 import com.example.demo.order.enums.OrderStatus;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,13 +36,13 @@ class PlatformVoucherServiceIT extends ServiceIntegrationSupport {
         Long expired = vouchers.platformVoucher(null);
         jdbc.update(
             "UPDATE platform_vouchers SET valid_until=? WHERE id=?",
-            LocalDateTime.now().minusDays(1),
+            Instant.now().minus(1, ChronoUnit.DAYS).atOffset(ZoneOffset.UTC),
             expired
         );
 
         assertThat(
             service
-                .getPlatformVouchers()
+                .getPlatformVouchers(pageable()).content()
                 .stream()
                 .noneMatch(v -> v.getId().equals(expired))
         ).isTrue();

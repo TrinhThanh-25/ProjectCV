@@ -1,9 +1,12 @@
 package com.example.demo.cart.service;
 
-import static com.example.demo.testdata.cart.CartTestData.*;
+import static com.example.demo.testdata.cart.CartTestData.cart;
+import static com.example.demo.testdata.cart.CartTestData.cartWithVouchers;
+import static com.example.demo.testdata.cart.CartTestData.emptyCart;
 import static com.example.demo.testdata.promotion.VoucherTestData.activeShopVoucher;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.example.demo.cart.entity.Cart;
 import com.example.demo.cart.entity.CartShopVoucher;

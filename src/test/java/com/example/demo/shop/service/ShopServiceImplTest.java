@@ -1,9 +1,10 @@
 package com.example.demo.shop.service;
 
+import static com.example.demo.testdata.common.StatisticsTestData.ratingStatistics;
 import static com.example.demo.testdata.shop.ShopTestData.shop;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.catalog.service.ProductStatisticsService;
 import com.example.demo.common.exception.ResourceNotFoundException;
@@ -15,6 +16,7 @@ import com.example.demo.shop.entity.Shop;
 import com.example.demo.shop.enums.ShopStatus;
 import com.example.demo.shop.repository.ShopRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -58,8 +60,8 @@ class ShopServiceImplTest {
         );
         when(userShopFollowStatisticsService.getShopFollowerCount(2L)).thenReturn(8L);
         when(userShopFollowStatisticsService.isFollowing(1L, 2L)).thenReturn(true);
-        when(reviewStatisticsService.getShopRating(2L)).thenReturn(4.5);
-        when(reviewStatisticsService.getShopReviewCount(2L)).thenReturn(3L);
+        when(reviewStatisticsService.getShopStatistics(List.of(2L)))
+            .thenReturn(Map.of(2L, ratingStatistics(2L, 4.5, 3L)));
         when(productStatisticsService.getProductCountForShop(2L)).thenReturn(7L);
         ShopResponse response = service.getShop(1L, 2L);
 
@@ -68,6 +70,17 @@ class ShopServiceImplTest {
         assertThat(response.getRating()).isEqualTo(4.5);
         assertThat(response.getRatingCount()).isEqualTo(3L);
         assertThat(response.getProductCount()).isEqualTo(7L);
+    }
+
+    @Test
+    void getShop_shouldDefaultReviewStatistics_whenShopHasNoReviews() {
+        when(shopRepository.findByIdAndShopStatus(2L, ShopStatus.ACTIVE))
+            .thenReturn(Optional.of(shop()));
+
+        ShopResponse response = service.getShop(1L, 2L);
+
+        assertThat(response.getRating()).isZero();
+        assertThat(response.getRatingCount()).isZero();
     }
 
     @Test
@@ -101,10 +114,9 @@ class ShopServiceImplTest {
     @Test
     void getShopSummary_shouldIncludeFollowerCount() {
         Shop shop = shop();
-        when(userShopFollowStatisticsService.getShopFollowerCount(2L)).thenReturn(8L);
-        when(reviewStatisticsService.getShopRating(2L)).thenReturn(4.5);
-        when(reviewStatisticsService.getShopReviewCount(2L)).thenReturn(3L);
-        when(productStatisticsService.getProductCountForShop(2L)).thenReturn(7L);
+        when(userShopFollowStatisticsService.getShopFollowerCounts(List.of(2L))).thenReturn(Map.of(2L, 8L));
+        when(reviewStatisticsService.getShopStatistics(List.of(2L))).thenReturn(Map.of(2L, ratingStatistics(2L, 4.5, 3L)));
+        when(productStatisticsService.getProductCountsForShops(List.of(2L))).thenReturn(Map.of(2L, 7L));
 
         assertThat(service.getShopSummary(shop).getFollowerCount()).isEqualTo(8L);
     }

@@ -2,7 +2,6 @@ package com.example.demo.shipping.repository;
 
 import static com.example.demo.testdata.common.UniqueTestData.unique;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.demo.config.RepositoryIntegrationSupport;
 import com.example.demo.fixture.order.OrderFixtures;
@@ -10,7 +9,7 @@ import com.example.demo.fixture.shipping.ShippingFixtures;
 import com.example.demo.order.enums.OrderStatus;
 import com.example.demo.shipping.entity.Shipment;
 import com.example.demo.shipping.enums.ShipmentStatus;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,7 +47,7 @@ class ShipmentRepositoryIT extends RepositoryIntegrationSupport {
             unique("track_"),
             ShipmentStatus.PENDING
         );
-        shipping.event(first, LocalDateTime.now(), ShipmentStatus.SHIPPED, "Dispatched");
+        shipping.event(first, Instant.now(), ShipmentStatus.SHIPPED, "Dispatched");
         List<Shipment> shipments = repository.findByOrderIdOrderByIdAsc(purchase.orderId());
 
         assertThat(shipments.stream().map(Shipment::getId).toList()).isEqualTo(

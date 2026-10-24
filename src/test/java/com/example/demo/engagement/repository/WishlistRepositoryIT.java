@@ -1,14 +1,15 @@
 package com.example.demo.engagement.repository;
 
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.demo.config.RepositoryIntegrationSupport;
 import com.example.demo.engagement.entity.Wishlist;
 import com.example.demo.fixture.catalog.ProductFixtures;
 import com.example.demo.fixture.engagement.EngagementFixtures;
 import com.example.demo.fixture.user.UserFixtures;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,23 +35,23 @@ class WishlistRepositoryIT extends RepositoryIntegrationSupport {
     }
 
     @Test
-    void findByUserIdOrderByAddedAtDesc_shouldSortOwnedWishlistAndFetchImages() {
+    void findByUserId_shouldSortOwnedWishlistAndFetchProducts() {
         Long user = users.user();
         ProductFixtures.Catalog older = products.catalog();
         ProductFixtures.Catalog newer = products.catalog();
-        Long first = engagement.wishlist(user, older.productId(), LocalDateTime.now().minusDays(1));
+        Long first = engagement.wishlist(user, older.productId(), Instant.now().minus(1, ChronoUnit.DAYS));
         Long second = engagement.wishlist(
             user,
             newer.productId(),
-            LocalDateTime.now().minusHours(1)
+            Instant.now().minus(1, ChronoUnit.HOURS)
         );
-        List<Wishlist> entries = repository.findByUserIdOrderByAddedAtDesc(user);
+        List<Wishlist> entries = repository.findByUserId(user, pageable("addedAt")).getContent();
 
         assertThat(entries.stream().map(Wishlist::getId).toList()).isEqualTo(
             List.of(second, first)
         );
         assertThat(
-            Hibernate.isInitialized(entries.getFirst().getProduct().getImageUrls())
+            Hibernate.isInitialized(entries.getFirst().getProduct())
         ).isTrue();
     }
 
@@ -59,11 +60,11 @@ class WishlistRepositoryIT extends RepositoryIntegrationSupport {
         Long user = users.user();
         ProductFixtures.Catalog older = products.catalog();
         ProductFixtures.Catalog newer = products.catalog();
-        Long first = engagement.wishlist(user, older.productId(), LocalDateTime.now().minusDays(1));
+        Long first = engagement.wishlist(user, older.productId(), Instant.now().minus(1, ChronoUnit.DAYS));
         Long second = engagement.wishlist(
             user,
             newer.productId(),
-            LocalDateTime.now().minusHours(1)
+            Instant.now().minus(1, ChronoUnit.HOURS)
         );
 
         assertThat(repository.findByUserIdAndProductId(-1L, newer.productId()).isEmpty()).isTrue();
@@ -74,11 +75,11 @@ class WishlistRepositoryIT extends RepositoryIntegrationSupport {
         Long user = users.user();
         ProductFixtures.Catalog older = products.catalog();
         ProductFixtures.Catalog newer = products.catalog();
-        Long first = engagement.wishlist(user, older.productId(), LocalDateTime.now().minusDays(1));
+        Long first = engagement.wishlist(user, older.productId(), Instant.now().minus(1, ChronoUnit.DAYS));
         Long second = engagement.wishlist(
             user,
             newer.productId(),
-            LocalDateTime.now().minusHours(1)
+            Instant.now().minus(1, ChronoUnit.HOURS)
         );
 
         assertThat(

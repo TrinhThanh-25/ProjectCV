@@ -1,12 +1,18 @@
 package com.example.demo.promotion.service;
 
+import static com.example.demo.testdata.common.PaginationTestData.page;
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static com.example.demo.testdata.promotion.VoucherTestData.expiredShopVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.shopVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.unlimitedShopVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.zeroQuotaShopVoucher;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.promotion.converter.ShopVoucherConverter;
@@ -20,11 +26,11 @@ import com.example.demo.shop.service.ShopService;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.Mock;
 
 @ExtendWith(MockitoExtension.class)
 class ShopVoucherServiceImplTest {
@@ -89,15 +95,15 @@ class ShopVoucherServiceImplTest {
     @Test
     void getShopVouchers_shouldIncludeUsageCountsInResponses() {
         ShopVoucher voucher = shopVoucher();
-        when(shopVoucherRepository.findByShopIdAndShopShopStatus(2L, ShopStatus.ACTIVE)).thenReturn(
-            List.of(voucher)
+        when(shopVoucherRepository.findRetrievableByShopId(eq(2L), eq(ShopStatus.ACTIVE), any(), eq(pageable()))).thenReturn(
+            page(List.of(voucher))
         );
         List<ShopVoucherSummaryResponse> responses = List.of(new ShopVoucherSummaryResponse());
         when(shopVoucherConverter.toSummaryResponseList(List.of(voucher), Map.of())).thenReturn(
             responses
         );
 
-        assertThat(service.getShopVouchers(2L)).isSameAs(responses);
+        assertThat(service.getShopVouchers(2L, pageable()).content()).containsExactlyElementsOf(responses);
     }
 
     @Test

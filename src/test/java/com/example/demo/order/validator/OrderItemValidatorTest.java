@@ -3,7 +3,8 @@ package com.example.demo.order.validator;
 import static com.example.demo.testdata.catalog.ProductTestData.variant;
 import static com.example.demo.testdata.order.OrderTestData.order;
 import static com.example.demo.testdata.order.OrderTestData.orderItem;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.catalog.exception.InvalidProductPriceException;

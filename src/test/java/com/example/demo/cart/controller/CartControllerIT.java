@@ -1,8 +1,14 @@
 package com.example.demo.cart.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.cart.dto.request.CartItemRequest;
 import com.example.demo.cart.dto.request.CartPlatformVoucherRequest;
@@ -135,10 +141,9 @@ class CartControllerIT extends ApiIntegrationSupport {
     }
 
     @Test
-    void deleteCartItem_shouldCommitRemovalAndReturnEmptyCart() throws Exception {
+    void deleteCartItem_shouldCommitRemovalAndReturnNoContent() throws Exception {
         mvc.perform(withCsrf(delete("/api/me/cart/items/{id}", item)).cookie(accessToken(buyer)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.totalQuantity").value(0));
+            .andExpect(status().isNoContent());
 
         assertThat(
             jdbc.queryForObject("SELECT COUNT(*) FROM cart_items WHERE id=?", Integer.class, item)

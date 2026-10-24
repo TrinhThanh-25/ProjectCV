@@ -1,6 +1,6 @@
 package com.example.demo.auth.util;
 
-import static com.example.demo.testdata.auth.AuthTestData.*;
+import static com.example.demo.testdata.auth.AuthTestData.jwt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 

@@ -1,7 +1,8 @@
 package com.example.demo.order.service;
 
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.catalog.exception.InsufficientStockException;
 import com.example.demo.common.exception.ResourceNotFoundException;
@@ -12,7 +13,7 @@ import com.example.demo.order.dto.response.OrderResponse;
 import com.example.demo.order.enums.OrderStatus;
 import com.example.demo.payment.enums.PaymentStatus;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,7 +38,7 @@ class OrderServiceIT extends ServiceIntegrationSupport {
         OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.PENDING);
         payments.payment(purchase.orderId(), PaymentStatus.PENDING);
 
-        assertThat(service.getOrdersForUser(purchase.userId()).size()).isEqualTo(1);
+        assertThat(service.getOrdersForUser(purchase.userId(), pageable()).content()).hasSize(1);
     }
 
     @Test
@@ -118,7 +119,7 @@ class OrderServiceIT extends ServiceIntegrationSupport {
         assertThat(
             jdbc.queryForObject(
                 "SELECT paid_at FROM payments WHERE order_id=?",
-                LocalDateTime.class,
+                OffsetDateTime.class,
                 purchase.orderId()
             )
         ).isNull();
@@ -136,7 +137,7 @@ class OrderServiceIT extends ServiceIntegrationSupport {
         OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.PENDING);
         payments.payment(purchase.orderId(), PaymentStatus.PENDING);
         service.applyPlatformDiscount(
-            service.getOrderEntity(purchase.orderId()),
+            service.getOrderEntity(purchase.userId(), purchase.orderId()),
             new BigDecimal("10")
         );
         OrderResponse response = service.getOrder(purchase.userId(), purchase.orderId());

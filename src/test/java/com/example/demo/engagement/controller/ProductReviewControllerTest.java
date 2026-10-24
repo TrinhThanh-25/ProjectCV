@@ -1,8 +1,11 @@
 package com.example.demo.engagement.controller;
 
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
+import static com.example.demo.testdata.common.PaginationTestData.pageResponse;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.config.ControllerTestSupport;
@@ -23,15 +26,15 @@ class ProductReviewControllerTest extends ControllerTestSupport {
     void getProductReviews_shouldReturnOkWithRequestedProductReviews() throws Exception {
         ReviewResponse review = new ReviewResponse();
         review.setRating(5);
-        when(reviewService.getReviewsForProduct(3L)).thenReturn(List.of(review));
+        when(reviewService.getReviewsForProduct(3L, pageable("createdAt"))).thenReturn(pageResponse(List.of(review)));
         mvc.perform(get("/api/products/3/reviews"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].rating").value(5));
+            .andExpect(jsonPath("$.content[0].rating").value(5));
     }
 
     @Test
     void getProductReviews_shouldReturnNotFound_whenProductDoesNotExist() throws Exception {
-        when(reviewService.getReviewsForProduct(3L)).thenThrow(
+        when(reviewService.getReviewsForProduct(3L, pageable("createdAt"))).thenThrow(
             new ResourceNotFoundException("Product")
         );
         mvc.perform(get("/api/products/3/reviews"))

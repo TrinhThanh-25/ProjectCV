@@ -1,11 +1,13 @@
 package com.example.demo.shop.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.config.ApiIntegrationSupport;
 import com.example.demo.fixture.catalog.ProductFixtures;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.Test;
 
 class ShopControllerIT extends ApiIntegrationSupport {
@@ -14,7 +16,7 @@ class ShopControllerIT extends ApiIntegrationSupport {
     void getShop_shouldIncludePersistedFollowAndCatalogStatistics() throws Exception {
         ProductFixtures.Catalog catalog = products.catalog();
         Long user = identities.user();
-        engagement.follow(user, catalog.shopId(), LocalDateTime.now().minusDays(1));
+        engagement.follow(user, catalog.shopId(), Instant.now().minus(1, ChronoUnit.DAYS));
 
         mvc.perform(get("/api/shops/{id}", catalog.shopId()).cookie(accessToken(user)))
             .andExpect(status().isOk())
@@ -33,8 +35,8 @@ class ShopControllerIT extends ApiIntegrationSupport {
             get("/api/shops/{id}/products", first.shopId()).cookie(accessToken(first.ownerId()))
         )
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.length()").value(1))
-            .andExpect(jsonPath("$[0].id").value(first.productId()));
+            .andExpect(jsonPath("$.content.length()").value(1))
+            .andExpect(jsonPath("$.content[0].id").value(first.productId()));
     }
 
     @Test

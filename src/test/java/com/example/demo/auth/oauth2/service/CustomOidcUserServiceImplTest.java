@@ -1,10 +1,14 @@
 package com.example.demo.auth.oauth2.service;
 
-import static com.example.demo.testdata.auth.AuthTestData.*;
+import static com.example.demo.testdata.auth.AuthTestData.googleUserInfo;
+import static com.example.demo.testdata.auth.AuthTestData.oidcUserRequest;
 import static com.example.demo.testdata.user.UserTestData.activeUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.anyMap;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.auth.enums.SocialProvider;
 import com.example.demo.auth.oauth2.user.CustomOidcUser;

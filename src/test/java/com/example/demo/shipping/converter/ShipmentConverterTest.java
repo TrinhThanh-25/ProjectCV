@@ -11,7 +11,8 @@ import com.example.demo.shipping.dto.response.ShipmentTrackingEventResponse;
 import com.example.demo.shipping.entity.Shipment;
 import com.example.demo.shipping.entity.ShipmentTrackingEvent;
 import com.example.demo.shipping.enums.ShipmentStatus;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,7 +31,7 @@ class ShipmentConverterTest {
     @InjectMocks
     private ShipmentConverter converter;
 
-    private final LocalDateTime time = EVENT_TIME;
+    private final Instant time = EVENT_TIME;
 
     @Test
     void toResponse_shouldMapAllShipmentDatesRecipientAndCarrierFields() {
@@ -54,9 +55,9 @@ class ShipmentConverterTest {
                     .id(19L)
                     .trackingNumber("TRACK-19")
                     .shipmentStatus(ShipmentStatus.DELIVERED)
-                    .estimatedDeliveryAt(time.plusDays(2))
-                    .shippedAt(time.plusHours(1))
-                    .deliveredAt(time.plusDays(1))
+                    .estimatedDeliveryAt(time.plus(2, ChronoUnit.DAYS))
+                    .shippedAt(time.plus(1, ChronoUnit.HOURS))
+                    .deliveredAt(time.plus(1, ChronoUnit.DAYS))
                     .orderId(6L)
                     .carrierId(18L)
                     .carrierName("Demo carrier")

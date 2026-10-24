@@ -1,7 +1,6 @@
 package com.example.demo.order.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.demo.config.RepositoryIntegrationSupport;
 import com.example.demo.fixture.catalog.ProductFixtures;
@@ -9,6 +8,7 @@ import com.example.demo.fixture.order.OrderFixtures;
 import com.example.demo.fixture.user.UserFixtures;
 import com.example.demo.order.entity.OrderItem;
 import com.example.demo.order.enums.OrderStatus;
+import java.util.List;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -81,29 +81,32 @@ class OrderItemRepositoryIT extends RepositoryIntegrationSupport {
     }
 
     @Test
-    void sumQuantityByProductIdAndOrderStatus_shouldCountOnlyMatchingOrderStatus() {
+    void sumQuantitiesByProductIds_shouldCountOnlyMatchingOrderStatus() {
         ProductFixtures.Catalog catalog = products.catalog();
         Long user = users.user();
         orders.purchase(user, catalog, OrderStatus.COMPLETED);
         orders.purchase(user, catalog, OrderStatus.PENDING);
 
         assertThat(
-            repository.sumQuantityByProductIdAndOrderStatus(
-                catalog.productId(),
+            repository.sumQuantitiesByProductIds(
+                List.of(catalog.productId()),
                 OrderStatus.COMPLETED
             )
-        ).isEqualTo(2L);
+        ).singleElement().satisfies(count -> {
+            assertThat(count.getId()).isEqualTo(catalog.productId());
+            assertThat(count.getCount()).isEqualTo(2L);
+        });
     }
 
     @Test
-    void sumQuantityByProductIdAndOrderStatus_shouldReturnZero_whenProductHasNoOrders() {
+    void sumQuantitiesByProductIds_shouldReturnEmpty_whenProductHasNoOrders() {
         ProductFixtures.Catalog catalog = products.catalog();
         Long user = users.user();
         orders.purchase(user, catalog, OrderStatus.COMPLETED);
         orders.purchase(user, catalog, OrderStatus.PENDING);
 
         assertThat(
-            repository.sumQuantityByProductIdAndOrderStatus(-1L, OrderStatus.COMPLETED)
-        ).isEqualTo(0L);
+            repository.sumQuantitiesByProductIds(List.of(-1L), OrderStatus.COMPLETED)
+        ).isEmpty();
     }
 }

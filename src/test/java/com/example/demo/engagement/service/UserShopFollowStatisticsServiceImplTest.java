@@ -1,11 +1,14 @@
 package com.example.demo.engagement.service;
 
+import static com.example.demo.testdata.common.StatisticsTestData.entityCount;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.engagement.repository.UserShopFollowRepository;
 import com.example.demo.shop.enums.ShopStatus;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -23,9 +26,15 @@ class UserShopFollowStatisticsServiceImplTest {
 
     @Test
     void getShopFollowerCount_shouldReturnFollowerCount() {
-        when(userShopFollowRepository.countByShopId(2L)).thenReturn(8L);
+        when(userShopFollowRepository.countFollowersByShopIds(List.of(2L)))
+            .thenReturn(List.of(entityCount(2L, 8L)));
 
         assertThat(service.getShopFollowerCount(2L)).isEqualTo(8L);
+    }
+
+    @Test
+    void getShopFollowerCount_shouldReturnZero_whenShopHasNoFollowers() {
+        assertThat(service.getShopFollowerCount(2L)).isZero();
     }
 
     @Test
@@ -49,5 +58,19 @@ class UserShopFollowStatisticsServiceImplTest {
         when(userShopFollowRepository.existsByUserIdAndShopId(1L, 2L)).thenReturn(true);
 
         assertThat(service.isFollowing(1L, 2L)).isTrue();
+    }
+
+    @Test
+    void getShopFollowerCounts_shouldReturnCountsByShopId() {
+        when(userShopFollowRepository.countFollowersByShopIds(List.of(2L, 3L)))
+            .thenReturn(List.of(entityCount(2L, 8L)));
+
+        assertThat(service.getShopFollowerCounts(List.of(2L, 3L))).containsExactlyEntriesOf(Map.of(2L, 8L));
+    }
+
+    @Test
+    void getShopFollowerCounts_shouldAvoidQueries_whenIdsAreEmpty() {
+        assertThat(service.getShopFollowerCounts(List.of())).isEmpty();
+        verifyNoInteractions(userShopFollowRepository);
     }
 }

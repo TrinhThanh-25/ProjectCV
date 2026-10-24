@@ -1,14 +1,27 @@
 package com.example.demo.user.service;
 
+import static com.example.demo.testdata.media.ImageUploadTestData.image;
 import static com.example.demo.testdata.shop.ShopTestData.activeShop;
 import static com.example.demo.testdata.user.UserTestData.activeUser;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyLong;
+import static org.mockito.Mockito.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.engagement.service.ReviewStatisticsService;
 import com.example.demo.engagement.service.UserShopFollowStatisticsService;
+import com.example.demo.media.entity.ImageUpload;
+import com.example.demo.media.service.ImageReferenceService;
 import com.example.demo.shop.entity.Shop;
 import com.example.demo.shop.service.ShopService;
 import com.example.demo.user.converter.UserConverter;
@@ -24,6 +37,7 @@ import com.example.demo.user.exception.InvalidPasswordException;
 import com.example.demo.user.exception.UserAlreadyExistsException;
 import com.example.demo.user.repository.UserRepository;
 import com.example.demo.user.validator.UserValidator;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -31,17 +45,18 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceImplTest {
+
+    @Mock
+    EntityManager entityManager;
 
     @Mock
     UserRepository userRepository;
@@ -67,6 +82,9 @@ class UserServiceImplTest {
     @Mock
     UserValidator userValidator;
 
+    @Mock
+    ImageReferenceService imageReferenceService;
+
     private UserServiceImpl service;
 
     private User user;
@@ -81,9 +99,11 @@ class UserServiceImplTest {
             reviewStatisticsService,
             passwordEncoder,
             roleService,
-            userValidator
+            userValidator,
+            imageReferenceService
         );
         user = activeUser();
+        ReflectionTestUtils.setField(service, "entityManager", entityManager);
         user.setPassword("old-hash");
     }
 
@@ -183,7 +203,7 @@ class UserServiceImplTest {
     @Test
     void updateUser_shouldValidateAndPersistChanges_whenUserExists() {
         UserRequest request = request();
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
         User saved = User.builder().id(1L).username("updated").build();
         when(userRepository.save(user)).thenReturn(saved);
         UserResponse response = new UserResponse();
@@ -200,6 +220,33 @@ class UserServiceImplTest {
     }
 
     @Test
+    void updateUser_shouldAssignExistingProfileImage_whenImageIdIsProvided() {
+        UserRequest request = request();
+        request.setProfileImageId(20L);
+        ImageUpload image = image(20L);
+        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
+        when(imageReferenceService.getImageUploadEntity(1L, 20L)).thenReturn(image);
+        when(userRepository.save(user)).thenReturn(user);
+
+        service.updateUser(1L, request);
+
+        assertThat(user.getProfileImage()).isSameAs(image);
+    }
+
+    @Test
+    void updateUser_shouldNotSaveUser_whenProfileImageDoesNotExist() {
+        UserRequest request = request();
+        request.setProfileImageId(99L);
+        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
+        when(imageReferenceService.getImageUploadEntity(1L, 99L))
+            .thenThrow(new ResourceNotFoundException("Image media not found"));
+
+        assertThrows(ResourceNotFoundException.class, () -> service.updateUser(1L, request));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
     void updateUser_shouldThrowNotFound_whenUserDoesNotExist() {
         assertThrows(ResourceNotFoundException.class, () -> service.updateUser(1L, request()));
 
@@ -209,7 +256,7 @@ class UserServiceImplTest {
 
     @Test
     void updateUser_shouldPreserveUser_whenUsernameIsUnavailable() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
         doThrow(new UserAlreadyExistsException("Username exists"))
             .when(userValidator)
             .validateUsernameAvailable("updated", 1L);
@@ -223,7 +270,7 @@ class UserServiceImplTest {
 
     @Test
     void updateUser_shouldPreserveUser_whenEmailIsUnavailable() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
         doThrow(new UserAlreadyExistsException("Email exists"))
             .when(userValidator)
             .validateEmailAvailable("updated@example.com", 1L);
@@ -232,27 +279,6 @@ class UserServiceImplTest {
 
         verifyNoInteractions(userConverter);
         verify(userRepository, never()).save(any());
-    }
-
-    @ParameterizedTest(name = "email=[{0}] → skip uniqueness lookup")
-    @NullAndEmptySource
-    @ValueSource(strings = { " ", "\t" })
-    void getUserByEmailEntity_shouldSkipLookup_whenEmailIsAbsentOrBlank(String email) {
-        assertThat(service.getUserByEmailEntity(email).isEmpty()).isTrue();
-
-        verifyNoInteractions(userRepository);
-    }
-
-    @Test
-    void getUserByEmailEntity_shouldReturnExistingUser() {
-        when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(user));
-
-        assertThat(service.getUserByEmailEntity("alice@example.com").orElseThrow()).isSameAs(user);
-    }
-
-    @Test
-    void getUserByEmailEntity_shouldReturnEmpty_whenEmailIsNotRegistered() {
-        assertThat(service.getUserByEmailEntity("missing@example.com").isEmpty()).isTrue();
     }
 
     @Test
@@ -265,8 +291,7 @@ class UserServiceImplTest {
         assertThat(
             service.getRegisteredSocialUserEntity(
                 "alice@example.com",
-                "Alice",
-                "https://example.com/a.png"
+                "Alice"
             )
         ).isSameAs(saved);
 
@@ -281,7 +306,7 @@ class UserServiceImplTest {
             () -> assertDoesNotThrow(() -> UUID.fromString(created.getUsername().substring(7))),
             () -> assertThat(created.getEmail()).isEqualTo("alice@example.com"),
             () -> assertThat(created.getDisplayName()).isEqualTo("Alice"),
-            () -> assertThat(created.getProfileImageUrl()).isEqualTo("https://example.com/a.png"),
+            () -> assertThat(created.getProfileImage()).isNull(),
             () -> assertThat(created.getAccountStatus()).isEqualTo(AccountStatus.ACTIVE),
             () -> assertThat(created.getRoles()).isEqualTo(Set.of(role)),
             () -> assertThat(created.getPassword()).isNull()
@@ -300,8 +325,7 @@ class UserServiceImplTest {
         assertThrows(UserAlreadyExistsException.class, () ->
             service.getRegisteredSocialUserEntity(
                 "alice@example.com",
-                "Alice",
-                "https://example.com/a.png"
+                "Alice"
             )
         );
 
@@ -359,7 +383,7 @@ class UserServiceImplTest {
 
     @Test
     void changePassword_shouldUpdatePassword_whenValidationSucceeds() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
         when(passwordEncoder.encode("new-password")).thenReturn("new-hash");
         service.changePassword(1L, "current-password", "new-password");
 
@@ -367,7 +391,7 @@ class UserServiceImplTest {
 
         InOrder order = inOrder(userValidator, passwordEncoder, userRepository);
         order.verify(userValidator).validateNewPassword("new-password");
-        order.verify(userRepository).findById(1L);
+        order.verify(userRepository).findForUpdateById(1L);
         order
             .verify(userValidator)
             .validatePasswordChange(user, "current-password", "new-password");
@@ -377,7 +401,7 @@ class UserServiceImplTest {
 
     @Test
     void changePassword_shouldPreservePassword_whenCurrentPasswordIsIncorrect() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
         doThrow(new IncorrectCurrentPasswordException("Incorrect password"))
             .when(userValidator)
             .validatePasswordChange(user, "wrong", "new-password");

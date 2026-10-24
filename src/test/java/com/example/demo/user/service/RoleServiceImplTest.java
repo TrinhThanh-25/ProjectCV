@@ -1,8 +1,8 @@
 package com.example.demo.user.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.user.converter.RoleConverter;
 import com.example.demo.user.dto.response.RoleResponse;

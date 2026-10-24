@@ -1,7 +1,8 @@
 package com.example.demo.engagement.service;
 
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.common.exception.BusinessConflictException;
 import com.example.demo.common.exception.ResourceNotFoundException;
@@ -11,6 +12,7 @@ import com.example.demo.engagement.dto.response.ReviewResponse;
 import com.example.demo.engagement.entity.Review;
 import com.example.demo.engagement.exception.OrderItemNotReviewableException;
 import com.example.demo.fixture.engagement.ReviewFixtures;
+import com.example.demo.fixture.media.ImageUploadFixtures;
 import com.example.demo.fixture.order.OrderFixtures;
 import com.example.demo.order.enums.OrderStatus;
 import java.util.List;
@@ -36,26 +38,26 @@ class ReviewServiceIT extends ServiceIntegrationSupport {
     @Test
     void createReview_shouldPersistAuthorAvatarAndHistoricalSnapshots() {
         OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.COMPLETED);
+        Long avatar = new ImageUploadFixtures(entityManager, transactionManager).image(purchase.userId());
         jdbc.update(
-            "UPDATE users SET profile_image_url='https://example.test/avatar.png' WHERE id=?",
+            "UPDATE users SET profile_image_id=? WHERE id=?",
+            avatar,
             purchase.userId()
         );
         ReviewResponse created = service.createReview(
             purchase.userId(),
             purchase.orderId(),
             purchase.itemId(),
-            request(4)
+            request(4, purchase.userId())
         );
         ReviewResponse loaded = service
-            .getReviewsForProduct(purchase.catalog().productId())
+            .getReviewsForProduct(purchase.catalog().productId(), pageable()).content()
             .getFirst();
 
         assertThat(loaded.getId()).isEqualTo(created.getId());
-        assertThat(loaded.getAuthor().getProfileImageUrl()).isEqualTo(
-            "https://example.test/avatar.png"
-        );
+        assertThat(loaded.getAuthor().getProfileImageId()).isEqualTo(avatar);
         assertThat(loaded.getProductName()).isEqualTo("Historical product");
-        assertThat(loaded.getImageUrls().size()).isEqualTo(1);
+        assertThat(loaded.getImageIds().size()).isEqualTo(1);
     }
 
     @Test
@@ -68,7 +70,7 @@ class ReviewServiceIT extends ServiceIntegrationSupport {
                 purchase.userId(),
                 purchase.orderId(),
                 purchase.itemId(),
-                request(4)
+                request(4, purchase.userId())
             )
         );
     }
@@ -78,7 +80,7 @@ class ReviewServiceIT extends ServiceIntegrationSupport {
         OrderFixtures.Purchase pending = orders.purchase(OrderStatus.PENDING);
 
         assertThrows(OrderItemNotReviewableException.class, () ->
-            service.createReview(pending.userId(), pending.orderId(), pending.itemId(), request(4))
+            service.createReview(pending.userId(), pending.orderId(), pending.itemId(), request(4, pending.userId()))
         );
     }
 
@@ -90,11 +92,11 @@ class ReviewServiceIT extends ServiceIntegrationSupport {
             purchase.userId(),
             purchase.orderId(),
             purchase.itemId(),
-            request(5)
+            request(5, purchase.userId())
         );
 
         assertThat(
-            service.getReviewsForProduct(purchase.catalog().productId()).getFirst().getRating()
+            service.getReviewsForProduct(purchase.catalog().productId(), pageable()).content().getFirst().getRating()
         ).isEqualTo(5);
     }
 
@@ -104,15 +106,15 @@ class ReviewServiceIT extends ServiceIntegrationSupport {
         reviews.review(purchase, 3);
 
         assertThrows(ResourceNotFoundException.class, () ->
-            service.updateReviewForOrderItem(-1L, purchase.orderId(), purchase.itemId(), request(5))
+            service.updateReviewForOrderItem(-1L, purchase.orderId(), purchase.itemId(), request(5, purchase.userId()))
         );
     }
 
-    private ReviewRequest request(int rating) {
+    private ReviewRequest request(int rating, Long userId) {
         ReviewRequest request = new ReviewRequest();
         request.setRating(rating);
         request.setComment("Review comment");
-        request.setImageUrls(List.of("https://example.test/review.png"));
+        request.setImageIds(List.of(new ImageUploadFixtures(entityManager, transactionManager).image(userId)));
         return request;
     }
 }

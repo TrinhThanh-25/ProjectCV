@@ -1,7 +1,8 @@
 package com.example.demo.catalog.service;
 
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.catalog.dto.response.ProductDetailResponse;
 import com.example.demo.common.exception.ResourceNotFoundException;
@@ -45,7 +46,7 @@ class ProductServiceIT extends ServiceIntegrationSupport {
             catalog.productId()
         );
 
-        assertThat(service.getProductsForShop(catalog.shopId()).isEmpty()).isTrue();
+        assertThat(service.getProductsForShop(catalog.shopId(), pageable()).content()).isEmpty();
     }
 
     @Test
@@ -66,7 +67,7 @@ class ProductServiceIT extends ServiceIntegrationSupport {
         assertThat(detail.getRating()).isEqualTo(5.0);
         assertThat(detail.getShop().getId()).isEqualTo(catalog.shopId());
         assertThat(detail.getVariants().size()).isEqualTo(1);
-        assertThat(detail.getImageUrls().size()).isEqualTo(2);
+        assertThat(detail.getImageIds().size()).isEqualTo(2);
         assertThat(detail.getCategory()).isNotNull();
     }
 

@@ -1,12 +1,12 @@
 package com.example.demo.testdata.common;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public final class TimeTestData {
 
-    public static final LocalDateTime PAST = LocalDateTime.of(2000, 1, 1, 0, 0);
-    public static final LocalDateTime EVENT_TIME = LocalDateTime.of(2025, 1, 1, 12, 0);
-    public static final LocalDateTime FUTURE = LocalDateTime.of(2999, 1, 1, 0, 0);
+    public static final Instant PAST = Instant.parse("1999-12-31T17:00:00Z");
+    public static final Instant EVENT_TIME = Instant.parse("2025-01-01T05:00:00Z");
+    public static final Instant FUTURE = Instant.parse("2998-12-31T17:00:00Z");
 
     private TimeTestData() {}
 }

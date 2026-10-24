@@ -1,11 +1,30 @@
 package com.example.demo.cart.controller;
 
-import static com.example.demo.testdata.cart.CartTestData.*;
+import static com.example.demo.testdata.cart.CartTestData.cart;
+import static com.example.demo.testdata.cart.CartTestData.cartItemRequest;
+import static com.example.demo.testdata.cart.CartTestData.cartResponse;
+import static com.example.demo.testdata.cart.CartTestData.checkoutRequest;
+import static com.example.demo.testdata.cart.CartTestData.platformVoucherRequest;
+import static com.example.demo.testdata.cart.CartTestData.selectionRequest;
+import static com.example.demo.testdata.cart.CartTestData.shopVoucherRequest;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.argThat;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.cart.dto.request.CartItemRequest;
 import com.example.demo.cart.dto.request.CartPlatformVoucherRequest;
@@ -141,10 +160,9 @@ class CartControllerTest extends ControllerTestSupport {
 
     @Test
     void deleteCartItem_shouldUseAuthenticatedOwnerAndItemId() throws Exception {
-        when(cartService.deleteCartItem(1L, 13L)).thenReturn(cartResponse());
         mvc.perform(delete("/api/me/cart/items/13").with(csrf()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.id").value(11));
+            .andExpect(status().isNoContent())
+            .andExpect(content().string(""));
 
         verify(cartService).deleteCartItem(1L, 13L);
     }

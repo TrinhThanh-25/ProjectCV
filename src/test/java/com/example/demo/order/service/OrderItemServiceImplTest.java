@@ -3,12 +3,16 @@ package com.example.demo.order.service;
 import static com.example.demo.testdata.cart.CartTestData.selectedCartItem;
 import static com.example.demo.testdata.catalog.ProductTestData.variant;
 import static com.example.demo.testdata.common.MoneyTestData.money;
+import static com.example.demo.testdata.common.StatisticsTestData.entityCount;
 import static com.example.demo.testdata.order.OrderTestData.order;
 import static com.example.demo.testdata.order.OrderTestData.orderItem;
 import static com.example.demo.testdata.order.OrderTestData.reviewableOrderItem;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.cart.entity.CartItem;
 import com.example.demo.catalog.entity.ProductVariant;
@@ -23,6 +27,7 @@ import com.example.demo.order.exception.InvalidOrderStateException;
 import com.example.demo.order.repository.OrderItemRepository;
 import com.example.demo.order.validator.OrderItemValidator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,7 +70,7 @@ class OrderItemServiceImplTest {
         assertThat(item.getProductVariant()).isSameAs(current);
         assertThat(item.getProductNameSnapshot()).isEqualTo("Demo product");
         assertThat(item.getVariantOptionsSnapshot()).isEqualTo("Blue / M");
-        assertThat(item.getImageUrlSnapshot()).isEqualTo("https://example.com/item.png");
+        assertThat(item.getImageSnapshot()).isSameAs(current.getImage());
         assertThat(item.getUnitPriceSnapshot()).isEqualTo(money("100.00"));
         assertThat(item.getLineTotal()).isEqualTo(money("300.00"));
 
@@ -130,8 +135,8 @@ class OrderItemServiceImplTest {
         long expected
     ) {
         when(
-            orderItemRepository.sumQuantityByProductIdAndOrderStatus(3L, OrderStatus.COMPLETED)
-        ).thenReturn(quantity);
+            orderItemRepository.sumQuantitiesByProductIds(List.of(3L), OrderStatus.COMPLETED)
+        ).thenReturn(quantity == null ? List.of() : List.of(entityCount(3L, quantity)));
 
         assertThat(service.getSoldQuantityForProduct(3L)).isEqualTo(expected);
     }
@@ -150,5 +155,20 @@ class OrderItemServiceImplTest {
         OrderItem item = reviewableOrderItem();
 
         assertDoesNotThrow(() -> service.validateReviewableOrderItem(item));
+    }
+
+    @Test
+    void getSoldQuantitiesForProducts_shouldReturnCompletedSalesByProductId() {
+        when(orderItemRepository.sumQuantitiesByProductIds(List.of(3L, 4L), OrderStatus.COMPLETED))
+            .thenReturn(List.of(entityCount(3L, 12L)));
+
+        assertThat(service.getSoldQuantitiesForProducts(List.of(3L, 4L)))
+            .containsExactlyEntriesOf(Map.of(3L, 12L));
+    }
+
+    @Test
+    void getSoldQuantitiesForProducts_shouldAvoidQueries_whenIdsAreEmpty() {
+        assertThat(service.getSoldQuantitiesForProducts(List.of())).isEmpty();
+        verifyNoInteractions(orderItemRepository);
     }
 }

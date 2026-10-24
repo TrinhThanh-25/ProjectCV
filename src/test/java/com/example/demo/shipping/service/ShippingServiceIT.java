@@ -2,7 +2,6 @@ package com.example.demo.shipping.service;
 
 import static com.example.demo.testdata.common.UniqueTestData.unique;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.demo.config.ServiceIntegrationSupport;
 import com.example.demo.fixture.order.OrderFixtures;
@@ -10,7 +9,8 @@ import com.example.demo.fixture.shipping.ShippingFixtures;
 import com.example.demo.order.enums.OrderStatus;
 import com.example.demo.shipping.dto.response.ShipmentResponse;
 import com.example.demo.shipping.enums.ShipmentStatus;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,13 +42,13 @@ class ShippingServiceIT extends ServiceIntegrationSupport {
         );
         shipping.event(
             shipment,
-            LocalDateTime.now().minusHours(1),
+            Instant.now().minus(1, ChronoUnit.HOURS),
             ShipmentStatus.SHIPPED,
             "Old event"
         );
         shipping.event(
             shipment,
-            LocalDateTime.now().minusMinutes(1),
+            Instant.now().minus(1, ChronoUnit.MINUTES),
             ShipmentStatus.IN_TRANSIT,
             "New event"
         );

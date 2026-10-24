@@ -10,7 +10,6 @@ import com.example.demo.fixture.cart.CartFixtures;
 import com.example.demo.fixture.catalog.ProductFixtures;
 import com.example.demo.fixture.engagement.EngagementFixtures;
 import com.example.demo.fixture.engagement.ReviewFixtures;
-import com.example.demo.fixture.media.MediaFixtures;
 import com.example.demo.fixture.order.OrderFixtures;
 import com.example.demo.fixture.payment.PaymentFixtures;
 import com.example.demo.fixture.promotion.VoucherFixtures;
@@ -49,7 +48,6 @@ public abstract class ApiIntegrationSupport extends ServiceIntegrationSupport {
     protected PaymentFixtures payments;
     protected EngagementFixtures engagement;
     protected ReviewFixtures reviews;
-    protected MediaFixtures media;
 
     @BeforeEach
     void setUpApiFixtures() {
@@ -62,7 +60,6 @@ public abstract class ApiIntegrationSupport extends ServiceIntegrationSupport {
         payments = new PaymentFixtures(entityManager, transactionManager);
         engagement = new EngagementFixtures(entityManager, transactionManager);
         reviews = new ReviewFixtures(entityManager, transactionManager);
-        media = new MediaFixtures(entityManager, transactionManager);
     }
 
     protected Cookie accessToken(Long userId) {

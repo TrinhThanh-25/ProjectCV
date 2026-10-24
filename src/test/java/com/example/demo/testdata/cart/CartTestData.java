@@ -1,6 +1,5 @@
 package com.example.demo.testdata.cart;
 
-import static com.example.demo.testdata.catalog.ProductTestData.fullyReservedVariant;
 import static com.example.demo.testdata.catalog.ProductTestData.inStockVariant;
 import static com.example.demo.testdata.catalog.ProductTestData.variant;
 import static com.example.demo.testdata.common.TimeTestData.EVENT_TIME;
@@ -74,12 +73,6 @@ public final class CartTestData {
             .getProduct()
             .setShop(cart.getCartItems().getFirst().getProductVariant().getProduct().getShop());
         addItem(cart, variant, false);
-        return cart;
-    }
-
-    public static Cart cartWithUnavailableItem() {
-        Cart cart = emptyCart();
-        addItem(cart, fullyReservedVariant(), true);
         return cart;
     }
 

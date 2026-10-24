@@ -2,20 +2,22 @@ package com.example.demo.catalog.service;
 
 import static com.example.demo.testdata.catalog.ProductTestData.variant;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.catalog.converter.ProductVariantConverter;
 import com.example.demo.catalog.dto.response.ProductVariantResponse;
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.catalog.enums.ProductStatus;
 import com.example.demo.catalog.exception.InsufficientStockException;
-import com.example.demo.catalog.exception.InvalidInventoryStateException;
 import com.example.demo.catalog.exception.InvalidQuantityException;
 import com.example.demo.catalog.repository.ProductVariantRepository;
 import com.example.demo.catalog.validator.InventoryValidator;
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.shop.enums.ShopStatus;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,9 +27,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class ProductVariantServiceImplTest {
+
+    @Mock
+    EntityManager entityManager;
 
     @Mock
     ProductVariantRepository productVariantRepository;
@@ -44,6 +50,7 @@ class ProductVariantServiceImplTest {
             productVariantConverter,
             new InventoryValidator()
         );
+        ReflectionTestUtils.setField(service, "entityManager", entityManager);
     }
 
     @Test
@@ -53,7 +60,7 @@ class ProductVariantServiceImplTest {
 
     @Test
     void getProductVariantEntity_shouldReturnExistingEntity() {
-        ProductVariant variant = found();
+        ProductVariant variant = foundVariant();
 
         assertThat(service.getProductVariantEntity(4L)).isSameAs(variant);
     }
@@ -118,39 +125,18 @@ class ProductVariantServiceImplTest {
         assertThat(variant.getInventory().getReservedQuantity()).isEqualTo(2);
     }
 
-    @ParameterizedTest(name = "release={0}, reserved=2 → remaining={1}")
-    @CsvSource({ "1, 1", "2, 0" })
-    void releaseReservedStock_shouldDecreaseReservation(int quantity, int remaining) {
-        ProductVariant variant = found();
-        service.releaseReservedStock(4L, quantity);
-
-        assertThat(variant.getInventory().getReservedQuantity()).isEqualTo(remaining);
-        assertThat(variant.getInventory().getOnHandQuantity()).isEqualTo(10);
-    }
-
     @Test
-    void releaseReservedStock_shouldPreserveReservation_whenReleaseExceedsReservedStock() {
-        ProductVariant variant = found();
-        variant.getInventory().setReservedQuantity(1);
-
-        assertThrows(InvalidInventoryStateException.class, () ->
-            service.releaseReservedStock(4L, 2)
-        );
-        assertThat(variant.getInventory().getReservedQuantity()).isEqualTo(1);
-    }
-
-    @Test
-    void getProductVariantsEntity_shouldReturnVariantEntities() {
+    void getProductVariantEntities_shouldReturnVariantEntities() {
         List<ProductVariant> variants = List.of(variant());
-        when(productVariantRepository.findByProductId(3L)).thenReturn(variants);
+        when(productVariantRepository.findByProductIdIn(List.of(3L))).thenReturn(variants);
 
-        assertThat(service.getProductVariantsEntity(3L)).isSameAs(variants);
+        assertThat(service.getProductVariantEntities(3L)).isSameAs(variants);
     }
 
     @Test
     void getProductVariants_shouldReturnVariantResponses() {
         List<ProductVariant> variants = List.of(variant());
-        when(productVariantRepository.findByProductId(3L)).thenReturn(variants);
+        when(productVariantRepository.findByProductIdIn(List.of(3L))).thenReturn(variants);
         List<ProductVariantResponse> responses = List.of(new ProductVariantResponse());
         when(productVariantConverter.toResponseList(variants)).thenReturn(responses);
 
@@ -158,6 +144,13 @@ class ProductVariantServiceImplTest {
     }
 
     private ProductVariant found() {
+        ProductVariant variant = foundVariant();
+        when(productVariantRepository.findInventoryForUpdateByProductVariantId(4L))
+            .thenReturn(Optional.of(variant.getInventory()));
+        return variant;
+    }
+
+    private ProductVariant foundVariant() {
         ProductVariant variant = variant();
         when(
             productVariantRepository.findByIdAndProductProductStatusAndProductShopShopStatus(
@@ -167,5 +160,19 @@ class ProductVariantServiceImplTest {
             )
         ).thenReturn(Optional.of(variant));
         return variant;
+    }
+
+    @Test
+    void getProductVariantEntitiesForProducts_shouldReturnBatchVariants() {
+        List<ProductVariant> variants = List.of(variant());
+        when(productVariantRepository.findByProductIdIn(List.of(3L, 4L))).thenReturn(variants);
+
+        assertThat(service.getProductVariantEntitiesForProducts(List.of(3L, 4L))).isSameAs(variants);
+    }
+
+    @Test
+    void getProductVariantEntitiesForProducts_shouldAvoidQueries_whenIdsAreEmpty() {
+        assertThat(service.getProductVariantEntitiesForProducts(List.of())).isEmpty();
+        verifyNoInteractions(productVariantRepository);
     }
 }

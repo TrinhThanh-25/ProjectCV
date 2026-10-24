@@ -1,7 +1,7 @@
 package com.example.demo.engagement.repository;
 
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.demo.config.RepositoryIntegrationSupport;
 import com.example.demo.engagement.entity.Review;
@@ -46,20 +46,21 @@ class ReviewRepositoryIT extends RepositoryIntegrationSupport {
     }
 
     @Test
-    void findByOrderItemProductVariantProductId_shouldFetchReviewImages() {
+    void findWithImagesByIdIn_shouldFetchImagesForPagedReviews() {
         OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.COMPLETED);
         reviews.review(purchase, 4);
         flushAndClear();
         List<Review> listed = repository.findByOrderItemProductVariantProductId(
-            purchase.catalog().productId()
-        );
+            purchase.catalog().productId(), pageable()
+        ).getContent();
+        repository.findWithImagesByIdIn(listed.stream().map(Review::getId).toList());
 
         assertThat(listed.size()).isEqualTo(1);
-        assertThat(Hibernate.isInitialized(listed.getFirst().getImageUrls())).isTrue();
+        assertThat(Hibernate.isInitialized(listed.getFirst().getImages())).isTrue();
     }
 
     @Test
-    void findByUserIdAndOrderItemOrderIdAndOrderItemId_shouldFetchOwnedReviewAssociations() {
+    void findByUserIdAndOrderItemOrderIdAndOrderItemId_shouldReturnOwnedReview() {
         OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.COMPLETED);
         reviews.review(purchase, 4);
         Review review = repository
@@ -70,9 +71,9 @@ class ReviewRepositoryIT extends RepositoryIntegrationSupport {
             )
             .orElseThrow();
 
-        assertThat(Hibernate.isInitialized(review.getUser())).isTrue();
-        assertThat(Hibernate.isInitialized(review.getImageUrls())).isTrue();
-        assertThat(Hibernate.isInitialized(review.getOrderItem().getProductVariant())).isTrue();
+        assertThat(review.getUser().getId()).isEqualTo(purchase.userId());
+        assertThat(Hibernate.isInitialized(review.getImages())).isFalse();
+        assertThat(review.getOrderItem().getId()).isEqualTo(purchase.itemId());
     }
 
     @Test
@@ -92,56 +93,44 @@ class ReviewRepositoryIT extends RepositoryIntegrationSupport {
     }
 
     @Test
-    void countByOrderItemProductVariantProductShopId_shouldCountShopReviews() {
+    void findProductStatistics_shouldReturnRatingAndCountForRequestedProducts() {
         ProductFixtures.Catalog catalog = products.catalog();
         Long user = users.user();
         reviews.review(orders.purchase(user, catalog, OrderStatus.COMPLETED), 4);
         reviews.review(orders.purchase(user, catalog, OrderStatus.DELIVERED), 2);
+        reviews.review(orders.purchase(OrderStatus.COMPLETED), 5);
 
-        assertThat(
-            repository.countByOrderItemProductVariantProductShopId(catalog.shopId())
-        ).isEqualTo(2);
+        assertThat(repository.findProductStatistics(List.of(catalog.productId())))
+            .singleElement().satisfies(statistics -> {
+                assertThat(statistics.getId()).isEqualTo(catalog.productId());
+                assertThat(statistics.getRating()).isEqualTo(3.0);
+                assertThat(statistics.getCount()).isEqualTo(2L);
+            });
     }
 
     @Test
-    void countByOrderItemProductVariantProductId_shouldCountProductReviews() {
+    void findProductStatistics_shouldReturnEmpty_whenNoReviewsExist() {
+        assertThat(repository.findProductStatistics(List.of(-1L))).isEmpty();
+    }
+
+    @Test
+    void findShopStatistics_shouldReturnRatingAndCountForRequestedShops() {
         ProductFixtures.Catalog catalog = products.catalog();
         Long user = users.user();
         reviews.review(orders.purchase(user, catalog, OrderStatus.COMPLETED), 4);
         reviews.review(orders.purchase(user, catalog, OrderStatus.DELIVERED), 2);
+        reviews.review(orders.purchase(OrderStatus.COMPLETED), 5);
 
-        assertThat(
-            repository.countByOrderItemProductVariantProductId(catalog.productId())
-        ).isEqualTo(2);
+        assertThat(repository.findShopStatistics(List.of(catalog.shopId())))
+            .singleElement().satisfies(statistics -> {
+                assertThat(statistics.getId()).isEqualTo(catalog.shopId());
+                assertThat(statistics.getRating()).isEqualTo(3.0);
+                assertThat(statistics.getCount()).isEqualTo(2L);
+            });
     }
 
     @Test
-    void findAverageRatingByProductId_shouldAverageProductReviews() {
-        ProductFixtures.Catalog catalog = products.catalog();
-        Long user = users.user();
-        reviews.review(orders.purchase(user, catalog, OrderStatus.COMPLETED), 4);
-        reviews.review(orders.purchase(user, catalog, OrderStatus.DELIVERED), 2);
-
-        assertThat(repository.findAverageRatingByProductId(catalog.productId())).isEqualTo(3.0);
-    }
-
-    @Test
-    void findAverageRatingByProductId_shouldReturnNull_whenNoReviewsExist() {
-        assertThat(repository.findAverageRatingByProductId(-1L)).isNull();
-    }
-
-    @Test
-    void findAverageRatingByShopId_shouldAverageShopReviews() {
-        ProductFixtures.Catalog catalog = products.catalog();
-        Long user = users.user();
-        reviews.review(orders.purchase(user, catalog, OrderStatus.COMPLETED), 4);
-        reviews.review(orders.purchase(user, catalog, OrderStatus.DELIVERED), 2);
-
-        assertThat(repository.findAverageRatingByShopId(catalog.shopId())).isEqualTo(3.0);
-    }
-
-    @Test
-    void findAverageRatingByShopId_shouldReturnNull_whenNoReviewsExist() {
-        assertThat(repository.findAverageRatingByShopId(-1L)).isNull();
+    void findShopStatistics_shouldReturnEmpty_whenNoReviewsExist() {
+        assertThat(repository.findShopStatistics(List.of(-1L))).isEmpty();
     }
 }

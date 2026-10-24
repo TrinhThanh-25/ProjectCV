@@ -1,9 +1,15 @@
 package com.example.demo.engagement.controller;
 
-import static org.mockito.Mockito.*;
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
+import static com.example.demo.testdata.common.PaginationTestData.pageResponse;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.catalog.dto.response.ProductCardResponse;
 import com.example.demo.common.exception.BusinessConflictException;
@@ -24,12 +30,12 @@ class WishlistControllerTest extends ControllerTestSupport {
     void getWishlist_shouldReturnOkForAuthenticatedUser() throws Exception {
         ProductCardResponse response = new ProductCardResponse();
         response.setId(3L);
-        when(wishlistService.getWishlist(1L)).thenReturn(List.of(response));
+        when(wishlistService.getWishlist(1L, pageable("addedAt"))).thenReturn(pageResponse(List.of(response)));
         mvc.perform(get("/api/me/wishlist"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].id").value(3));
+            .andExpect(jsonPath("$.content[0].id").value(3));
 
-        verify(wishlistService).getWishlist(1L);
+        verify(wishlistService).getWishlist(1L, pageable("addedAt"));
     }
 
     @Test

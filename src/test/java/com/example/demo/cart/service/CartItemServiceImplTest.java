@@ -1,10 +1,21 @@
 package com.example.demo.cart.service;
 
-import static com.example.demo.testdata.cart.CartTestData.*;
+import static com.example.demo.testdata.cart.CartTestData.cart;
+import static com.example.demo.testdata.cart.CartTestData.cartItemRequest;
+import static com.example.demo.testdata.cart.CartTestData.cartWithMixedSelection;
+import static com.example.demo.testdata.cart.CartTestData.cartWithSelectedItems;
+import static com.example.demo.testdata.cart.CartTestData.emptyCart;
+import static com.example.demo.testdata.cart.CartTestData.selectedCartItem;
 import static com.example.demo.testdata.catalog.ProductTestData.inStockVariant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.cart.converter.CartItemConverter;
 import com.example.demo.cart.dto.request.CartItemRequest;
@@ -15,12 +26,14 @@ import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.catalog.exception.InsufficientStockException;
 import com.example.demo.catalog.service.ProductVariantService;
 import com.example.demo.common.exception.ResourceNotFoundException;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -45,18 +58,10 @@ class CartItemServiceImplTest {
     }
 
     @Test
-    void getCartItemsEntity_shouldReturnOnlyOwnersItems() {
-        List<CartItem> items = List.of(selectedCartItem());
-        when(cartItemRepository.findByCartUserId(1L)).thenReturn(items);
-
-        assertThat(service.getCartItemsEntity(1L)).isSameAs(items);
-    }
-
-    @Test
     void addCartItem_shouldCreateSelectedItemAndAssociateCartAndVariant() {
         Cart cart = emptyCart();
         ProductVariant variant = inStockVariant();
-        LocalDateTime before = LocalDateTime.now();
+        Instant before = Instant.now();
 
         service.addCartItem(cart, variant, cartItemRequest());
 
@@ -68,7 +73,7 @@ class CartItemServiceImplTest {
         assertThat(item.getProductVariant()).isSameAs(variant);
         assertThat(item.getQuantity()).isEqualTo(2);
         assertThat(item.getIsSelected()).isTrue();
-        assertThat(item.getAddedAt()).isBetween(before, LocalDateTime.now());
+        assertThat(item.getAddedAt()).isBetween(before, Instant.now());
 
         verify(cartItemRepository).save(item);
     }
@@ -139,6 +144,7 @@ class CartItemServiceImplTest {
         CartItem item = selectedCartItem();
         CartItemRequest request = cartItemRequest();
         request.setQuantity(4);
+        when(productVariantService.getProductVariantEntity(4L)).thenReturn(item.getProductVariant());
         service.updateCartItem(item, request);
 
         assertThat(item.getQuantity()).isEqualTo(4);
@@ -171,6 +177,7 @@ class CartItemServiceImplTest {
         ProductVariant originalVariant = item.getProductVariant();
         CartItemRequest request = cartItemRequest();
         request.setQuantity(9);
+        when(productVariantService.getProductVariantEntity(4L)).thenReturn(originalVariant);
         doThrow(new InsufficientStockException("Stock"))
             .when(productVariantService)
             .validateQuantity(originalVariant, Integer.valueOf(9));
@@ -216,6 +223,7 @@ class CartItemServiceImplTest {
         CartItemRequest request = cartItemRequest();
         request.setProductVariantId(5L);
         request.setQuantity(4);
+        when(productVariantService.getProductVariantEntity(5L)).thenReturn(target.getProductVariant());
         when(cartItemRepository.findByCartUserIdAndProductVariantId(1L, 5L)).thenReturn(
             Optional.of(target)
         );
@@ -238,6 +246,7 @@ class CartItemServiceImplTest {
         CartItemRequest request = cartItemRequest();
         request.setProductVariantId(5L);
         request.setQuantity(4);
+        when(productVariantService.getProductVariantEntity(5L)).thenReturn(target.getProductVariant());
         when(cartItemRepository.findByCartUserIdAndProductVariantId(1L, 5L)).thenReturn(
             Optional.of(target)
         );
@@ -258,7 +267,56 @@ class CartItemServiceImplTest {
     }
 
     @Test
-    void getSelectedCartItemsEntityForShop_shouldReturnSelectedItemsForOwnerAndShop() {
+    void updateCartItem_shouldPreserveBothItems_whenMergedQuantityExceedsIntegerRange() {
+        Cart cart = cartWithMixedSelection();
+        CartItem original = cart.getCartItems().getFirst();
+        CartItem target = cart.getCartItems().getLast();
+        target.setQuantity(Integer.MAX_VALUE);
+        CartItemRequest request = cartItemRequest();
+        request.setProductVariantId(target.getProductVariant().getId());
+        request.setQuantity(1);
+        when(productVariantService.getProductVariantEntity(target.getProductVariant().getId()))
+            .thenReturn(target.getProductVariant());
+        when(cartItemRepository.findByCartUserIdAndProductVariantId(
+            cart.getUser().getId(), target.getProductVariant().getId()
+        )).thenReturn(Optional.of(target));
+        doThrow(new InsufficientStockException("Quantity exceeds available stock"))
+            .when(productVariantService)
+            .validateQuantity(target.getProductVariant(), (long) Integer.MAX_VALUE + 1);
+
+        assertThrows(InsufficientStockException.class, () -> service.updateCartItem(original, request));
+
+        assertThat(original.getQuantity()).isEqualTo(2);
+        assertThat(target.getQuantity()).isEqualTo(Integer.MAX_VALUE);
+        assertThat(cart.getCartItems()).containsExactly(original, target);
+        verify(cartItemRepository, never()).save(any());
+        verify(cartItemRepository, never()).delete(any());
+    }
+
+    @ParameterizedTest(name = "unavailable target variant={0}")
+    @ValueSource(longs = { 4L, 5L })
+    void updateCartItem_shouldPreserveCart_whenTargetProductOrShopIsInactive(Long targetVariantId) {
+        Cart cart = cartWithMixedSelection();
+        CartItem original = cart.getCartItems().getFirst();
+        CartItem existingTarget = cart.getCartItems().getLast();
+        ProductVariant originalVariant = original.getProductVariant();
+        CartItemRequest request = cartItemRequest();
+        request.setProductVariantId(targetVariantId);
+        request.setQuantity(4);
+        when(productVariantService.getProductVariantEntity(targetVariantId))
+            .thenThrow(new ResourceNotFoundException("Product variant not found"));
+
+        assertThrows(ResourceNotFoundException.class, () -> service.updateCartItem(original, request));
+
+        assertThat(original.getProductVariant()).isSameAs(originalVariant);
+        assertThat(original.getQuantity()).isEqualTo(2);
+        assertThat(existingTarget.getQuantity()).isEqualTo(2);
+        assertThat(cart.getCartItems()).containsExactly(original, existingTarget);
+        verifyNoInteractions(cartItemRepository);
+    }
+
+    @Test
+    void getSelectedCartItemEntitiesForShop_shouldReturnSelectedItemsForOwnerAndShop() {
         List<CartItem> items = List.of(selectedCartItem());
         when(
             cartItemRepository.findByCartUserIdAndProductVariantProductShopIdAndIsSelectedTrue(
@@ -267,6 +325,6 @@ class CartItemServiceImplTest {
             )
         ).thenReturn(items);
 
-        assertThat(service.getSelectedCartItemsEntityForShop(1L, 2L)).isSameAs(items);
+        assertThat(service.getSelectedCartItemEntitiesForShop(1L, 2L)).isSameAs(items);
     }
 }

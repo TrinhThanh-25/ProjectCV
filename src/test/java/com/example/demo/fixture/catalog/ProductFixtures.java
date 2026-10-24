@@ -8,8 +8,10 @@ import com.example.demo.catalog.entity.Product;
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.catalog.enums.ProductStatus;
 import com.example.demo.fixture.common.JpaFixtureSupport;
+import com.example.demo.fixture.media.ImageUploadFixtures;
 import com.example.demo.fixture.shop.ShopFixtures;
 import com.example.demo.fixture.user.UserFixtures;
+import com.example.demo.media.entity.ImageUpload;
 import com.example.demo.shop.entity.Shop;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
@@ -31,6 +33,10 @@ public final class ProductFixtures extends JpaFixtureSupport {
     public Catalog catalog() {
         Long owner = new UserFixtures(entityManager, transactionManager).user();
         Long shop = new ShopFixtures(entityManager, transactionManager).shop(owner);
+        ImageUploadFixtures images = new ImageUploadFixtures(entityManager, transactionManager);
+        Long firstImage = images.image();
+        Long secondImage = images.image();
+        Long variantImage = images.image();
         return persistFixture(() -> {
             Category category = new Category();
             category.setCategoryName("Test category");
@@ -40,9 +46,10 @@ public final class ProductFixtures extends JpaFixtureSupport {
             product.setProductStatus(ProductStatus.ACTIVE);
             product.setCategory(category);
             product.setShop(entityManager.getReference(Shop.class, shop));
-            product.setImageUrls(
+            product.setImages(
                 new ArrayList<>(
-                    List.of("https://example.test/first.png", "https://example.test/second.png")
+                    List.of(entityManager.getReference(ImageUpload.class, firstImage),
+                        entityManager.getReference(ImageUpload.class, secondImage))
                 )
             );
             ProductVariant variant = new ProductVariant();
@@ -50,7 +57,7 @@ public final class ProductFixtures extends JpaFixtureSupport {
             variant.setSku(unique("sku_"));
             variant.setOptionCombination("Blue / M");
             variant.setSellingPrice(new BigDecimal("100"));
-            variant.setImageUrl("https://example.test/variant.png");
+            variant.setImage(entityManager.getReference(ImageUpload.class, variantImage));
             Inventory inventory = new Inventory();
             inventory.setProductVariant(variant);
             inventory.setOnHandQuantity(10);

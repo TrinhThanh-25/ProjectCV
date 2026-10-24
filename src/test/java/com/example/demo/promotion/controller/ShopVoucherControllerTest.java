@@ -1,8 +1,12 @@
 package com.example.demo.promotion.controller;
 
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
+import static com.example.demo.testdata.common.PaginationTestData.pageResponse;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.config.ControllerTestSupport;
@@ -24,11 +28,11 @@ class ShopVoucherControllerTest extends ControllerTestSupport {
     void getShopVouchers_shouldReturnOkWithVoucherList() throws Exception {
         ShopVoucherSummaryResponse summary = new ShopVoucherSummaryResponse();
         summary.setId(8L);
-        when(shopVoucherService.getShopVouchers(2L)).thenReturn(List.of(summary));
+        when(shopVoucherService.getShopVouchers(2L, pageable())).thenReturn(pageResponse(List.of(summary)));
         mvc.perform(get("/api/shops/2/vouchers"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.length()").value(1))
-            .andExpect(jsonPath("$[0].id").value(8));
+            .andExpect(jsonPath("$.content.length()").value(1))
+            .andExpect(jsonPath("$.content[0].id").value(8));
     }
 
     @Test

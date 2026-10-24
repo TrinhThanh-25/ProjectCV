@@ -1,11 +1,17 @@
 package com.example.demo.promotion.service;
 
+import static com.example.demo.testdata.common.PaginationTestData.page;
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static com.example.demo.testdata.promotion.VoucherTestData.availableUserPlatformVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.depletedUserPlatformVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.expiredUserPlatformVoucher;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.promotion.converter.UserPlatformVoucherConverter;
@@ -16,17 +22,22 @@ import com.example.demo.promotion.exception.VoucherQuotaExceededException;
 import com.example.demo.promotion.repository.UserPlatformVoucherRepository;
 import com.example.demo.promotion.validator.UserPlatformVoucherValidator;
 import com.example.demo.user.service.UserService;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
+import org.junit.jupiter.api.Test;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.Mock;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class UserPlatformVoucherServiceImplTest {
+
+    @Mock
+    EntityManager entityManager;
 
     @Mock
     UserPlatformVoucherRepository userPlatformVoucherRepository;
@@ -51,14 +62,14 @@ class UserPlatformVoucherServiceImplTest {
             platformVoucherService,
             new UserPlatformVoucherValidator()
         );
+        ReflectionTestUtils.setField(service, "entityManager", entityManager);
     }
 
     @Test
-    void getPlatformVouchers_shouldExcludeExpiredAllocationsAndIncludeUsageCounts() {
+    void getPlatformVouchers_shouldIncludeUsageCountsForRetrievedPage() {
         UserPlatformVoucher current = allocation();
-        UserPlatformVoucher expired = expiredUserPlatformVoucher();
-        when(userPlatformVoucherRepository.findByUserIdAndQuantityGreaterThan(1L, 0)).thenReturn(
-            List.of(current, expired)
+        when(userPlatformVoucherRepository.findRetrievableByUserId(eq(1L), any(), eq(pageable()))).thenReturn(
+            page(List.of(current))
         );
         when(platformVoucherService.getRedemptionCounts(List.of(7L))).thenReturn(Map.of(7L, 3L));
         List<PlatformVoucherSummaryResponse> responses = List.of(
@@ -68,7 +79,7 @@ class UserPlatformVoucherServiceImplTest {
             userPlatformVoucherConverter.toSummaryResponseList(List.of(current), Map.of(7L, 3L))
         ).thenReturn(responses);
 
-        assertThat(service.getPlatformVouchers(1L)).isSameAs(responses);
+        assertThat(service.getPlatformVouchers(1L, pageable()).content()).containsExactlyElementsOf(responses);
 
         verify(userService).getUserEntity(1L);
     }
@@ -129,6 +140,8 @@ class UserPlatformVoucherServiceImplTest {
     @Test
     void consumeUserPlatformVoucher_shouldConsumeOneUnit() {
         UserPlatformVoucher allocation = allocation();
+        when(userPlatformVoucherRepository.findForUpdateByUserIdAndPlatformVoucherId(1L, 7L))
+            .thenReturn(Optional.of(allocation));
         service.consumeUserPlatformVoucher(allocation);
 
         assertThat(allocation.getQuantity()).isEqualTo(1);
@@ -139,6 +152,8 @@ class UserPlatformVoucherServiceImplTest {
     @Test
     void consumeUserPlatformVoucher_shouldRejectExhaustedAllocationWithoutSaving() {
         UserPlatformVoucher allocation = depletedUserPlatformVoucher();
+        when(userPlatformVoucherRepository.findForUpdateByUserIdAndPlatformVoucherId(1L, 7L))
+            .thenReturn(Optional.of(allocation));
 
         assertThrows(VoucherQuotaExceededException.class, () ->
             service.consumeUserPlatformVoucher(allocation)

@@ -2,16 +2,23 @@ package com.example.demo.user.controller;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.config.ControllerTestSupport;
 import com.example.demo.user.dto.response.UserProfileResponse;
 import com.example.demo.user.service.UserService;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -30,22 +37,22 @@ class UserControllerTest extends ControllerTestSupport {
         when(userService.getUserProfile(1L)).thenReturn(
             UserProfileResponse.builder()
                 .username("alice")
-                .profileImageUrl("https://example.com/avatar.png")
+                .profileImageId(22L)
                 .followingCount(3L)
                 .followerCount(8L)
                 .rating(4.5)
-                .joinedAt(LocalDateTime.of(2025, 1, 2, 10, 30))
+                .joinedAt(Instant.parse("2025-01-02T03:30:00Z"))
                 .build()
         );
         mvc.perform(get("/api/users/1"))
             .andExpect(status().isOk())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.username").value("alice"))
-            .andExpect(jsonPath("$.profileImageUrl").value("https://example.com/avatar.png"))
+            .andExpect(jsonPath("$.profileImageId").value(22L))
             .andExpect(jsonPath("$.followingCount").value(3))
             .andExpect(jsonPath("$.followerCount").value(8))
             .andExpect(jsonPath("$.rating").value(4.5))
-            .andExpect(jsonPath("$.joinedAt").value("2025-01-02T10:30:00"))
+            .andExpect(jsonPath("$.joinedAt").value("2025-01-02T03:30:00Z"))
             .andExpect(jsonPath("$.*", hasSize(6)))
             .andExpect(jsonPath("$.password").doesNotExist())
             .andExpect(jsonPath("$.email").doesNotExist())

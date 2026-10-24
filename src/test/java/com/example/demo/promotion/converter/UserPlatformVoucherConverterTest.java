@@ -11,7 +11,8 @@ import com.example.demo.promotion.entity.PlatformVoucher;
 import com.example.demo.promotion.entity.UserPlatformVoucher;
 import com.example.demo.promotion.enums.DiscountType;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -73,12 +74,12 @@ class UserPlatformVoucherConverterTest {
     @Test
     void toSummaryResponse_shouldPreserveAllBaseSummaryFields() {
         UserPlatformVoucher allocation = allocation(99L, 7L, 2);
-        LocalDateTime from = LocalDateTime.of(2025, 1, 1, 0, 0);
+        Instant from = Instant.parse("2024-12-31T17:00:00Z");
         PlatformVoucherSummaryResponse base = PlatformVoucherSummaryResponse.builder()
             .id(7L)
             .title("Voucher")
             .validFrom(from)
-            .validUntil(from.plusDays(1))
+            .validUntil(from.plus(1, ChronoUnit.DAYS))
             .remainingSeconds(60L)
             .available(true)
             .build();
@@ -153,7 +154,7 @@ class UserPlatformVoucherConverterTest {
         boolean expectedAvailable
     ) {
         UserPlatformVoucher allocation = allocation(99L, 7L, quantity);
-        LocalDateTime from = LocalDateTime.of(2025, 1, 1, 0, 0);
+        Instant from = Instant.parse("2024-12-31T17:00:00Z");
         PlatformVoucherDetailResponse base = PlatformVoucherDetailResponse.builder()
             .id(7L)
             .title("Voucher")
@@ -164,7 +165,7 @@ class UserPlatformVoucherConverterTest {
             .minimumSpend(BigDecimal.ONE)
             .maximumDiscount(BigDecimal.TEN)
             .validFrom(from)
-            .validUntil(from.plusDays(1))
+            .validUntil(from.plus(1, ChronoUnit.DAYS))
             .remainingSeconds(60L)
             .usageLimit(10)
             .available(globallyAvailable)

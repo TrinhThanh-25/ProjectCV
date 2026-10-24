@@ -1,10 +1,17 @@
 package com.example.demo.auth.service;
 
-import static com.example.demo.testdata.auth.AuthTestData.*;
+import static com.example.demo.testdata.auth.AuthTestData.googleAccount;
+import static com.example.demo.testdata.auth.AuthTestData.googleAttributes;
+import static com.example.demo.testdata.auth.AuthTestData.googleUserInfo;
 import static com.example.demo.testdata.user.UserTestData.activeUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.auth.entity.SocialAccount;
 import com.example.demo.auth.enums.SocialProvider;
@@ -14,7 +21,7 @@ import com.example.demo.cart.service.CartService;
 import com.example.demo.user.entity.User;
 import com.example.demo.user.exception.UserAlreadyExistsException;
 import com.example.demo.user.service.UserService;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -50,13 +57,13 @@ class SocialLoginServiceImplTest {
             socialAccountService.getSocialAccountEntity(SocialProvider.GOOGLE, "google-user-1")
         ).thenReturn(Optional.of(account));
         when(socialAccountService.getLinkedUserEntity(account)).thenReturn(account.getUser());
-        LocalDateTime before = LocalDateTime.now();
+        Instant before = Instant.now();
 
         assertThat(
             service.getSocialLoginUserEntity(SocialProvider.GOOGLE, googleUserInfo())
         ).isSameAs(account.getUser());
 
-        assertThat(account.getLastLoginAt()).isBetween(before, LocalDateTime.now());
+        assertThat(account.getLastLoginAt()).isBetween(before, Instant.now());
         assertThat(account.getProviderEmail()).isEqualTo("alice@example.com");
 
         verify(socialAccountService).saveSocialAccount(account);
@@ -68,8 +75,7 @@ class SocialLoginServiceImplTest {
         when(
             userService.getRegisteredSocialUserEntity(
                 "alice@example.com",
-                "Alice",
-                "https://example.test/avatar.png"
+                "Alice"
             )
         ).thenThrow(new UserAlreadyExistsException("Email already exists"));
 
@@ -77,7 +83,6 @@ class SocialLoginServiceImplTest {
             service.getSocialLoginUserEntity(SocialProvider.GOOGLE, googleUserInfo())
         );
 
-        verify(userService, never()).getUserByEmailEntity(any());
         verify(socialAccountService, never()).saveSocialAccount(any());
         verifyNoInteractions(cartService);
     }
@@ -88,11 +93,10 @@ class SocialLoginServiceImplTest {
         when(
             userService.getRegisteredSocialUserEntity(
                 "alice@example.com",
-                "Alice",
-                "https://example.test/avatar.png"
+                "Alice"
             )
         ).thenReturn(user);
-        LocalDateTime before = LocalDateTime.now();
+        Instant before = Instant.now();
 
         assertThat(
             service.getSocialLoginUserEntity(SocialProvider.GOOGLE, googleUserInfo())
@@ -110,10 +114,9 @@ class SocialLoginServiceImplTest {
         assertThat(account.getProvider()).isEqualTo(SocialProvider.GOOGLE);
         assertThat(account.getProviderUserId()).isEqualTo("google-user-1");
         assertThat(account.getProviderEmail()).isEqualTo("alice@example.com");
-        assertThat(account.getLinkedAt()).isBetween(before, LocalDateTime.now());
+        assertThat(account.getLinkedAt()).isBetween(before, Instant.now());
         assertThat(account.getLastLoginAt()).isEqualTo(account.getLinkedAt());
 
-        verify(userService, never()).getUserByEmailEntity(any());
     }
 
     @ParameterizedTest(name = "provider email={0} → absent email")
@@ -128,8 +131,7 @@ class SocialLoginServiceImplTest {
         when(
             userService.getRegisteredSocialUserEntity(
                 null,
-                "Alice",
-                "https://example.test/avatar.png"
+                "Alice"
             )
         ).thenReturn(user);
 

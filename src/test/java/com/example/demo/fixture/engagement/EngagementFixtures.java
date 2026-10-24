@@ -7,7 +7,7 @@ import com.example.demo.fixture.common.JpaFixtureSupport;
 import com.example.demo.shop.entity.Shop;
 import com.example.demo.user.entity.User;
 import jakarta.persistence.EntityManager;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import org.springframework.transaction.PlatformTransactionManager;
 
 public final class EngagementFixtures extends JpaFixtureSupport {
@@ -19,7 +19,7 @@ public final class EngagementFixtures extends JpaFixtureSupport {
         super(entityManager, transactionManager);
     }
 
-    public Long follow(Long userId, Long shopId, LocalDateTime followedAt) {
+    public Long follow(Long userId, Long shopId, Instant followedAt) {
         return persistFixture(() -> {
             UserShopFollow follow = new UserShopFollow();
             follow.setUser(entityManager.getReference(User.class, userId));
@@ -30,7 +30,7 @@ public final class EngagementFixtures extends JpaFixtureSupport {
         });
     }
 
-    public Long wishlist(Long userId, Long productId, LocalDateTime addedAt) {
+    public Long wishlist(Long userId, Long productId, Instant addedAt) {
         return persistFixture(() -> {
             Wishlist wishlist = new Wishlist();
             wishlist.setUser(entityManager.getReference(User.class, userId));

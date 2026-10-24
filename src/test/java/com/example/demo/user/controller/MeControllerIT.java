@@ -1,10 +1,16 @@
 package com.example.demo.user.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.config.ApiIntegrationSupport;
+import com.example.demo.fixture.media.ImageUploadFixtures;
 import com.example.demo.user.dto.request.UserRequest;
 import com.example.demo.user.enums.AccountStatus;
 import com.example.demo.user.enums.PermissionName;
@@ -12,9 +18,35 @@ import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 
 class MeControllerIT extends ApiIntegrationSupport {
+
+    @ParameterizedTest(name = "profile update preserves data for payload {0}")
+    @ValueSource(strings = { "{}", "{\"username\":null,\"email\":null,\"displayName\":null,\"phoneNumber\":null,\"gender\":null,\"dateOfBirth\":null,\"profileImageId\":null}" })
+    void updateCurrentUser_shouldPreserveStoredFields_whenFieldsAreOmittedOrNull(String json) throws Exception {
+        Long userId = identities.user(PermissionName.PROFILE_MANAGE);
+        Long imageId = new ImageUploadFixtures(entityManager, transactionManager).image(userId);
+        UserRequest initial = request();
+        initial.setPhoneNumber("0901234567");
+        initial.setProfileImageId(imageId);
+        mvc.perform(withCsrf(put("/api/me")).cookie(accessToken(userId))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(initial)))
+            .andExpect(status().isOk());
+
+        mvc.perform(withCsrf(put("/api/me")).cookie(accessToken(userId))
+            .contentType(MediaType.APPLICATION_JSON).content(json))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.username").value(initial.getUsername()))
+            .andExpect(jsonPath("$.email").value(initial.getEmail()))
+            .andExpect(jsonPath("$.displayName").value(initial.getDisplayName()))
+            .andExpect(jsonPath("$.phoneNumber").value(initial.getPhoneNumber()))
+            .andExpect(jsonPath("$.profileImageId").value(imageId));
+
+        assertThat(jdbc.queryForObject("SELECT profile_image_id FROM users WHERE id=?", Long.class, userId))
+            .isEqualTo(imageId);
+    }
 
     @Test
     void getCurrentUser_shouldUseIdentityFromSignedCookie() throws Exception {
@@ -30,6 +62,8 @@ class MeControllerIT extends ApiIntegrationSupport {
     void updateCurrentUser_shouldCommitBoundRequest() throws Exception {
         Long id = identities.user(PermissionName.PROFILE_MANAGE);
         UserRequest request = request();
+        Long imageId = new ImageUploadFixtures(entityManager, transactionManager).image(id);
+        request.setProfileImageId(imageId);
 
         mvc.perform(
             withCsrf(put("/api/me"))
@@ -38,11 +72,31 @@ class MeControllerIT extends ApiIntegrationSupport {
                 .content(objectMapper.writeValueAsString(request))
         )
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.displayName").value("Updated profile"));
+            .andExpect(jsonPath("$.displayName").value("Updated profile"))
+            .andExpect(jsonPath("$.profileImageId").value(imageId));
 
         assertThat(
             jdbc.queryForObject("SELECT email FROM users WHERE id=?", String.class, id)
         ).isEqualTo(request.getEmail());
+        assertThat(jdbc.queryForObject("SELECT profile_image_id FROM users WHERE id=?", Long.class, id))
+            .isEqualTo(imageId);
+    }
+
+    @Test
+    void updateCurrentUser_shouldRollbackProfile_whenImageDoesNotExist() throws Exception {
+        Long id = identities.user(PermissionName.PROFILE_MANAGE);
+        String original = jdbc.queryForObject("SELECT username FROM users WHERE id=?", String.class, id);
+        UserRequest request = request();
+        request.setProfileImageId(Long.MAX_VALUE);
+
+        mvc.perform(withCsrf(put("/api/me"))
+                .cookie(accessToken(id))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isNotFound());
+
+        assertThat(jdbc.queryForObject("SELECT username FROM users WHERE id=?", String.class, id))
+            .isEqualTo(original);
     }
 
     @Test

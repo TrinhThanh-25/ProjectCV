@@ -11,7 +11,8 @@ import com.example.demo.user.enums.AccountStatus;
 import com.example.demo.user.enums.PermissionName;
 import com.example.demo.user.enums.RoleName;
 import jakarta.persistence.EntityManager;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -74,7 +75,7 @@ public final class UserFixtures extends JpaFixtureSupport {
                 .username(username)
                 .email(username + "@example.test")
                 .accountStatus(AccountStatus.ACTIVE)
-                .joinedAt(LocalDateTime.now().minusDays(1))
+                .joinedAt(Instant.now().minus(1, ChronoUnit.DAYS))
                 .roles(new HashSet<>(Set.of(entityManager.getReference(Role.class, roleId))))
                 .build();
             entityManager.persist(user);

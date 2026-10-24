@@ -7,7 +7,8 @@ import com.example.demo.shipping.dto.response.ShipmentTrackingEventResponse;
 import com.example.demo.shipping.entity.Shipment;
 import com.example.demo.shipping.entity.ShipmentTrackingEvent;
 import com.example.demo.shipping.enums.ShipmentStatus;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -17,7 +18,7 @@ class ShipmentTrackingEventConverterTest {
 
     private final ShipmentTrackingEventConverter converter = new ShipmentTrackingEventConverter();
 
-    private final LocalDateTime time = LocalDateTime.of(2025, 1, 1, 0, 0);
+    private final Instant time = Instant.parse("2024-12-31T17:00:00Z");
 
     @Test
     void toResponse_shouldMapAllEventFieldsAndShipmentId() {
@@ -51,7 +52,7 @@ class ShipmentTrackingEventConverterTest {
     void toResponseList_shouldSortByNewestTimeThenDescendingIdWithNullsLast() {
         ShipmentTrackingEvent first = event(1L, time);
         ShipmentTrackingEvent second = event(2L, time);
-        ShipmentTrackingEvent latest = event(3L, time.plusDays(1));
+        ShipmentTrackingEvent latest = event(3L, time.plus(1, ChronoUnit.DAYS));
         ShipmentTrackingEvent undated = event(4L, null);
         ShipmentTrackingEvent noId = event(null, time);
         ShipmentTrackingEvent undatedNoId = event(null, null);
@@ -70,7 +71,7 @@ class ShipmentTrackingEventConverterTest {
             .usingRecursiveComparison()
             .isEqualTo(
                 List.of(
-                    expected(3L, time.plusDays(1)),
+                    expected(3L, time.plus(1, ChronoUnit.DAYS)),
                     expected(2L, time),
                     expected(1L, time),
                     expected(null, time),
@@ -89,7 +90,7 @@ class ShipmentTrackingEventConverterTest {
         assertThat(converter.toResponseList(events)).isEmpty();
     }
 
-    private ShipmentTrackingEvent event(Long id, LocalDateTime occurredAt) {
+    private ShipmentTrackingEvent event(Long id, Instant occurredAt) {
         ShipmentTrackingEvent event = new ShipmentTrackingEvent();
         event.setId(id);
         event.setTitle("Event " + id);
@@ -97,7 +98,7 @@ class ShipmentTrackingEventConverterTest {
         return event;
     }
 
-    private ShipmentTrackingEventResponse expected(Long id, LocalDateTime occurredAt) {
+    private ShipmentTrackingEventResponse expected(Long id, Instant occurredAt) {
         return ShipmentTrackingEventResponse.builder()
             .id(id)
             .title("Event " + id)

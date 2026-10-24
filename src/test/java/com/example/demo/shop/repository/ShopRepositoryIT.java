@@ -1,7 +1,6 @@
 package com.example.demo.shop.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.demo.config.RepositoryIntegrationSupport;
 import com.example.demo.fixture.catalog.ProductFixtures;

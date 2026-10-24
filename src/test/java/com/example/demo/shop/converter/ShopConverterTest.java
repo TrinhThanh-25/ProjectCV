@@ -1,6 +1,7 @@
 package com.example.demo.shop.converter;
 
 import static com.example.demo.testdata.common.TimeTestData.EVENT_TIME;
+import static com.example.demo.testdata.media.ImageUploadTestData.image;
 import static com.example.demo.testdata.shop.ShopTestData.activeShop;
 import static com.example.demo.testdata.shop.ShopTestData.shop;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -10,7 +11,7 @@ import com.example.demo.shop.dto.response.ShopResponse;
 import com.example.demo.shop.dto.response.ShopSummaryResponse;
 import com.example.demo.shop.entity.Shop;
 import com.example.demo.shop.enums.ShopStatus;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -27,13 +28,13 @@ class ShopConverterTest {
         Shop shop = activeShop();
         shop.setDescription("Description");
         shop.setAddress("HCM");
-        shop.setProfileImageUrl("avatar");
-        LocalDateTime joined = EVENT_TIME;
-        LocalDateTime before = LocalDateTime.now();
+        shop.setProfileImage(image(22L));
+        Instant joined = EVENT_TIME;
+        Instant before = Instant.now();
 
         ShopResponse result = converter.toResponse(shop, 8L, true, 4.5, 3L, 7L);
 
-        LocalDateTime after = LocalDateTime.now();
+        Instant after = Instant.now();
 
         assertThat(result)
             .usingRecursiveComparison()
@@ -45,7 +46,7 @@ class ShopConverterTest {
                     .description("Description")
                     .shopStatus(ShopStatus.ACTIVE)
                     .address("HCM")
-                    .profileImageUrl("avatar")
+                    .profileImageId(22L)
                     .joinDate(joined)
                     .ownerId(1L)
                     .followerCount(8L)
@@ -81,7 +82,7 @@ class ShopConverterTest {
     @Test
     void toSummaryResponse_shouldMapAllSummaryFieldsAndSuppliedStatistics() {
         Shop shop = shop();
-        shop.setProfileImageUrl("avatar");
+        shop.setProfileImage(image(22L));
 
         ShopSummaryResponse result = converter.toSummaryResponse(shop, 8L, 4.5, 3L, 7L);
 
@@ -91,7 +92,7 @@ class ShopConverterTest {
                 ShopSummaryResponse.builder()
                     .id(2L)
                     .shopName("Demo shop")
-                    .profileImageUrl("avatar")
+                    .profileImageId(22L)
                     .shopStatus(ShopStatus.ACTIVE)
                     .followerCount(8L)
                     .rating(4.5)
@@ -109,7 +110,7 @@ class ShopConverterTest {
         long expected
     ) {
         Shop shop = shop();
-        shop.setJoinDate(LocalDateTime.now().minusHours(hoursAgo));
+        shop.setJoinDate(Instant.now().minus(hoursAgo, ChronoUnit.HOURS));
 
         ShopSummaryResponse result = converter.toSummaryResponse(shop, 0L, 0.0, 0L, 0L);
 
@@ -133,7 +134,7 @@ class ShopConverterTest {
 
         List<ShopSummaryResponse> result = converter.toSummaryResponseList(
             List.of(first, second),
-            s -> statistics.get(s.getId())
+            statistics
         );
 
         assertThat(result)
@@ -164,9 +165,7 @@ class ShopConverterTest {
     @Test
     void toSummaryResponseList_shouldReturnEmptyList_whenInputIsEmpty() {
         assertThat(
-            converter.toSummaryResponseList(List.of(), s -> {
-                throw new AssertionError("Empty input must not request statistics");
-            })
+            converter.toSummaryResponseList(List.of(), Map.of())
         ).isEmpty();
     }
 }

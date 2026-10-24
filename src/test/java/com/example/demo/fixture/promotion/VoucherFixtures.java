@@ -15,7 +15,8 @@ import com.example.demo.shop.entity.Shop;
 import com.example.demo.user.entity.User;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.springframework.transaction.PlatformTransactionManager;
 
 public final class VoucherFixtures extends JpaFixtureSupport {
@@ -75,7 +76,7 @@ public final class VoucherFixtures extends JpaFixtureSupport {
                 .checkout(entityManager.getReference(Checkout.class, checkoutId))
                 .platformVoucher(entityManager.getReference(PlatformVoucher.class, voucherId))
                 .appliedDiscount(BigDecimal.TEN)
-                .redeemedAt(LocalDateTime.now().minusMinutes(1))
+                .redeemedAt(Instant.now().minus(1, ChronoUnit.MINUTES))
                 .build();
             entityManager.persist(redemption);
             return redemption.getId();
@@ -88,7 +89,7 @@ public final class VoucherFixtures extends JpaFixtureSupport {
                 .order(entityManager.getReference(Order.class, orderId))
                 .shopVoucher(entityManager.getReference(ShopVoucher.class, voucherId))
                 .appliedDiscount(BigDecimal.TEN)
-                .redeemedAt(LocalDateTime.now().minusMinutes(1))
+                .redeemedAt(Instant.now().minus(1, ChronoUnit.MINUTES))
                 .build();
             entityManager.persist(redemption);
             return redemption.getId();

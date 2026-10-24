@@ -3,7 +3,8 @@ package com.example.demo.order.validator;
 import static com.example.demo.testdata.common.MoneyTestData.money;
 import static com.example.demo.testdata.order.OrderTestData.checkout;
 import static com.example.demo.testdata.order.OrderTestData.order;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.order.entity.Checkout;
 import com.example.demo.order.entity.Order;
@@ -96,20 +97,6 @@ class CheckoutValidatorTest {
         order.setPayableTotal(BigDecimal.ZERO);
 
         assertDoesNotThrow(() -> validator.validateOrderPayableTotal(order));
-    }
-
-    @Test
-    void validateAppliedDiscount_shouldAcceptDiscountEqualToSubtotal() {
-        assertDoesNotThrow(() -> validator.validateAppliedDiscount(BigDecimal.TEN, BigDecimal.TEN));
-    }
-
-    @ParameterizedTest(name = "discount={0}, subtotal=10 → rejected")
-    @NullSource
-    @ValueSource(strings = { "-1", "11" })
-    void validateAppliedDiscount_shouldRejectInvalidDiscount(BigDecimal discount) {
-        assertThrows(InvalidOrderTotalException.class, () ->
-            validator.validateAppliedDiscount(discount, BigDecimal.TEN)
-        );
     }
 
     static Stream<Arguments> checkoutsWithoutOrders() {

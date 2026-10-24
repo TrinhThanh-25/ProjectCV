@@ -2,8 +2,7 @@ package com.example.demo.shipping.service;
 
 import static com.example.demo.testdata.shipping.ShippingTestData.pendingShipment;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.shipping.converter.ShipmentConverter;
 import com.example.demo.shipping.dto.response.ShipmentResponse;

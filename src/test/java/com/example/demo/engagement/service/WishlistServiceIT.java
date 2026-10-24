@@ -1,7 +1,9 @@
 package com.example.demo.engagement.service;
 
+
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.catalog.dto.response.ProductCardResponse;
 import com.example.demo.common.exception.BusinessConflictException;
@@ -34,7 +36,7 @@ class WishlistServiceIT extends ServiceIntegrationSupport {
         ProductFixtures.Catalog catalog = products.catalog();
         service.addProduct(user, catalog.productId());
 
-        assertThat(service.getWishlist(user).size()).isEqualTo(1);
+        assertThat(service.getWishlist(user, pageable()).content()).hasSize(1);
     }
 
     @Test
@@ -44,7 +46,9 @@ class WishlistServiceIT extends ServiceIntegrationSupport {
         ProductCardResponse card = service.addProduct(user, catalog.productId());
 
         assertThat(card.getId()).isEqualTo(catalog.productId());
-        assertThat(card.getPrimaryImageUrl()).isEqualTo("https://example.test/first.png");
+        assertThat(card.getPrimaryImageId()).isEqualTo(jdbc.queryForObject(
+            "SELECT image_upload_id FROM product_images WHERE product_id=? AND display_order=0",
+            Long.class, catalog.productId()));
     }
 
     @Test
@@ -76,6 +80,6 @@ class WishlistServiceIT extends ServiceIntegrationSupport {
         service.addProduct(user, catalog.productId());
         service.removeProduct(user, catalog.productId());
 
-        assertThat(service.getWishlist(user).isEmpty()).isTrue();
+        assertThat(service.getWishlist(user, pageable()).content()).isEmpty();
     }
 }

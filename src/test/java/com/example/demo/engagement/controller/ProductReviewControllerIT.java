@@ -1,10 +1,12 @@
 package com.example.demo.engagement.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.config.ApiIntegrationSupport;
 import com.example.demo.fixture.catalog.ProductFixtures;
+import com.example.demo.fixture.media.ImageUploadFixtures;
 import com.example.demo.fixture.order.OrderFixtures;
 import com.example.demo.order.enums.OrderStatus;
 import org.junit.jupiter.api.Test;
@@ -16,8 +18,10 @@ class ProductReviewControllerIT extends ApiIntegrationSupport {
         throws Exception {
         OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.COMPLETED);
         reviews.review(purchase, 4);
+        Long avatar = new ImageUploadFixtures(entityManager, transactionManager).image();
         jdbc.update(
-            "UPDATE users SET profile_image_url='https://example.test/avatar.png' WHERE id=?",
+            "UPDATE users SET profile_image_id=? WHERE id=?",
+            avatar,
             purchase.userId()
         );
 
@@ -27,11 +31,11 @@ class ProductReviewControllerIT extends ApiIntegrationSupport {
             )
         )
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.length()").value(1))
-            .andExpect(jsonPath("$[0].rating").value(4))
-            .andExpect(jsonPath("$[0].productName").value("Historical product"))
+            .andExpect(jsonPath("$.content.length()").value(1))
+            .andExpect(jsonPath("$.content[0].rating").value(4))
+            .andExpect(jsonPath("$.content[0].productName").value("Historical product"))
             .andExpect(
-                jsonPath("$[0].author.profileImageUrl").value("https://example.test/avatar.png")
+                jsonPath("$.content[0].author.profileImageId").value(avatar)
             );
     }
 
@@ -45,6 +49,6 @@ class ProductReviewControllerIT extends ApiIntegrationSupport {
             )
         )
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.length()").value(0));
+            .andExpect(jsonPath("$.content.length()").value(0));
     }
 }

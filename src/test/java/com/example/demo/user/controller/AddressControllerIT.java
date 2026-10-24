@@ -1,8 +1,14 @@
 package com.example.demo.user.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.config.ApiIntegrationSupport;
 import com.example.demo.user.dto.request.AddressRequest;
@@ -26,7 +32,7 @@ class AddressControllerIT extends ApiIntegrationSupport {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(addressRequest()))
         )
-            .andExpect(status().isOk())
+            .andExpect(status().isCreated())
             .andExpect(jsonPath("$.recipientName").value("Recipient"))
             .andExpect(jsonPath("$.isDefault").value(true));
 
@@ -141,6 +147,22 @@ class AddressControllerIT extends ApiIntegrationSupport {
         ).andExpect(status().isBadRequest());
 
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM addresses", Integer.class)).isZero();
+    }
+
+    @Test
+    void updateAddress_shouldPreserveDefaultFlag_whenRequestFlagIsNull() throws Exception {
+        Long userId = identities.user(PermissionName.ADDRESS_MANAGE);
+        Long addressId = users.address(userId, true);
+        AddressRequest request = addressRequest();
+        request.setIsDefault(null);
+
+        mvc.perform(withCsrf(put("/api/me/addresses/{id}", addressId)).cookie(accessToken(userId))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.isDefault").value(true));
+
+        assertThat(jdbc.queryForObject("SELECT is_default FROM addresses WHERE id=?", Boolean.class, addressId))
+            .isTrue();
     }
 
     private AddressRequest addressRequest() {

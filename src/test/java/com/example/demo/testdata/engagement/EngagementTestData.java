@@ -11,8 +11,8 @@ import com.example.demo.engagement.entity.Review;
 import com.example.demo.engagement.entity.UserShopFollow;
 import com.example.demo.engagement.entity.Wishlist;
 import com.example.demo.order.entity.OrderItem;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.List;
 
 public final class EngagementTestData {
 
@@ -24,18 +24,12 @@ public final class EngagementTestData {
             .id(15L)
             .rating(4)
             .comment("Good")
-            .createdAt(EVENT_TIME.plusDays(3))
+            .createdAt(EVENT_TIME.plus(3, ChronoUnit.DAYS))
             .orderItem(item)
             .user(item.getOrder().getCheckout().getUser())
-            .imageUrls(new ArrayList<>())
+            .images(new ArrayList<>())
             .build();
         item.setReview(review);
-        return review;
-    }
-
-    public static Review reviewWithImages() {
-        Review review = review();
-        review.setImageUrls(new ArrayList<>(List.of("https://example.com/review.png")));
         return review;
     }
 
@@ -43,7 +37,7 @@ public final class EngagementTestData {
         ReviewRequest request = new ReviewRequest();
         request.setRating(4);
         request.setComment("Good");
-        request.setImageUrls(new ArrayList<>());
+        request.setImageIds(new ArrayList<>());
         return request;
     }
 

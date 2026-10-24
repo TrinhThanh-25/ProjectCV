@@ -1,13 +1,30 @@
 package com.example.demo.promotion.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.config.ApiIntegrationSupport;
 import com.example.demo.user.enums.PermissionName;
 import org.junit.jupiter.api.Test;
 
 class UserPlatformVoucherControllerIT extends ApiIntegrationSupport {
+
+    @Test
+    void getPlatformVouchers_shouldSortByPublicVoucherId_whenAllocationsWereAddedInReverseOrder() throws Exception {
+        Long user = identities.user(PermissionName.PLATFORM_VOUCHER_READ);
+        Long first = vouchers.platformVoucher(null);
+        Long second = vouchers.platformVoucher(null);
+        vouchers.allocation(user, second, 2);
+        vouchers.allocation(user, first, 3);
+
+        mvc.perform(get("/api/me/platform-vouchers").cookie(accessToken(user))
+                .param("size", "1").param("sort", "id,asc"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].id").value(first))
+            .andExpect(jsonPath("$.content[0].quantity").value(3))
+            .andExpect(jsonPath("$.totalElements").value(2));
+    }
 
     @Test
     void getPlatformVouchers_shouldReturnOnlyOwnedPositiveAllocations() throws Exception {
@@ -22,9 +39,9 @@ class UserPlatformVoucherControllerIT extends ApiIntegrationSupport {
 
         mvc.perform(get("/api/me/platform-vouchers").cookie(accessToken(user)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.length()").value(1))
-            .andExpect(jsonPath("$[0].id").value(available))
-            .andExpect(jsonPath("$[0].quantity").value(2));
+            .andExpect(jsonPath("$.content.length()").value(1))
+            .andExpect(jsonPath("$.content[0].id").value(available))
+            .andExpect(jsonPath("$.content[0].quantity").value(2));
     }
 
     @Test

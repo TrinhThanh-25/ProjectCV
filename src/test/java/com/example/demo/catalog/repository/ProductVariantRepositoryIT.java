@@ -1,7 +1,7 @@
 package com.example.demo.catalog.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.catalog.enums.ProductStatus;
@@ -28,13 +28,32 @@ class ProductVariantRepositoryIT extends RepositoryIntegrationSupport {
     }
 
     @Test
-    void findByProductId_shouldFetchVariantInventory() {
+    void findByProductIdIn_shouldFetchVariantInventory() {
         ProductFixtures.Catalog graph = products.catalog();
         flushAndClear();
-        List<ProductVariant> listed = repository.findByProductId(graph.productId());
+        List<ProductVariant> listed = repository.findByProductIdIn(List.of(graph.productId()));
 
         assertThat(listed.size()).isEqualTo(1);
         assertThat(Hibernate.isInitialized(listed.getFirst().getInventory())).isTrue();
+    }
+
+    @Test
+    void findByProductIdIn_shouldReturnOnlyVariantsOfRequestedProducts() {
+        ProductFixtures.Catalog first = products.catalog();
+        ProductFixtures.Catalog second = products.catalog();
+        products.catalog();
+        flushAndClear();
+
+        List<ProductVariant> variants = repository.findByProductIdIn(
+            List.of(first.productId(), second.productId())
+        );
+
+        assertThat(variants).extracting(ProductVariant::getId)
+            .containsExactlyInAnyOrder(first.variantId(), second.variantId());
+        assertThat(variants).allSatisfy(variant -> {
+            assertThat(Hibernate.isInitialized(variant.getInventory())).isTrue();
+            assertThat(Hibernate.isInitialized(variant.getProduct().getShop())).isTrue();
+        });
     }
 
     @Test

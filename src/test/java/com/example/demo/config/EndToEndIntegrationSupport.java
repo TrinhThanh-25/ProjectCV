@@ -96,7 +96,7 @@ public abstract class EndToEndIntegrationSupport extends ServiceIntegrationSuppo
     }
 
     protected Long createAddress(FlowHttpClient browser, String text) throws Exception {
-        return json(browser.post("/api/me/addresses", addressRequest(text, true)), 200)
+        return json(browser.post("/api/me/addresses", addressRequest(text, true)), 201)
             .get("id")
             .asLong();
     }

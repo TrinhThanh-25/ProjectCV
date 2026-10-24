@@ -1,7 +1,7 @@
 package com.example.demo.order.repository;
 
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.demo.config.RepositoryIntegrationSupport;
 import com.example.demo.fixture.catalog.ProductFixtures;
@@ -11,7 +11,9 @@ import com.example.demo.fixture.user.UserFixtures;
 import com.example.demo.order.entity.Order;
 import com.example.demo.order.entity.OrderItem;
 import com.example.demo.order.enums.OrderStatus;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,26 +71,26 @@ class OrderRepositoryIT extends RepositoryIntegrationSupport {
     }
 
     @Test
-    void findByCheckoutUserIdOrderByPlacedAtDescIdDesc_shouldSortNewestFirstThenHighestId() {
+    void findByCheckoutUserId_shouldSortNewestFirstThenLowestId() {
         Long user = users.user();
         ProductFixtures.Catalog catalog = products.catalog();
         OrderFixtures.Purchase first = orders.purchase(user, catalog, OrderStatus.PENDING);
         OrderFixtures.Purchase second = orders.purchase(user, catalog, OrderStatus.PENDING);
         orders.purchase(OrderStatus.PENDING);
-        LocalDateTime sameTime = LocalDateTime.now().minusDays(1);
+        Instant sameTime = Instant.now().minus(1, ChronoUnit.DAYS);
         jdbc.update(
             "UPDATE orders SET placed_at=? WHERE checkout_id IN (?,?)",
-            sameTime,
+            sameTime.atOffset(ZoneOffset.UTC),
             first.checkoutId(),
             second.checkoutId()
         );
 
         assertThat(
             repository
-                .findByCheckoutUserIdOrderByPlacedAtDescIdDesc(user)
+                .findByCheckoutUserId(user, pageable("placedAt"))
                 .stream()
                 .map(Order::getId)
                 .toList()
-        ).isEqualTo(List.of(second.orderId(), first.orderId()));
+        ).isEqualTo(List.of(first.orderId(), second.orderId()));
     }
 }

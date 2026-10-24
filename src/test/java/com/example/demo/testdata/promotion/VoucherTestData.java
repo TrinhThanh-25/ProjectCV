@@ -17,6 +17,7 @@ import com.example.demo.promotion.entity.ShopVoucherRedemption;
 import com.example.demo.promotion.entity.UserPlatformVoucher;
 import com.example.demo.promotion.enums.DiscountType;
 import java.math.BigDecimal;
+import java.time.temporal.ChronoUnit;
 
 public final class VoucherTestData {
 
@@ -55,7 +56,7 @@ public final class VoucherTestData {
 
     public static PlatformVoucher expiredPlatformVoucher() {
         PlatformVoucher voucher = activePlatformVoucher();
-        voucher.setValidFrom(PAST.minusDays(30));
+        voucher.setValidFrom(PAST.minus(30, ChronoUnit.DAYS));
         voucher.setValidUntil(PAST);
         return voucher;
     }
@@ -63,38 +64,7 @@ public final class VoucherTestData {
     public static PlatformVoucher upcomingPlatformVoucher() {
         PlatformVoucher voucher = activePlatformVoucher();
         voucher.setValidFrom(FUTURE);
-        voucher.setValidUntil(FUTURE.plusDays(30));
-        return voucher;
-    }
-
-    public static PlatformVoucher noExpiryPlatformVoucher() {
-        PlatformVoucher voucher = activePlatformVoucher();
-        voucher.setValidUntil(null);
-        return voucher;
-    }
-
-    public static PlatformVoucher unlimitedPlatformVoucher() {
-        PlatformVoucher voucher = activePlatformVoucher();
-        voucher.setUsageLimit(null);
-        return voucher;
-    }
-
-    public static PlatformVoucher zeroQuotaPlatformVoucher() {
-        PlatformVoucher voucher = activePlatformVoucher();
-        voucher.setUsageLimit(0);
-        return voucher;
-    }
-
-    public static PlatformVoucher fixedAmountPlatformVoucher() {
-        PlatformVoucher voucher = activePlatformVoucher();
-        voucher.setDiscountType(DiscountType.FIXED_AMOUNT);
-        voucher.setDiscountValue(money("20.00"));
-        return voucher;
-    }
-
-    public static PlatformVoucher cappedPlatformVoucher() {
-        PlatformVoucher voucher = activePlatformVoucher();
-        voucher.setMaximumDiscount(money("5.00"));
+        voucher.setValidUntil(FUTURE.plus(30, ChronoUnit.DAYS));
         return voucher;
     }
 
@@ -109,7 +79,7 @@ public final class VoucherTestData {
 
     public static ShopVoucher expiredShopVoucher() {
         ShopVoucher voucher = activeShopVoucher();
-        voucher.setValidFrom(PAST.minusDays(30));
+        voucher.setValidFrom(PAST.minus(30, ChronoUnit.DAYS));
         voucher.setValidUntil(PAST);
         return voucher;
     }
@@ -117,13 +87,7 @@ public final class VoucherTestData {
     public static ShopVoucher upcomingShopVoucher() {
         ShopVoucher voucher = activeShopVoucher();
         voucher.setValidFrom(FUTURE);
-        voucher.setValidUntil(FUTURE.plusDays(30));
-        return voucher;
-    }
-
-    public static ShopVoucher noExpiryShopVoucher() {
-        ShopVoucher voucher = activeShopVoucher();
-        voucher.setValidUntil(null);
+        voucher.setValidUntil(FUTURE.plus(30, ChronoUnit.DAYS));
         return voucher;
     }
 
@@ -136,19 +100,6 @@ public final class VoucherTestData {
     public static ShopVoucher zeroQuotaShopVoucher() {
         ShopVoucher voucher = activeShopVoucher();
         voucher.setUsageLimit(0);
-        return voucher;
-    }
-
-    public static ShopVoucher fixedAmountShopVoucher() {
-        ShopVoucher voucher = activeShopVoucher();
-        voucher.setDiscountType(DiscountType.FIXED_AMOUNT);
-        voucher.setDiscountValue(money("20.00"));
-        return voucher;
-    }
-
-    public static ShopVoucher cappedShopVoucher() {
-        ShopVoucher voucher = activeShopVoucher();
-        voucher.setMaximumDiscount(money("5.00"));
         return voucher;
     }
 

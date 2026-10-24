@@ -1,18 +1,31 @@
 package com.example.demo.engagement.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.argThat;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.common.exception.BusinessConflictException;
 import com.example.demo.config.ControllerTestSupport;
 import com.example.demo.engagement.dto.request.ReviewRequest;
 import com.example.demo.engagement.dto.response.ReviewResponse;
 import com.example.demo.engagement.service.ReviewService;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -30,9 +43,11 @@ class OrderItemReviewControllerTest extends ControllerTestSupport {
         ReviewRequest request = new ReviewRequest();
         request.setRating(5);
         request.setComment("Good");
+        request.setImageIds(List.of(20L, 21L));
         ReviewResponse response = new ReviewResponse();
         response.setRating(5);
         response.setComment("Good");
+        response.setImageIds(List.of(20L, 21L));
         when(
             reviewService.createReview(eq(1L), eq(6L), eq(9L), any(ReviewRequest.class))
         ).thenReturn(response);
@@ -44,13 +59,40 @@ class OrderItemReviewControllerTest extends ControllerTestSupport {
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.rating").value(5))
-            .andExpect(jsonPath("$.comment").value("Good"));
+            .andExpect(jsonPath("$.comment").value("Good"))
+            .andExpect(jsonPath("$.imageIds[0]").value(20L))
+            .andExpect(jsonPath("$.imageIds[1]").value(21L))
+            .andExpect(jsonPath("$.imageUrls").doesNotExist());
         ArgumentCaptor<ReviewRequest> captor = ArgumentCaptor.forClass(ReviewRequest.class);
 
         verify(reviewService).createReview(eq(1L), eq(6L), eq(9L), captor.capture());
 
         assertThat(captor.getValue().getRating()).isEqualTo(5);
         assertThat(captor.getValue().getComment()).isEqualTo("Good");
+        assertThat(captor.getValue().getImageIds()).containsExactly(20L, 21L);
+    }
+
+    @ParameterizedTest(name = "invalid image IDs={0}")
+    @MethodSource("invalidImageIds")
+    void createReview_shouldReturnBadRequest_whenImageIdsViolateConstraints(List<Long> imageIds)
+        throws Exception {
+        ReviewRequest request = new ReviewRequest();
+        request.setRating(5);
+        request.setImageIds(imageIds);
+
+        mvc.perform(post("/api/me/orders/6/items/9/review")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(reviewService);
+    }
+
+    private static Stream<List<Long>> invalidImageIds() {
+        return Stream.of(List.of(0L), List.of(-1L), Arrays.asList((Long) null),
+            List.of(1L, 2L, 3L, 4L, 5L, 6L,
+                7L, 8L, 9L, 10L, 11L));
     }
 
     @ParameterizedTest(name = "rating={0} → HTTP 400 without creating review")

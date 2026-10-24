@@ -1,7 +1,7 @@
 package com.example.demo.shop.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.config.ServiceIntegrationSupport;
@@ -12,7 +12,7 @@ import com.example.demo.fixture.order.OrderFixtures;
 import com.example.demo.fixture.user.UserFixtures;
 import com.example.demo.order.enums.OrderStatus;
 import com.example.demo.shop.dto.response.ShopResponse;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,7 +45,7 @@ class ShopServiceIT extends ServiceIntegrationSupport {
     void getShop_shouldIncludeCatalogReviewAndFollowStatistics() {
         ProductFixtures.Catalog catalog = products.catalog();
         Long user = users.user();
-        engagement.follow(user, catalog.shopId(), LocalDateTime.now());
+        engagement.follow(user, catalog.shopId(), Instant.now());
         reviews.review(orders.purchase(user, catalog, OrderStatus.DELIVERED), 4);
         ShopResponse shop = service.getShop(user, catalog.shopId());
 
@@ -70,7 +70,7 @@ class ShopServiceIT extends ServiceIntegrationSupport {
     void getOwnedShopEntity_shouldReturnOwnersShop() {
         ProductFixtures.Catalog catalog = products.catalog();
         Long user = users.user();
-        engagement.follow(user, catalog.shopId(), LocalDateTime.now());
+        engagement.follow(user, catalog.shopId(), Instant.now());
         reviews.review(orders.purchase(user, catalog, OrderStatus.DELIVERED), 4);
 
         assertThat(service.getOwnedShopEntity(catalog.ownerId()).orElseThrow().getId()).isEqualTo(

@@ -135,7 +135,7 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
             200
         );
         // Load the placed orders.
-        JsonNode placedOrders = json(browser.get("/api/me/orders"), 200);
+        JsonNode placedOrders = json(browser.get("/api/me/orders"), 200).get("content");
         assertThat(placedOrders.size()).isEqualTo(2);
         Long firstOrder = placedOrders.get(0).get("id").asLong();
         // Reject payment without CSRF and preserve the pending payment.
@@ -293,8 +293,8 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
         json(secondBrowser.delete("/api/me/cart/platform-voucher"), 200);
         json(secondBrowser.post("/api/me/cart/checkout", checkoutRequest(secondAddress)), 200);
         // Load and pay both buyers' orders.
-        Long firstOrder = json(firstBrowser.get("/api/me/orders"), 200).get(0).get("id").asLong();
-        Long secondOrder = json(secondBrowser.get("/api/me/orders"), 200).get(0).get("id").asLong();
+        Long firstOrder = json(firstBrowser.get("/api/me/orders"), 200).get("content").get(0).get("id").asLong();
+        Long secondOrder = json(secondBrowser.get("/api/me/orders"), 200).get("content").get(0).get("id").asLong();
         assertThat(
             firstBrowser.post("/api/me/orders/" + firstOrder + "/pay", null).statusCode()
         ).isEqualTo(200);
@@ -363,7 +363,7 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
         ).isEqualTo(2);
         // Checkout using the owner's address.
         json(ownerBrowser.post("/api/me/cart/checkout", checkoutRequest(ownAddress)), 200);
-        Long order = json(ownerBrowser.get("/api/me/orders"), 200).get(0).get("id").asLong();
+        Long order = json(ownerBrowser.get("/api/me/orders"), 200).get("content").get(0).get("id").asLong();
 
         // Reject reading or paying another user's order.
         assertThat(otherBrowser.get("/api/me/orders/" + order).statusCode()).isEqualTo(404);
@@ -391,7 +391,7 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
         ).isEqualTo(200);
 
         // Verify order/cart isolation and final stock after payment.
-        assertThat(json(otherBrowser.get("/api/me/orders"), 200).isEmpty()).isTrue();
+        assertThat(json(otherBrowser.get("/api/me/orders"), 200).get("content").isEmpty()).isTrue();
         assertThat(
             json(otherBrowser.get("/api/me/cart"), 200).get("totalQuantity").asInt()
         ).isEqualTo(1);

@@ -85,6 +85,8 @@ public abstract class ServiceIntegrationSupport {
             "user_roles",
             "role_permissions",
             "users",
+            "image_upload",
+            "legacy_image_references",
             "roles",
             "permissions",
             "carriers"

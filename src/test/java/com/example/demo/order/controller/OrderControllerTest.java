@@ -1,10 +1,19 @@
 package com.example.demo.order.controller;
 
-import static org.mockito.Mockito.*;
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
+import static com.example.demo.testdata.common.PaginationTestData.pageResponse;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.only;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.common.exception.DataConsistencyException;
 import com.example.demo.common.exception.ResourceNotFoundException;
@@ -33,12 +42,12 @@ class OrderControllerTest extends ControllerTestSupport {
     void getOrdersForUser_shouldReturnOkWithOwnedOrderList() throws Exception {
         OrderSummaryResponse response = new OrderSummaryResponse();
         response.setId(6L);
-        when(orderService.getOrdersForUser(1L)).thenReturn(List.of(response));
+        when(orderService.getOrdersForUser(1L, pageable("placedAt"))).thenReturn(pageResponse(List.of(response)));
         mvc.perform(get("/api/me/orders"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].id").value(6));
+            .andExpect(jsonPath("$.content[0].id").value(6));
 
-        verify(orderService).getOrdersForUser(1L);
+        verify(orderService).getOrdersForUser(1L, pageable("placedAt"));
     }
 
     @Test

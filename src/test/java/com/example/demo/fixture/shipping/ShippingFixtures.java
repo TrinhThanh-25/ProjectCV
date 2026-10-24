@@ -9,7 +9,7 @@ import com.example.demo.shipping.entity.ShipmentItem;
 import com.example.demo.shipping.entity.ShipmentTrackingEvent;
 import com.example.demo.shipping.enums.ShipmentStatus;
 import jakarta.persistence.EntityManager;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -59,7 +59,7 @@ public final class ShippingFixtures extends JpaFixtureSupport {
 
     public Long event(
         Long shipmentId,
-        LocalDateTime occurredAt,
+        Instant occurredAt,
         ShipmentStatus status,
         String title
     ) {

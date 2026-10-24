@@ -5,8 +5,12 @@ import static com.example.demo.testdata.order.OrderTestData.order;
 import static com.example.demo.testdata.promotion.VoucherTestData.shopVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.shopVoucherRedemption;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.order.entity.Order;
 import com.example.demo.promotion.entity.ShopVoucher;
@@ -83,6 +87,7 @@ class ShopVoucherRedemptionServiceImplTest {
         Order target = order();
         ShopVoucher voucher = shopVoucher();
         when(shopVoucherService.getShopVoucherEntity(2L, 8L)).thenReturn(voucher);
+        when(shopVoucherService.getShopVoucherEntityForUpdate(2L, 8L)).thenReturn(voucher);
         when(shopVoucherRedemptionRepository.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
         ShopVoucherRedemption redemption = service.createShopVoucherRedemption(target, voucher);
 
@@ -99,6 +104,7 @@ class ShopVoucherRedemptionServiceImplTest {
         Order target = order();
         ShopVoucher voucher = shopVoucher();
         when(shopVoucherService.getShopVoucherEntity(2L, 8L)).thenReturn(voucher);
+        when(shopVoucherService.getShopVoucherEntityForUpdate(2L, 8L)).thenReturn(voucher);
         when(shopVoucherRedemptionRepository.countByShopVoucherId(voucher.getId())).thenReturn(10L);
 
         assertThrows(VoucherQuotaExceededException.class, () ->

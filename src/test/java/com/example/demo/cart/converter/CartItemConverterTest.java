@@ -1,20 +1,16 @@
 package com.example.demo.cart.converter;
 
 import static com.example.demo.testdata.cart.CartTestData.cartItem;
-import static com.example.demo.testdata.cart.CartTestData.emptyCart;
 import static com.example.demo.testdata.catalog.ProductTestData.fullyReservedVariant;
 import static com.example.demo.testdata.shop.ShopTestData.shop;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.demo.cart.dto.request.CartItemRequest;
 import com.example.demo.cart.dto.response.CartItemResponse;
-import com.example.demo.cart.entity.Cart;
 import com.example.demo.cart.entity.CartItem;
-import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.catalog.enums.ProductStatus;
 import com.example.demo.shop.enums.ShopStatus;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -232,27 +228,5 @@ class CartItemConverterTest {
     @Test
     void toResponseList_shouldReturnEmptyList_whenInputIsEmpty() {
         assertThat(converter.toResponseList(List.of())).isEmpty();
-    }
-
-    @Test
-    void updateEntity_shouldUpdateQuantityAndPreserveOtherFields() {
-        CartItem item = cartItem(1L, shop(), 2, false);
-        ProductVariant variant = item.getProductVariant();
-        Cart cart = emptyCart();
-        LocalDateTime addedAt = LocalDateTime.of(2025, 1, 1, 12, 0);
-        item.setCart(cart);
-        item.setAddedAt(addedAt);
-        CartItemRequest request = new CartItemRequest();
-        request.setQuantity(4);
-        request.setProductVariantId(99L);
-
-        converter.updateEntity(request, item);
-
-        assertThat(item.getQuantity()).isEqualTo(4);
-        assertThat(item.getId()).isEqualTo(1L);
-        assertThat(item.getIsSelected()).isFalse();
-        assertThat(item.getProductVariant()).isSameAs(variant);
-        assertThat(item.getCart()).isSameAs(cart);
-        assertThat(item.getAddedAt()).isEqualTo(addedAt);
     }
 }

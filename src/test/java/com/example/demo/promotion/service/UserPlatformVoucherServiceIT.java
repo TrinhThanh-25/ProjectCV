@@ -1,8 +1,9 @@
 package com.example.demo.promotion.service;
 
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.config.ServiceIntegrationSupport;
@@ -15,7 +16,8 @@ import com.example.demo.promotion.dto.response.PlatformVoucherSummaryResponse;
 import com.example.demo.promotion.entity.UserPlatformVoucher;
 import com.example.demo.promotion.exception.VoucherInactiveException;
 import com.example.demo.promotion.exception.VoucherQuotaExceededException;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,21 +61,21 @@ class UserPlatformVoucherServiceIT extends ServiceIntegrationSupport {
         vouchers.allocation(otherUserId, foreign, 1);
         jdbc.update(
             "UPDATE platform_vouchers SET valid_until=? WHERE id=?",
-            LocalDateTime.of(2999, 1, 1, 0, 0),
+            Instant.parse("2998-12-31T17:00:00Z").atOffset(ZoneOffset.UTC),
             expiring
         );
         jdbc.update(
             "UPDATE platform_vouchers SET valid_from=? WHERE id=?",
-            LocalDateTime.of(2999, 1, 1, 0, 0),
+            Instant.parse("2998-12-31T17:00:00Z").atOffset(ZoneOffset.UTC),
             upcoming
         );
         jdbc.update(
             "UPDATE platform_vouchers SET valid_until=? WHERE id=?",
-            LocalDateTime.of(2000, 1, 1, 0, 0),
+            Instant.parse("1999-12-31T17:00:00Z").atOffset(ZoneOffset.UTC),
             expired
         );
 
-        List<PlatformVoucherSummaryResponse> responses = service.getPlatformVouchers(userId);
+        List<PlatformVoucherSummaryResponse> responses = service.getPlatformVouchers(userId, pageable()).content();
 
         assertThat(responses)
             .extracting("id", "quantity", "available")
@@ -92,8 +94,8 @@ class UserPlatformVoucherServiceIT extends ServiceIntegrationSupport {
         vouchers.platformRedemption(purchase.checkoutId(), voucherId);
 
         List<PlatformVoucherSummaryResponse> responses = service.getPlatformVouchers(
-            purchase.userId()
-        );
+            purchase.userId(), pageable()
+        ).content();
 
         assertThat(responses)
             .extracting("id", "quantity", "available")
@@ -104,12 +106,12 @@ class UserPlatformVoucherServiceIT extends ServiceIntegrationSupport {
     void getPlatformVouchers_shouldReturnEmptyList_whenUserHasNoAllocations() {
         Long userId = users.user();
 
-        assertThat(service.getPlatformVouchers(userId)).isEmpty();
+        assertThat(service.getPlatformVouchers(userId, pageable()).content()).isEmpty();
     }
 
     @Test
     void getPlatformVouchers_shouldRejectMissingUser() {
-        assertThrows(ResourceNotFoundException.class, () -> service.getPlatformVouchers(-1L));
+        assertThrows(ResourceNotFoundException.class, () -> service.getPlatformVouchers(-1L, pageable()));
     }
 
     @Test
@@ -131,7 +133,7 @@ class UserPlatformVoucherServiceIT extends ServiceIntegrationSupport {
         vouchers.allocation(userId, voucherId, 1);
         jdbc.update(
             "UPDATE platform_vouchers SET valid_until=? WHERE id=?",
-            LocalDateTime.of(2000, 1, 1, 0, 0),
+            Instant.parse("1999-12-31T17:00:00Z").atOffset(ZoneOffset.UTC),
             voucherId
         );
 
@@ -184,7 +186,7 @@ class UserPlatformVoucherServiceIT extends ServiceIntegrationSupport {
         vouchers.allocation(user, voucher, 1);
         service.consumeUserPlatformVoucher(service.getUserPlatformVoucherEntity(user, voucher));
 
-        assertThat(service.getPlatformVouchers(user).isEmpty()).isTrue();
+        assertThat(service.getPlatformVouchers(user, pageable()).content()).isEmpty();
         assertThrows(ResourceNotFoundException.class, () ->
             service.getUserPlatformVoucherEntity(user, voucher)
         );
@@ -242,7 +244,7 @@ class UserPlatformVoucherServiceIT extends ServiceIntegrationSupport {
         Long allocationId = vouchers.allocation(userId, voucherId, 1);
         jdbc.update(
             "UPDATE platform_vouchers SET valid_until=? WHERE id=?",
-            LocalDateTime.of(2000, 1, 1, 0, 0),
+            Instant.parse("1999-12-31T17:00:00Z").atOffset(ZoneOffset.UTC),
             voucherId
         );
         UserPlatformVoucher allocation = service
@@ -263,15 +265,15 @@ class UserPlatformVoucherServiceIT extends ServiceIntegrationSupport {
     }
 
     @ParameterizedTest(name = "quantity={0}, expiry={1} → raw allocation remains retrievable")
-    @CsvSource({ "0, 2999-01-01T00:00:00", "1, 2000-01-01T00:00:00", "0, 2000-01-01T00:00:00" })
+    @CsvSource({ "0, 2998-12-31T17:00:00Z", "1, 1999-12-31T17:00:00Z", "0, 1999-12-31T17:00:00Z" })
     void getUserPlatformVoucherAllocationEntity_shouldReturnAllocationRegardlessOfEligibility(
         int quantity,
-        LocalDateTime validUntil
+        Instant validUntil
     ) {
         Long userId = users.user();
         Long voucherId = vouchers.platformVoucher(null);
         Long allocationId = vouchers.allocation(userId, voucherId, quantity);
-        jdbc.update("UPDATE platform_vouchers SET valid_until=? WHERE id=?", validUntil, voucherId);
+        jdbc.update("UPDATE platform_vouchers SET valid_until=? WHERE id=?", validUntil.atOffset(ZoneOffset.UTC), voucherId);
 
         UserPlatformVoucher allocation = service
             .getUserPlatformVoucherAllocationEntity(userId, voucherId)

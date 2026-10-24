@@ -6,7 +6,8 @@ import static com.example.demo.testdata.promotion.VoucherTestData.activeShopVouc
 import static com.example.demo.testdata.promotion.VoucherTestData.expiredShopVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.shopVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.upcomingShopVoucher;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.order.entity.Order;
 import com.example.demo.order.exception.InvalidOrderStateException;

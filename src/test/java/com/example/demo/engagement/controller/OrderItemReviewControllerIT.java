@@ -1,12 +1,17 @@
 package com.example.demo.engagement.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.config.ApiIntegrationSupport;
 import com.example.demo.engagement.dto.request.ReviewRequest;
 import com.example.demo.fixture.catalog.ProductFixtures;
+import com.example.demo.fixture.media.ImageUploadFixtures;
 import com.example.demo.fixture.order.OrderFixtures;
 import com.example.demo.order.enums.OrderStatus;
 import com.example.demo.user.enums.PermissionName;
@@ -21,16 +26,17 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
     @Test
     void createReview_shouldCommitOwnedReviewAndImageCollection() throws Exception {
         OrderFixtures.Purchase purchase = purchase(OrderStatus.COMPLETED);
+        ReviewRequest request = request(5, purchase.userId());
 
         mvc.perform(
             withCsrf(post(path(purchase)))
                 .cookie(accessToken(purchase.userId()))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request(5)))
+                .content(objectMapper.writeValueAsString(request))
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.rating").value(5))
-            .andExpect(jsonPath("$.imageUrls[0]").value("https://example.test/review.png"));
+            .andExpect(jsonPath("$.imageIds[0]").value(request.getImageIds().getFirst()));
 
         assertThat(
             jdbc.queryForObject(
@@ -45,6 +51,22 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
     }
 
     @Test
+    void createReview_shouldReturnNotFoundWithoutPersisting_whenImageDoesNotExist() throws Exception {
+        OrderFixtures.Purchase purchase = purchase(OrderStatus.COMPLETED);
+        ReviewRequest request = request(5, purchase.userId());
+        request.setImageIds(List.of(Long.MAX_VALUE));
+
+        mvc.perform(withCsrf(post(path(purchase)))
+                .cookie(accessToken(purchase.userId()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isNotFound());
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reviews", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM review_images", Integer.class)).isZero();
+    }
+
+    @Test
     void createReview_shouldReturnConflict_whenItemAlreadyReviewed() throws Exception {
         OrderFixtures.Purchase purchase = purchase(OrderStatus.COMPLETED);
         reviews.review(purchase, 3);
@@ -53,7 +75,7 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
             withCsrf(post(path(purchase)))
                 .cookie(accessToken(purchase.userId()))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request(5)))
+                .content(objectMapper.writeValueAsString(request(5, purchase.userId())))
         ).andExpect(status().isConflict());
 
         assertThat(jdbc.queryForObject("SELECT rating FROM reviews", Integer.class)).isEqualTo(3);
@@ -67,7 +89,7 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
             withCsrf(post(path(purchase)))
                 .cookie(accessToken(purchase.userId()))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request(5)))
+                .content(objectMapper.writeValueAsString(request(5, purchase.userId())))
         ).andExpect(status().isConflict());
 
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reviews", Integer.class)).isZero();
@@ -82,7 +104,7 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
             withCsrf(post(path(purchase)))
                 .cookie(accessToken(purchase.userId()))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request(rating)))
+                .content(objectMapper.writeValueAsString(request(rating, purchase.userId())))
         ).andExpect(status().isBadRequest());
 
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reviews", Integer.class)).isZero();
@@ -97,7 +119,7 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
             withCsrf(put(path(purchase)))
                 .cookie(accessToken(purchase.userId()))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request(5)))
+                .content(objectMapper.writeValueAsString(request(5, purchase.userId())))
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(review))
@@ -119,7 +141,7 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
             withCsrf(put(path(purchase)))
                 .cookie(accessToken(other))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request(5)))
+                .content(objectMapper.writeValueAsString(request(5, purchase.userId())))
         ).andExpect(status().isNotFound());
 
         assertThat(
@@ -137,11 +159,11 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
         return "/api/me/orders/" + purchase.orderId() + "/items/" + purchase.itemId() + "/review";
     }
 
-    private ReviewRequest request(int rating) {
+    private ReviewRequest request(int rating, Long userId) {
         ReviewRequest request = new ReviewRequest();
         request.setRating(rating);
         request.setComment("Updated review");
-        request.setImageUrls(List.of("https://example.test/review.png"));
+        request.setImageIds(List.of(new ImageUploadFixtures(entityManager, transactionManager).image(userId)));
         return request;
     }
 }

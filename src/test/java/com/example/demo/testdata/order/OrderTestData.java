@@ -3,6 +3,7 @@ package com.example.demo.testdata.order;
 import static com.example.demo.testdata.catalog.ProductTestData.inStockVariant;
 import static com.example.demo.testdata.common.MoneyTestData.money;
 import static com.example.demo.testdata.common.TimeTestData.EVENT_TIME;
+import static com.example.demo.testdata.media.ImageUploadTestData.image;
 import static com.example.demo.testdata.shop.ShopTestData.activeShop;
 import static com.example.demo.testdata.shop.ShopTestData.shop;
 import static com.example.demo.testdata.user.UserTestData.activeUser;
@@ -12,7 +13,6 @@ import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.order.entity.Checkout;
 import com.example.demo.order.entity.Order;
 import com.example.demo.order.entity.OrderItem;
-import com.example.demo.order.enums.CheckoutStatus;
 import com.example.demo.order.enums.OrderStatus;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -64,7 +64,7 @@ public final class OrderTestData {
             .productVariant(variant)
             .productNameSnapshot("Demo product")
             .variantOptionsSnapshot("Blue / M")
-            .imageUrlSnapshot("https://example.com/item.png")
+            .imageSnapshot(image(20L))
             .unitPriceSnapshot(money("100.00"))
             .quantity(1)
             .lineTotal(money("100.00"))
@@ -110,18 +110,6 @@ public final class OrderTestData {
 
     public static Checkout pendingCheckout() {
         return pendingOrder().getCheckout();
-    }
-
-    public static Checkout completedCheckout() {
-        Checkout checkout = pendingCheckout();
-        checkout.setCheckoutStatus(CheckoutStatus.COMPLETED);
-        return checkout;
-    }
-
-    public static Checkout expiredCheckout() {
-        Checkout checkout = pendingCheckout();
-        checkout.setCheckoutStatus(CheckoutStatus.EXPIRED);
-        return checkout;
     }
 
     public static OrderItem orderItem() {

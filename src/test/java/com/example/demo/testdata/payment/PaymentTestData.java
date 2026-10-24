@@ -8,6 +8,7 @@ import com.example.demo.payment.dto.request.PaymentRequest;
 import com.example.demo.payment.entity.Payment;
 import com.example.demo.payment.enums.PaymentMethod;
 import com.example.demo.payment.enums.PaymentStatus;
+import java.time.temporal.ChronoUnit;
 
 public final class PaymentTestData {
 
@@ -29,7 +30,7 @@ public final class PaymentTestData {
     public static Payment successfulPayment() {
         Payment payment = pendingPayment();
         payment.setPaymentStatus(PaymentStatus.SUCCESS);
-        payment.setPaidAt(EVENT_TIME.plusHours(1));
+        payment.setPaidAt(EVENT_TIME.plus(1, ChronoUnit.HOURS));
         payment.setProviderReference("MOMO-14");
         return payment;
     }
@@ -40,22 +41,12 @@ public final class PaymentTestData {
         return payment;
     }
 
-    public static Payment codPayment() {
-        Payment payment = pendingPayment();
-        payment.setPaymentMethod(PaymentMethod.COD);
-        return payment;
-    }
-
     public static Payment payment(PaymentStatus status) {
         return switch (status) {
             case PENDING -> pendingPayment();
             case SUCCESS -> successfulPayment();
             case FAILED -> failedPayment();
         };
-    }
-
-    public static PaymentRequest momoPaymentRequest() {
-        return new PaymentRequest(PaymentMethod.MOMO);
     }
 
     public static PaymentRequest codPaymentRequest() {

@@ -1,6 +1,6 @@
 package com.example.demo.auth.oauth2.user;
 
-import static com.example.demo.testdata.auth.AuthTestData.*;
+import static com.example.demo.testdata.auth.AuthTestData.googleUserInfo;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
@@ -41,15 +41,4 @@ class GoogleOAuth2UserInfoTest {
         assertThat(googleUserInfo().getName()).isEqualTo("Alice");
     }
 
-    @Test
-    void getImageUrl_shouldReadPicture() {
-        assertThat(googleUserInfo().getImageUrl()).isEqualTo("https://example.test/avatar.png");
-    }
-
-    @Test
-    void getAttributes_shouldPreserveProviderAttributes() {
-        Map<String, Object> attributes = googleAttributes();
-
-        assertThat(new GoogleOAuth2UserInfo(attributes).getAttributes()).isSameAs(attributes);
-    }
 }

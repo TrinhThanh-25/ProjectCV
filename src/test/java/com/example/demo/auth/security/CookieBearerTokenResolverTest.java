@@ -49,6 +49,8 @@ class CookieBearerTokenResolverTest {
         "POST,/api/auth/register",
         "POST,/api/auth/logout",
         "GET,/api/csrf",
+        "GET,/oauth2/authorization/google",
+        "GET,/login/oauth2/code/google",
     })
     void resolve_shouldIgnoreCookieOnPublicAuthenticationEndpoints(String method, String path) {
         MockHttpServletRequest request = new MockHttpServletRequest(method, "/app" + path);
@@ -71,5 +73,19 @@ class CookieBearerTokenResolverTest {
         );
 
         assertThat(exception.getError().getErrorCode()).isEqualTo("invalid_request");
+    }
+
+    @ParameterizedTest(name = "{0} {1} still resolves the access-token cookie")
+    @CsvSource({
+        "POST,/login/oauth2/code/google",
+        "GET,/login/oauth2/code/google/other",
+        "GET,/oauth2/authorization/google/other",
+        "GET,/api/me",
+    })
+    void resolve_shouldReadCookie_whenRequestIsOutsidePublicLoginRoutes(String method, String path) {
+        MockHttpServletRequest request = new MockHttpServletRequest(method, path);
+        request.setCookies(new Cookie("access_token", "cookie-token"));
+
+        assertThat(resolver.resolve(request)).isEqualTo("cookie-token");
     }
 }

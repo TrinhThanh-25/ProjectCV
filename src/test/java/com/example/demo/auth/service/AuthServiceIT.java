@@ -1,6 +1,8 @@
 package com.example.demo.auth.service;
 
-import static com.example.demo.testdata.auth.AuthTestData.*;
+import static com.example.demo.testdata.auth.AuthTestData.changePasswordRequest;
+import static com.example.demo.testdata.auth.AuthTestData.jwt;
+import static com.example.demo.testdata.auth.AuthTestData.registerRequest;
 import static com.example.demo.testdata.common.UniqueTestData.unique;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;

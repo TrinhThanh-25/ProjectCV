@@ -8,8 +8,17 @@ import static com.example.demo.testdata.promotion.VoucherTestData.platformVouche
 import static com.example.demo.testdata.shop.ShopTestData.shop;
 import static com.example.demo.testdata.user.AddressTestData.address;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.isNull;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.same;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.cart.entity.Cart;
 import com.example.demo.cart.entity.CartItem;

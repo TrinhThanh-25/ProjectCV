@@ -3,8 +3,8 @@ package com.example.demo.fixture.order;
 import static com.example.demo.testdata.common.UniqueTestData.unique;
 
 import com.example.demo.catalog.entity.ProductVariant;
-import com.example.demo.fixture.catalog.ProductFixtures;
 import com.example.demo.fixture.catalog.ProductFixtures.Catalog;
+import com.example.demo.fixture.catalog.ProductFixtures;
 import com.example.demo.fixture.common.JpaFixtureSupport;
 import com.example.demo.fixture.user.UserFixtures;
 import com.example.demo.order.entity.Checkout;
@@ -15,7 +15,8 @@ import com.example.demo.shop.entity.Shop;
 import com.example.demo.user.entity.User;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import org.hibernate.Hibernate;
@@ -40,7 +41,7 @@ public final class OrderFixtures extends JpaFixtureSupport {
 
     public Purchase purchase(Long userId, Catalog catalog, OrderStatus status) {
         return persistFixture(() -> {
-            LocalDateTime placed = LocalDateTime.now().minusHours(1);
+            Instant placed = Instant.now().minus(1, ChronoUnit.HOURS);
             Checkout checkout = Checkout.builder()
                 .user(entityManager.getReference(User.class, userId))
                 .placedAt(placed)

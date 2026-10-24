@@ -1,7 +1,8 @@
 package com.example.demo.promotion.service;
 
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.config.ServiceIntegrationSupport;
@@ -35,7 +36,7 @@ class ShopVoucherServiceIT extends ServiceIntegrationSupport {
         Long unlimited = vouchers.shopVoucher(purchase.catalog().shopId(), null);
         vouchers.shopRedemption(purchase.orderId(), limited);
 
-        assertThat(service.getShopVouchers(purchase.catalog().shopId()).size()).isEqualTo(2);
+        assertThat(service.getShopVouchers(purchase.catalog().shopId(), pageable()).content()).hasSize(2);
     }
 
     @Test

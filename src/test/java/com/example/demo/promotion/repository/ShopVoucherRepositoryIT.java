@@ -1,7 +1,7 @@
 package com.example.demo.promotion.repository;
 
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.demo.config.RepositoryIntegrationSupport;
 import com.example.demo.fixture.catalog.ProductFixtures;
@@ -10,6 +10,7 @@ import com.example.demo.fixture.promotion.VoucherFixtures;
 import com.example.demo.order.enums.OrderStatus;
 import com.example.demo.promotion.entity.ShopVoucher;
 import com.example.demo.shop.enums.ShopStatus;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -36,13 +37,13 @@ class ShopVoucherRepositoryIT extends RepositoryIntegrationSupport {
     }
 
     @Test
-    void findByShopIdAndShopShopStatus_shouldReturnActiveShopVouchers() {
+    void findRetrievableByShopId_shouldReturnActiveShopVouchers() {
         ProductFixtures.Catalog catalog = products.catalog();
         Long voucher = vouchers.shopVoucher(catalog.shopId(), null);
 
         assertThat(
             repository
-                .findByShopIdAndShopShopStatus(catalog.shopId(), ShopStatus.ACTIVE)
+                .findRetrievableByShopId(catalog.shopId(), ShopStatus.ACTIVE, Instant.now(), pageable())
                 .stream()
                 .map(ShopVoucher::getId)
                 .toList()
@@ -50,13 +51,13 @@ class ShopVoucherRepositoryIT extends RepositoryIntegrationSupport {
     }
 
     @Test
-    void findByShopIdAndShopShopStatus_shouldExcludeClosedShopVouchers() {
+    void findRetrievableByShopId_shouldExcludeClosedShopVouchers() {
         ProductFixtures.Catalog catalog = products.catalog();
         Long voucher = vouchers.shopVoucher(catalog.shopId(), null);
         jdbc.update("UPDATE shops SET shop_status='CLOSED' WHERE id=?", catalog.shopId());
 
         assertThat(
-            repository.findByShopIdAndShopShopStatus(catalog.shopId(), ShopStatus.ACTIVE).isEmpty()
+            repository.findRetrievableByShopId(catalog.shopId(), ShopStatus.ACTIVE, Instant.now(), pageable()).isEmpty()
         ).isTrue();
     }
 

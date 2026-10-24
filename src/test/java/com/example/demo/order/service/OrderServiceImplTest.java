@@ -3,6 +3,8 @@ package com.example.demo.order.service;
 import static com.example.demo.testdata.cart.CartTestData.emptyCart;
 import static com.example.demo.testdata.cart.CartTestData.selectedCartItem;
 import static com.example.demo.testdata.common.MoneyTestData.money;
+import static com.example.demo.testdata.common.PaginationTestData.page;
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static com.example.demo.testdata.order.OrderTestData.checkout;
 import static com.example.demo.testdata.order.OrderTestData.completedOrder;
 import static com.example.demo.testdata.order.OrderTestData.order;
@@ -13,8 +15,19 @@ import static com.example.demo.testdata.payment.PaymentTestData.pendingPayment;
 import static com.example.demo.testdata.shop.ShopTestData.shop;
 import static com.example.demo.testdata.user.AddressTestData.address;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyInt;
+import static org.mockito.Mockito.anyLong;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.isNull;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.same;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.cart.entity.Cart;
 import com.example.demo.cart.entity.CartItem;
@@ -42,19 +55,24 @@ import com.example.demo.promotion.service.ShopVoucherRedemptionService;
 import com.example.demo.shipping.dto.response.ShipmentResponse;
 import com.example.demo.shipping.service.ShippingService;
 import com.example.demo.user.entity.Address;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.Mock;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class OrderServiceImplTest {
+
+    @Mock
+    EntityManager entityManager;
 
     @Mock
     OrderRepository orderRepository;
@@ -95,18 +113,19 @@ class OrderServiceImplTest {
             shopVoucherRedemptionService,
             new OrderValidator()
         );
+        ReflectionTestUtils.setField(service, "entityManager", entityManager);
     }
 
     @Test
     void getOrdersForUser_shouldReturnOrderSummaries() {
         Order order = order();
-        when(orderRepository.findByCheckoutUserIdOrderByPlacedAtDescIdDesc(1L)).thenReturn(
-            List.of(order)
+        when(orderRepository.findByCheckoutUserId(1L, pageable())).thenReturn(
+            page(List.of(order))
         );
         List<OrderSummaryResponse> responses = List.of(new OrderSummaryResponse());
         when(orderConverter.toSummaryResponseList(List.of(order))).thenReturn(responses);
 
-        assertThat(service.getOrdersForUser(1L)).isSameAs(responses);
+        assertThat(service.getOrdersForUser(1L, pageable()).content()).containsExactlyElementsOf(responses);
     }
 
     @Test
@@ -124,21 +143,8 @@ class OrderServiceImplTest {
     }
 
     @Test
-    void getOrderEntity_shouldRejectMissingOrder() {
-        assertThrows(ResourceNotFoundException.class, () -> service.getOrderEntity(6L));
-    }
-
-    @Test
     void getOrderEntity_shouldRejectMissingOwnedOrder() {
         assertThrows(ResourceNotFoundException.class, () -> service.getOrderEntity(99L, 6L));
-    }
-
-    @Test
-    void getOrderEntity_shouldReturnExistingOrder() {
-        Order order = order();
-        when(orderRepository.findById(6L)).thenReturn(Optional.of(order));
-
-        assertThat(service.getOrderEntity(6L)).isSameAs(order);
     }
 
     @Test
@@ -152,9 +158,10 @@ class OrderServiceImplTest {
     @Test
     void payForOrder_shouldConsumeReservedStockAfterPaymentAndKeepPendingDeliveryStatus() {
         Order order = pendingOrder(2);
-        when(orderRepository.findByCheckoutUserIdAndId(1L, 6L)).thenReturn(Optional.of(order));
+        when(orderRepository.findForUpdateByCheckoutUserIdAndId(1L, 6L)).thenReturn(Optional.of(order));
         service.payForOrder(1L, 6L);
         InOrder sequence = inOrder(paymentService, productVariantService);
+        sequence.verify(productVariantService).lockStock(List.of(4L));
         sequence.verify(paymentService).processPaymentForOrder(order);
         sequence.verify(productVariantService).reduceStock(4L, 2);
 
@@ -163,21 +170,22 @@ class OrderServiceImplTest {
 
     @Test
     void payForOrder_shouldPreserveStock_whenPaymentFails() {
-        Order order = order();
-        when(orderRepository.findByCheckoutUserIdAndId(1L, 6L)).thenReturn(Optional.of(order));
+        Order order = pendingOrder(2);
+        when(orderRepository.findForUpdateByCheckoutUserIdAndId(1L, 6L)).thenReturn(Optional.of(order));
         doThrow(new InvalidPaymentStateException("Already paid"))
             .when(paymentService)
             .processPaymentForOrder(order);
 
         assertThrows(InvalidPaymentStateException.class, () -> service.payForOrder(1L, 6L));
 
-        verifyNoInteractions(productVariantService);
+        verify(productVariantService).lockStock(List.of(4L));
+        verify(productVariantService, never()).reduceStock(anyLong(), anyInt());
     }
 
     @Test
     void payForOrder_shouldRejectPayment_whenOrderIsNotPending() {
         Order order = completedOrder();
-        when(orderRepository.findByCheckoutUserIdAndId(1L, 6L)).thenReturn(Optional.of(order));
+        when(orderRepository.findForUpdateByCheckoutUserIdAndId(1L, 6L)).thenReturn(Optional.of(order));
 
         assertThrows(OrderNotPayableException.class, () -> service.payForOrder(1L, 6L));
 
@@ -191,7 +199,7 @@ class OrderServiceImplTest {
         cartItem.setCart(cart);
         cartItem.setQuantity(1);
         cart.getCartItems().add(cartItem);
-        when(cartItemService.getSelectedCartItemsEntityForShop(1L, 2L)).thenReturn(
+        when(cartItemService.getSelectedCartItemEntitiesForShop(1L, 2L)).thenReturn(
             List.of(cartItem)
         );
         when(orderItemService.createOrderItem(any(), same(cartItem))).thenAnswer(invocation -> {

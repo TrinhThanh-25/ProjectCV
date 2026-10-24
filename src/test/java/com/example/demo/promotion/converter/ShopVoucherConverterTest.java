@@ -14,7 +14,7 @@ import com.example.demo.promotion.entity.ShopVoucher;
 import com.example.demo.promotion.enums.DiscountType;
 import java.math.BigDecimal;
 import java.time.Duration;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -31,11 +31,11 @@ class ShopVoucherConverterTest {
     @Test
     void toSummaryResponse_shouldMapAllSummaryFieldsAndRemainingTime() {
         ShopVoucher voucher = activeShopVoucher();
-        LocalDateTime before = LocalDateTime.now();
+        Instant before = Instant.now();
 
         ShopVoucherSummaryResponse result = converter.toSummaryResponse(voucher, 3L);
 
-        LocalDateTime after = LocalDateTime.now();
+        Instant after = Instant.now();
 
         assertThat(result)
             .usingRecursiveComparison()
@@ -158,11 +158,11 @@ class ShopVoucherConverterTest {
     @Test
     void toDetailResponse_shouldCalculateRemainingTime_whenVoucherHasActiveExpiry() {
         ShopVoucher voucher = activeShopVoucher();
-        LocalDateTime before = LocalDateTime.now();
+        Instant before = Instant.now();
 
         ShopVoucherDetailResponse result = converter.toDetailResponse(voucher, 0L);
 
-        LocalDateTime after = LocalDateTime.now();
+        Instant after = Instant.now();
 
         assertThat(result.getValidUntil()).isEqualTo(FUTURE);
         assertThat(result.getRemainingSeconds()).isBetween(

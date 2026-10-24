@@ -3,9 +3,14 @@ package com.example.demo.catalog.service;
 import static com.example.demo.testdata.catalog.ProductTestData.product;
 import static com.example.demo.testdata.catalog.ProductTestData.variant;
 import static com.example.demo.testdata.common.MoneyTestData.money;
+import static com.example.demo.testdata.common.PaginationTestData.page;
+import static com.example.demo.testdata.common.PaginationTestData.pageable;
+import static com.example.demo.testdata.common.StatisticsTestData.ratingStatistics;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.example.demo.catalog.converter.CategoryConverter;
 import com.example.demo.catalog.converter.ProductConverter;
@@ -27,12 +32,13 @@ import com.example.demo.shop.enums.ShopStatus;
 import com.example.demo.shop.service.ShopService;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
+import org.junit.jupiter.api.Test;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.Mock;
 
 @ExtendWith(MockitoExtension.class)
 class ProductServiceImplTest {
@@ -72,11 +78,12 @@ class ProductServiceImplTest {
             productRepository.findByProductStatusAndShopShopStatusAndShopId(
                 ProductStatus.ACTIVE,
                 ShopStatus.ACTIVE,
-                2L
+                2L,
+                pageable()
             )
-        ).thenReturn(List.of(product()));
+        ).thenReturn(page(List.of(product())));
 
-        assertThat(service.getProductsForShop(2L)).hasSize(1);
+        assertThat(service.getProductsForShop(2L, pageable()).content()).hasSize(1);
 
         verify(shopService).getShopEntity(2L);
     }
@@ -85,7 +92,7 @@ class ProductServiceImplTest {
     void getProductsForShop_shouldThrowNotFound_whenShopDoesNotExist() {
         when(shopService.getShopEntity(2L)).thenThrow(new ResourceNotFoundException("Shop"));
 
-        assertThrows(ResourceNotFoundException.class, () -> service.getProductsForShop(2L));
+        assertThrows(ResourceNotFoundException.class, () -> service.getProductsForShop(2L, pageable()));
 
         verifyNoInteractions(productRepository);
     }
@@ -99,11 +106,11 @@ class ProductServiceImplTest {
         high.setSellingPrice(money("99"));
         ProductVariant missing = variant();
         missing.setSellingPrice(null);
-        when(productVariantService.getProductVariantsEntity(3L)).thenReturn(
+        when(productVariantService.getProductVariantEntitiesForProducts(List.of(3L))).thenReturn(
             List.of(high, missing, low)
         );
-        when(orderItemService.getSoldQuantityForProduct(3L)).thenReturn(12L);
-        when(reviewStatisticsService.getProductRating(3L)).thenReturn(4.5);
+        when(orderItemService.getSoldQuantitiesForProducts(List.of(3L))).thenReturn(Map.of(3L, 12L));
+        when(reviewStatisticsService.getProductStatistics(List.of(3L))).thenReturn(Map.of(3L, ratingStatistics(3L, 4.5, 1L)));
         ProductCardResponse response = service.getProductCard(product);
 
         assertThat(response.getMinPrice()).isEqualByComparingTo("20");
@@ -132,11 +139,12 @@ class ProductServiceImplTest {
         when(
             productRepository.findByProductStatusAndShopShopStatus(
                 ProductStatus.ACTIVE,
-                ShopStatus.ACTIVE
+                ShopStatus.ACTIVE,
+                pageable()
             )
-        ).thenReturn(List.of(product()));
+        ).thenReturn(page(List.of(product())));
 
-        assertThat(service.getProducts()).hasSize(1);
+        assertThat(service.getProducts(pageable()).content()).hasSize(1);
     }
 
     @Test
@@ -160,8 +168,10 @@ class ProductServiceImplTest {
             )
         ).thenReturn(Optional.of(product));
         ProductVariant variant = variant();
-        when(productVariantService.getProductVariantsEntity(3L)).thenReturn(List.of(variant));
+        when(productVariantService.getProductVariantEntities(3L)).thenReturn(List.of(variant));
         when(productVariantService.getAvailableStock(variant)).thenReturn(8);
+        when(reviewStatisticsService.getProductStatistics(List.of(3L)))
+            .thenReturn(Map.of(3L, ratingStatistics(3L, 4.5, 2L)));
         ShopSummaryResponse summary = new ShopSummaryResponse();
         when(shopService.getShopSummary(product.getShop())).thenReturn(summary);
         ProductDetailResponse response = service.getProduct(3L);
@@ -170,6 +180,8 @@ class ProductServiceImplTest {
         assertThat(response.getCategoryId()).isEqualTo(10L);
         assertThat(response.getShop()).isSameAs(summary);
         assertThat(response.getVariants()).hasSize(1);
+        assertThat(response.getRating()).isEqualTo(4.5);
+        assertThat(response.getReviewCount()).isEqualTo(2L);
     }
 
     @Test
@@ -181,15 +193,14 @@ class ProductServiceImplTest {
         firstVariant.setSellingPrice(money("20"));
         ProductVariant secondVariant = variant();
         secondVariant.setSellingPrice(money("90"));
-        when(productVariantService.getProductVariantsEntity(3L)).thenReturn(List.of(firstVariant));
-        when(productVariantService.getProductVariantsEntity(30L)).thenReturn(
-            List.of(secondVariant)
-        );
-        when(orderItemService.getSoldQuantityForProduct(3L)).thenReturn(12L);
-        when(orderItemService.getSoldQuantityForProduct(30L)).thenReturn(7L);
-        when(reviewStatisticsService.getProductRating(3L)).thenReturn(4.5);
-        when(reviewStatisticsService.getProductRating(30L)).thenReturn(3.0);
-
+        firstVariant.setProduct(first);
+        secondVariant.setProduct(second);
+        when(productVariantService.getProductVariantEntitiesForProducts(List.of(30L, 3L)))
+            .thenReturn(List.of(firstVariant, secondVariant));
+        when(orderItemService.getSoldQuantitiesForProducts(List.of(30L, 3L)))
+            .thenReturn(Map.of(3L, 12L, 30L, 7L));
+        when(reviewStatisticsService.getProductStatistics(List.of(30L, 3L)))
+            .thenReturn(Map.of(3L, ratingStatistics(3L, 4.5, 1L), 30L, ratingStatistics(30L, 3.0, 1L)));
         List<ProductCardResponse> responses = service.getProductCards(List.of(second, first));
 
         assertThat(responses).extracting(ProductCardResponse::getId).containsExactly(30L, 3L);

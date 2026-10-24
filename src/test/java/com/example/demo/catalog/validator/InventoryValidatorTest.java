@@ -4,7 +4,8 @@ import static com.example.demo.testdata.catalog.ProductTestData.fullyReservedVar
 import static com.example.demo.testdata.catalog.ProductTestData.inStockVariant;
 import static com.example.demo.testdata.catalog.ProductTestData.variant;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.catalog.entity.Inventory;
 import com.example.demo.catalog.exception.InsufficientStockException;
@@ -55,18 +56,6 @@ class InventoryValidatorTest {
     @Test
     void validateInventory_shouldAcceptExistingInventory() {
         assertDoesNotThrow(() -> validator.validateInventory(inStockVariant().getInventory()));
-    }
-
-    @Test
-    void validateReservedQuantity_shouldAcceptZero() {
-        assertDoesNotThrow(() -> validator.validateReservedQuantity(0));
-    }
-
-    @Test
-    void validateReservedQuantity_shouldRejectNegativeReservation() {
-        assertThrows(InvalidInventoryStateException.class, () ->
-            validator.validateReservedQuantity(-1)
-        );
     }
 
     @ParameterizedTest(name = "onHand=10, reserved=10, quantity={0} → accepted")

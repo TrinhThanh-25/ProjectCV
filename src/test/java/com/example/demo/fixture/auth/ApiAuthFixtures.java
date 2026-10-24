@@ -61,10 +61,19 @@ public final class ApiAuthFixtures extends JpaFixtureSupport {
     public Long admin() {
         Long userId = user();
         return persistFixture(() -> {
-            Role role = new Role();
-            role.setRoleName(RoleName.ADMIN);
+            Role role = entityManager
+                .createQuery("SELECT r FROM Role r WHERE r.roleName = :name", Role.class)
+                .setParameter("name", RoleName.ADMIN)
+                .getResultStream()
+                .findFirst()
+                .orElse(null);
+            if (role == null) {
+                role = new Role();
+                role.setRoleName(RoleName.ADMIN);
+                role.setPermissions(new ArrayList<>());
+                entityManager.persist(role);
+            }
             role.setPermissions(new ArrayList<>());
-            entityManager.persist(role);
             entityManager.find(User.class, userId).setRoles(new HashSet<>(Set.of(role)));
             return userId;
         });

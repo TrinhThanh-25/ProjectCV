@@ -8,7 +8,8 @@ import com.example.demo.fixture.common.JpaFixtureSupport;
 import com.example.demo.fixture.user.UserFixtures;
 import com.example.demo.user.entity.User;
 import jakarta.persistence.EntityManager;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.springframework.transaction.PlatformTransactionManager;
 
 public final class AuthFixtures extends JpaFixtureSupport {
@@ -35,8 +36,8 @@ public final class AuthFixtures extends JpaFixtureSupport {
                 .providerUserId(providerUserId)
                 .providerEmail(unique("google_") + "@example.test")
                 .user(entityManager.getReference(User.class, userId))
-                .linkedAt(LocalDateTime.now().minusDays(1))
-                .lastLoginAt(LocalDateTime.now().minusDays(1))
+                .linkedAt(Instant.now().minus(1, ChronoUnit.DAYS))
+                .lastLoginAt(Instant.now().minus(1, ChronoUnit.DAYS))
                 .build();
             entityManager.persist(account);
             return account.getId();

@@ -1,6 +1,7 @@
 package com.example.demo.order.converter;
 
 import static com.example.demo.testdata.catalog.ProductTestData.variant;
+import static com.example.demo.testdata.media.ImageUploadTestData.image;
 import static com.example.demo.testdata.order.OrderTestData.order;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -35,7 +36,7 @@ class OrderItemConverterTest {
         assertThat(result.getProductVariantId()).isEqualTo(4L);
         assertThat(result.getProductId()).isNull();
         assertThat(result.getProductNameSnapshot()).isEqualTo("Historical name");
-        assertThat(result.getImageUrlSnapshot()).isEqualTo("historical-image");
+        assertThat(result.getImageIdSnapshot()).isEqualTo(20L);
     }
 
     @Test
@@ -70,7 +71,7 @@ class OrderItemConverterTest {
             .review(review)
             .productNameSnapshot("Historical name")
             .variantOptionsSnapshot("Old option")
-            .imageUrlSnapshot("historical-image")
+            .imageSnapshot(image(20L))
             .unitPriceSnapshot(new BigDecimal("10"))
             .quantity(2)
             .lineTotal(new BigDecimal("20"))
@@ -86,7 +87,7 @@ class OrderItemConverterTest {
             .reviewId(11L)
             .productNameSnapshot("Historical name")
             .variantOptionsSnapshot("Old option")
-            .imageUrlSnapshot("historical-image")
+            .imageIdSnapshot(20L)
             .unitPriceSnapshot(new BigDecimal("10"))
             .quantity(2)
             .lineTotal(new BigDecimal("20"))

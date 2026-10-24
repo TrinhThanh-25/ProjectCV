@@ -1,11 +1,13 @@
 package com.example.demo.user.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.demo.config.RepositoryIntegrationSupport;
 import com.example.demo.fixture.user.UserFixtures;
 import com.example.demo.user.entity.User;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,21 @@ class UserRepositoryIT extends RepositoryIntegrationSupport {
     }
 
     @Test
+    void findById_shouldPreserveInstantAcrossOffsetsAndRetainLocalBirthday() {
+        Long id = users.user();
+        OffsetDateTime joinedAt = OffsetDateTime.parse("2025-01-02T10:30:00+07:00");
+        LocalDateTime birthday = LocalDateTime.of(2000, 1, 2, 0, 0);
+        jdbc.update("UPDATE users SET joined_at=?, date_of_birth=? WHERE id=?", joinedAt, birthday, id);
+        jdbc.execute("SET LOCAL TIME ZONE 'America/New_York'");
+        flushAndClear();
+
+        User user = repository.findById(id).orElseThrow();
+
+        assertThat(user.getJoinedAt()).isEqualTo(Instant.parse("2025-01-02T03:30:00Z"));
+        assertThat(user.getDateOfBirth()).isEqualTo(birthday);
+    }
+
+    @Test
     void findByUsername_shouldFetchRolesAndPermissions() {
         Long id = users.user();
         String username = jdbc.queryForObject(
@@ -39,24 +56,6 @@ class UserRepositoryIT extends RepositoryIntegrationSupport {
         assertThat(Hibernate.isInitialized(byUsername.getRoles())).isTrue();
         assertThat(
             Hibernate.isInitialized(byUsername.getRoles().iterator().next().getPermissions())
-        ).isTrue();
-    }
-
-    @Test
-    void findByEmail_shouldFetchRolesAndPermissions() {
-        Long id = users.user();
-        String username = jdbc.queryForObject(
-            "SELECT username FROM users WHERE id=?",
-            String.class,
-            id
-        );
-        String email = jdbc.queryForObject("SELECT email FROM users WHERE id=?", String.class, id);
-        flushAndClear();
-        User byEmail = repository.findByEmail(email).orElseThrow();
-
-        assertThat(byEmail.getId()).isEqualTo(id);
-        assertThat(
-            Hibernate.isInitialized(byEmail.getRoles().iterator().next().getPermissions())
         ).isTrue();
     }
 

@@ -2,7 +2,7 @@ package com.example.demo.user.service;
 
 import static com.example.demo.testdata.common.UniqueTestData.unique;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.config.ServiceIntegrationSupport;
 import com.example.demo.fixture.catalog.ProductFixtures;
@@ -20,7 +20,7 @@ import com.example.demo.user.enums.RoleName;
 import com.example.demo.user.exception.IncorrectCurrentPasswordException;
 import com.example.demo.user.exception.PasswordReuseException;
 import com.example.demo.user.exception.UserAlreadyExistsException;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -66,7 +66,7 @@ class UserServiceIT extends ServiceIntegrationSupport {
     void getUserProfile_shouldIncludeShopFollowAndReviewStatistics() {
         ProductFixtures.Catalog catalog = products.catalog();
         Long follower = users.user();
-        engagement.follow(follower, catalog.shopId(), LocalDateTime.now());
+        engagement.follow(follower, catalog.shopId(), Instant.now());
         reviews.review(orders.purchase(follower, catalog, OrderStatus.COMPLETED), 4);
         UserProfileResponse profile = service.getUserProfile(catalog.ownerId());
 
@@ -84,7 +84,7 @@ class UserServiceIT extends ServiceIntegrationSupport {
     @Test
     void updateUser_shouldPersistEditableFields() {
         Long id = users.user();
-        Long other = users.user();
+        Instant joinedAt = service.getUserProfile(id).getJoinedAt();
         UserRequest request = new UserRequest();
         request.setUsername(unique("updated_"));
         request.setEmail(unique("email_") + "@example.test");
@@ -92,6 +92,7 @@ class UserServiceIT extends ServiceIntegrationSupport {
         service.updateUser(id, request);
 
         assertThat(service.getUser(id).getDisplayName()).isEqualTo("Updated name");
+        assertThat(service.getUserProfile(id).getJoinedAt()).isEqualTo(joinedAt);
     }
 
     @Test
