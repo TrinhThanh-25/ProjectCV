@@ -1,33 +1,113 @@
-HELP.md
+# Local environment files and credentials
+/certs/*
+!/certs/README.md
+.env
+.env.*
+*.env
+# Only sanitized templates may be committed.
+!.env.example
+!.env.*.example
+!.env.template
+application-local.properties
+application-local.yml
+application-local.yaml
+application-local-*.properties
+application-local-*.yml
+application-local-*.yaml
+application-*-local.properties
+application-*-local.yml
+application-*-local.yaml
+application-secrets.properties
+application-secrets.yml
+application-secrets.yaml
+secrets/
+credentials/
+.aws/
+.ssh/
+deploy_key
+id_rsa
+id_ed25519
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.postman_environment.json
+*.postman_globals.json
+
+# Build output, dependencies, and generated reports
 target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
+build/
+dist/
+out/
+node_modules/
+.gradle/
+.m2/
+coverage/
+htmlcov/
+.allure/
+allure-results/
+allure-report/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
 
-### STS ###
-.apt_generated
+# IDE and operating system files
+.vscode/
+.idea/
+.settings/
+.apt_generated/
 .classpath
-.factorypath
 .project
-.settings
+.factorypath
 .springBeans
-.sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-*.iws
+.sts4-cache/
 *.iml
 *.ipr
-
-### NetBeans ###
+*.iws
 /nbproject/private/
 /nbbuild/
-/dist/
 /nbdist/
 /.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-### VS Code ###
-.vscode/
+# Logs, database dumps, and temporary files
+logs/
+*.log
+*.dump
+*.backup
+*.hprof
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+*.pid
+hs_err_pid*
+replay_pid*
+
+# Local infrastructure data and tooling
+/.tools/
+/.codex/
+/.agents/
+/Frontend/
+/data-collector/
+/Database-Design/
+/postman/
+/src/test/java/com/example/demo/example/
+/API_ENDPOINTS.md
+/HELP.md
+/TODOlist.md
+/postgres-data/
+/localstack-data/
+/docker-data/
+
+# Keep application migrations; exclude manual scripts and local seed data.
+/src/main/resources/db/*
+!/src/main/resources/db/migration/
+
+# Keep source, tests, Maven configuration, docs/, specs/, and .specify/ versioned.
