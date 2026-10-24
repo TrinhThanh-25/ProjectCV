@@ -1,6 +1,5 @@
 # Local environment files and credentials
-/certs/*
-!/certs/README.md
+/certs/
 .env
 .env.*
 *.env
@@ -106,8 +105,15 @@ replay_pid*
 /localstack-data/
 /docker-data/
 
+# Local documentation, specifications, and server-managed deployment files.
+/.specify/
+/specs/
+/docs/
+/compose.dev.yml
+/nginx.conf
+
 # Keep application migrations; exclude manual scripts and local seed data.
 /src/main/resources/db/*
 !/src/main/resources/db/migration/
 
-# Keep source, tests, Maven configuration, docs/, specs/, and .specify/ versioned.
+# Keep source, tests, Maven configuration, production Compose, and workflows versioned.

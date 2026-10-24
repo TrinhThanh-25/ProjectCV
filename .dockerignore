@@ -7,6 +7,16 @@
 !Dockerfile
 !.dockerignore
 
+# Repository tooling and deployment files are not part of the backend image.
+.git/
+.github/
+.specify/
+specs/
+docs/
+certs/
+compose*.yml
+nginx.conf
+
 # Exclude sensitive or generated files even if nested under src/.
 **/.env
 **/.env.*
