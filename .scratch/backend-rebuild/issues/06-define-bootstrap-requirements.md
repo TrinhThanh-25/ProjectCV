@@ -54,6 +54,8 @@ Resolved with the user (2026-11-29), grilled over three rounds. Every recommenda
    2. **`shared`**: the full type list from the module table (Money, ID types, base exceptions, offset and keyset paging types, `Clock`, `CurrentUser` interface) plus `ErrorCode`, with unit tests.
    3. **`platform` + contract**:
       - global Problem Details advice and the 12 cross-cutting codes;
+      - the `Money` Jackson serializer and deserializer in `platform`, with tests that pin the JSON contract (`shared` `Money` stays free of Jackson);
+      - paging parameter validation that returns 400 Problem Details, without a global `IllegalArgumentException` mapping;
       - a deny-by-default `SecurityFilterChain`, where the resource server verifies RS256 JWTs by `kid` against configured public keys;
       - the `CurrentUser` implementation;
       - CORS from configuration (local origin only), security headers and request-size limits;
