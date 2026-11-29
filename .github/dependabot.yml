@@ -1,9 +1,13 @@
+# Version-update PRs are opened only on request. A limit of 0 stops Dependabot from opening them. Security updates
+# are a separate feature and still open PRs. To ask for updates, raise the limit (for example to 5) in a PR, let
+# Dependabot run, then set it back to 0.
 version: 2
 updates:
   - package-ecosystem: maven
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: build
       include: scope
@@ -14,6 +18,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: ci
       include: scope
@@ -21,6 +26,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: build
       include: scope
