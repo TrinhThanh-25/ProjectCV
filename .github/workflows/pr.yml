@@ -1,0 +1,135 @@
+# The eight PR checks (delivery.md#pr-pipeline-github-actions). All are required for merge once
+# branch protection is on (ADR-0021 step 6).
+name: PR checks
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAVEN_ARGS: -B -ntp
+
+jobs:
+  format-and-compile:
+    name: 1 · Format and compile (Spotless, Error Prone, NullAway, SpotBugs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with: { distribution: temurin, java-version: '25', cache: maven }
+      - run: ./mvnw spotless:check
+      - run: ./mvnw -DskipTests compile spotbugs:check
+
+  unit-tests:
+    name: 2 · Unit and architecture tests (*Test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with: { distribution: temurin, java-version: '25', cache: maven }
+      - run: ./mvnw test
+
+  integration-tests:
+    name: 3 · Integration tests (*IT)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with: { distribution: temurin, java-version: '25', cache: maven }
+      - run: ./mvnw -DskipUTs -Djacoco.skip=true -Dspotbugs.skip=true verify
+
+  coverage:
+    name: 4 · Coverage gate (JaCoCo, SonarQube Cloud)
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-java@v6.3.0
+        with: { distribution: temurin, java-version: '25', cache: maven }
+      - run: ./mvnw -Dspotbugs.skip=true verify
+      # SonarQube Cloud joins at bootstrap step 4 (ADR-0021 step 6): set the SONAR_TOKEN secret and the
+      # SONAR_ORGANIZATION / SONAR_PROJECT_KEY repository variables, and this step starts running.
+      - name: SonarQube Cloud quality gate
+        if: env.SONAR_TOKEN != ''
+        run: >
+          ./mvnw org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+          -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+          -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+          -Dsonar.qualitygate.wait=true
+
+  openapi-drift:
+    name: 5 · OpenAPI drift
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with: { distribution: temurin, java-version: '25', cache: maven }
+      # Vacuous until skeleton PR 3 adds OpenApiDriftIT; then drop -Dfailsafe.failIfNoSpecifiedTests=false
+      # so a renamed test can never make this check pass while running nothing.
+      - run: ./mvnw -DskipUTs -Djacoco.skip=true -Dspotbugs.skip=true -Dit.test=OpenApiDriftIT -Dfailsafe.failIfNoSpecifiedTests=false verify
+
+  flyway-validate:
+    name: 6 · Flyway migrate and validate on a fresh PostgreSQL
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with: { distribution: temurin, java-version: '25', cache: maven }
+      # Starting the context on a fresh Testcontainers PostgreSQL runs and validates every module's
+      # migrations (Modulith module-aware Flyway).
+      # Until platform's first migrations land (skeleton PR 3) there is nothing to migrate yet.
+      - run: ./mvnw -DskipUTs -Djacoco.skip=true -Dspotbugs.skip=true -Dit.test=MarketplaceApplicationIT verify
+
+  security-scan:
+    name: 7 · Secrets and dependency scan (gitleaks, dependency review, Trivy)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Dependency review (Dependabot alerts on the PR's changes)
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v5.0.1
+        with:
+          fail-on-severity: high
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+  pr-title:
+    name: 8 · Conventional Commits PR title (commitlint)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with: { node-version: '24' }
+      - run: npm install --no-save @commitlint/cli@20 @commitlint/config-conventional@20
+      - name: Lint the PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE" | npx commitlint --verbose

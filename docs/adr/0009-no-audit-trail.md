@@ -1,0 +1,16 @@
+# ADR-0009: No audit trail
+
+- Status: Accepted
+- Date: 2026-11-29
+
+## Context
+An order status history table and an admin audit log were proposed.
+
+## Decision
+- No history tables, no audit log, no Envers.
+- Records carry only their standard audit columns.
+- If a timeline is needed later, the order module's domain events can rebuild one.
+
+## Rejected alternatives
+- **`order_status_history` + `admin_audit_log`:** declined for scope.
+- **Hibernate Envers:** declined for scope.

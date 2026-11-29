@@ -1,0 +1,70 @@
+# Persistence standards
+
+Covers PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005](../adr/0005-schema-per-module-and-uuidv7.md), [ADR-0009](../adr/0009-no-audit-trail.md).
+
+## Schemas and ownership
+
+- Each module owns one PostgreSQL schema, named after the module. Two exceptions avoid PostgreSQL reserved words: the `user` module uses `identity`, and the `order` module uses `orders`. *(review)*
+- A module reads and writes only its own schema. *(auto: ArchUnit rules 8, 9, 11)*
+- Foreign keys are enforced within a schema. *(review)*
+- References to another module's rows are plain `uuid` columns with an index and no foreign key. *(review)*
+
+## Migrations
+
+- Flyway SQL migrations, one location per module: `db/migration/<module>/V<yyyy_MM_dd_HHmm>__<description>.sql` (e.g. `V2026_11_29_1015__create_product.sql`). *(review)*
+- A migration is never edited after it is merged. A change is a new migration. *(review. Flyway's checksum validation rejects an edited migration at startup on any database that already applied it.)*
+- Migrations follow expand/contract: each one stays compatible with the previous application version, so rolling back to the previous image is safe. *(review)*
+- Reference data (fixed, no business rules, no editing endpoint, e.g. the Category tree) ships as a migration in the owning schema and runs in every environment. Demo data never does: it goes through the `demo` module. ([ADR-0018](../adr/0018-reference-data-in-flyway-migrations.md)) *(review)*
+- Hibernate never generates schema: `spring.jpa.hibernate.ddl-auto=validate` in every environment. *(config)*
+
+## Tables and columns
+
+- **Names:** `snake_case`, singular table names (`product_variant`). The primary key is `id`. A reference column is `<entity>_id`. *(review)*
+  - Exception: the Order table is `orders`, because `order` is a reserved word.
+- **Constraint names:** `pk_`, `fk_`, `uk_`, `ix_`, `ck_` + table + columns. *(review)*
+- **Primary keys:** UUIDv7, generated in the application (Hibernate 7 native support). *(review)*
+- **Aggregate roots** carry `created_at timestamptz`, `updated_at timestamptz`, `created_by uuid`, `updated_by uuid` (Spring Data JPA auditing), and `version bigint` (`@Version`). *(review)*
+- **Child rows** carry `created_at` and `updated_at`. *(review)*
+
+### Types
+
+| Data | Column type |
+|---|---|
+| Money | `numeric(19,2)` plus `currency char(3)`, mapped to `shared` `Money` |
+| Timestamps | `timestamptz`, stored in UTC |
+| Enums | `varchar` plus a `CHECK` constraint. No native PG enums. |
+| Variant options | normalised `option`, `option_value`, `variant_option_value` tables |
+| `jsonb` | opaque payloads only (e.g. raw MoMo payload) |
+
+- Currency is VND only. The `currency` column stays for future currencies. *(review)*
+- **Search:** PostgreSQL full-text search with `unaccent`, plus `pg_trgm` for fuzzy matching. No external search engine. *(review)*
+
+## Deletion
+
+- Use a business status where the domain has one: product `ACTIVE`/`HIDDEN`/`ARCHIVED`, shop `SUSPENDED`, user `DISABLED`. *(review)*
+- Purely technical rows (cart items, expired reservations) are hard-deleted. *(review)*
+- Orders, payments, and reviews are never deleted. *(review)*
+- No generic soft-delete column. *(review)*
+- A unique constraint that must ignore archived rows uses a partial unique index. *(review)*
+- No audit trail: no history tables, no audit log, no Envers. *(review)*
+
+## Entities
+
+- Lombok on entities: only `@Getter`, `@NoArgsConstructor(access = PROTECTED)`, `@RequiredArgsConstructor`. *(review)*
+  - State changes through intention-revealing methods (`order.cancel(reason)`), never setters.
+  - The general Lombok policy is in [code-quality.md](code-quality.md#lombok).
+- Every association is `LAZY`, including `@ManyToOne`. *(review)*
+- `@OneToMany(mappedBy, cascade, orphanRemoval)` only from an aggregate root to its own children. *(review)*
+- Make an association bidirectional only when a use case needs to navigate it from both sides. *(review)*
+- `equals`/`hashCode` based on ID. *(review)*
+
+## Repositories and queries
+
+- One Spring Data repository per aggregate root. Child entities are reached through their root. *(review)*
+- Production code calls `findAll` only with a `Pageable`. *(review)*
+- Writes load entities. Read-heavy list and search pages use interface/record projections or `JdbcClient`. *(review)*
+- Fetch plans are explicit: `@EntityGraph`, `JOIN FETCH`, or projections. *(review)*
+- Every heavy read endpoint has an N+1 guard test asserting its query count. *(auto: test, see [testing.md](testing.md))*
+- Complex dynamic queries go in a custom repository fragment (Criteria API or `JdbcClient`), not in long derived method names. *(review)*
+- `spring.jpa.open-in-view=false`. *(config)*
+- `hibernate.jdbc.batch_size=50`, with ordered inserts and updates. *(config)*

@@ -1,0 +1,13 @@
+# Git hooks (git.md#repository-hygiene). Install once with: lefthook install
+pre-commit:
+  parallel: false
+  commands:
+    spotless:
+      glob: "*.java"
+      run: ./mvnw -q -B spotless:apply && git add {staged_files}
+    gitleaks:
+      run: gitleaks git --staged --redact --no-banner
+commit-msg:
+  commands:
+    commitlint:
+      run: npx --yes @commitlint/cli@20 --edit {1}
