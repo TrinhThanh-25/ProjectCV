@@ -1,8 +1,10 @@
 package com.trinhthanh.marketplace.shared.paging;
 
-import org.jspecify.annotations.Nullable;
-
-/** The page size rules of api.md: default 20, maximum 100. */
+/**
+ * The page size rules of api.md: default 20, maximum 100. Controllers enforce the bounds with Bean Validation
+ * ({@code VALIDATION_FAILED}); the request records re-check them as a backstop and throw
+ * {@link IllegalArgumentException}, which is a bug if it ever reaches the advice.
+ */
 public final class PageSize {
 
     public static final int DEFAULT = 20;
@@ -10,8 +12,7 @@ public final class PageSize {
 
     private PageSize() {}
 
-    static int resolve(@Nullable Integer requested) {
-        int size = requested == null ? DEFAULT : requested;
+    static int requireValid(int size) {
         if (size < 1 || size > MAX) {
             throw new IllegalArgumentException("size must be between 1 and " + MAX + ": " + size);
         }

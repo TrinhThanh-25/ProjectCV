@@ -9,12 +9,12 @@ public record OffsetPageRequest(int page, int size) {
         if (page < 0) {
             throw new IllegalArgumentException("page must not be negative: " + page);
         }
-        size = PageSize.resolve(size);
+        PageSize.requireValid(size);
     }
 
     /** Applies the defaults (page 0, size 20) to absent query parameters. */
     public static OffsetPageRequest of(@Nullable Integer page, @Nullable Integer size) {
-        return new OffsetPageRequest(page == null ? 0 : page, PageSize.resolve(size));
+        return new OffsetPageRequest(page == null ? 0 : page, size == null ? PageSize.DEFAULT : size);
     }
 
     public long offset() {

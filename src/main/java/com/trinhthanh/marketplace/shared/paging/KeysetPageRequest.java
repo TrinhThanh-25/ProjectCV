@@ -9,11 +9,11 @@ public record KeysetPageRequest(@Nullable String cursor, int size) {
         if (cursor != null && cursor.isBlank()) {
             cursor = null;
         }
-        size = PageSize.resolve(size);
+        PageSize.requireValid(size);
     }
 
     /** Applies the default size (20) to an absent query parameter. */
     public static KeysetPageRequest of(@Nullable String cursor, @Nullable Integer size) {
-        return new KeysetPageRequest(cursor, PageSize.resolve(size));
+        return new KeysetPageRequest(cursor, size == null ? PageSize.DEFAULT : size);
     }
 }
