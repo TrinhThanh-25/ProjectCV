@@ -40,8 +40,6 @@
         <!-- Test split: -DskipUTs skips Surefire, -DskipITs skips Failsafe. -->
         <skipUTs>false</skipUTs>
         <skipITs>false</skipITs>
-        <!-- Lets CI run a filtered Failsafe job (e.g. -Dit.test=OpenApiDriftIT) before the class exists. -->
-        <failsafe.failIfNoSpecifiedTests>false</failsafe.failIfNoSpecifiedTests>
 
         <!-- Data is stored in UTC (delivery.md#environments). Also avoids JVM zone aliases such as
              Asia/Saigon that PostgreSQL 18 rejects at connect time. JaCoCo prepends its agent to this. -->
@@ -184,8 +182,8 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <!-- Test scope until the first scheduled job needs a LockProvider; ShedLockTimestamptzIT
-                 proves the provider works against the platform.shedlock timestamptz table. -->
+            <!-- Test scope until the first scheduled job needs a LockProvider. Skeleton PR 3 adds an IT
+                 proving the provider works against platform's timestamptz ShedLock table (ticket 03). -->
             <groupId>net.javacrumbs.shedlock</groupId>
             <artifactId>shedlock-provider-jdbc-template</artifactId>
             <version>${shedlock.version}</version>

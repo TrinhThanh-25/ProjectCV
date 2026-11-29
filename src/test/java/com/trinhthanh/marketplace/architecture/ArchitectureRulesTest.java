@@ -41,16 +41,23 @@ class ArchitectureRulesTest {
 
     static final String ROOT = "com.trinhthanh.marketplace";
 
-    private static final DescribedPredicate<JavaClass> CONTROLLERS = simpleNameEndingWith("Controller");
-    private static final DescribedPredicate<JavaClass> SERVICES = simpleNameEndingWith("Service");
-    private static final DescribedPredicate<JavaClass> MAPPERS = simpleNameEndingWith("Mapper");
+    // Layers are identified by suffix (architecture.md#naming), restricted to our own classes so that
+    // library types such as ExecutorService or ConversionService never count as a layer.
+    private static final DescribedPredicate<JavaClass> OWN = resideInAPackage(ROOT + "..");
+    private static final DescribedPredicate<JavaClass> CONTROLLERS =
+            OWN.and(simpleNameEndingWith("Controller")).as("controllers");
+    private static final DescribedPredicate<JavaClass> SERVICES =
+            OWN.and(simpleNameEndingWith("Service")).as("services");
+    private static final DescribedPredicate<JavaClass> MAPPERS =
+            OWN.and(simpleNameEndingWith("Mapper")).as("mappers");
     private static final DescribedPredicate<JavaClass> ENTITIES =
             DescribedPredicate.describe("JPA entities", type -> type.isAnnotatedWith(Entity.class));
-    private static final DescribedPredicate<JavaClass> REPOSITORIES = simpleNameEndingWith("Repository")
-            .or(assignableTo(org.springframework.data.repository.Repository.class))
+    private static final DescribedPredicate<JavaClass> REPOSITORIES = OWN.and(simpleNameEndingWith("Repository")
+                    .or(assignableTo(org.springframework.data.repository.Repository.class)))
             .as("repositories");
-    private static final DescribedPredicate<JavaClass> DTOS =
-            simpleNameEndingWith("Request").or(simpleNameEndingWith("Response")).as("DTOs");
+    private static final DescribedPredicate<JavaClass> DTOS = OWN.and(
+                    simpleNameEndingWith("Request").or(simpleNameEndingWith("Response")))
+            .as("DTOs");
 
     @ArchTest
     static final ArchRule rule01_controllersDoNotAccessRepositories = noClasses()
@@ -91,7 +98,8 @@ class ArchitectureRulesTest {
     static final ArchRule rule06_mappersDoNotAccessRepositoriesOrServices = noClasses()
             .that(MAPPERS)
             .should()
-            .dependOnClassesThat(REPOSITORIES.or(SERVICES))
+            // The mapper row may reach web.* DTOs only, never controllers (architecture.md#module-structure).
+            .dependOnClassesThat(REPOSITORIES.or(SERVICES).or(CONTROLLERS))
             .as("6. Mappers MUST NOT access repositories or services");
 
     @ArchTest
@@ -261,6 +269,34 @@ class ArchitectureRulesTest {
             .whereLayer("Mapper")
             .mayOnlyAccessLayers("Entity", "Web")
             .as("Module internals follow the layer table in architecture.md#module-structure");
+
+    @ArchTest
+    static final ArchRule controllersAreSuffixedController = classes()
+            .that()
+            .areAnnotatedWith(org.springframework.web.bind.annotation.RestController.class)
+            .or()
+            .areAnnotatedWith(org.springframework.stereotype.Controller.class)
+            .should()
+            .haveSimpleNameEndingWith("Controller")
+            .as("Naming: REST controllers are suffixed *Controller");
+
+    @ArchTest
+    static final ArchRule repositoriesAreSuffixedRepository = classes()
+            .that()
+            .areAssignableTo(org.springframework.data.repository.Repository.class)
+            .and()
+            .resideInAPackage(ROOT + "..")
+            .should()
+            .haveSimpleNameEndingWith("Repository")
+            .as("Naming: Spring Data repositories are suffixed *Repository");
+
+    @ArchTest
+    static final ArchRule mappersAreSuffixedMapper = classes()
+            .that()
+            .areAnnotatedWith(org.mapstruct.Mapper.class)
+            .should()
+            .haveSimpleNameEndingWith("Mapper")
+            .as("Naming: MapStruct mappers are suffixed *Mapper");
 
     @ArchTest
     static final ArchRule mappersUseTheSharedConfig = classes()
