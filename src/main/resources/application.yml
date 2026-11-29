@@ -12,6 +12,14 @@ spring:
           time_zone: UTC
         order_inserts: true
         order_updates: true
+  jackson:
+    # api.md#payloads: null fields are serialised as null, never omitted.
+    default-property-inclusion: always
+  servlet:
+    multipart:
+      # Uploads go to S3 through presigned URLs, so the API accepts no large multipart body.
+      max-file-size: 1MB
+      max-request-size: 1MB
   modulith:
     runtime:
       # Module-aware Flyway: db/migration/<module>/ with one history table per module (ticket 03).
@@ -34,3 +42,19 @@ management:
     health:
       probes:
         enabled: true
+
+server:
+  max-http-request-header-size: 16KB
+  tomcat:
+    max-http-form-post-size: 64KB
+
+springdoc:
+  # ADR-0020: deterministic output for the committed spec. The docs are switched off in prod (application-prod.yml).
+  writer-with-order-by-keys: true
+
+marketplace:
+  cors:
+    # Local origin only. The production allowlist is open decision 7.
+    allowed-origins: http://localhost:3000
+  http:
+    max-request-body-size: 1MB

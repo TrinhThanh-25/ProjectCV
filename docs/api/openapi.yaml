@@ -1,0 +1,78 @@
+openapi: 3.1.0
+info:
+  title: Marketplace API
+  version: v1
+servers:
+- description: The server that serves this document.
+  url: /
+paths: {}
+components:
+  schemas:
+    FieldViolation:
+      type: object
+      description: One rejected field.
+      properties:
+        field:
+          type: string
+          description: "The field, or the object for a global rule."
+        message:
+          type: string
+          description: "Why it was rejected, in English."
+      required:
+      - field
+      - message
+    ProblemDetails:
+      type: object
+      description: RFC 9457 Problem Details. The code is the only problem identity
+        (ADR-0019).
+      properties:
+        code:
+          type: string
+          description: "The stable, machine-readable error code. Clients localise\
+            \ by it."
+          enum:
+          - ACCESS_DENIED
+          - AUTHENTICATION_REQUIRED
+          - CONCURRENT_MODIFICATION
+          - IDEMPOTENCY_KEY_REUSED
+          - IDEMPOTENCY_REQUEST_IN_PROGRESS
+          - INTERNAL_ERROR
+          - MALFORMED_REQUEST
+          - METHOD_NOT_ALLOWED
+          - NOT_ACCEPTABLE
+          - NOT_FOUND
+          - PAYLOAD_TOO_LARGE
+          - RATE_LIMITED
+          - UNSUPPORTED_MEDIA_TYPE
+          - VALIDATION_FAILED
+        detail:
+          type: string
+          description: The English message.
+        errors:
+          type: array
+          description: The failed fields of a VALIDATION_FAILED response.
+          items:
+            $ref: "#/components/schemas/FieldViolation"
+        instance:
+          type: string
+          description: The request path.
+        status:
+          type: integer
+          format: int32
+          description: The HTTP status.
+        title:
+          type: string
+          description: The HTTP status phrase.
+        traceId:
+          type: string
+          description: The trace ID of the request.
+        type:
+          type: string
+          default: about:blank
+          description: Always about:blank.
+      required:
+      - code
+      - detail
+      - status
+      - title
+      - type
