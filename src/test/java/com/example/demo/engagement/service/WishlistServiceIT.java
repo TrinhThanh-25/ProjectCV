@@ -52,14 +52,13 @@ class WishlistServiceIT extends ServiceIntegrationSupport {
     }
 
     @Test
-    void addProduct_shouldRejectDuplicateProduct() {
+    void addProduct_shouldPreserveExistingProduct() {
         Long user = users.user();
         ProductFixtures.Catalog catalog = products.catalog();
         service.addProduct(user, catalog.productId());
 
-        assertThrows(BusinessConflictException.class, () ->
-            service.addProduct(user, catalog.productId())
-        );
+        service.addProduct(user, catalog.productId());
+        assertThat(service.getWishlist(user, pageable()).totalElements()).isEqualTo(1);
     }
 
     @Test

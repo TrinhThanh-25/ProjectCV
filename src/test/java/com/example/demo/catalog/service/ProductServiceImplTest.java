@@ -2,6 +2,7 @@ package com.example.demo.catalog.service;
 
 import static com.example.demo.testdata.catalog.ProductTestData.product;
 import static com.example.demo.testdata.catalog.ProductTestData.variant;
+import static com.example.demo.testdata.catalog.ProductTestData.variantWithPrice;
 import static com.example.demo.testdata.common.MoneyTestData.money;
 import static com.example.demo.testdata.common.PaginationTestData.page;
 import static com.example.demo.testdata.common.PaginationTestData.pageable;
@@ -23,6 +24,7 @@ import com.example.demo.catalog.entity.Product;
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.catalog.enums.ProductStatus;
 import com.example.demo.catalog.repository.ProductRepository;
+import com.example.demo.catalog.service.impl.ProductServiceImpl;
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.engagement.service.ReviewStatisticsService;
 import com.example.demo.order.service.OrderItemService;
@@ -100,12 +102,9 @@ class ProductServiceImplTest {
     @Test
     void getProductCard_shouldCalculatePriceRangeAndIncludeStatistics_whenSomeVariantPricesAreNull() {
         Product product = product();
-        ProductVariant low = variant();
-        low.setSellingPrice(money("20"));
-        ProductVariant high = variant();
-        high.setSellingPrice(money("99"));
-        ProductVariant missing = variant();
-        missing.setSellingPrice(null);
+        ProductVariant low = variantWithPrice(money("20"));
+        ProductVariant high = variantWithPrice(money("99"));
+        ProductVariant missing = variantWithPrice(null);
         when(productVariantService.getProductVariantEntitiesForProducts(List.of(3L))).thenReturn(
             List.of(high, missing, low)
         );
@@ -189,10 +188,8 @@ class ProductServiceImplTest {
         Product first = product();
         Product second = product();
         second.setId(30L);
-        ProductVariant firstVariant = variant();
-        firstVariant.setSellingPrice(money("20"));
-        ProductVariant secondVariant = variant();
-        secondVariant.setSellingPrice(money("90"));
+        ProductVariant firstVariant = variantWithPrice(money("20"));
+        ProductVariant secondVariant = variantWithPrice(money("90"));
         firstVariant.setProduct(first);
         secondVariant.setProduct(second);
         when(productVariantService.getProductVariantEntitiesForProducts(List.of(30L, 3L)))

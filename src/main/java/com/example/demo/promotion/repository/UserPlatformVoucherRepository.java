@@ -13,6 +13,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface UserPlatformVoucherRepository extends JpaRepository<UserPlatformVoucher, Long> {
+    @EntityGraph(attributePaths="platformVoucher")
+    java.util.List<UserPlatformVoucher> findByUserIdAndPlatformVoucherIdIn(Long userId, java.util.List<Long> ids);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<UserPlatformVoucher> findForUpdateByUserIdAndPlatformVoucherId(
         Long userId,
@@ -21,7 +24,7 @@ public interface UserPlatformVoucherRepository extends JpaRepository<UserPlatfor
 
     @EntityGraph(attributePaths = "platformVoucher")
     @Query("SELECT a FROM UserPlatformVoucher a WHERE a.user.id = :userId AND a.quantity > 0 " +
-        "AND (a.platformVoucher.validUntil IS NULL OR a.platformVoucher.validUntil >= :now)")
+        "AND (a.platformVoucher.validUntil IS NULL OR a.platformVoucher.validUntil > :now)")
     Page<UserPlatformVoucher> findRetrievableByUserId(
         @Param("userId") Long userId, @Param("now") Instant now, Pageable pageable
     );

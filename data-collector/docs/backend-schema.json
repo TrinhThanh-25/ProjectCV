@@ -1,0 +1,1299 @@
+{
+  "entityCount": 30,
+  "entities": [
+    {
+      "entity": "SocialAccount",
+      "table": "social_accounts",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "SocialProvider",
+          "name": "provider"
+        },
+        {
+          "javaType": "String",
+          "name": "providerUserId"
+        },
+        {
+          "javaType": "String",
+          "name": "providerEmail"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "linkedAt"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "lastLoginAt"
+        },
+        {
+          "javaType": "User",
+          "name": "user"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/auth/entity/SocialAccount.java",
+      "sourceSha256": "97efcc6d4189ee6cf38a6e3ba768207d7e1f725f3329eee21323c5529e126b01"
+    },
+    {
+      "entity": "Cart",
+      "table": "carts",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "User",
+          "name": "user"
+        },
+        {
+          "javaType": "List<CartItem>",
+          "name": "cartItems"
+        },
+        {
+          "javaType": "PlatformVoucher",
+          "name": "platformVoucher"
+        },
+        {
+          "javaType": "List<CartShopVoucher>",
+          "name": "shopVouchers"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/cart/entity/Cart.java",
+      "sourceSha256": "ffdb21b8401e6ba7a9628113a446bac81a68dadccd6713e6422ca007921365fc"
+    },
+    {
+      "entity": "CartItem",
+      "table": "cart_items",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "Integer",
+          "name": "quantity"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "addedAt"
+        },
+        {
+          "javaType": "Boolean",
+          "name": "isSelected"
+        },
+        {
+          "javaType": "Cart",
+          "name": "cart"
+        },
+        {
+          "javaType": "ProductVariant",
+          "name": "productVariant"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/cart/entity/CartItem.java",
+      "sourceSha256": "56532f1abdd6f25da7b03e751137be2997f1359451284125cfe472d1b04202cb"
+    },
+    {
+      "entity": "CartShopVoucher",
+      "table": "cart_shop_vouchers",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "Cart",
+          "name": "cart"
+        },
+        {
+          "javaType": "ShopVoucher",
+          "name": "shopVoucher"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/cart/entity/CartShopVoucher.java",
+      "sourceSha256": "62b73895ff0ce13b4e851ba49c858335655935bc3a2ece0c7a31709042a30b0e"
+    },
+    {
+      "entity": "Category",
+      "table": "categories",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "String",
+          "name": "categoryName"
+        },
+        {
+          "javaType": "String",
+          "name": "imageUrl"
+        },
+        {
+          "javaType": "List<Category>",
+          "name": "children"
+        },
+        {
+          "javaType": "Category",
+          "name": "parent"
+        },
+        {
+          "javaType": "List<Product>",
+          "name": "products"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/catalog/entity/Category.java",
+      "sourceSha256": "b5f82f17794c338b7822a621d2d01806691238adffb090b04453812387aa00df"
+    },
+    {
+      "entity": "Inventory",
+      "table": "inventories",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "Integer",
+          "name": "onHandQuantity"
+        },
+        {
+          "javaType": "Integer",
+          "name": "reservedQuantity"
+        },
+        {
+          "javaType": "ProductVariant",
+          "name": "productVariant"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/catalog/entity/Inventory.java",
+      "sourceSha256": "bed983d05825f0ca233bcdf9c284596a8570fcc0f6202095fc34b603ecbe88e1"
+    },
+    {
+      "entity": "Product",
+      "table": "products",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "String",
+          "name": "productName"
+        },
+        {
+          "javaType": "String",
+          "name": "description"
+        },
+        {
+          "javaType": "ProductStatus",
+          "name": "productStatus"
+        },
+        {
+          "javaType": "List<String>",
+          "name": "imageUrls"
+        },
+        {
+          "javaType": "Shop",
+          "name": "shop"
+        },
+        {
+          "javaType": "Category",
+          "name": "category"
+        },
+        {
+          "javaType": "List<ProductVariant>",
+          "name": "variants"
+        },
+        {
+          "javaType": "List<Wishlist>",
+          "name": "wishlistItems"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/catalog/entity/Product.java",
+      "sourceSha256": "3f3aac3e201938d37899182aab4004253a6d9037b4a1e72a6f311ea4357608f7"
+    },
+    {
+      "entity": "ProductVariant",
+      "table": "product_variants",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "String",
+          "name": "sku"
+        },
+        {
+          "javaType": "String",
+          "name": "optionCombination"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "sellingPrice"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "weight"
+        },
+        {
+          "javaType": "String",
+          "name": "imageUrl"
+        },
+        {
+          "javaType": "Product",
+          "name": "product"
+        },
+        {
+          "javaType": "Inventory",
+          "name": "inventory"
+        },
+        {
+          "javaType": "List<CartItem>",
+          "name": "cartItems"
+        },
+        {
+          "javaType": "List<OrderItem>",
+          "name": "orderItems"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/catalog/entity/ProductVariant.java",
+      "sourceSha256": "c24fb282362a9b50f61c8312fa64aef488d1a7be0391591bd1aba400739abbca"
+    },
+    {
+      "entity": "Review",
+      "table": "reviews",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "Integer",
+          "name": "rating"
+        },
+        {
+          "javaType": "String",
+          "name": "comment"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "createdAt"
+        },
+        {
+          "javaType": "List<String>",
+          "name": "imageUrls"
+        },
+        {
+          "javaType": "OrderItem",
+          "name": "orderItem"
+        },
+        {
+          "javaType": "User",
+          "name": "user"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/engagement/entity/Review.java",
+      "sourceSha256": "c802c3d064b062ae96895735ff9ff986ec65f7c78a7213838c884b8e30e4f793"
+    },
+    {
+      "entity": "UserShopFollow",
+      "table": "user_shop_follows",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "followedAt"
+        },
+        {
+          "javaType": "User",
+          "name": "user"
+        },
+        {
+          "javaType": "Shop",
+          "name": "shop"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/engagement/entity/UserShopFollow.java",
+      "sourceSha256": "e8a84ace6e9d79fe697cfcf4b333176ea4caaebb7f3289cab976f9316bfa1eb6"
+    },
+    {
+      "entity": "Wishlist",
+      "table": "wishlist",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "addedAt"
+        },
+        {
+          "javaType": "User",
+          "name": "user"
+        },
+        {
+          "javaType": "Product",
+          "name": "product"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/engagement/entity/Wishlist.java",
+      "sourceSha256": "2ba6cde67e602f9fb1517519e860cd897f867d995267bfd1ae269b5aba2a1e17"
+    },
+    {
+      "entity": "MediaAsset",
+      "table": "media_assets",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "User",
+          "name": "user"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/media/entity/MediaAsset.java",
+      "sourceSha256": "92084d484e895b8f56163537b21e113319af2fab9f615e250b00d298ab273b0a"
+    },
+    {
+      "entity": "Checkout",
+      "table": "checkouts",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "placedAt"
+        },
+        {
+          "javaType": "CurrencyCode",
+          "name": "currency"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "payableTotal"
+        },
+        {
+          "javaType": "CheckoutStatus",
+          "name": "checkoutStatus"
+        },
+        {
+          "javaType": "User",
+          "name": "user"
+        },
+        {
+          "javaType": "List<Order>",
+          "name": "orders"
+        },
+        {
+          "javaType": "PlatformVoucherRedemption",
+          "name": "platformVoucherRedemption"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/order/entity/Checkout.java",
+      "sourceSha256": "ee32ec52d88b9fddf4ca075fed8a37487ebdef6de34bc3e86e670f61e5943b73"
+    },
+    {
+      "entity": "Order",
+      "table": "orders",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "String",
+          "name": "orderNumber"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "placedAt"
+        },
+        {
+          "javaType": "OrderStatus",
+          "name": "orderStatus"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "merchandiseTotal"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "discountTotal"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "shippingFee"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "payableTotal"
+        },
+        {
+          "javaType": "String",
+          "name": "recipientNameSnapshot"
+        },
+        {
+          "javaType": "String",
+          "name": "recipientPhoneSnapshot"
+        },
+        {
+          "javaType": "String",
+          "name": "deliveryAddressSnapshot"
+        },
+        {
+          "javaType": "Checkout",
+          "name": "checkout"
+        },
+        {
+          "javaType": "Shop",
+          "name": "shop"
+        },
+        {
+          "javaType": "List<OrderItem>",
+          "name": "orderItems"
+        },
+        {
+          "javaType": "List<Shipment>",
+          "name": "shipments"
+        },
+        {
+          "javaType": "ShopVoucherRedemption",
+          "name": "shopVoucherRedemption"
+        },
+        {
+          "javaType": "List<Payment>",
+          "name": "payments"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/order/entity/Order.java",
+      "sourceSha256": "12dda1d216efd1a07c209baa2589d2f206b81f8eee59650adc4727a8802fd30a"
+    },
+    {
+      "entity": "OrderItem",
+      "table": "order_items",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "String",
+          "name": "productNameSnapshot"
+        },
+        {
+          "javaType": "String",
+          "name": "variantOptionsSnapshot"
+        },
+        {
+          "javaType": "String",
+          "name": "imageUrlSnapshot"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "unitPriceSnapshot"
+        },
+        {
+          "javaType": "Integer",
+          "name": "quantity"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "discountAmount"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "lineTotal"
+        },
+        {
+          "javaType": "Order",
+          "name": "order"
+        },
+        {
+          "javaType": "ProductVariant",
+          "name": "productVariant"
+        },
+        {
+          "javaType": "List<ShipmentItem>",
+          "name": "shipmentItems"
+        },
+        {
+          "javaType": "Review",
+          "name": "review"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/order/entity/OrderItem.java",
+      "sourceSha256": "5c6ff427565ecf371b09459f0de75ba24f40feced15f169c83cd231e27c32fe7"
+    },
+    {
+      "entity": "Payment",
+      "table": "payments",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "PaymentMethod",
+          "name": "paymentMethod"
+        },
+        {
+          "javaType": "String",
+          "name": "providerReference"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "amount"
+        },
+        {
+          "javaType": "PaymentStatus",
+          "name": "paymentStatus"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "paidAt"
+        },
+        {
+          "javaType": "Order",
+          "name": "order"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/payment/entity/Payment.java",
+      "sourceSha256": "6e2b1235766bd5982b88fa9725325517c4388a9dd99a823410c8584fc3943b37"
+    },
+    {
+      "entity": "PlatformVoucher",
+      "table": "platform_vouchers",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "String",
+          "name": "title"
+        },
+        {
+          "javaType": "String",
+          "name": "description"
+        },
+        {
+          "javaType": "String",
+          "name": "voucherCode"
+        },
+        {
+          "javaType": "DiscountType",
+          "name": "discountType"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "discountValue"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "minimumSpend"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "maximumDiscount"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "validFrom"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "validUntil"
+        },
+        {
+          "javaType": "Integer",
+          "name": "usageLimit"
+        },
+        {
+          "javaType": "List<UserPlatformVoucher>",
+          "name": "userPlatformVouchers"
+        },
+        {
+          "javaType": "List<PlatformVoucherRedemption>",
+          "name": "redemptions"
+        },
+        {
+          "javaType": "List<Cart>",
+          "name": "carts"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/promotion/entity/PlatformVoucher.java",
+      "sourceSha256": "cf02847aad1867c6c28dfc1bc404478d3fe7ae6fb1d3e53accad2f5ef5e5855e"
+    },
+    {
+      "entity": "PlatformVoucherRedemption",
+      "table": "platform_voucher_redemptions",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "appliedDiscount"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "redeemedAt"
+        },
+        {
+          "javaType": "RedemptionStatus",
+          "name": "redemptionStatus"
+        },
+        {
+          "javaType": "PlatformVoucher",
+          "name": "platformVoucher"
+        },
+        {
+          "javaType": "Checkout",
+          "name": "checkout"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/promotion/entity/PlatformVoucherRedemption.java",
+      "sourceSha256": "99b91a0507ba7a03a38ad65882f33ce8bfa79afbf1bea7bdc5a75d313d964cca"
+    },
+    {
+      "entity": "ShopVoucher",
+      "table": "shop_vouchers",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "String",
+          "name": "title"
+        },
+        {
+          "javaType": "String",
+          "name": "description"
+        },
+        {
+          "javaType": "String",
+          "name": "voucherCode"
+        },
+        {
+          "javaType": "DiscountType",
+          "name": "discountType"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "discountValue"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "minimumSpend"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "maximumDiscount"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "validFrom"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "validUntil"
+        },
+        {
+          "javaType": "Integer",
+          "name": "usageLimit"
+        },
+        {
+          "javaType": "Shop",
+          "name": "shop"
+        },
+        {
+          "javaType": "List<ShopVoucherRedemption>",
+          "name": "redemptions"
+        },
+        {
+          "javaType": "List<CartShopVoucher>",
+          "name": "cartSelections"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/promotion/entity/ShopVoucher.java",
+      "sourceSha256": "4a32909e52aa2fe9ded1bfc2825d6aebd9dacfb6c37b16e32066f4d1e3feb930"
+    },
+    {
+      "entity": "ShopVoucherRedemption",
+      "table": "shop_voucher_redemptions",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "BigDecimal",
+          "name": "appliedDiscount"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "redeemedAt"
+        },
+        {
+          "javaType": "RedemptionStatus",
+          "name": "redemptionStatus"
+        },
+        {
+          "javaType": "ShopVoucher",
+          "name": "shopVoucher"
+        },
+        {
+          "javaType": "Order",
+          "name": "order"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/promotion/entity/ShopVoucherRedemption.java",
+      "sourceSha256": "5b21f69dc58b46451dc1ac8b5c068611a2704373edd44b1f6325707f83bf1d99"
+    },
+    {
+      "entity": "UserPlatformVoucher",
+      "table": "user_platform_vouchers",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "Integer",
+          "name": "quantity"
+        },
+        {
+          "javaType": "User",
+          "name": "user"
+        },
+        {
+          "javaType": "PlatformVoucher",
+          "name": "platformVoucher"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/promotion/entity/UserPlatformVoucher.java",
+      "sourceSha256": "a2d74a2a536829f573b0fe674ff8998640d09cd3787fbad9dfef45fba53b3779"
+    },
+    {
+      "entity": "Carrier",
+      "table": "carriers",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "String",
+          "name": "carrierName"
+        },
+        {
+          "javaType": "List<Shipment>",
+          "name": "shipments"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/shipping/entity/Carrier.java",
+      "sourceSha256": "1d1e271931bb15091f642bccc2ab1f6775f5db8641aacaa4adee24d453823c26"
+    },
+    {
+      "entity": "Shipment",
+      "table": "shipments",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "String",
+          "name": "trackingNumber"
+        },
+        {
+          "javaType": "ShipmentStatus",
+          "name": "shipmentStatus"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "estimatedDeliveryAt"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "shippedAt"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "deliveredAt"
+        },
+        {
+          "javaType": "Order",
+          "name": "order"
+        },
+        {
+          "javaType": "Carrier",
+          "name": "carrier"
+        },
+        {
+          "javaType": "List<ShipmentItem>",
+          "name": "shipmentItems"
+        },
+        {
+          "javaType": "List<ShipmentTrackingEvent>",
+          "name": "trackingEvents"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/shipping/entity/Shipment.java",
+      "sourceSha256": "b9c09fee5c5cc4c1c12b27cc1e6a95eb7c6f72e460df2259d095f2dbb26c0b6f"
+    },
+    {
+      "entity": "ShipmentItem",
+      "table": "shipment_items",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "Integer",
+          "name": "quantity"
+        },
+        {
+          "javaType": "Shipment",
+          "name": "shipment"
+        },
+        {
+          "javaType": "OrderItem",
+          "name": "orderItem"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/shipping/entity/ShipmentItem.java",
+      "sourceSha256": "297e336e45404b3d044140c1dc2a5c203e71375f8888a94f17020f468a472cb5"
+    },
+    {
+      "entity": "ShipmentTrackingEvent",
+      "table": "shipment_tracking_events",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "ShipmentStatus",
+          "name": "status"
+        },
+        {
+          "javaType": "String",
+          "name": "title"
+        },
+        {
+          "javaType": "String",
+          "name": "description"
+        },
+        {
+          "javaType": "String",
+          "name": "location"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "occurredAt"
+        },
+        {
+          "javaType": "Shipment",
+          "name": "shipment"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/shipping/entity/ShipmentTrackingEvent.java",
+      "sourceSha256": "b6ae508422bcb6e8c66ccec271aefe9055c3c9dfc499d73e9b9e1e60d8fa72f3"
+    },
+    {
+      "entity": "Shop",
+      "table": "shops",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "String",
+          "name": "shopName"
+        },
+        {
+          "javaType": "String",
+          "name": "description"
+        },
+        {
+          "javaType": "ShopStatus",
+          "name": "shopStatus"
+        },
+        {
+          "javaType": "String",
+          "name": "address"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "joinDate"
+        },
+        {
+          "javaType": "String",
+          "name": "profileImageUrl"
+        },
+        {
+          "javaType": "User",
+          "name": "owner"
+        },
+        {
+          "javaType": "List<Product>",
+          "name": "products"
+        },
+        {
+          "javaType": "List<Order>",
+          "name": "orders"
+        },
+        {
+          "javaType": "List<ShopVoucher>",
+          "name": "shopVouchers"
+        },
+        {
+          "javaType": "List<UserShopFollow>",
+          "name": "followers"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/shop/entity/Shop.java",
+      "sourceSha256": "f4c71d0c389c7af0e05d0f4290b9fee73d93bcaf138ece075b533b1a285d215b"
+    },
+    {
+      "entity": "Address",
+      "table": "addresses",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "String",
+          "name": "recipientName"
+        },
+        {
+          "javaType": "String",
+          "name": "recipientPhone"
+        },
+        {
+          "javaType": "String",
+          "name": "addressText"
+        },
+        {
+          "javaType": "Boolean",
+          "name": "isDefault"
+        },
+        {
+          "javaType": "User",
+          "name": "user"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/user/entity/Address.java",
+      "sourceSha256": "afe3f85483f80c4658b3c8f13736c51bb602cda2f10b79ec52767908f7592127"
+    },
+    {
+      "entity": "Permission",
+      "table": "permissions",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "PermissionName",
+          "name": "permissionName"
+        },
+        {
+          "javaType": "List<Role>",
+          "name": "roles"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/user/entity/Permission.java",
+      "sourceSha256": "804a85daf2e42cc18c4d26ab6534a2833c58e26cf7ea7506bbfcba5e60253ffa"
+    },
+    {
+      "entity": "Role",
+      "table": "roles",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "RoleName",
+          "name": "roleName"
+        },
+        {
+          "javaType": "List<User>",
+          "name": "users"
+        },
+        {
+          "javaType": "List<Permission>",
+          "name": "permissions"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/user/entity/Role.java",
+      "sourceSha256": "fd113b85a518fa5b743ec74b28287030aed1dec86a312913f729e9417e36866a"
+    },
+    {
+      "entity": "User",
+      "table": "users",
+      "fields": [
+        {
+          "javaType": "Long",
+          "name": "id"
+        },
+        {
+          "javaType": "String",
+          "name": "displayName"
+        },
+        {
+          "javaType": "String",
+          "name": "username"
+        },
+        {
+          "javaType": "String",
+          "name": "password"
+        },
+        {
+          "javaType": "String",
+          "name": "email"
+        },
+        {
+          "javaType": "String",
+          "name": "phoneNumber"
+        },
+        {
+          "javaType": "AccountStatus",
+          "name": "accountStatus"
+        },
+        {
+          "javaType": "Gender",
+          "name": "gender"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "dateOfBirth"
+        },
+        {
+          "javaType": "LocalDateTime",
+          "name": "joinedAt"
+        },
+        {
+          "javaType": "String",
+          "name": "profileImageUrl"
+        },
+        {
+          "javaType": "List<Role>",
+          "name": "roles"
+        },
+        {
+          "javaType": "List<Address>",
+          "name": "addresses"
+        },
+        {
+          "javaType": "Shop",
+          "name": "shop"
+        },
+        {
+          "javaType": "Cart",
+          "name": "cart"
+        },
+        {
+          "javaType": "List<Checkout>",
+          "name": "checkouts"
+        },
+        {
+          "javaType": "List<UserPlatformVoucher>",
+          "name": "userPlatformVouchers"
+        },
+        {
+          "javaType": "List<Review>",
+          "name": "reviews"
+        },
+        {
+          "javaType": "List<Wishlist>",
+          "name": "wishlistItems"
+        },
+        {
+          "javaType": "List<UserShopFollow>",
+          "name": "shopFollows"
+        },
+        {
+          "javaType": "List<MediaAsset>",
+          "name": "mediaAssets"
+        },
+        {
+          "javaType": "List<SocialAccount>",
+          "name": "socialAccounts"
+        }
+      ],
+      "sourceFile": "Backend/demo/src/main/java/com/example/demo/user/entity/User.java",
+      "sourceSha256": "d7364730357eb5be07b84c25dcd0bb6652ad813344abd5aa98a1e99a3572c561"
+    }
+  ],
+  "enums": [
+    {
+      "enum": "SocialProvider",
+      "values": [
+        "GOOGLE",
+        "FACEBOOK"
+      ]
+    },
+    {
+      "enum": "ProductStatus",
+      "values": [
+        "DRAFT",
+        "ACTIVE",
+        "INACTIVE",
+        "DELETED"
+      ]
+    },
+    {
+      "enum": "CheckoutStatus",
+      "values": [
+        "PENDING",
+        "COMPLETED",
+        "EXPIRED"
+      ]
+    },
+    {
+      "enum": "CurrencyCode",
+      "values": [
+        "VND",
+        "USD"
+      ]
+    },
+    {
+      "enum": "OrderStatus",
+      "values": [
+        "PENDING",
+        "CONFIRMED",
+        "PROCESSING",
+        "SHIPPED",
+        "DELIVERED",
+        "COMPLETED"
+      ]
+    },
+    {
+      "enum": "PaymentMethod",
+      "values": [
+        "COD",
+        "CREDIT_CARD",
+        "BANK_TRANSFER",
+        "E_WALLET"
+      ]
+    },
+    {
+      "enum": "PaymentStatus",
+      "values": [
+        "PENDING",
+        "SUCCESS",
+        "FAILED"
+      ]
+    },
+    {
+      "enum": "DiscountType",
+      "values": [
+        "FIXED_AMOUNT",
+        "PERCENTAGE"
+      ]
+    },
+    {
+      "enum": "RedemptionStatus",
+      "values": [
+        "PENDING",
+        "APPLIED",
+        "CANCELLED",
+        "REVERSED"
+      ]
+    },
+    {
+      "enum": "ShipmentStatus",
+      "values": [
+        "PENDING",
+        "READY_TO_SHIP",
+        "SHIPPED",
+        "IN_TRANSIT",
+        "DELIVERED",
+        "FAILED"
+      ]
+    },
+    {
+      "enum": "ShopStatus",
+      "values": [
+        "PENDING",
+        "ACTIVE",
+        "SUSPENDED",
+        "CLOSED"
+      ]
+    },
+    {
+      "enum": "AccountStatus",
+      "values": [
+        "ACTIVE",
+        "INACTIVE",
+        "SUSPENDED",
+        "BANNED"
+      ]
+    },
+    {
+      "enum": "Gender",
+      "values": [
+        "MALE",
+        "FEMALE",
+        "OTHER"
+      ]
+    },
+    {
+      "enum": "PermissionName",
+      "values": [
+        "PROFILE_MANAGE",
+        "ADDRESS_MANAGE",
+        "CART_MANAGE",
+        "WISHLIST_MANAGE",
+        "SHOP_FOLLOW_MANAGE",
+        "ORDER_MANAGE",
+        "PAYMENT_MANAGE",
+        "REVIEW_MANAGE",
+        "SHIPMENT_READ",
+        "PLATFORM_VOUCHER_READ",
+        "MEDIA_MANAGE",
+        "USER_MANAGE",
+        "PLATFORM_VOUCHER_MANAGE"
+      ]
+    },
+    {
+      "enum": "RoleName",
+      "values": [
+        "USER",
+        "ADMIN"
+      ]
+    }
+  ],
+  "erdFiles": [
+    "Database-Design/conceptual/account-shop.puml",
+    "Database-Design/conceptual/catalog.puml",
+    "Database-Design/conceptual/engagement.puml",
+    "Database-Design/conceptual/master.puml",
+    "Database-Design/conceptual/overview.puml",
+    "Database-Design/conceptual/payment-shipping.puml",
+    "Database-Design/conceptual/promotion.puml",
+    "Database-Design/conceptual/purchasing.puml"
+  ],
+  "backendModified": false
+}

@@ -11,6 +11,7 @@ import com.example.demo.catalog.entity.Inventory;
 import com.example.demo.catalog.entity.Product;
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.catalog.enums.ProductStatus;
+import com.example.demo.media.entity.ImageUpload;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 
@@ -34,11 +35,31 @@ public final class ProductTestData {
         variant.setSellingPrice(money("100.00"));
         variant.setOptionCombination("Blue / M");
         variant.setImage(image(20L));
-        Inventory inventory = new Inventory();
-        inventory.setOnHandQuantity(10);
-        inventory.setReservedQuantity(2);
-        variant.setInventory(inventory);
+        variant.setInventory(inventory(10, 2));
         return variant;
+    }
+
+    public static Inventory inventory(Integer onHand, Integer reserved) {
+        Inventory inventory = new Inventory();
+        inventory.setOnHandQuantity(onHand);
+        inventory.setReservedQuantity(reserved);
+        return inventory;
+    }
+
+    public static ProductVariant variantWithPrice(BigDecimal price) {
+        ProductVariant variant = variant();
+        variant.setSellingPrice(price);
+        return variant;
+    }
+
+    public static Product productWithImages(Long... imageIds) {
+        Product product = product();
+        ArrayList<ImageUpload> images = new ArrayList<>();
+        for (Long imageId : imageIds) {
+            images.add(image(imageId));
+        }
+        product.setImages(images);
+        return product;
     }
 
     public static Product activeProduct() {

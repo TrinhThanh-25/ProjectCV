@@ -66,7 +66,7 @@ class OrderServiceIT extends ServiceIntegrationSupport {
     }
 
     @Test
-    void payForOrder_shouldConsumeReservationAndKeepPendingDeliveryStatus_whenPaymentSucceeds() {
+    void payForOrder_shouldKeepReservationAndPendingDeliveryStatus_whenPaymentSucceeds() {
         OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.PENDING);
         payments.payment(purchase.orderId(), PaymentStatus.PENDING);
         service.payForOrder(purchase.userId(), purchase.orderId());
@@ -84,21 +84,21 @@ class OrderServiceIT extends ServiceIntegrationSupport {
                 Integer.class,
                 purchase.catalog().variantId()
             )
-        ).isEqualTo(8);
+        ).isEqualTo(10);
         assertThat(
             jdbc.queryForObject(
                 "SELECT reserved_quantity FROM inventories WHERE product_variant_id=?",
                 Integer.class,
                 purchase.catalog().variantId()
             )
-        ).isEqualTo(0);
+        ).isEqualTo(2);
         assertThat(
             service.getOrder(purchase.userId(), purchase.orderId()).getOrderStatus()
         ).isEqualTo(OrderStatus.PENDING);
     }
 
     @Test
-    void payForOrder_shouldRollBackPayment_whenStockReductionFails() {
+    void payForOrder_shouldNotMutateInventoryDuringPayment() {
         OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.PENDING);
         payments.payment(purchase.orderId(), PaymentStatus.PENDING);
         jdbc.update(
@@ -106,23 +106,21 @@ class OrderServiceIT extends ServiceIntegrationSupport {
             purchase.catalog().variantId()
         );
 
-        assertThrows(InsufficientStockException.class, () ->
-            service.payForOrder(purchase.userId(), purchase.orderId())
-        );
+        service.payForOrder(purchase.userId(), purchase.orderId());
         assertThat(
             jdbc.queryForObject(
                 "SELECT payment_status FROM payments WHERE order_id=?",
                 String.class,
                 purchase.orderId()
             )
-        ).isEqualTo("PENDING");
+        ).isEqualTo("SUCCESS");
         assertThat(
             jdbc.queryForObject(
                 "SELECT paid_at FROM payments WHERE order_id=?",
                 OffsetDateTime.class,
                 purchase.orderId()
             )
-        ).isNull();
+        ).isNotNull();
         assertThat(
             jdbc.queryForObject(
                 "SELECT on_hand_quantity FROM inventories WHERE product_variant_id=?",
@@ -140,6 +138,7 @@ class OrderServiceIT extends ServiceIntegrationSupport {
             service.getOrderEntity(purchase.userId(), purchase.orderId()),
             new BigDecimal("10")
         );
+        service.applyPlatformDiscount(service.getOrderEntity(purchase.userId(), purchase.orderId()), new BigDecimal("10"));
         OrderResponse response = service.getOrder(purchase.userId(), purchase.orderId());
 
         assertThat(new BigDecimal("180").compareTo(response.getPayableTotal())).isEqualTo(0);

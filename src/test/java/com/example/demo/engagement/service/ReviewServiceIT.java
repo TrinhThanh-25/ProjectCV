@@ -15,6 +15,7 @@ import com.example.demo.fixture.engagement.ReviewFixtures;
 import com.example.demo.fixture.media.ImageUploadFixtures;
 import com.example.demo.fixture.order.OrderFixtures;
 import com.example.demo.order.enums.OrderStatus;
+import com.example.demo.testdata.engagement.EngagementTestData;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,11 +45,13 @@ class ReviewServiceIT extends ServiceIntegrationSupport {
             avatar,
             purchase.userId()
         );
+        ReviewRequest request = persistReviewRequest(4, purchase.userId());
+
         ReviewResponse created = service.createReview(
             purchase.userId(),
             purchase.orderId(),
             purchase.itemId(),
-            request(4, purchase.userId())
+            request
         );
         ReviewResponse loaded = service
             .getReviewsForProduct(purchase.catalog().productId(), pageable()).content()
@@ -64,13 +67,14 @@ class ReviewServiceIT extends ServiceIntegrationSupport {
     void createReview_shouldRejectDuplicateReview() {
         OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.DELIVERED);
         reviews.review(purchase, 3);
+        ReviewRequest request = persistReviewRequest(4, purchase.userId());
 
         assertThrows(BusinessConflictException.class, () ->
             service.createReview(
                 purchase.userId(),
                 purchase.orderId(),
                 purchase.itemId(),
-                request(4, purchase.userId())
+                request
             )
         );
     }
@@ -78,9 +82,10 @@ class ReviewServiceIT extends ServiceIntegrationSupport {
     @Test
     void createReview_shouldRejectPendingOrder() {
         OrderFixtures.Purchase pending = orders.purchase(OrderStatus.PENDING);
+        ReviewRequest request = persistReviewRequest(4, pending.userId());
 
         assertThrows(OrderItemNotReviewableException.class, () ->
-            service.createReview(pending.userId(), pending.orderId(), pending.itemId(), request(4, pending.userId()))
+            service.createReview(pending.userId(), pending.orderId(), pending.itemId(), request)
         );
     }
 
@@ -88,11 +93,13 @@ class ReviewServiceIT extends ServiceIntegrationSupport {
     void updateReviewForOrderItem_shouldPersistUpdatedRating() {
         OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.COMPLETED);
         reviews.review(purchase, 4);
+        ReviewRequest request = persistReviewRequest(5, purchase.userId());
+
         service.updateReviewForOrderItem(
             purchase.userId(),
             purchase.orderId(),
             purchase.itemId(),
-            request(5, purchase.userId())
+            request
         );
 
         assertThat(
@@ -104,17 +111,15 @@ class ReviewServiceIT extends ServiceIntegrationSupport {
     void updateReviewForOrderItem_shouldRejectForeignReview() {
         OrderFixtures.Purchase purchase = orders.purchase(OrderStatus.DELIVERED);
         reviews.review(purchase, 3);
+        ReviewRequest request = persistReviewRequest(5, purchase.userId());
 
         assertThrows(ResourceNotFoundException.class, () ->
-            service.updateReviewForOrderItem(-1L, purchase.orderId(), purchase.itemId(), request(5, purchase.userId()))
+            service.updateReviewForOrderItem(-1L, purchase.orderId(), purchase.itemId(), request)
         );
     }
 
-    private ReviewRequest request(int rating, Long userId) {
-        ReviewRequest request = new ReviewRequest();
-        request.setRating(rating);
-        request.setComment("Review comment");
-        request.setImageIds(List.of(new ImageUploadFixtures(entityManager, transactionManager).image(userId)));
-        return request;
+    private ReviewRequest persistReviewRequest(int rating, Long userId) {
+        Long imageId = new ImageUploadFixtures(entityManager, transactionManager).image(userId);
+        return EngagementTestData.reviewRequest(rating, "Review comment", List.of(imageId));
     }
 }

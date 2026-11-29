@@ -1,0 +1,2508 @@
+{
+  "info": {
+    "name": "ProjectCV Source Import",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Source endpoints (68)",
+      "description": "All 68 controller endpoints from current source. Set baseUrl, username, password and resource IDs. Run CSRF, then login. Cookie authentication. Admin endpoints are 501 stubs.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const defaults = {\"baseUrl\":\"http://localhost:8080\",\"username\":\"demo_user\",\"password\":\"Demo@12345\",\"newPassword\":\"Demo@54321\",\"csrfToken\":\"\",\"productStatus\":\"ACTIVE\",\"shopStatus\":\"ACTIVE\",\"accountStatus\":\"ACTIVE\",\"roleName\":\"USER\",\"addressId\":\"1\",\"userId\":\"1\",\"shopId\":\"1\",\"voucherId\":\"1\",\"orderId\":\"1\",\"imageId\":\"1\",\"orderItemId\":\"1\",\"productId\":\"1\",\"itemId\":\"1\"};",
+              "Object.entries(defaults).forEach(([key, value]) => { if (pm.collectionVariables.get(key) === undefined) pm.collectionVariables.set(key, value); });",
+              "if (![\"GET\", \"HEAD\", \"OPTIONS\"].includes(pm.request.method)) {",
+              "  pm.sendRequest({url: pm.variables.replaceIn(\"{{baseUrl}}/api/csrf\"), method: \"GET\"}, function (err, res) {",
+              "    if (err || res.code !== 200) { throw new Error(\"Unable to get CSRF token\"); }",
+              "    const csrf = res.json();",
+              "    pm.collectionVariables.set(\"csrfToken\", csrf.token);",
+              "    pm.request.headers.upsert({key: csrf.headerName || \"X-XSRF-TOKEN\", value: csrf.token});",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Address",
+          "item": [
+            {
+              "name": "POST createAddress",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotencyKey}}",
+                    "type": "text",
+                    "description": "Reuse for the same logical command. Set a new client key for a new intention; do not regenerate on resend."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/addresses",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "addresses"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\user\\controller\\AddressController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"recipientName\": \"Nguyen Van A\",\n  \"recipientPhone\": \"0900000000\",\n  \"addressText\": \"123 Nguyen Trai, TP Ho Chi Minh\",\n  \"isDefault\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET getAddresses",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/addresses",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "addresses"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\user\\controller\\AddressController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "GET getAddress",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/addresses/{{addressId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "addresses",
+                    "{{addressId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\user\\controller\\AddressController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "PUT updateAddress",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/addresses/{{addressId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "addresses",
+                    "{{addressId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\user\\controller\\AddressController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"recipientName\": \"Nguyen Van A\",\n  \"recipientPhone\": \"0900000000\",\n  \"addressText\": \"123 Nguyen Trai, TP Ho Chi Minh\",\n  \"isDefault\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE deleteAddress",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/addresses/{{addressId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "addresses",
+                    "{{addressId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\user\\controller\\AddressController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Me",
+          "item": [
+            {
+              "name": "GET getCurrentUser",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\user\\controller\\MeController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "PUT updateCurrentUser",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\user\\controller\\MeController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"displayName\": \"Demo User\",\n  \"username\": \"{{username}}\",\n  \"email\": \"demo@example.com\",\n  \"phoneNumber\": \"0900000000\",\n  \"gender\": \"MALE\",\n  \"dateOfBirth\": \"2000-01-01T00:00:00\",\n  \"profileImageId\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET getCurrentUserRoles",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/roles",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "roles"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\user\\controller\\MeController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "User",
+          "item": [
+            {
+              "name": "GET getUser",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/users/{{userId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "users",
+                    "{{userId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\user\\controller\\UserController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Shop",
+          "item": [
+            {
+              "name": "GET getShop",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/shops/{{shopId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "shops",
+                    "{{shopId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\shop\\controller\\ShopController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "GET getShopProducts",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/shops/{{shopId}}/products?page=0&size=20&sort=id,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "shops",
+                    "{{shopId}}",
+                    "products"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "id,desc"
+                    }
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\shop\\controller\\ShopController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "ShopVoucher",
+          "item": [
+            {
+              "name": "GET getShopVouchers",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/shops/{{shopId}}/vouchers?page=0&size=20&sort=id,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "shops",
+                    "{{shopId}}",
+                    "vouchers"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "id,desc"
+                    }
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\promotion\\controller\\ShopVoucherController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "GET getShopVoucher",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/shops/{{shopId}}/vouchers/{{voucherId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "shops",
+                    "{{shopId}}",
+                    "vouchers",
+                    "{{voucherId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\promotion\\controller\\ShopVoucherController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "UserPlatformVoucher",
+          "item": [
+            {
+              "name": "GET getPlatformVouchers",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/platform-vouchers?page=0&size=20&sort=id,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "platform-vouchers"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "id,desc"
+                    }
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\promotion\\controller\\UserPlatformVoucherController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "GET getPlatformVoucher",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/platform-vouchers/{{voucherId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "platform-vouchers",
+                    "{{voucherId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\promotion\\controller\\UserPlatformVoucherController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Voucher",
+          "item": [
+            {
+              "name": "GET getPlatformVouchers",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/platform-vouchers?page=0&size=20&sort=id,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "platform-vouchers"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "id,desc"
+                    }
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\promotion\\controller\\VoucherController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "GET getPlatformVoucher",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/platform-vouchers/{{voucherId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "platform-vouchers",
+                    "{{voucherId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\promotion\\controller\\VoucherController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Order",
+          "item": [
+            {
+              "name": "GET getOrdersForUser",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/orders?page=0&size=20&sort=placedAt,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "orders"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "placedAt,desc"
+                    }
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\order\\controller\\OrderController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "GET getOrder",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/orders/{{orderId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "orders",
+                    "{{orderId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\order\\controller\\OrderController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "POST payForOrder",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotencyKey}}",
+                    "type": "text",
+                    "description": "Reuse for the same logical command. Set a new client key for a new intention; do not regenerate on resend."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/orders/{{orderId}}/pay",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "orders",
+                    "{{orderId}}",
+                    "pay"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\order\\controller\\OrderController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "ImageReference",
+          "item": [
+            {
+              "name": "GET getImageDownload",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/images/{{imageId}}/download",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "images",
+                    "{{imageId}}",
+                    "download"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\media\\controller\\ImageReferenceController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "ImageUpload",
+          "item": [
+            {
+              "name": "POST createImageUpload",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/image-uploads",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "image-uploads"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\media\\controller\\ImageUploadController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"contentType\": \"image/jpeg\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST completeImageUpload",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/image-uploads/{{imageId}}/complete",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "image-uploads",
+                    "{{imageId}}",
+                    "complete"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\media\\controller\\ImageUploadController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "FollowedShop",
+          "item": [
+            {
+              "name": "GET getFollowedShops",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/followed-shops?page=0&size=20&sort=followedAt,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "followed-shops"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "followedAt,desc"
+                    }
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\engagement\\controller\\FollowedShopController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "POST followShop",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/followed-shops/{{shopId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "followed-shops",
+                    "{{shopId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\engagement\\controller\\FollowedShopController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE unfollowShop",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/followed-shops/{{shopId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "followed-shops",
+                    "{{shopId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\engagement\\controller\\FollowedShopController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "OrderItemReview",
+          "item": [
+            {
+              "name": "POST createReview",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotencyKey}}",
+                    "type": "text",
+                    "description": "Reuse for the same logical command. Set a new client key for a new intention; do not regenerate on resend."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/orders/{{orderId}}/items/{{orderItemId}}/review",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "orders",
+                    "{{orderId}}",
+                    "items",
+                    "{{orderItemId}}",
+                    "review"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\engagement\\controller\\OrderItemReviewController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rating\": 5,\n  \"comment\": \"San pham tot\",\n  \"imageIds\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PUT updateReview",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/orders/{{orderId}}/items/{{orderItemId}}/review",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "orders",
+                    "{{orderId}}",
+                    "items",
+                    "{{orderItemId}}",
+                    "review"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\engagement\\controller\\OrderItemReviewController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rating\": 5,\n  \"comment\": \"San pham tot\",\n  \"imageIds\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "ProductReview",
+          "item": [
+            {
+              "name": "GET getProductReviews",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/products/{{productId}}/reviews?page=0&size=20&sort=createdAt,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "products",
+                    "{{productId}}",
+                    "reviews"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "createdAt,desc"
+                    }
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\engagement\\controller\\ProductReviewController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Wishlist",
+          "item": [
+            {
+              "name": "GET getWishlist",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/wishlist?page=0&size=20&sort=addedAt,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "wishlist"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "addedAt,desc"
+                    }
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\engagement\\controller\\WishlistController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "POST addProduct",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/wishlist/products/{{productId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "wishlist",
+                    "products",
+                    "{{productId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\engagement\\controller\\WishlistController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE removeProduct",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/wishlist/products/{{productId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "wishlist",
+                    "products",
+                    "{{productId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\engagement\\controller\\WishlistController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Product",
+          "item": [
+            {
+              "name": "GET getProducts",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/products?page=0&size=20&sort=id,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "products"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "id,desc"
+                    }
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\catalog\\controller\\ProductController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "GET getProduct",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/products/{{productId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "products",
+                    "{{productId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\catalog\\controller\\ProductController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "GET getProductVariants",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/products/{{productId}}/variants",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "products",
+                    "{{productId}}",
+                    "variants"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\catalog\\controller\\ProductController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Cart",
+          "item": [
+            {
+              "name": "GET getCart",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/cart",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "cart"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\cart\\controller\\CartController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "POST addCartItem",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/cart/items",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "cart",
+                    "items"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\cart\\controller\\CartController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 1,\n  \"productVariantId\": {{productVariantId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PUT updateCartItemQuantity",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/cart/items/{{itemId}}/quantity",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "cart",
+                    "items",
+                    "{{itemId}}",
+                    "quantity"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\cart\\controller\\CartController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST changeCartItemVariant",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotencyKey}}",
+                    "type": "text",
+                    "description": "Reuse for the same logical command. Set a new client key for a new intention; do not regenerate on resend."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/cart/items/{{itemId}}/change-variant",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "cart",
+                    "items",
+                    "{{itemId}}",
+                    "change-variant"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\cart\\controller\\CartController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"targetProductVariantId\": {{productVariantId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE deleteCartItem",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/cart/items/{{itemId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "cart",
+                    "items",
+                    "{{itemId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\cart\\controller\\CartController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "PUT updateItemSelection",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/cart/items/{{itemId}}/selection",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "cart",
+                    "items",
+                    "{{itemId}}",
+                    "selection"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\cart\\controller\\CartController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"selected\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PUT updateAllSelections",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/cart/selection",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "cart",
+                    "selection"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\cart\\controller\\CartController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"selected\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PUT applyPlatformVoucher",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/cart/platform-voucher",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "cart",
+                    "platform-voucher"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\cart\\controller\\CartController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"platformVoucherId\": {{platformVoucherId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE removePlatformVoucher",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/cart/platform-voucher",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "cart",
+                    "platform-voucher"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\cart\\controller\\CartController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "PUT applyShopVoucher",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/cart/shops/{{shopId}}/voucher",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "cart",
+                    "shops",
+                    "{{shopId}}",
+                    "voucher"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\cart\\controller\\CartController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"shopVoucherId\": {{shopVoucherId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE removeShopVoucher",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/cart/shops/{{shopId}}/voucher",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "cart",
+                    "shops",
+                    "{{shopId}}",
+                    "voucher"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\cart\\controller\\CartController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "POST checkout",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotencyKey}}",
+                    "type": "text",
+                    "description": "Reuse for the same logical command. Set a new client key for a new intention; do not regenerate on resend."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/cart/checkout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "cart",
+                    "checkout"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\cart\\controller\\CartController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"addressId\": {{addressId}},\n  \"paymentMethod\": \"COD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Authentication",
+          "item": [
+            {
+              "name": "POST register",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\auth\\controller\\AuthenticationController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST login",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\auth\\controller\\AuthenticationController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST logout",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/logout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "logout"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\auth\\controller\\AuthenticationController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": []
+            },
+            {
+              "name": "PUT changePassword",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotencyKey}}",
+                    "type": "text",
+                    "description": "Reuse for the same logical command. Set a new client key for a new intention; do not regenerate on resend."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/password",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "password"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\auth\\controller\\AuthenticationController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Csrf",
+          "item": [
+            {
+              "name": "GET getCsrfToken",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/csrf",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "csrf"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\auth\\controller\\CsrfController.java\nAuthenticate using POST /api/auth/login; access_token cookie is stored by Postman."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) { pm.collectionVariables.set(\"csrfToken\", pm.response.json().token); }"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "AdminPlatformVoucher",
+          "item": [
+            {
+              "name": "POST createPlatformVoucher",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/platform-vouchers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "platform-vouchers"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminPlatformVoucherController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented.\nPlaceholder Map body; controller has no implemented payload contract.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET getPlatformVouchers",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/platform-vouchers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "platform-vouchers"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminPlatformVoucherController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            },
+            {
+              "name": "GET getPlatformVoucher",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/platform-vouchers/{{voucherId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "platform-vouchers",
+                    "{{voucherId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminPlatformVoucherController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            },
+            {
+              "name": "PUT updatePlatformVoucher",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/platform-vouchers/{{voucherId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "platform-vouchers",
+                    "{{voucherId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminPlatformVoucherController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented.\nPlaceholder Map body; controller has no implemented payload contract.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE deletePlatformVoucher",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/platform-vouchers/{{voucherId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "platform-vouchers",
+                    "{{voucherId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminPlatformVoucherController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "AdminProduct",
+          "item": [
+            {
+              "name": "GET getProducts",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/products",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "products"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminProductController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            },
+            {
+              "name": "GET getProduct",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/products/{{productId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "products",
+                    "{{productId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminProductController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            },
+            {
+              "name": "PUT updateProductStatus",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/products/{{productId}}/status/{{productStatus}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "products",
+                    "{{productId}}",
+                    "status",
+                    "{{productStatus}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminProductController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "AdminShop",
+          "item": [
+            {
+              "name": "GET getShops",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/shops",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "shops"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminShopController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            },
+            {
+              "name": "GET getShop",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/shops/{{shopId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "shops",
+                    "{{shopId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminShopController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            },
+            {
+              "name": "PUT updateShopStatus",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/shops/{{shopId}}/status/{{shopStatus}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "shops",
+                    "{{shopId}}",
+                    "status",
+                    "{{shopStatus}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminShopController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "AdminUser",
+          "item": [
+            {
+              "name": "GET getUsers",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "users"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminUserController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            },
+            {
+              "name": "GET getUser",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/users/{{userId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "users",
+                    "{{userId}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminUserController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            },
+            {
+              "name": "GET getUserRoles",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/users/{{userId}}/roles",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "users",
+                    "{{userId}}",
+                    "roles"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminUserController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            },
+            {
+              "name": "POST assignRole",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/users/{{userId}}/roles/{{roleName}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "users",
+                    "{{userId}}",
+                    "roles",
+                    "{{roleName}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminUserController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE removeRole",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/users/{{userId}}/roles/{{roleName}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "users",
+                    "{{userId}}",
+                    "roles",
+                    "{{roleName}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminUserController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            },
+            {
+              "name": "PUT updateAccountStatus",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-XSRF-TOKEN",
+                    "value": "{{csrfToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/users/{{userId}}/status/{{accountStatus}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "users",
+                    "{{userId}}",
+                    "status",
+                    "{{accountStatus}}"
+                  ]
+                },
+                "description": "Source: com\\example\\demo\\admin\\controller\\AdminUserController.java\nRequires ADMIN. Current implementation returns 501 Not Implemented."
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "idempotencyKey",
+      "value": "example-command-001",
+      "type": "string"
+    }
+  ]
+}

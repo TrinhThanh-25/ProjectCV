@@ -1,5 +1,6 @@
 package com.example.demo.config;
 
+
 import jakarta.persistence.EntityManager;
 import java.sql.Connection;
 import java.util.List;
@@ -54,6 +55,9 @@ public abstract class ServiceIntegrationSupport {
         // this disposable database during cleanup, including when JUnit parallelism is enabled.
         // Delete children before parents, retain Flyway history and never reset sequences.
         List<String> tables = List.of(
+            "idempotency_records",
+            "refresh_tokens",
+            "refresh_sessions",
             "shipment_tracking_events",
             "shipment_items",
             "shipments",

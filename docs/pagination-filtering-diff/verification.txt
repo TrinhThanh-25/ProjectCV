@@ -1,0 +1,7 @@
+PASS: reconstructed post-idempotency milestone validates against all 82 published file hashes (line-ending aware).
+PASS: 71 sections and full diffs; source hashes verified.
+PASS: git apply --check and apply on disposable selected baseline copies; all resulting texts match current files, including final-newline state.
+LIMITATION: no immediate pre-pagination snapshot; intervening edits may be included.
+Only review artifacts and this generator were created; application source unchanged.
+PASS: browser search, code-content search, group/status filters, expand/collapse and rendered diff colors/line numbers checked; preview.png saved.
+PASS: all 71 current file SHA-256 hashes rechecked after UI verification.

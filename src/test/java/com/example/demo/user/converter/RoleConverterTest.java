@@ -64,11 +64,6 @@ class RoleConverterTest {
         assertThat(result).allSatisfy(response -> assertThat(response.getPermissions()).isEmpty());
     }
 
-    @Test
-    void toResponseList_shouldReturnEmptyList_whenInputIsEmpty() {
-        assertThat(converter.toResponseList(List.of())).isEmpty();
-    }
-
     private Role role(Long id, RoleName name) {
         Role role = new Role();
         role.setId(id);

@@ -11,7 +11,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.demo.common.exception.BusinessConflictException;
 import com.example.demo.config.ControllerTestSupport;
 import com.example.demo.engagement.dto.response.UserShopFollowResponse;
 import com.example.demo.engagement.service.UserShopFollowService;
@@ -54,13 +53,9 @@ class FollowedShopControllerTest extends ControllerTestSupport {
     }
 
     @Test
-    void followShop_shouldReturnConflict_whenShopIsAlreadyFollowed() throws Exception {
-        when(userShopFollowService.followShop(1L, 2L)).thenThrow(
-            new BusinessConflictException("Duplicate")
-        );
-        mvc.perform(post("/api/me/followed-shops/2").with(csrf()))
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.message").value("Duplicate"));
+    void followShop_shouldReturnOkForExistingMembership() throws Exception {
+        when(userShopFollowService.followShop(1L, 2L)).thenReturn(new UserShopFollowResponse());
+        mvc.perform(post("/api/me/followed-shops/2").with(csrf())).andExpect(status().isOk());
     }
 
     @Test

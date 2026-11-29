@@ -20,6 +20,7 @@ import com.example.demo.promotion.entity.UserPlatformVoucher;
 import com.example.demo.promotion.exception.VoucherQuotaExceededException;
 import com.example.demo.promotion.exception.VoucherRedemptionConflictException;
 import com.example.demo.promotion.repository.PlatformVoucherRedemptionRepository;
+import com.example.demo.promotion.service.impl.PlatformVoucherRedemptionServiceImpl;
 import com.example.demo.promotion.validator.PlatformVoucherValidator;
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -108,8 +109,7 @@ class PlatformVoucherRedemptionServiceImplTest {
     void createPlatformVoucherRedemption_shouldSaveDiscountSnapshotAndAssociateCheckout() {
         Checkout target = pendingCheckout();
         PlatformVoucher voucher = platformVoucher();
-        when(platformVoucherService.getPlatformVoucherEntity(7L)).thenReturn(voucher);
-        when(platformVoucherService.getPlatformVoucherEntityForUpdate(7L)).thenReturn(voucher);
+        givenCurrentVoucher(voucher);
         UserPlatformVoucher allocation = userPlatformVoucher(voucher, 2);
         when(userPlatformVoucherService.getUserPlatformVoucherEntityForUpdate(1L, 7L)).thenReturn(
             allocation
@@ -137,8 +137,7 @@ class PlatformVoucherRedemptionServiceImplTest {
     void createPlatformVoucherRedemption_shouldRejectRedemptionWithoutWrites_whenQuotaIsExhausted() {
         Checkout target = pendingCheckout();
         PlatformVoucher voucher = platformVoucher();
-        when(platformVoucherService.getPlatformVoucherEntity(7L)).thenReturn(voucher);
-        when(platformVoucherService.getPlatformVoucherEntityForUpdate(7L)).thenReturn(voucher);
+        givenCurrentVoucher(voucher);
         when(
             platformVoucherRedemptionRepository.countByPlatformVoucherId(voucher.getId())
         ).thenReturn(10L);
@@ -176,5 +175,10 @@ class PlatformVoucherRedemptionServiceImplTest {
         voucher.setMinimumSpend(money("1000"));
 
         assertThat(service.calculateAppliedDiscount(target, voucher)).isZero();
+    }
+
+    private void givenCurrentVoucher(PlatformVoucher voucher) {
+        when(platformVoucherService.getPlatformVoucherEntity(voucher.getId())).thenReturn(voucher);
+        when(platformVoucherService.getPlatformVoucherEntityForUpdate(voucher.getId())).thenReturn(voucher);
     }
 }

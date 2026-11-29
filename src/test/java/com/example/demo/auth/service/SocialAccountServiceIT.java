@@ -2,8 +2,9 @@ package com.example.demo.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.demo.auth.entity.SocialAccount;
-import com.example.demo.auth.enums.SocialProvider;
+import com.example.demo.auth.oauth2.entity.SocialAccount;
+import com.example.demo.auth.oauth2.enums.SocialProvider;
+import com.example.demo.auth.oauth2.service.SocialAccountService;
 import com.example.demo.config.ServiceIntegrationSupport;
 import com.example.demo.fixture.auth.AuthFixtures;
 import com.example.demo.fixture.user.UserFixtures;

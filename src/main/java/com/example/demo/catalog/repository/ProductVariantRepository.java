@@ -14,6 +14,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ProductVariantRepository extends JpaRepository<ProductVariant, Long> {
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT inventory FROM Inventory inventory WHERE inventory.productVariant.id = :variantId")
     Optional<Inventory> findInventoryForUpdateByProductVariantId(@Param("variantId") Long variantId);

@@ -7,6 +7,8 @@ import static org.mockito.Mockito.when;
 
 import com.example.demo.engagement.repository.RatingStatistics;
 import com.example.demo.engagement.repository.ReviewRepository;
+import com.example.demo.engagement.service.impl.ReviewStatisticsServiceImpl;
+
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,16 +27,6 @@ class ReviewStatisticsServiceImplTest {
     @InjectMocks
     ReviewStatisticsServiceImpl service;
 
-    @ParameterizedTest(name = "aggregated product rating={0} → response={1}")
-    @CsvSource(value = { "NULL, 0.0", "4.5, 4.5" }, nullValues = "NULL")
-    void getProductRating_shouldReturnRatingWithZeroDefault(Double rating, double expected) {
-        when(reviewRepository.findProductStatistics(List.of(3L))).thenReturn(
-            rating == null ? List.of() : List.of(ratingStatistics(3L, rating, 2L))
-        );
-
-        assertThat(service.getProductRating(3L)).isEqualTo(expected);
-    }
-
     @ParameterizedTest(name = "aggregated shop rating={0} → response={1}")
     @CsvSource(value = { "NULL, 0.0", "4.0, 4.0" }, nullValues = "NULL")
     void getShopRating_shouldReturnRatingWithZeroDefault(Double rating, double expected) {
@@ -43,26 +35,6 @@ class ReviewStatisticsServiceImplTest {
         );
 
         assertThat(service.getShopRating(2L)).isEqualTo(expected);
-    }
-
-    @ParameterizedTest(name = "product review count={0}")
-    @CsvSource({ "0", "2" })
-    void getProductReviewCount_shouldReturnCountWithZeroDefault(long count) {
-        when(reviewRepository.findProductStatistics(List.of(3L))).thenReturn(
-            count == 0 ? List.of() : List.of(ratingStatistics(3L, 4.5, count))
-        );
-
-        assertThat(service.getProductReviewCount(3L)).isEqualTo(count);
-    }
-
-    @ParameterizedTest(name = "shop review count={0}")
-    @CsvSource({ "0", "3" })
-    void getShopReviewCount_shouldReturnCountWithZeroDefault(long count) {
-        when(reviewRepository.findShopStatistics(List.of(2L))).thenReturn(
-            count == 0 ? List.of() : List.of(ratingStatistics(2L, 4.0, count))
-        );
-
-        assertThat(service.getShopReviewCount(2L)).isEqualTo(count);
     }
 
     @Test

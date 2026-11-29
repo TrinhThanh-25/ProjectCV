@@ -16,7 +16,7 @@ public interface PlatformVoucherRepository extends JpaRepository<PlatformVoucher
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<PlatformVoucher> findForUpdateById(Long voucherId);
 
-    Page<PlatformVoucher> findByValidUntilIsNullOrValidUntilGreaterThanEqual(
+    Page<PlatformVoucher> findByValidUntilIsNullOrValidUntilGreaterThan(
         Instant validUntil, Pageable pageable
     );
 

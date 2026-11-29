@@ -2,6 +2,7 @@ package com.example.demo.order.validator;
 
 import static com.example.demo.testdata.common.MoneyTestData.money;
 import static com.example.demo.testdata.order.OrderTestData.checkout;
+import static com.example.demo.testdata.order.OrderTestData.checkoutWithOrders;
 import static com.example.demo.testdata.order.OrderTestData.order;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -66,8 +67,7 @@ class CheckoutValidatorTest {
 
     @Test
     void validateOrders_shouldAcceptCheckout_whenOrdersExist() {
-        Checkout checkout = checkout();
-        checkout.setOrders(List.of(order()));
+        Checkout checkout = checkoutWithOrders();
 
         assertDoesNotThrow(() -> validator.validateOrders(checkout));
     }

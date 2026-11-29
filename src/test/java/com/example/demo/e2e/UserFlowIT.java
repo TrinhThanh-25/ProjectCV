@@ -63,7 +63,7 @@ class UserFlowIT extends EndToEndIntegrationSupport {
         ChangePasswordRequest password = new ChangePasswordRequest();
         password.setCurrentPassword(PASSWORD);
         password.setNewPassword("NewPassword123!");
-        assertThat(browser.put("/api/auth/password", password).statusCode()).isEqualTo(204);
+        assertThat(browser.put("/api/auth/password", password, "change-password").statusCode()).isEqualTo(204);
         // Logout and check that the browser is no longer authenticated.
         HttpResponse<String> logout = browser.post("/api/auth/logout", null);
         assertThat(logout.statusCode()).isEqualTo(204);

@@ -13,7 +13,9 @@ public interface CartItemService {
 
     void deleteCartItem(CartItem cartItem);
 
-    void updateCartItem(CartItem cartItem, CartItemRequest request);
+    void updateQuantity(CartItem cartItem, Integer quantity);
+
+    CartItem changeVariant(CartItem cartItem, Long targetProductVariantId);
 
     List<CartItem> getSelectedCartItemEntitiesForShop(Long userId, Long shopId);
 }

@@ -14,6 +14,7 @@ import com.example.demo.fixture.catalog.ProductFixtures;
 import com.example.demo.fixture.media.ImageUploadFixtures;
 import com.example.demo.fixture.order.OrderFixtures;
 import com.example.demo.order.enums.OrderStatus;
+import com.example.demo.testdata.engagement.EngagementTestData;
 import com.example.demo.user.enums.PermissionName;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -25,11 +26,11 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
 
     @Test
     void createReview_shouldCommitOwnedReviewAndImageCollection() throws Exception {
-        OrderFixtures.Purchase purchase = purchase(OrderStatus.COMPLETED);
-        ReviewRequest request = request(5, purchase.userId());
+        OrderFixtures.Purchase purchase = persistPurchase(OrderStatus.COMPLETED);
+        ReviewRequest request = persistReviewRequest(5, purchase.userId());
 
         mvc.perform(
-            withCsrf(post(path(purchase)))
+            withCsrf(post(path(purchase)).header("Idempotency-Key", java.util.UUID.randomUUID().toString()))
                 .cookie(accessToken(purchase.userId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -52,11 +53,11 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
 
     @Test
     void createReview_shouldReturnNotFoundWithoutPersisting_whenImageDoesNotExist() throws Exception {
-        OrderFixtures.Purchase purchase = purchase(OrderStatus.COMPLETED);
-        ReviewRequest request = request(5, purchase.userId());
+        OrderFixtures.Purchase purchase = persistPurchase(OrderStatus.COMPLETED);
+        ReviewRequest request = persistReviewRequest(5, purchase.userId());
         request.setImageIds(List.of(Long.MAX_VALUE));
 
-        mvc.perform(withCsrf(post(path(purchase)))
+        mvc.perform(withCsrf(post(path(purchase)).header("Idempotency-Key", java.util.UUID.randomUUID().toString()))
                 .cookie(accessToken(purchase.userId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
@@ -68,14 +69,15 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
 
     @Test
     void createReview_shouldReturnConflict_whenItemAlreadyReviewed() throws Exception {
-        OrderFixtures.Purchase purchase = purchase(OrderStatus.COMPLETED);
+        OrderFixtures.Purchase purchase = persistPurchase(OrderStatus.COMPLETED);
         reviews.review(purchase, 3);
+        ReviewRequest request = persistReviewRequest(5, purchase.userId());
 
         mvc.perform(
-            withCsrf(post(path(purchase)))
+            withCsrf(post(path(purchase)).header("Idempotency-Key", java.util.UUID.randomUUID().toString()))
                 .cookie(accessToken(purchase.userId()))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request(5, purchase.userId())))
+                .content(objectMapper.writeValueAsString(request))
         ).andExpect(status().isConflict());
 
         assertThat(jdbc.queryForObject("SELECT rating FROM reviews", Integer.class)).isEqualTo(3);
@@ -83,13 +85,14 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
 
     @Test
     void createReview_shouldRejectPendingOrderWithoutWritingReview() throws Exception {
-        OrderFixtures.Purchase purchase = purchase(OrderStatus.PENDING);
+        OrderFixtures.Purchase purchase = persistPurchase(OrderStatus.PENDING);
+        ReviewRequest request = persistReviewRequest(5, purchase.userId());
 
         mvc.perform(
-            withCsrf(post(path(purchase)))
+            withCsrf(post(path(purchase)).header("Idempotency-Key", java.util.UUID.randomUUID().toString()))
                 .cookie(accessToken(purchase.userId()))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request(5, purchase.userId())))
+                .content(objectMapper.writeValueAsString(request))
         ).andExpect(status().isConflict());
 
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reviews", Integer.class)).isZero();
@@ -98,13 +101,14 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
     @ParameterizedTest(name = "rating={0}")
     @ValueSource(ints = { 0, 6 })
     void createReview_shouldRejectInvalidRatingBeforePersisting(int rating) throws Exception {
-        OrderFixtures.Purchase purchase = purchase(OrderStatus.COMPLETED);
+        OrderFixtures.Purchase purchase = persistPurchase(OrderStatus.COMPLETED);
+        ReviewRequest request = persistReviewRequest(rating, purchase.userId());
 
         mvc.perform(
-            withCsrf(post(path(purchase)))
+            withCsrf(post(path(purchase)).header("Idempotency-Key", java.util.UUID.randomUUID().toString()))
                 .cookie(accessToken(purchase.userId()))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request(rating, purchase.userId())))
+                .content(objectMapper.writeValueAsString(request))
         ).andExpect(status().isBadRequest());
 
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reviews", Integer.class)).isZero();
@@ -112,14 +116,15 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
 
     @Test
     void updateReview_shouldCommitNewRatingAndComment() throws Exception {
-        OrderFixtures.Purchase purchase = purchase(OrderStatus.COMPLETED);
+        OrderFixtures.Purchase purchase = persistPurchase(OrderStatus.COMPLETED);
         Long review = reviews.review(purchase, 3);
+        ReviewRequest request = persistReviewRequest(5, purchase.userId());
 
         mvc.perform(
-            withCsrf(put(path(purchase)))
+            withCsrf(put(path(purchase)).header("Idempotency-Key", java.util.UUID.randomUUID().toString()))
                 .cookie(accessToken(purchase.userId()))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request(5, purchase.userId())))
+                .content(objectMapper.writeValueAsString(request))
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(review))
@@ -133,15 +138,16 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
     @Test
     void updateReview_shouldReturnNotFoundAndPreserveReview_whenCallerIsNotOwner()
         throws Exception {
-        OrderFixtures.Purchase purchase = purchase(OrderStatus.COMPLETED);
+        OrderFixtures.Purchase purchase = persistPurchase(OrderStatus.COMPLETED);
         Long review = reviews.review(purchase, 3);
         Long other = identities.user(PermissionName.REVIEW_MANAGE);
+        ReviewRequest request = persistReviewRequest(5, purchase.userId());
 
         mvc.perform(
-            withCsrf(put(path(purchase)))
+            withCsrf(put(path(purchase)).header("Idempotency-Key", java.util.UUID.randomUUID().toString()))
                 .cookie(accessToken(other))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request(5, purchase.userId())))
+                .content(objectMapper.writeValueAsString(request))
         ).andExpect(status().isNotFound());
 
         assertThat(
@@ -149,7 +155,7 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
         ).isEqualTo(3);
     }
 
-    private OrderFixtures.Purchase purchase(OrderStatus status) {
+    private OrderFixtures.Purchase persistPurchase(OrderStatus status) {
         ProductFixtures.Catalog catalog = products.catalog();
         Long user = identities.user(PermissionName.REVIEW_MANAGE);
         return orders.purchase(user, catalog, status);
@@ -159,11 +165,8 @@ class OrderItemReviewControllerIT extends ApiIntegrationSupport {
         return "/api/me/orders/" + purchase.orderId() + "/items/" + purchase.itemId() + "/review";
     }
 
-    private ReviewRequest request(int rating, Long userId) {
-        ReviewRequest request = new ReviewRequest();
-        request.setRating(rating);
-        request.setComment("Updated review");
-        request.setImageIds(List.of(new ImageUploadFixtures(entityManager, transactionManager).image(userId)));
-        return request;
+    private ReviewRequest persistReviewRequest(int rating, Long userId) {
+        Long imageId = new ImageUploadFixtures(entityManager, transactionManager).image(userId);
+        return EngagementTestData.reviewRequest(rating, "Updated review", List.of(imageId));
     }
 }

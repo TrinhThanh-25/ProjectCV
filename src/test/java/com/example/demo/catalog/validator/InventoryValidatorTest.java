@@ -3,6 +3,7 @@ package com.example.demo.catalog.validator;
 import static com.example.demo.testdata.catalog.ProductTestData.fullyReservedVariant;
 import static com.example.demo.testdata.catalog.ProductTestData.inStockVariant;
 import static com.example.demo.testdata.catalog.ProductTestData.variant;
+import static com.example.demo.testdata.catalog.ProductTestData.inventory;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -77,9 +78,7 @@ class InventoryValidatorTest {
         Integer reserved,
         int quantity
     ) {
-        Inventory inventory = new Inventory();
-        inventory.setOnHandQuantity(onHand);
-        inventory.setReservedQuantity(reserved);
+        Inventory inventory = inventory(onHand, reserved);
 
         InsufficientStockException exception = assertThrows(InsufficientStockException.class, () ->
             validator.validateStockReduction(inventory, quantity)
@@ -95,9 +94,7 @@ class InventoryValidatorTest {
         int reserved,
         int quantity
     ) {
-        Inventory inventory = new Inventory();
-        inventory.setOnHandQuantity(onHand);
-        inventory.setReservedQuantity(reserved);
+        Inventory inventory = inventory(onHand, reserved);
 
         InsufficientStockException exception = assertThrows(InsufficientStockException.class, () ->
             validator.validateStockReduction(inventory, quantity)

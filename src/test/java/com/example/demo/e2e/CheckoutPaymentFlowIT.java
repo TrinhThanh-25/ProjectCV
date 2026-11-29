@@ -10,7 +10,7 @@ import com.example.demo.cart.dto.request.SelectionRequest;
 import com.example.demo.config.EndToEndIntegrationSupport;
 import com.example.demo.config.FlowHttpClient;
 import com.example.demo.fixture.catalog.ProductFixtures;
-import com.example.demo.payment.enums.PaymentMethod;
+import com.example.demo.testdata.cart.CartTestData;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -63,7 +63,7 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
 
         // Checkout and keep only the unselected item in the cart.
         JsonNode remainingCart = json(
-            browser.post("/api/me/cart/checkout", checkoutRequest(address)),
+            browser.post("/api/me/cart/checkout", checkoutRequest(address), java.util.UUID.randomUUID().toString()),
             200
         );
         assertThat(remainingCart.get("totalQuantity").asInt()).isEqualTo(1);
@@ -170,7 +170,7 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
 
             // Pay and verify payment success while delivery stays pending.
             assertThat(
-                browser.post("/api/me/orders/" + orderId + "/pay", null).statusCode()
+                browser.post("/api/me/orders/" + orderId + "/pay", null, java.util.UUID.randomUUID().toString()).statusCode()
             ).isEqualTo(200);
             JsonNode paid = json(browser.get("/api/me/orders/" + orderId), 200);
             assertThat(paid.get("payment").get("paymentStatus").asText()).isEqualTo("SUCCESS");
@@ -180,7 +180,7 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
 
         // Reject repeated payment without consuming stock twice.
         assertThat(
-            browser.post("/api/me/orders/" + firstOrder + "/pay", null).statusCode()
+            browser.post("/api/me/orders/" + firstOrder + "/pay", null, java.util.UUID.randomUUID().toString()).statusCode()
         ).isEqualTo(409);
         // Verify final inventory quantities and payment count.
         assertThat(
@@ -189,28 +189,28 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
                 Integer.class,
                 first.variantId()
             )
-        ).isEqualTo(8);
+        ).isEqualTo(10);
         assertThat(
             jdbc.queryForObject(
                 "SELECT on_hand_quantity FROM inventories WHERE product_variant_id=?",
                 Integer.class,
                 second.variantId()
             )
-        ).isEqualTo(9);
+        ).isEqualTo(10);
         assertThat(
             jdbc.queryForObject(
                 "SELECT reserved_quantity FROM inventories WHERE product_variant_id=?",
                 Integer.class,
                 first.variantId()
             )
-        ).isEqualTo(2);
+        ).isEqualTo(4);
         assertThat(
             jdbc.queryForObject(
                 "SELECT reserved_quantity FROM inventories WHERE product_variant_id=?",
                 Integer.class,
                 second.variantId()
             )
-        ).isEqualTo(2);
+        ).isEqualTo(3);
         assertThat(
             jdbc.queryForObject(
                 "SELECT on_hand_quantity FROM inventories WHERE product_variant_id=?",
@@ -245,10 +245,10 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
         applyPlatformVoucher(secondBrowser, voucher);
 
         // The first buyer checks out and consumes the last redemption.
-        json(firstBrowser.post("/api/me/cart/checkout", checkoutRequest(firstAddress)), 200);
+        json(firstBrowser.post("/api/me/cart/checkout", checkoutRequest(firstAddress), java.util.UUID.randomUUID().toString()), 200);
         // Reject the second checkout after the global quota is exhausted.
         JsonNode rejected = json(
-            secondBrowser.post("/api/me/cart/checkout", checkoutRequest(secondAddress)),
+            secondBrowser.post("/api/me/cart/checkout", checkoutRequest(secondAddress), java.util.UUID.randomUUID().toString()),
             409
         );
         assertThat(rejected.get("path").asText()).isEqualTo("/api/me/cart/checkout");
@@ -291,15 +291,15 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
 
         // Remove the exhausted voucher and retry checkout.
         json(secondBrowser.delete("/api/me/cart/platform-voucher"), 200);
-        json(secondBrowser.post("/api/me/cart/checkout", checkoutRequest(secondAddress)), 200);
+        json(secondBrowser.post("/api/me/cart/checkout", checkoutRequest(secondAddress), java.util.UUID.randomUUID().toString()), 200);
         // Load and pay both buyers' orders.
         Long firstOrder = json(firstBrowser.get("/api/me/orders"), 200).get("content").get(0).get("id").asLong();
         Long secondOrder = json(secondBrowser.get("/api/me/orders"), 200).get("content").get(0).get("id").asLong();
         assertThat(
-            firstBrowser.post("/api/me/orders/" + firstOrder + "/pay", null).statusCode()
+            firstBrowser.post("/api/me/orders/" + firstOrder + "/pay", null, java.util.UUID.randomUUID().toString()).statusCode()
         ).isEqualTo(200);
         assertThat(
-            secondBrowser.post("/api/me/orders/" + secondOrder + "/pay", null).statusCode()
+            secondBrowser.post("/api/me/orders/" + secondOrder + "/pay", null, java.util.UUID.randomUUID().toString()).statusCode()
         ).isEqualTo(200);
 
         // Verify the retry did not consume an extra voucher redemption.
@@ -329,14 +329,14 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
                 Integer.class,
                 catalog.variantId()
             )
-        ).isEqualTo(8);
+        ).isEqualTo(10);
         assertThat(
             jdbc.queryForObject(
                 "SELECT reserved_quantity FROM inventories WHERE product_variant_id=?",
                 Integer.class,
                 catalog.variantId()
             )
-        ).isEqualTo(2);
+        ).isEqualTo(4);
     }
 
     @Test
@@ -355,20 +355,20 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
 
         // Reject checkout using another user's address.
         assertThat(
-            ownerBrowser.post("/api/me/cart/checkout", checkoutRequest(foreignAddress)).statusCode()
+            ownerBrowser.post("/api/me/cart/checkout", checkoutRequest(foreignAddress), java.util.UUID.randomUUID().toString()).statusCode()
         ).isEqualTo(404);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM checkouts", Integer.class)).isZero();
         assertThat(
             json(ownerBrowser.get("/api/me/cart"), 200).get("totalQuantity").asInt()
         ).isEqualTo(2);
         // Checkout using the owner's address.
-        json(ownerBrowser.post("/api/me/cart/checkout", checkoutRequest(ownAddress)), 200);
+        json(ownerBrowser.post("/api/me/cart/checkout", checkoutRequest(ownAddress), java.util.UUID.randomUUID().toString()), 200);
         Long order = json(ownerBrowser.get("/api/me/orders"), 200).get("content").get(0).get("id").asLong();
 
         // Reject reading or paying another user's order.
         assertThat(otherBrowser.get("/api/me/orders/" + order).statusCode()).isEqualTo(404);
         assertThat(
-            otherBrowser.post("/api/me/orders/" + order + "/pay", null).statusCode()
+            otherBrowser.post("/api/me/orders/" + order + "/pay", null, java.util.UUID.randomUUID().toString()).statusCode()
         ).isEqualTo(404);
         // Verify the rejected payment did not consume stock.
         assertThat(
@@ -387,7 +387,7 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
         ).isEqualTo(10);
         // Pay as the order owner.
         assertThat(
-            ownerBrowser.post("/api/me/orders/" + order + "/pay", null).statusCode()
+            ownerBrowser.post("/api/me/orders/" + order + "/pay", null, java.util.UUID.randomUUID().toString()).statusCode()
         ).isEqualTo(200);
 
         // Verify order/cart isolation and final stock after payment.
@@ -408,7 +408,7 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
                 Integer.class,
                 catalog.variantId()
             )
-        ).isEqualTo(8);
+        ).isEqualTo(10);
     }
 
     private Long addItem(FlowHttpClient browser, ProductFixtures.Catalog catalog, int quantity)
@@ -437,9 +437,6 @@ class CheckoutPaymentFlowIT extends EndToEndIntegrationSupport {
     }
 
     private CheckoutRequest checkoutRequest(Long address) {
-        CheckoutRequest request = new CheckoutRequest();
-        request.setAddressId(address);
-        request.setPaymentMethod(PaymentMethod.COD);
-        return request;
+        return CartTestData.checkoutRequest(address);
     }
 }

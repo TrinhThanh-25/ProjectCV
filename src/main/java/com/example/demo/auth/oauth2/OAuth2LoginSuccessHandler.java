@@ -2,8 +2,9 @@ package com.example.demo.auth.oauth2;
 
 import com.example.demo.auth.oauth2.user.CustomOidcUser;
 import com.example.demo.auth.security.CustomUserDetails;
-import com.example.demo.auth.security.JwtCookieService;
-import com.example.demo.auth.service.JwtService;
+import com.example.demo.auth.service.JwtCookieService;
+import com.example.demo.auth.service.RefreshTokenService;
+import com.example.demo.auth.dto.response.TokenResponse;
 import com.example.demo.user.entity.User;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,18 +27,18 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Component
 public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
 
-    private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
     private final JwtCookieService jwtCookieService;
     private final OAuth2LoginFailureHandler failureHandler;
     private final String frontendUrl;
 
     public OAuth2LoginSuccessHandler(
-        JwtService jwtService,
+        RefreshTokenService refreshTokenService,
         JwtCookieService jwtCookieService,
         OAuth2LoginFailureHandler failureHandler,
         @Value("${frontend.url}") String frontendUrl
     ) {
-        this.jwtService = jwtService;
+        this.refreshTokenService = refreshTokenService;
         this.jwtCookieService = jwtCookieService;
         this.failureHandler = failureHandler;
         this.frontendUrl = frontendUrl;
@@ -49,10 +50,10 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
         HttpServletResponse response,
         Authentication authentication
     ) throws IOException, ServletException {
-        String accessToken;
+        TokenResponse tokens;
         try {
             Authentication localAuthentication = createLocalAuthentication(authentication);
-            accessToken = jwtService.generateAccessToken(localAuthentication);
+            tokens = refreshTokenService.createTokens(localAuthentication);
         } catch (AuthenticationException exception) {
             failureHandler.onAuthenticationFailure(request, response, exception);
             return;
@@ -65,7 +66,7 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
             session.invalidate();
         }
 
-        jwtCookieService.writeAccessToken(response, accessToken);
+        jwtCookieService.writeTokens(response, tokens);
         String location = UriComponentsBuilder.fromUriString(frontendUrl)
             .replaceQueryParam("error")
             .replaceQueryParam("login", "success")

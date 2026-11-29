@@ -1,6 +1,19 @@
 package com.example.demo.cart.controller;
 
+import com.example.demo.cart.dto.response.ChangeCartItemVariantResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+
 import com.example.demo.auth.util.JwtUtils;
+import com.example.demo.cart.application.CartCommandApplicationService;
+import com.example.demo.cart.dto.request.UpdateCartItemQuantityRequest;
+import com.example.demo.cart.dto.request.ChangeCartItemVariantRequest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.bind.annotation.RequestHeader;
 import com.example.demo.cart.dto.request.CartItemRequest;
 import com.example.demo.cart.dto.request.CartPlatformVoucherRequest;
 import com.example.demo.cart.dto.request.CartShopVoucherRequest;
@@ -9,6 +22,7 @@ import com.example.demo.cart.dto.request.SelectionRequest;
 import com.example.demo.cart.dto.response.CartResponse;
 import com.example.demo.cart.service.CartService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,8 +43,11 @@ public class CartController {
 
     private final CartService cartService;
 
-    public CartController(CartService cartService) {
+    private final CartCommandApplicationService cartCommands;
+
+    public CartController(CartService cartService, CartCommandApplicationService cartCommands) {
         this.cartService = cartService;
+        this.cartCommands = cartCommands;
     }
 
     @GetMapping
@@ -46,15 +63,28 @@ public class CartController {
         return ResponseEntity.ok(cartService.addCartItem(JwtUtils.getUserId(jwt), request));
     }
 
-    @PutMapping("/items/{itemId}")
-    public ResponseEntity<CartResponse> updateCartItem(
+    @PutMapping("/items/{itemId}/quantity")
+    public ResponseEntity<CartResponse> updateQuantity(
         @AuthenticationPrincipal Jwt jwt,
-        @PathVariable Long itemId,
-        @Valid @RequestBody CartItemRequest request
+        @PathVariable @Positive Long itemId,
+        @Valid @RequestBody UpdateCartItemQuantityRequest request
     ) {
-        return ResponseEntity.ok(
-            cartService.updateCartItem(JwtUtils.getUserId(jwt), itemId, request)
-        );
+        return ResponseEntity.ok(cartService.updateCartItemQuantity(JwtUtils.getUserId(jwt), itemId, request));
+    }
+
+    @Operation(parameters = @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER,
+        required = true, description = "Reuse the same key for the same logical command; success-only replay",
+        schema = @Schema(type = "string", minLength = 1, maxLength = 128, pattern = "[A-Za-z0-9._:-]{1,128}")))
+    @ApiResponse(responseCode = "200", description = "Original committed success",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ChangeCartItemVariantResponse.class)))
+    @PostMapping("/items/{itemId}/change-variant")
+    public ResponseEntity<byte[]> changeVariant(
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable @Positive Long itemId,
+        @Valid @RequestBody ChangeCartItemVariantRequest request,
+        @RequestHeader HttpHeaders headers
+    ) {
+        return cartCommands.changeVariant(JwtUtils.getUserId(jwt), itemId, request, headers);
     }
 
     @DeleteMapping("/items/{itemId}")
@@ -119,11 +149,17 @@ public class CartController {
         return ResponseEntity.ok(cartService.removeShopVoucher(JwtUtils.getUserId(jwt), shopId));
     }
 
+    @Operation(parameters = @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER,
+        required = true, description = "Reuse the same key for the same logical command; success-only replay",
+        schema = @Schema(type = "string", minLength = 1, maxLength = 128, pattern = "[A-Za-z0-9._:-]{1,128}")))
+    @ApiResponse(responseCode = "200", description = "Original committed success",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = CartResponse.class)))
     @PostMapping("/checkout")
-    public ResponseEntity<CartResponse> checkout(
+    public ResponseEntity<byte[]> checkout(
         @AuthenticationPrincipal Jwt jwt,
-        @Valid @RequestBody CheckoutRequest request
+        @Valid @RequestBody CheckoutRequest request,
+        @RequestHeader HttpHeaders headers
     ) {
-        return ResponseEntity.ok(cartService.checkout(JwtUtils.getUserId(jwt), request));
+        return cartCommands.checkout(JwtUtils.getUserId(jwt), request, headers);
     }
 }

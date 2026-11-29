@@ -1,0 +1,11 @@
+playwright<2,>=1.51
+httpx<1,>=0.28
+beautifulsoup4<5,>=4.13
+pydantic<3,>=2.10
+Pillow<13,>=11
+PyYAML<7,>=6
+protego<1,>=0.4
+
+[dev]
+pytest<10,>=8
+pytest-asyncio<2,>=0.25

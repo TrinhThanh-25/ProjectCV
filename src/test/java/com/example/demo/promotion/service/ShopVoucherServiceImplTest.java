@@ -21,6 +21,7 @@ import com.example.demo.promotion.dto.response.ShopVoucherSummaryResponse;
 import com.example.demo.promotion.entity.ShopVoucher;
 import com.example.demo.promotion.repository.ShopVoucherRepository;
 import com.example.demo.promotion.repository.VoucherUsageCount;
+import com.example.demo.promotion.service.impl.ShopVoucherServiceImpl;
 import com.example.demo.shop.enums.ShopStatus;
 import com.example.demo.shop.service.ShopService;
 import java.util.List;

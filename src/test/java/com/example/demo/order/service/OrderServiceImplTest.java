@@ -26,6 +26,7 @@ import static org.mockito.Mockito.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.same;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -45,6 +46,7 @@ import com.example.demo.order.enums.OrderStatus;
 import com.example.demo.order.exception.InvalidOrderTotalException;
 import com.example.demo.order.exception.OrderNotPayableException;
 import com.example.demo.order.repository.OrderRepository;
+import com.example.demo.order.service.impl.OrderServiceImpl;
 import com.example.demo.order.validator.OrderValidator;
 import com.example.demo.payment.dto.request.PaymentRequest;
 import com.example.demo.payment.dto.response.PaymentResponse;
@@ -131,7 +133,7 @@ class OrderServiceImplTest {
     @Test
     void getOrder_shouldReturnOrderDetailsWithPaymentAndShipments() {
         Order order = order();
-        when(orderRepository.findByCheckoutUserIdAndId(1L, 6L)).thenReturn(Optional.of(order));
+        givenOwnedOrder(order);
         List<ShipmentResponse> shipments = List.of(new ShipmentResponse());
         PaymentResponse payment = new PaymentResponse();
         when(shippingService.getShipmentsForOrder(6L)).thenReturn(shipments);
@@ -150,20 +152,19 @@ class OrderServiceImplTest {
     @Test
     void getOrderEntity_shouldReturnOwnedOrder() {
         Order order = order();
-        when(orderRepository.findByCheckoutUserIdAndId(1L, 6L)).thenReturn(Optional.of(order));
+        givenOwnedOrder(order);
 
         assertThat(service.getOrderEntity(1L, 6L)).isSameAs(order);
     }
 
     @Test
-    void payForOrder_shouldConsumeReservedStockAfterPaymentAndKeepPendingDeliveryStatus() {
+    void payForOrder_shouldKeepReservedStockAfterPayment() {
         Order order = pendingOrder(2);
-        when(orderRepository.findForUpdateByCheckoutUserIdAndId(1L, 6L)).thenReturn(Optional.of(order));
+        givenLockedOrder(order);
         service.payForOrder(1L, 6L);
         InOrder sequence = inOrder(paymentService, productVariantService);
-        sequence.verify(productVariantService).lockStock(List.of(4L));
         sequence.verify(paymentService).processPaymentForOrder(order);
-        sequence.verify(productVariantService).reduceStock(4L, 2);
+        verifyNoInteractions(productVariantService);
 
         assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PENDING);
     }
@@ -171,21 +172,21 @@ class OrderServiceImplTest {
     @Test
     void payForOrder_shouldPreserveStock_whenPaymentFails() {
         Order order = pendingOrder(2);
-        when(orderRepository.findForUpdateByCheckoutUserIdAndId(1L, 6L)).thenReturn(Optional.of(order));
+        givenLockedOrder(order);
         doThrow(new InvalidPaymentStateException("Already paid"))
             .when(paymentService)
             .processPaymentForOrder(order);
 
         assertThrows(InvalidPaymentStateException.class, () -> service.payForOrder(1L, 6L));
 
-        verify(productVariantService).lockStock(List.of(4L));
+        verifyNoInteractions(productVariantService);
         verify(productVariantService, never()).reduceStock(anyLong(), anyInt());
     }
 
     @Test
     void payForOrder_shouldRejectPayment_whenOrderIsNotPending() {
         Order order = completedOrder();
-        when(orderRepository.findForUpdateByCheckoutUserIdAndId(1L, 6L)).thenReturn(Optional.of(order));
+        givenLockedOrder(order);
 
         assertThrows(OrderNotPayableException.class, () -> service.payForOrder(1L, 6L));
 
@@ -274,11 +275,12 @@ class OrderServiceImplTest {
         Order order = order();
         when(orderRepository.saveAndFlush(order)).thenReturn(order);
         service.applyPlatformDiscount(order, money("20"));
+        service.applyPlatformDiscount(order, money("20"));
 
         assertThat(order.getPayableTotal()).isEqualTo(money("75.00"));
         assertThat(order.getDiscountTotal()).isEqualTo(money("10.00"));
 
-        verify(paymentService).updatePendingPaymentAmount(6L, money("75.00"));
+        verify(paymentService, times(2)).updatePendingPaymentAmount(6L, money("75.00"));
     }
 
     @Test
@@ -291,5 +293,13 @@ class OrderServiceImplTest {
         assertThat(order.getPayableTotal()).isEqualTo(money("95.00"));
 
         verifyNoInteractions(orderRepository, paymentService);
+    }
+
+    private void givenOwnedOrder(Order order) {
+        when(orderRepository.findByCheckoutUserIdAndId(1L, order.getId())).thenReturn(Optional.of(order));
+    }
+
+    private void givenLockedOrder(Order order) {
+        when(orderRepository.findForUpdateByCheckoutUserIdAndId(1L, order.getId())).thenReturn(Optional.of(order));
     }
 }

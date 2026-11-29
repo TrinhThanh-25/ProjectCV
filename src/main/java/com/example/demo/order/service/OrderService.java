@@ -15,11 +15,16 @@ import org.springframework.data.domain.Pageable;
 public interface OrderService {
     PageResponse<OrderSummaryResponse> getOrdersForUser(Long userId, Pageable pageable);
 
+    PageResponse<OrderSummaryResponse> getOrdersForUser(Long userId, Pageable pageable, com.example.demo.order.dto.request.OrderFilter filter);
+    java.util.Map<com.example.demo.order.enums.OrderTab,Long> getTabCounts(Long userId, com.example.demo.order.dto.request.OrderFilter filter);
+
     OrderResponse getOrder(Long userId, Long orderId);
 
     Order getOrderEntity(Long userId, Long orderId);
 
     void payForOrder(Long userId, Long orderId);
+
+    void confirmReceipt(Long userId, Long orderId);
 
     Order createOrder(
         Checkout checkout,

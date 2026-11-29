@@ -2,6 +2,7 @@ package com.example.demo.cart.converter;
 
 import static com.example.demo.testdata.cart.CartTestData.cart;
 import static com.example.demo.testdata.cart.CartTestData.cartItem;
+import static com.example.demo.testdata.cart.CartTestData.cartWithPlatformVoucher;
 import static com.example.demo.testdata.catalog.ProductTestData.fullyReservedVariant;
 import static com.example.demo.testdata.promotion.VoucherTestData.platformVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.shopVoucher;
@@ -28,6 +29,7 @@ import com.example.demo.promotion.entity.UserPlatformVoucher;
 import com.example.demo.promotion.enums.DiscountType;
 import com.example.demo.shop.entity.Shop;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -80,12 +82,14 @@ class CartConverterTest {
 
     @Test
     void toResponse_shouldGroupAllItemsByShopAndPreserveFirstAppearanceOrder() {
-        Shop first = shop();
-        Shop second = shop();
-        second.setId(22L);
-        CartItem a = cartItem(1L, first, 2, true);
-        CartItem b = cartItem(2L, second, 3, true);
+        TwoShopCartFixture fixture = twoShopCart(3);
+        Shop first = fixture.firstShop();
+        Shop second = fixture.secondShop();
+        CartItem a = fixture.firstItem();
+        CartItem b = fixture.secondItem();
         CartItem c = cartItem(3L, first, 1, false);
+        c.setCart(fixture.cart());
+        fixture.cart().getCartItems().add(c);
         CartShopResponse firstResponse = shopResponse("200", "20", List.of());
         CartShopResponse secondResponse = shopResponse("300", "30", List.of());
         when(cartShopConverter.toResponse(first, List.of(a, c), null, 0L)).thenReturn(
@@ -93,7 +97,7 @@ class CartConverterTest {
         );
         when(cartShopConverter.toResponse(second, List.of(b), null, 0L)).thenReturn(secondResponse);
 
-        CartResponse result = converter.toResponse(cart(List.of(a, b, c)), null, Map.of(), 0L);
+        CartResponse result = converter.toResponse(fixture.cart(), null, Map.of(), 0L);
 
         assertThat(result.getShops()).containsExactly(firstResponse, secondResponse);
         assertThat(result.getMerchandiseTotal()).isEqualByComparingTo("500");
@@ -109,17 +113,13 @@ class CartConverterTest {
     @ParameterizedTest(name = "usage count={0}")
     @ValueSource(longs = { 0L, 3L })
     void toResponse_shouldAssignVoucherOnlyToItsShopAndDefaultMissingUsageCount(long usedCount) {
-        Shop first = shop();
-        Shop second = shop();
-        second.setId(22L);
-        CartItem a = cartItem(1L, first, 2, true);
-        CartItem b = cartItem(2L, second, 1, true);
-        ShopVoucher voucher = shopVoucher();
-        voucher.setShop(first);
-        CartShopVoucher selection = new CartShopVoucher();
-        selection.setShopVoucher(voucher);
-        Cart cart = cart(List.of(a, b));
-        cart.setShopVouchers(List.of(selection));
+        TwoShopCartFixture fixture = twoShopCart(1);
+        Shop first = fixture.firstShop();
+        Shop second = fixture.secondShop();
+        CartItem a = fixture.firstItem();
+        CartItem b = fixture.secondItem();
+        Cart cart = fixture.cart();
+        ShopVoucher voucher = attachShopVoucher(cart, first);
         CartShopResponse firstResponse = shopResponse("200", "20", List.of());
         firstResponse.setShopId(first.getId());
         CartShopResponse secondResponse = shopResponse("100", "0", List.of());
@@ -180,19 +180,14 @@ class CartConverterTest {
         BigDecimal cap,
         BigDecimal expected
     ) {
-        Shop shop = shop();
-        CartItem item = cartItem(1L, shop, 1, true);
-        Cart cart = cart(List.of(item));
-        PlatformVoucher voucher = platformVoucher();
+        Cart cart = cartWithPlatformVoucher(1);
+        PlatformVoucher voucher = cart.getPlatformVoucher();
         voucher.setDiscountType(type);
         voucher.setDiscountValue(value);
         voucher.setMaximumDiscount(cap);
         voucher.setMinimumSpend(new BigDecimal("80"));
-        cart.setPlatformVoucher(voucher);
         UserPlatformVoucher allocation = userPlatformVoucher(voucher, 2);
-        when(cartShopConverter.toResponse(shop, List.of(item), null, 0L)).thenReturn(
-            shopResponse("100", "20", List.of())
-        );
+        givenSingleShopTotals(cart, "100", "20");
         when(userPlatformVoucherConverter.toSummaryResponse(allocation, 3L)).thenReturn(
             PlatformVoucherSummaryResponse.builder().available(true).quantity(2).build()
         );
@@ -214,14 +209,9 @@ class CartConverterTest {
     @NullSource
     @ValueSource(booleans = false)
     void toResponse_shouldOmitPlatformDiscount_whenVoucherIsUnavailable(Boolean available) {
-        Shop shop = shop();
-        CartItem item = cartItem(1L, shop, 1, true);
-        Cart cart = cart(List.of(item));
-        cart.setPlatformVoucher(platformVoucher());
+        Cart cart = cartWithPlatformVoucher(1);
         UserPlatformVoucher allocation = userPlatformVoucher(cart.getPlatformVoucher(), 2);
-        when(cartShopConverter.toResponse(shop, List.of(item), null, 0L)).thenReturn(
-            shopResponse("100", "20", List.of())
-        );
+        givenSingleShopTotals(cart, "100", "20");
         when(userPlatformVoucherConverter.toSummaryResponse(allocation, 0L)).thenReturn(
             PlatformVoucherSummaryResponse.builder().available(available).build()
         );
@@ -241,16 +231,11 @@ class CartConverterTest {
         BigDecimal minimum,
         String expectedTotal
     ) {
-        Shop shop = shop();
-        CartItem item = cartItem(1L, shop, 1, true);
-        Cart cart = cart(List.of(item));
-        PlatformVoucher voucher = platformVoucher();
+        Cart cart = cartWithPlatformVoucher(1);
+        PlatformVoucher voucher = cart.getPlatformVoucher();
         voucher.setMinimumSpend(minimum);
-        cart.setPlatformVoucher(voucher);
         UserPlatformVoucher allocation = userPlatformVoucher(voucher, 2);
-        when(cartShopConverter.toResponse(shop, List.of(item), null, 0L)).thenReturn(
-            shopResponse(subtotal, discount, List.of())
-        );
+        givenSingleShopTotals(cart, subtotal, discount);
         when(userPlatformVoucherConverter.toSummaryResponse(allocation, 0L)).thenReturn(
             PlatformVoucherSummaryResponse.builder().available(true).build()
         );
@@ -264,13 +249,16 @@ class CartConverterTest {
 
     @Test
     void toResponse_shouldCountSelectionsAcrossShopsIncludingUnpurchasableItems() {
-        Shop first = shop();
-        Shop second = shop();
-        second.setId(22L);
-        CartItem a = cartItem(1L, first, 2, true);
-        CartItem b = cartItem(2L, second, 3, true);
+        TwoShopCartFixture fixture = twoShopCart(3);
+        Shop first = fixture.firstShop();
+        Shop second = fixture.secondShop();
+        CartItem a = fixture.firstItem();
+        CartItem b = fixture.secondItem();
         CartItem c = cartItem(3L, second, 1, false);
         CartItem d = cartItem(4L, second, 1, null);
+        c.setCart(fixture.cart());
+        d.setCart(fixture.cart());
+        fixture.cart().getCartItems().addAll(List.of(c, d));
         ProductVariant unavailableVariant = fullyReservedVariant();
         unavailableVariant.getProduct().setShop(first);
         a.setProductVariant(unavailableVariant);
@@ -299,7 +287,7 @@ class CartConverterTest {
             )
         );
 
-        CartResponse result = converter.toResponse(cart(List.of(a, b, c, d)), null, Map.of(), 0L);
+        CartResponse result = converter.toResponse(fixture.cart(), null, Map.of(), 0L);
 
         assertThat(result.getSelectedCount()).isEqualTo(2);
     }
@@ -320,7 +308,7 @@ class CartConverterTest {
 
         assertThat(
             converter.toResponse(cart(List.of(item)), null, Map.of(), 0L).getTotalQuantity()
-        ).isEqualTo(5);
+        ).isEqualTo(5L);
     }
 
     @Test
@@ -331,20 +319,10 @@ class CartConverterTest {
             new UserPlatformVoucherConverter(platformConverter),
             platformConverter
         );
-        Shop first = shop();
-        Shop second = shop();
-        second.setId(22L);
-        CartItem a = cartItem(1L, first, 2, true);
-        CartItem b = cartItem(2L, second, 1, true);
-        Cart cart = cart(List.of(a, b));
-        ShopVoucher shopVoucher = shopVoucher();
-        shopVoucher.setShop(first);
-        CartShopVoucher selection = new CartShopVoucher();
-        selection.setShopVoucher(shopVoucher);
-        cart.setShopVouchers(List.of(selection));
-        PlatformVoucher platformVoucher = platformVoucher();
-        cart.setPlatformVoucher(platformVoucher);
-        UserPlatformVoucher allocation = userPlatformVoucher(platformVoucher, 2);
+        TwoShopCartFixture fixture = twoShopCartWithVouchers();
+        Cart cart = fixture.cart();
+        ShopVoucher shopVoucher = cart.getShopVouchers().getFirst().getShopVoucher();
+        UserPlatformVoucher allocation = userPlatformVoucher(cart.getPlatformVoucher(), 2);
 
         CartResponse result = realConverter.toResponse(cart, allocation, Map.of(), 0L);
 
@@ -354,14 +332,54 @@ class CartConverterTest {
         assertThat(result.getDiscountTotal()).isEqualByComparingTo("48");
         assertThat(result.getTotalPrice()).isEqualByComparingTo("252");
         assertThat(result.getSelectedCount()).isEqualTo(2);
-        assertThat(result.getTotalQuantity()).isEqualTo(3);
+        assertThat(result.getTotalQuantity()).isEqualTo(3L);
         assertThat(result.getShops().getFirst().getShopVoucher().getId()).isEqualTo(
             shopVoucher.getId()
         );
         assertThat(result.getPlatformVoucher().getQuantity()).isEqualTo(2);
         assertThat(allocation.getQuantity()).isEqualTo(2);
-        assertThat(cart.getCartItems()).containsExactly(a, b);
-        assertThat(a.getProductVariant().getInventory().getReservedQuantity()).isEqualTo(2);
+        assertThat(cart.getCartItems()).containsExactly(fixture.firstItem(), fixture.secondItem());
+        assertThat(fixture.firstItem().getProductVariant().getInventory().getReservedQuantity()).isEqualTo(2);
+    }
+
+    private record TwoShopCartFixture(
+        Cart cart, Shop firstShop, Shop secondShop, CartItem firstItem, CartItem secondItem
+    ) {}
+
+    private TwoShopCartFixture twoShopCart(int secondQuantity) {
+        Shop first = shop();
+        Shop second = shop();
+        second.setId(22L);
+        CartItem firstItem = cartItem(1L, first, 2, true);
+        CartItem secondItem = cartItem(2L, second, secondQuantity, true);
+        Cart cart = cart(new ArrayList<>(List.of(firstItem, secondItem)));
+        firstItem.setCart(cart);
+        secondItem.setCart(cart);
+        return new TwoShopCartFixture(cart, first, second, firstItem, secondItem);
+    }
+
+    private TwoShopCartFixture twoShopCartWithVouchers() {
+        TwoShopCartFixture fixture = twoShopCart(1);
+        attachShopVoucher(fixture.cart(), fixture.firstShop());
+        fixture.cart().setPlatformVoucher(platformVoucher());
+        return fixture;
+    }
+
+    private ShopVoucher attachShopVoucher(Cart cart, Shop shop) {
+        ShopVoucher voucher = shopVoucher();
+        voucher.setShop(shop);
+        CartShopVoucher selection = new CartShopVoucher();
+        selection.setCart(cart);
+        selection.setShopVoucher(voucher);
+        cart.setShopVouchers(List.of(selection));
+        return voucher;
+    }
+
+    private void givenSingleShopTotals(Cart cart, String subtotal, String discount) {
+        Shop shop = cart.getCartItems().getFirst().getProductVariant().getProduct().getShop();
+        when(cartShopConverter.toResponse(shop, cart.getCartItems(), null, 0L)).thenReturn(
+            shopResponse(subtotal, discount, List.of())
+        );
     }
 
     private CartShopResponse shopResponse(

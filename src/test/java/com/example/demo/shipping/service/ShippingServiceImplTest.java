@@ -8,6 +8,8 @@ import com.example.demo.shipping.converter.ShipmentConverter;
 import com.example.demo.shipping.dto.response.ShipmentResponse;
 import com.example.demo.shipping.entity.Shipment;
 import com.example.demo.shipping.repository.ShipmentRepository;
+import com.example.demo.shipping.service.impl.ShippingServiceImpl;
+
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

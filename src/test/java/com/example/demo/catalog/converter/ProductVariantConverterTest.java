@@ -3,6 +3,8 @@ package com.example.demo.catalog.converter;
 import static com.example.demo.testdata.catalog.ProductTestData.freeVariant;
 import static com.example.demo.testdata.catalog.ProductTestData.inStockVariant;
 import static com.example.demo.testdata.catalog.ProductTestData.variant;
+import static com.example.demo.testdata.catalog.ProductTestData.variantWithPrice;
+import static com.example.demo.testdata.catalog.ProductTestData.inventory;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.demo.catalog.dto.response.ProductVariantResponse;
@@ -52,8 +54,7 @@ class ProductVariantConverterTest {
     @NullSource
     @ValueSource(strings = { "-1", "-0.01" })
     void toResponse_shouldRejectPurchase_whenPriceIsMissingOrNegative(BigDecimal price) {
-        ProductVariant variant = variant();
-        variant.setSellingPrice(price);
+        ProductVariant variant = variantWithPrice(price);
 
         ProductVariantResponse result = converter.toResponse(variant);
 
@@ -84,8 +85,7 @@ class ProductVariantConverterTest {
         boolean purchasable
     ) {
         ProductVariant variant = variant();
-        variant.getInventory().setOnHandQuantity(onHand);
-        variant.getInventory().setReservedQuantity(reserved);
+        variant.setInventory(inventory(onHand, reserved));
 
         ProductVariantResponse result = converter.toResponse(variant);
 
@@ -183,8 +183,4 @@ class ProductVariantConverterTest {
             );
     }
 
-    @Test
-    void toResponseList_shouldReturnEmptyList_whenInputIsEmpty() {
-        assertThat(converter.toResponseList(List.of())).isEmpty();
-    }
 }

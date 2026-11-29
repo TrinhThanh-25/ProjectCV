@@ -90,8 +90,13 @@ class PaginationSupportTest {
     }
 
     @ParameterizedTest
-    @CsvSource({ "page,-1", "page,2147483648", "page,invalid", "size,0", "size,-1", "size,101", "size,invalid",
-        "sort,password", "sort,'id,wrong'", "sort,'id,'", "sort,'id,asc,id'", "sort,' id,desc'", "sort,ignorecase" })
+    @CsvSource({
+        "sort,...", "sort,'.,desc'", "sort,asc", "sort,DESC", "sort,ignorecase",
+        "sort,' id,asc'", "sort,'id ,asc'", "sort,'id, desc'", "sort,'id,desc '",
+        "page,-1", "page,invalid", "size,-1", "page,2147483648", "page,''", "size,''",
+        "sort,''", "sort,'id,'", "sort,'id,asc,id,desc'", "size,0", "size,101", "size,invalid",
+        "sort,'password,asc'", "sort,'id,invalid'", "sort,'id,asc,other'"
+    })
     void prepare_shouldRejectInvalidRawParameters_evenWhenSpringHasNormalizedThem(String name, String value) {
         MultiValueMap<String, String> parameters = new LinkedMultiValueMap<>();
         parameters.add(name, value);

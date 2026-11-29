@@ -1,0 +1,28 @@
+product_patterns: ['^/[^/]+-p(?P<product>\d+)\.html$']
+shop_patterns: ['^/cua-hang/(?P<shop>[^/]+)/?$']
+discovery_patterns: ['^/[^/]+/c\d+/?$', '^/search/?$', '^/khuyen-mai/']
+next_page: ['a[rel="next"]', 'a[aria-label="Next"]']
+reviews:
+  # Follow public review links or click observed UI buttons; never guess API URLs.
+  next_page: ['.customer-reviews a[rel="next"]', '.customer-reviews a[aria-label="Next"]']
+  widget: '#customer-review-widget-id'
+  page_buttons: '.customer-reviews__pagination a.btn'
+login_url_patterns: ['/login', '/customer/account/login']
+challenge_url_patterns: ['/captcha', '/verify']
+login_form: ['input[type="password"]']
+challenge_visible: ['iframe[src*="captcha"]', '#captcha', '.g-recaptcha']
+login_success: ['[data-testid="account-menu"]', 'a[href*="/customer/account"]']
+product:
+  name: ['h1', 'meta[property="og:title"]']
+  description: ['[data-view-id="pdp_description"]', 'meta[property="og:description"]']
+  price: ['[data-testid="product-price"]', '.product-price__current-price', 'meta[property="product:price:amount"]']
+  currency: ['meta[property="product:price:currency"]']
+  images: ['[data-view-id="pdp_main_view_gallery"] img', '[data-testid="product-gallery"] img', 'meta[property="og:image"]']
+  brand: ['[data-view-id="pdp_details_view_brand"]']
+  sold_count: ['[data-view-id="pdp_quantity_sold"]']
+  shop_link: ['a[href*="/cua-hang/"]']
+shop:
+  name: ['[data-testid="shop-name"]', 'h1']
+  description: ['[data-testid="shop-description"]']
+  avatar: ['[data-testid="shop-avatar"] img']
+  banner: ['[data-testid="shop-banner"] img']

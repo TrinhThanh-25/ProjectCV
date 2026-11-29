@@ -20,6 +20,7 @@ import com.example.demo.promotion.dto.response.PlatformVoucherSummaryResponse;
 import com.example.demo.promotion.entity.UserPlatformVoucher;
 import com.example.demo.promotion.exception.VoucherQuotaExceededException;
 import com.example.demo.promotion.repository.UserPlatformVoucherRepository;
+import com.example.demo.promotion.service.impl.UserPlatformVoucherServiceImpl;
 import com.example.demo.promotion.validator.UserPlatformVoucherValidator;
 import com.example.demo.user.service.UserService;
 import jakarta.persistence.EntityManager;

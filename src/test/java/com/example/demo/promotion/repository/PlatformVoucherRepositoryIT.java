@@ -34,7 +34,7 @@ class PlatformVoucherRepositoryIT extends RepositoryIntegrationSupport {
     }
 
     @Test
-    void findByValidUntilIsNullOrValidUntilGreaterThanEqual_shouldIncludeNonExpiringAndFutureVouchersButExcludeExpiredVouchers() {
+    void findByValidUntilIsNullOrValidUntilGreaterThan_shouldIncludeNonExpiringAndFutureVouchersButExcludeExpiredVouchers() {
         Long unlimited = vouchers.platformVoucher(null);
         Long future = vouchers.platformVoucher(10);
         Long expired = vouchers.platformVoucher(10);
@@ -50,7 +50,7 @@ class PlatformVoucherRepositoryIT extends RepositoryIntegrationSupport {
             expired
         );
         List<Long> ids = repository
-            .findByValidUntilIsNullOrValidUntilGreaterThanEqual(now, pageable())
+            .findByValidUntilIsNullOrValidUntilGreaterThan(now, pageable())
             .stream()
             .map(PlatformVoucher::getId)
             .toList();

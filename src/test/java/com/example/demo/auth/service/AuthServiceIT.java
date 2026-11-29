@@ -39,7 +39,7 @@ class AuthServiceIT extends ServiceIntegrationSupport {
         LoginRequest request = registerRequest();
         request.setUsername(unique("registered_"));
 
-        Jwt token = decoder.decode(service.register(request));
+        Jwt token = decoder.decode(service.register(request).getAccessToken());
 
         assertThat(token.getSubject()).isEqualTo(request.getUsername());
         assertThat(token.getClaimAsStringList("roles")).contains("ROLE_USER");
@@ -83,7 +83,7 @@ class AuthServiceIT extends ServiceIntegrationSupport {
         request.setUsername(unique("login_"));
         service.register(request);
 
-        assertThat(decoder.decode(service.login(request)).getSubject()).isEqualTo(
+        assertThat(decoder.decode(service.login(request).getAccessToken()).getSubject()).isEqualTo(
             request.getUsername()
         );
     }
@@ -107,7 +107,7 @@ class AuthServiceIT extends ServiceIntegrationSupport {
                 "secret"
             )
         );
-        service.logout();
+        service.logout(null);
 
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }
@@ -117,7 +117,7 @@ class AuthServiceIT extends ServiceIntegrationSupport {
         new UserFixtures(entityManager, transactionManager).role();
         LoginRequest request = registerRequest();
         request.setUsername(unique("password_"));
-        Jwt token = decoder.decode(service.register(request));
+        Jwt token = decoder.decode(service.register(request).getAccessToken());
         ChangePasswordRequest change = changePasswordRequest();
 
         service.changePassword(Long.valueOf(token.getClaim("userId").toString()), change);
@@ -126,7 +126,7 @@ class AuthServiceIT extends ServiceIntegrationSupport {
 
         request.setPassword(change.getNewPassword());
 
-        assertThat(decoder.decode(service.login(request)).getSubject()).isEqualTo(
+        assertThat(decoder.decode(service.login(request).getAccessToken()).getSubject()).isEqualTo(
             request.getUsername()
         );
     }

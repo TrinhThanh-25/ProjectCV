@@ -86,7 +86,7 @@ class UserConverterTest {
         User user = user();
         Set<Role> roles = Set.of(new Role());
         user.setRoles(roles);
-        UserRequest request = request();
+        UserRequest request = userRequest();
         request.setUsername("updated");
         request.setDisplayName("Updated name");
         request.setEmail("updated@example.com");
@@ -124,12 +124,6 @@ class UserConverterTest {
         converter.updateEntity(new UserRequest(), user);
 
         assertThat(converter.toResponse(user)).usingRecursiveComparison().isEqualTo(before);
-    }
-
-    private UserRequest request() {
-        UserRequest request = userRequest();
-        request.setDateOfBirth(birth);
-        return request;
     }
 
     private User user() {

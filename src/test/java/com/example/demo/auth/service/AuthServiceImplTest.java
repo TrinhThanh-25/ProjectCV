@@ -3,6 +3,7 @@ package com.example.demo.auth.service;
 import static com.example.demo.testdata.auth.AuthTestData.changePasswordRequest;
 import static com.example.demo.testdata.auth.AuthTestData.loginRequest;
 import static com.example.demo.testdata.auth.AuthTestData.registerRequest;
+import static com.example.demo.testdata.auth.AuthTestData.tokens;
 import static com.example.demo.testdata.user.UserTestData.activeUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -13,6 +14,8 @@ import static org.mockito.Mockito.when;
 
 import com.example.demo.auth.dto.request.ChangePasswordRequest;
 import com.example.demo.auth.dto.request.LoginRequest;
+import com.example.demo.auth.dto.response.TokenResponse;
+import com.example.demo.auth.service.impl.AuthServiceImpl;
 import com.example.demo.cart.service.CartService;
 import com.example.demo.user.entity.User;
 import com.example.demo.user.service.UserService;
@@ -37,7 +40,7 @@ class AuthServiceImplTest {
     AuthenticationManager authenticationManager;
 
     @Mock
-    JwtService jwtService;
+    RefreshTokenService refreshTokenService;
 
     @Mock
     UserService userService;
@@ -64,9 +67,10 @@ class AuthServiceImplTest {
         );
         when(userService.getRegisteredUserEntity("alice", "Password123!")).thenReturn(user);
         when(authenticationManager.authenticate(any())).thenReturn(authentication);
-        when(jwtService.generateAccessToken(authentication)).thenReturn("signed-token");
+        TokenResponse tokens = tokens();
+        when(refreshTokenService.createTokens(authentication)).thenReturn(tokens);
 
-        assertThat(service.register(request)).isEqualTo("signed-token");
+        assertThat(service.register(request)).isSameAs(tokens);
 
         verify(cartService).createCartForUser(user);
     }
@@ -79,9 +83,10 @@ class AuthServiceImplTest {
             List.of()
         );
         when(authenticationManager.authenticate(any())).thenReturn(authentication);
-        when(jwtService.generateAccessToken(authentication)).thenReturn("signed-token");
+        TokenResponse tokens = tokens();
+        when(refreshTokenService.createTokens(authentication)).thenReturn(tokens);
 
-        assertThat(service.login(loginRequest())).isEqualTo("signed-token");
+        assertThat(service.login(loginRequest())).isSameAs(tokens);
 
         ArgumentCaptor<Authentication> captor = ArgumentCaptor.forClass(Authentication.class);
 
@@ -102,7 +107,7 @@ class AuthServiceImplTest {
 
         assertThrows(BadCredentialsException.class, () -> service.login(loginRequest()));
 
-        verifyNoInteractions(jwtService);
+        verifyNoInteractions(refreshTokenService);
     }
 
     @Test
@@ -111,7 +116,9 @@ class AuthServiceImplTest {
             UsernamePasswordAuthenticationToken.authenticated("alice", null, List.of())
         );
 
-        service.logout();
+        service.logout(null);
+
+        verify(refreshTokenService).revokeSession(null);
 
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }
@@ -123,6 +130,6 @@ class AuthServiceImplTest {
         service.changePassword(1L, request);
 
         verify(userService).changePassword(1L, "Password123!", "NewPassword123!");
-        verifyNoInteractions(jwtService, cartService, authenticationManager);
+        verifyNoInteractions(refreshTokenService, cartService, authenticationManager);
     }
 }

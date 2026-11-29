@@ -17,20 +17,27 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.common.exception.ResourceNotFoundException;
-import com.example.demo.config.ControllerTestSupport;
+import com.example.demo.config.IdempotencyControllerTestSupport;
+import com.example.demo.idempotency.response.SnapshotSerializer;
+import org.springframework.context.annotation.Import;
+import com.example.demo.user.application.AddressCommandApplicationService;
 import com.example.demo.testdata.user.AddressTestData;
 import com.example.demo.user.dto.request.AddressRequest;
 import com.example.demo.user.dto.response.AddressResponse;
 import com.example.demo.user.service.AddressService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+@Import({AddressCommandApplicationService.class, SnapshotSerializer.class})
 @WebMvcTest(AddressController.class)
-class AddressControllerTest extends ControllerTestSupport {
+class AddressControllerTest extends IdempotencyControllerTestSupport {
 
     @MockitoBean
     AddressService addressService;
@@ -44,7 +51,7 @@ class AddressControllerTest extends ControllerTestSupport {
         when(addressService.createAddress(eq(1L), any(AddressRequest.class))).thenReturn(response);
         mvc.perform(
             post("/api/me/addresses")
-                .with(csrf())
+                .with(csrf()).header("Idempotency-Key", "mvc-unit-command")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         )
@@ -65,7 +72,7 @@ class AddressControllerTest extends ControllerTestSupport {
     void createAddress_shouldReturnBadRequest_whenRequiredFieldsAreMissing() throws Exception {
         mvc.perform(
             post("/api/me/addresses")
-                .with(csrf())
+                .with(csrf()).header("Idempotency-Key", "mvc-unit-command")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}")
         ).andExpect(status().isBadRequest());
@@ -113,7 +120,7 @@ class AddressControllerTest extends ControllerTestSupport {
         );
         mvc.perform(
             put("/api/me/addresses/9")
-                .with(csrf())
+                .with(csrf()).header("Idempotency-Key", "mvc-unit-command")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         )
@@ -127,8 +134,34 @@ class AddressControllerTest extends ControllerTestSupport {
     }
 
     @Test
+    void createAddress_shouldReturnBadRequest_whenPhoneHasWrongFormat() throws Exception {
+        AddressRequest request = addressRequest();
+        request.setRecipientPhone("1234567890");
+
+        mvc.perform(post("/api/me/addresses").with(csrf()).header("Idempotency-Key", "mvc-unit-command")
+                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(addressService);
+    }
+
+    @ParameterizedTest(name = "invalid recipient phone=[{0}] → HTTP 400")
+    @NullAndEmptySource
+    @ValueSource(strings = { " ", "090123456", "09012345678", "+84901234567", "090123456a", "0901234567\n" })
+    void updateAddress_shouldRejectInvalidPhoneBeforeCallingService(String phone) throws Exception {
+        AddressRequest request = addressRequest();
+        request.setRecipientPhone(phone);
+
+        mvc.perform(put("/api/me/addresses/9").with(csrf()).header("Idempotency-Key", "mvc-unit-command")
+                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(addressService);
+    }
+
+    @Test
     void deleteAddress_shouldReturnNoContent_whenAddressIsOwnedByUser() throws Exception {
-        mvc.perform(delete("/api/me/addresses/9").with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/me/addresses/9").with(csrf()).header("Idempotency-Key", "mvc-unit-command")).andExpect(status().isNoContent());
 
         verify(addressService).deleteAddress(1L, 9L);
     }

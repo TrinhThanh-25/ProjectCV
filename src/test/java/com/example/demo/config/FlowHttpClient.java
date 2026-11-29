@@ -42,15 +42,34 @@ public final class FlowHttpClient implements AutoCloseable {
         return send("PUT", path, body, true);
     }
 
+    /** Explicit client command identity; no automatic key generation or retry. */
+    public HttpResponse<String> post(String path, Object body, String idempotencyKey)
+        throws IOException, InterruptedException {
+        return send("POST", path, body, true, idempotencyKey);
+    }
+
+    public HttpResponse<String> put(String path, Object body, String idempotencyKey)
+        throws IOException, InterruptedException {
+        return send("PUT", path, body, true, idempotencyKey);
+    }
+
     public HttpResponse<String> delete(String path) throws IOException, InterruptedException {
         return send("DELETE", path, null, true);
     }
 
     public HttpResponse<String> send(String method, String path, Object body, boolean includeCsrf)
         throws IOException, InterruptedException {
+        return send(method, path, body, includeCsrf, null);
+    }
+
+    public HttpResponse<String> send(String method, String path, Object body, boolean includeCsrf,
+        String idempotencyKey) throws IOException, InterruptedException {
         HttpRequest.Builder request = HttpRequest.newBuilder(baseUri.resolve(path))
             .timeout(Duration.ofSeconds(20))
             .header("Accept", "application/json");
+        if (idempotencyKey != null) {
+            request.header("Idempotency-Key", idempotencyKey);
+        }
         if (includeCsrf) {
             HttpResponse<String> csrf = get("/api/csrf");
             if (csrf.statusCode() != 200) {

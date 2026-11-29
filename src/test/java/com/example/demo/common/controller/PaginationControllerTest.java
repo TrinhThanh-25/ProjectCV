@@ -99,7 +99,15 @@ class PaginationControllerTest extends ControllerTestSupport {
             new String[] { "size", "invalid" }, new String[] { "sort", "password,asc" },
             new String[] { "sort", "id,invalid" }, new String[] { "sort", "id,asc,other" }
         );
-        return paths.stream().flatMap(path -> parameters.stream()
-            .map(parameter -> Arguments.of(path, parameter[0], parameter[1])));
+        // Exercise every binding edge case through one representative MVC endpoint.
+        Stream<Arguments> bindingCases = parameters.stream()
+            .map(parameter -> Arguments.of(paths.getFirst(), parameter[0], parameter[1]));
+        // Other endpoints only need to prove they apply all three validation categories.
+        Stream<Arguments> endpointWiring = paths.stream().skip(1).flatMap(path -> Stream.of(
+            Arguments.of(path, "page", "-1"),
+            Arguments.of(path, "size", "101"),
+            Arguments.of(path, "sort", "password,asc")
+        ));
+        return Stream.concat(bindingCases, endpointWiring);
     }
 }

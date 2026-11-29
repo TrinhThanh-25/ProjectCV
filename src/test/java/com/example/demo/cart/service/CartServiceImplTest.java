@@ -42,6 +42,7 @@ import com.example.demo.cart.entity.Cart;
 import com.example.demo.cart.entity.CartItem;
 import com.example.demo.cart.exception.NoSelectedCartItemsException;
 import com.example.demo.cart.repository.CartRepository;
+import com.example.demo.cart.service.impl.CartServiceImpl;
 import com.example.demo.cart.validator.CartValidator;
 import com.example.demo.cart.validator.CartVoucherValidator;
 import com.example.demo.catalog.exception.InsufficientStockException;
@@ -140,7 +141,7 @@ class CartServiceImplTest {
 
     @Test
     void getCart_shouldBuildResponseUsingCurrentVoucherUsageAndUserAllocation() {
-        Cart cart = foundForRead(cartWithVouchers());
+        Cart cart = givenReadableCart(cartWithVouchers());
         UserPlatformVoucher allocation = userPlatformVoucher(cart.getPlatformVoucher(), 2);
         when(userPlatformVoucherService.getUserPlatformVoucherAllocationEntity(1L, 7L)).thenReturn(
             Optional.of(allocation)
@@ -172,7 +173,7 @@ class CartServiceImplTest {
 
     @Test
     void addCartItem_shouldDelegateVariantAndRequestToItemService() {
-        Cart cart = found(emptyCart());
+        Cart cart = givenLockedCart(emptyCart());
         CartItemRequest request = cartItemRequest();
         when(productVariantService.getProductVariantEntity(4L)).thenReturn(inStockVariant());
         service.addCartItem(1L, request);
@@ -186,18 +187,19 @@ class CartServiceImplTest {
 
     @Test
     void updateCartItem_shouldUpdateOnlyOwnedItem() {
-        Cart cart = found(cartWithSelectedItems());
+        Cart cart = givenLockedCart(cartWithSelectedItems());
         CartItem item = cart.getCartItems().getFirst();
         when(cartItemService.getCartItemEntity(1L, 13L)).thenReturn(item);
-        CartItemRequest request = cartItemRequest();
-        service.updateCartItem(1L, 13L, request);
+        var request = new com.example.demo.cart.dto.request.UpdateCartItemQuantityRequest();
+        request.setQuantity(2);
+        service.updateCartItemQuantity(1L, 13L, request);
 
-        verify(cartItemService).updateCartItem(item, request);
+        verify(cartItemService).updateQuantity(item, request.getQuantity());
     }
 
     @Test
     void deleteCartItem_shouldDeleteOwnedItem() {
-        Cart cart = found(cartWithSelectedItems());
+        Cart cart = givenLockedCart(cartWithSelectedItems());
         CartItem item = cart.getCartItems().getFirst();
         when(cartItemService.getCartItemEntity(1L, 13L)).thenReturn(item);
         service.deleteCartItem(1L, 13L);
@@ -208,7 +210,7 @@ class CartServiceImplTest {
     @ParameterizedTest(name = "selected={0}")
     @ValueSource(booleans = { true, false })
     void updateItemSelection_shouldApplyRequestedSelection(boolean selected) {
-        Cart cart = found(cartWithSelectedItems());
+        Cart cart = givenLockedCart(cartWithSelectedItems());
         CartItem item = cart.getCartItems().getFirst();
         when(cartItemService.getCartItemEntity(1L, 13L)).thenReturn(item);
         SelectionRequest request = new SelectionRequest();
@@ -221,7 +223,7 @@ class CartServiceImplTest {
     @ParameterizedTest(name = "selected={0}")
     @ValueSource(booleans = { true, false })
     void updateAllSelections_shouldApplySelectionToEveryItem(boolean selected) {
-        Cart cart = found(cartWithMixedSelection());
+        Cart cart = givenLockedCart(cartWithMixedSelection());
         SelectionRequest request = new SelectionRequest();
         request.setSelected(selected);
         service.updateAllSelections(1L, request);
@@ -234,7 +236,7 @@ class CartServiceImplTest {
     @ParameterizedTest(name = "eligible={0}")
     @ValueSource(booleans = { true, false })
     void applyPlatformVoucher_shouldApplyVoucherOnlyWhenEligible(boolean eligible) {
-        Cart cart = found(emptyCart());
+        Cart cart = givenLockedCart(emptyCart());
         PlatformVoucher voucher = platformVoucher();
         UserPlatformVoucher allocation = userPlatformVoucher(voucher, 2);
         when(userPlatformVoucherService.getUserPlatformVoucherEntity(1L, 7L)).thenReturn(
@@ -264,7 +266,7 @@ class CartServiceImplTest {
 
     @Test
     void removePlatformVoucher_shouldClearSelectedVoucher() {
-        Cart cart = found(cartWithVouchers());
+        Cart cart = givenLockedCart(cartWithVouchers());
         service.removePlatformVoucher(1L);
 
         assertThat(cart.getPlatformVoucher()).isNull();
@@ -273,7 +275,7 @@ class CartServiceImplTest {
     @ParameterizedTest(name = "eligible={0}")
     @ValueSource(booleans = { true, false })
     void applyShopVoucher_shouldReplaceShopSelectionOnlyWhenEligible(boolean eligible) {
-        Cart cart = found(emptyCart());
+        Cart cart = givenLockedCart(emptyCart());
         ShopVoucher voucher = shopVoucher();
         when(shopVoucherService.getShopVoucherEntity(2L, 8L)).thenReturn(voucher);
         when(cartConverter.toResponse(eq(cart), any(), anyMap(), anyLong())).thenReturn(
@@ -299,7 +301,7 @@ class CartServiceImplTest {
 
     @Test
     void removeShopVoucher_shouldRemoveOnlyRequestedShopSelection() {
-        Cart cart = found(cartWithVouchers());
+        Cart cart = givenLockedCart(cartWithVouchers());
         service.removeShopVoucher(1L, 2L);
 
         verify(cartShopVoucherService).removeExistingShopVoucherForShop(cart, 2L);
@@ -307,7 +309,7 @@ class CartServiceImplTest {
 
     @Test
     void createCartForUser_shouldReuseExistingCartWithoutSavingDuplicate() {
-        Cart cart = foundForRead(emptyCart());
+        Cart cart = givenReadableCart(emptyCart());
         service.createCartForUser(cart.getUser());
 
         verify(cartRepository, never()).save(any());
@@ -315,14 +317,12 @@ class CartServiceImplTest {
 
     @Test
     void checkout_shouldReserveOrderSnapshotsRemoveSelectedItemsAndClearVouchers() {
-        Cart cart = found(cartWithMixedSelection());
+        Cart cart = givenLockedCart(cartWithMixedSelection());
         CartItem selected = cart.getCartItems().getFirst();
         CartItem unselected = cart.getCartItems().getLast();
         Checkout checkout = pendingCheckout();
-        Address address = address();
         CheckoutRequest request = checkoutRequest();
-        when(addressService.getAddressEntity(1L, 2L)).thenReturn(address);
-        when(checkoutService.createCheckout(cart, request, address)).thenReturn(checkout);
+        stubCreatedCheckout(cart, request, checkout);
 
         service.checkout(1L, request);
 
@@ -341,12 +341,10 @@ class CartServiceImplTest {
 
     @Test
     void checkout_shouldKeepSelectedItems_whenStockReservationFails() {
-        Cart cart = found(cartWithSelectedItems());
+        Cart cart = givenLockedCart(cartWithSelectedItems());
         Checkout checkout = pendingCheckout();
-        Address address = address();
         CheckoutRequest request = checkoutRequest();
-        when(addressService.getAddressEntity(1L, 2L)).thenReturn(address);
-        when(checkoutService.createCheckout(cart, request, address)).thenReturn(checkout);
+        stubCreatedCheckout(cart, request, checkout);
         doThrow(new InsufficientStockException("Stock"))
             .when(productVariantService)
             .reserveStock(eq(4L), anyInt());
@@ -362,24 +360,12 @@ class CartServiceImplTest {
 
     @Test
     void checkout_shouldKeepCartAndVouchers_whenLaterStockReservationFails() {
-        Cart cart = found(cartWithVouchers());
+        Cart cart = givenLockedCart(cartWithVouchers());
         Checkout checkout = pendingCheckout();
         OrderItem first = checkout.getOrders().getFirst().getOrderItems().getFirst();
-        OrderItem second = new OrderItem();
-        second.setProductVariant(inStockVariant());
-        second.getProductVariant().setId(5L);
-        second.setQuantity(3);
-        CartItem secondSelectedItem = selectedCartItem();
-        secondSelectedItem.setId(14L);
-        secondSelectedItem.setCart(cart);
-        secondSelectedItem.setProductVariant(second.getProductVariant());
-        secondSelectedItem.setQuantity(3);
-        cart.getCartItems().add(secondSelectedItem);
-        checkout.getOrders().getFirst().setOrderItems(List.of(first, second));
+        CartItem secondSelectedItem = addCheckoutItem(cart, checkout, 5L, 3);
         CheckoutRequest request = checkoutRequest();
-        Address deliveryAddress = address();
-        when(addressService.getAddressEntity(1L, 2L)).thenReturn(deliveryAddress);
-        when(checkoutService.createCheckout(cart, request, deliveryAddress)).thenReturn(checkout);
+        stubCreatedCheckout(cart, request, checkout);
         doNothing().when(productVariantService).reserveStock(4L, first.getQuantity());
         doThrow(new InsufficientStockException("Stock"))
             .when(productVariantService)
@@ -399,7 +385,7 @@ class CartServiceImplTest {
 
     @Test
     void checkout_shouldRejectEmptySelectionWithoutCreatingOrdersOrReservingStock() {
-        found(emptyCart());
+        givenLockedCart(emptyCart());
 
         assertThrows(NoSelectedCartItemsException.class, () ->
             service.checkout(1L, checkoutRequest())
@@ -411,7 +397,7 @@ class CartServiceImplTest {
 
     @Test
     void checkout_shouldPreserveCart_whenDeliveryAddressDoesNotBelongToUser() {
-        Cart cart = found(cartWithVouchers());
+        Cart cart = givenLockedCart(cartWithVouchers());
         CheckoutRequest request = checkoutRequest();
         doThrow(new ResourceNotFoundException("Address"))
             .when(addressService)
@@ -431,7 +417,7 @@ class CartServiceImplTest {
 
     @Test
     void checkout_shouldPreserveCart_whenCheckoutCreationFails() {
-        Cart cart = found(cartWithVouchers());
+        Cart cart = givenLockedCart(cartWithVouchers());
         CheckoutRequest request = checkoutRequest();
         Address deliveryAddress = address();
         when(addressService.getAddressEntity(1L, request.getAddressId())).thenReturn(
@@ -453,13 +439,36 @@ class CartServiceImplTest {
         verify(cartRepository, never()).saveAndFlush(any());
     }
 
-    private Cart found(Cart cart) {
-        foundForRead(cart);
+    private void stubCreatedCheckout(Cart cart, CheckoutRequest request, Checkout checkout) {
+        Address deliveryAddress = address();
+        when(addressService.getAddressEntity(1L, request.getAddressId())).thenReturn(deliveryAddress);
+        when(checkoutService.createCheckout(cart, request, deliveryAddress)).thenReturn(checkout);
+    }
+
+    private CartItem addCheckoutItem(Cart cart, Checkout checkout, Long variantId, int quantity) {
+        OrderItem first = checkout.getOrders().getFirst().getOrderItems().getFirst();
+        OrderItem second = new OrderItem();
+        second.setProductVariant(inStockVariant());
+        second.getProductVariant().setId(variantId);
+        second.setQuantity(quantity);
+        second.setOrder(checkout.getOrders().getFirst());
+        CartItem item = selectedCartItem();
+        item.setId(14L);
+        item.setCart(cart);
+        item.setProductVariant(second.getProductVariant());
+        item.setQuantity(quantity);
+        cart.getCartItems().add(item);
+        checkout.getOrders().getFirst().setOrderItems(List.of(first, second));
+        return item;
+    }
+
+    private Cart givenLockedCart(Cart cart) {
+        givenReadableCart(cart);
         when(cartRepository.findForUpdateByUserId(1L)).thenReturn(Optional.of(cart));
         return cart;
     }
 
-    private Cart foundForRead(Cart cart) {
+    private Cart givenReadableCart(Cart cart) {
         when(userService.getUserEntity(1L)).thenReturn(cart.getUser());
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
         return cart;

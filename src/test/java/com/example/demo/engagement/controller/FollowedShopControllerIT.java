@@ -71,7 +71,7 @@ class FollowedShopControllerIT extends ApiIntegrationSupport {
     }
 
     @Test
-    void followShop_shouldReturnConflictWithoutDuplicateRow_whenAlreadyFollowed() throws Exception {
+    void followShop_shouldReturnExistingWithoutDuplicateRow_whenAlreadyFollowed() throws Exception {
         ProductFixtures.Catalog catalog = products.catalog();
         Long user = identities.user(PermissionName.SHOP_FOLLOW_MANAGE);
         engagement.follow(user, catalog.shopId(), Instant.now().minus(1, ChronoUnit.DAYS));
@@ -80,7 +80,7 @@ class FollowedShopControllerIT extends ApiIntegrationSupport {
             withCsrf(post("/api/me/followed-shops/{shop}", catalog.shopId())).cookie(
                 accessToken(user)
             )
-        ).andExpect(status().isConflict());
+        ).andExpect(status().isOk());
 
         assertThat(
             jdbc.queryForObject("SELECT COUNT(*) FROM user_shop_follows", Integer.class)

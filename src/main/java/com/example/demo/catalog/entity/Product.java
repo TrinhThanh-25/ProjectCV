@@ -34,6 +34,20 @@ import lombok.Setter;
 @Setter
 public class Product {
 
+    @Column(name = "first_published_at")
+    private java.time.Instant firstPublishedAt;
+
+    @Column(name = "publication_history_unknown", nullable = false)
+    private boolean publicationHistoryUnknown;
+
+    @jakarta.persistence.PrePersist
+    @jakarta.persistence.PreUpdate
+    private void recordFirstPublication() {
+        if (!publicationHistoryUnknown && firstPublishedAt == null && productStatus == ProductStatus.ACTIVE) {
+            firstPublishedAt = java.time.Instant.now();
+        }
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Positive

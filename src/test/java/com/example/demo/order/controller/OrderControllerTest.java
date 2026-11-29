@@ -17,7 +17,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.demo.common.exception.DataConsistencyException;
 import com.example.demo.common.exception.ResourceNotFoundException;
-import com.example.demo.config.ControllerTestSupport;
+import com.example.demo.config.IdempotencyControllerTestSupport;
+import com.example.demo.idempotency.response.SnapshotSerializer;
+import org.springframework.context.annotation.Import;
+import com.example.demo.order.application.OrderCommandApplicationService;
 import com.example.demo.order.dto.response.OrderResponse;
 import com.example.demo.order.dto.response.OrderSummaryResponse;
 import com.example.demo.order.service.OrderService;
@@ -32,8 +35,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+@Import({OrderCommandApplicationService.class, SnapshotSerializer.class})
 @WebMvcTest(OrderController.class)
-class OrderControllerTest extends ControllerTestSupport {
+class OrderControllerTest extends IdempotencyControllerTestSupport {
 
     @MockitoBean
     OrderService orderService;
@@ -70,7 +74,7 @@ class OrderControllerTest extends ControllerTestSupport {
 
     @Test
     void payForOrder_shouldReturnOkForPostWithAuthenticatedUser() throws Exception {
-        mvc.perform(post("/api/me/orders/6/pay").with(csrf()))
+        mvc.perform(post("/api/me/orders/6/pay").with(csrf()).header("Idempotency-Key", "mvc-unit-command"))
             .andExpect(status().isOk())
             .andExpect(content().string(""));
 
@@ -84,7 +88,7 @@ class OrderControllerTest extends ControllerTestSupport {
     ) throws Exception {
         doThrow(exception).when(orderService).payForOrder(1L, 6L);
 
-        mvc.perform(post("/api/me/orders/6/pay").with(csrf()))
+        mvc.perform(post("/api/me/orders/6/pay").with(csrf()).header("Idempotency-Key", "mvc-unit-command"))
             .andExpect(status().isInternalServerError())
             .andExpect(jsonPath("$.status").value(500))
             .andExpect(jsonPath("$.message").value("Internal server error"))
@@ -100,8 +104,9 @@ class OrderControllerTest extends ControllerTestSupport {
         throws Exception {
         mvc.perform(
             post("/api/me/orders/6/pay")
-                .with(jwt().authorities(new SimpleGrantedAuthority(authority)))
-                .with(csrf())
+                .with(jwt().jwt(token -> token.claim("userId", 1L))
+                    .authorities(new SimpleGrantedAuthority(authority)))
+                .with(csrf()).header("Idempotency-Key", "mvc-unit-command")
         ).andExpect(status().isForbidden());
 
         verifyNoInteractions(orderService);

@@ -11,6 +11,6 @@ public class PostgresTestConfiguration {
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgres() {
-        return new PostgreSQLContainer("postgres:18-alpine");
+        return new PostgreSQLContainer(System.getProperty("test.postgres.image", "postgres:18-alpine"));
     }
 }

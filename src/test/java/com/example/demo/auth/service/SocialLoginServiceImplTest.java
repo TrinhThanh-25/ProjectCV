@@ -13,9 +13,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.example.demo.auth.entity.SocialAccount;
-import com.example.demo.auth.enums.SocialProvider;
-import com.example.demo.auth.exception.InvalidSocialAccountStateException;
+import com.example.demo.auth.oauth2.entity.SocialAccount;
+import com.example.demo.auth.oauth2.enums.SocialProvider;
+import com.example.demo.auth.oauth2.exception.InvalidSocialAccountStateException;
+import com.example.demo.auth.oauth2.service.SocialAccountService;
+import com.example.demo.auth.oauth2.service.impl.SocialLoginServiceImpl;
 import com.example.demo.auth.oauth2.user.GoogleOAuth2UserInfo;
 import com.example.demo.cart.service.CartService;
 import com.example.demo.user.entity.User;

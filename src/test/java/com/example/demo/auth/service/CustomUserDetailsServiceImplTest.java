@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
+import com.example.demo.auth.service.impl.CustomUserDetailsServiceImpl;
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.user.entity.User;
 import com.example.demo.user.service.UserService;

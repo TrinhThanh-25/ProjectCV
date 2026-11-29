@@ -6,8 +6,9 @@ import static com.example.demo.testdata.user.UserTestData.activeUser;
 import com.example.demo.auth.dto.request.ChangePasswordRequest;
 import com.example.demo.auth.dto.request.LoginRequest;
 import com.example.demo.auth.dto.request.RegisterRequest;
-import com.example.demo.auth.entity.SocialAccount;
-import com.example.demo.auth.enums.SocialProvider;
+import com.example.demo.auth.dto.response.TokenResponse;
+import com.example.demo.auth.oauth2.entity.SocialAccount;
+import com.example.demo.auth.oauth2.enums.SocialProvider;
 import com.example.demo.auth.oauth2.user.GoogleOAuth2UserInfo;
 import java.time.Instant;
 import java.util.List;
@@ -27,6 +28,11 @@ import org.springframework.security.oauth2.jwt.Jwt;
 public final class AuthTestData {
 
     private AuthTestData() {}
+
+    public static TokenResponse tokens() {
+        return TokenResponse.builder().accessToken("token").refreshToken("A".repeat(43))
+            .refreshTokenExpiresAt(Instant.parse("2999-01-01T00:00:00Z")).build();
+    }
 
     public static LoginRequest loginRequest() {
         LoginRequest request = new LoginRequest();

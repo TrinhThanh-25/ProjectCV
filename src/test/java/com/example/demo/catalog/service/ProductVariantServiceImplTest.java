@@ -14,6 +14,7 @@ import com.example.demo.catalog.enums.ProductStatus;
 import com.example.demo.catalog.exception.InsufficientStockException;
 import com.example.demo.catalog.exception.InvalidQuantityException;
 import com.example.demo.catalog.repository.ProductVariantRepository;
+import com.example.demo.catalog.service.impl.ProductVariantServiceImpl;
 import com.example.demo.catalog.validator.InventoryValidator;
 import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.shop.enums.ShopStatus;
@@ -60,7 +61,7 @@ class ProductVariantServiceImplTest {
 
     @Test
     void getProductVariantEntity_shouldReturnExistingEntity() {
-        ProductVariant variant = foundVariant();
+        ProductVariant variant = givenActiveVariant();
 
         assertThat(service.getProductVariantEntity(4L)).isSameAs(variant);
     }
@@ -85,7 +86,7 @@ class ProductVariantServiceImplTest {
     @ParameterizedTest(name = "reserve={0}, available=8 → reserved={1}")
     @CsvSource({ "1, 3", "3, 5", "8, 10" })
     void reserveStock_shouldIncreaseReservationWithoutChangingOnHand(int quantity, int reserved) {
-        ProductVariant variant = found();
+        ProductVariant variant = givenLockedInventory();
         service.reserveStock(4L, quantity);
 
         assertThat(variant.getInventory().getReservedQuantity()).isEqualTo(reserved);
@@ -94,7 +95,7 @@ class ProductVariantServiceImplTest {
 
     @Test
     void reserveStock_shouldPreserveInventory_whenQuantityExceedsAvailableStock() {
-        ProductVariant variant = found();
+        ProductVariant variant = givenLockedInventory();
 
         assertThrows(InsufficientStockException.class, () -> service.reserveStock(4L, 9));
         assertThat(variant.getInventory().getReservedQuantity()).isEqualTo(2);
@@ -108,7 +109,7 @@ class ProductVariantServiceImplTest {
         int expectedOnHand,
         int expectedReserved
     ) {
-        ProductVariant variant = found();
+        ProductVariant variant = givenReservedInventory();
         variant.getInventory().setReservedQuantity(reserved);
         service.reduceStock(4L, quantity);
 
@@ -118,7 +119,7 @@ class ProductVariantServiceImplTest {
 
     @Test
     void reduceStock_shouldPreserveInventory_whenReductionIsInvalid() {
-        ProductVariant variant = found();
+        ProductVariant variant = givenReservedInventory();
 
         assertThrows(InsufficientStockException.class, () -> service.reduceStock(4L, 3));
         assertThat(variant.getInventory().getOnHandQuantity()).isEqualTo(10);
@@ -143,14 +144,22 @@ class ProductVariantServiceImplTest {
         assertThat(service.getProductVariants(3L)).isSameAs(responses);
     }
 
-    private ProductVariant found() {
-        ProductVariant variant = foundVariant();
+    private ProductVariant givenReservedInventory() {
+        ProductVariant variant = variant();
+        when(productVariantRepository.findById(4L)).thenReturn(Optional.of(variant));
         when(productVariantRepository.findInventoryForUpdateByProductVariantId(4L))
             .thenReturn(Optional.of(variant.getInventory()));
         return variant;
     }
 
-    private ProductVariant foundVariant() {
+    private ProductVariant givenLockedInventory() {
+        ProductVariant variant = givenActiveVariant();
+        when(productVariantRepository.findInventoryForUpdateByProductVariantId(4L))
+            .thenReturn(Optional.of(variant.getInventory()));
+        return variant;
+    }
+
+    private ProductVariant givenActiveVariant() {
         ProductVariant variant = variant();
         when(
             productVariantRepository.findByIdAndProductProductStatusAndProductShopShopStatus(

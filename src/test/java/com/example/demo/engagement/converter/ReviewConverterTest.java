@@ -41,7 +41,7 @@ class ReviewConverterTest {
 
     @Test
     void toEntity_shouldMapScalarsAndLeaveImageResolutionToService() {
-        ReviewRequest request = request();
+        ReviewRequest request = reviewRequest();
         ArrayList<Long> images = new ArrayList<>(List.of(20L, 21L));
         request.setImageIds(images);
 
@@ -63,7 +63,7 @@ class ReviewConverterTest {
     @ParameterizedTest(name = "images={0}")
     @NullAndEmptySource
     void toEntity_shouldDefaultImagesToEmpty_whenImagesAreMissingOrEmpty(List<Long> images) {
-        ReviewRequest request = request();
+        ReviewRequest request = reviewRequest();
         request.setImageIds(images);
 
         assertThat(converter.toEntity(request).getImages()).isEmpty();
@@ -76,22 +76,8 @@ class ReviewConverterTest {
         authorResponse.setId(1L);
         authorResponse.setUsername("alice");
         authorResponse.setProfileImageId(22L);
-        OrderItem item = OrderItem.builder()
-            .id(7L)
-            .productVariant(variant())
-            .productNameSnapshot("Historical product")
-            .variantOptionsSnapshot("Historical options")
-            .build();
         ArrayList<ImageUpload> images = new ArrayList<>(List.of(image(20L), image(21L)));
-        Review review = Review.builder()
-            .id(9L)
-            .rating(4)
-            .comment("Good")
-            .createdAt(time)
-            .user(author)
-            .orderItem(item)
-            .images(images)
-            .build();
+        Review review = populatedReview(author, images);
         when(userConverter.toSummaryResponse(author)).thenReturn(authorResponse);
 
         ReviewResponse result = converter.toResponse(review);
@@ -121,15 +107,7 @@ class ReviewConverterTest {
 
     @Test
     void toResponse_shouldKeepSnapshotsAndOmitProductId_whenVariantIsMissing() {
-        Review review = Review.builder()
-            .orderItem(
-                OrderItem.builder()
-                    .id(7L)
-                    .productNameSnapshot("Historical product")
-                    .variantOptionsSnapshot("Historical options")
-                    .build()
-            )
-            .build();
+        Review review = reviewWithSnapshot(null, "Historical options");
 
         ReviewResponse result = converter.toResponse(review);
 
@@ -143,15 +121,7 @@ class ReviewConverterTest {
     void toResponse_shouldOmitProductId_whenVariantProductIsMissing() {
         ProductVariant variant = variant();
         variant.setProduct(null);
-        Review review = Review.builder()
-            .orderItem(
-                OrderItem.builder()
-                    .id(7L)
-                    .productVariant(variant)
-                    .productNameSnapshot("Historical product")
-                    .build()
-            )
-            .build();
+        Review review = reviewWithSnapshot(variant, null);
 
         ReviewResponse result = converter.toResponse(review);
 
@@ -195,11 +165,6 @@ class ReviewConverterTest {
     }
 
     @Test
-    void toResponseList_shouldReturnEmptyList_whenInputIsEmpty() {
-        assertThat(converter.toResponseList(List.of())).isEmpty();
-    }
-
-    @Test
     void updateEntity_shouldReplaceScalarsWithoutChangingOwnershipOrImageLinks() {
         Review review = Review.builder()
             .id(9L)
@@ -209,7 +174,7 @@ class ReviewConverterTest {
             .rating(1)
             .comment("Old")
             .build();
-        ReviewRequest request = request();
+        ReviewRequest request = reviewRequest();
         ArrayList<Long> images = new ArrayList<>(List.of(23L));
         request.setImageIds(images);
         User owner = review.getUser();
@@ -235,7 +200,7 @@ class ReviewConverterTest {
     void updateEntity_shouldPreserveImageLinks_whenRequestImagesAreMissingOrEmpty(List<Long> images) {
         ImageUpload existing = image(20L);
         Review review = Review.builder().images(List.of(existing)).build();
-        ReviewRequest request = request();
+        ReviewRequest request = reviewRequest();
         request.setImageIds(images);
 
         converter.updateEntity(request, review);
@@ -243,7 +208,27 @@ class ReviewConverterTest {
         assertThat(review.getImages()).containsExactly(existing);
     }
 
-    private ReviewRequest request() {
-        return reviewRequest();
+    private Review populatedReview(User author, List<ImageUpload> images) {
+        Review review = reviewWithSnapshot(variant(), "Historical options");
+        review.setId(9L);
+        review.setRating(4);
+        review.setComment("Good");
+        review.setCreatedAt(time);
+        review.setUser(author);
+        review.setImages(images);
+        return review;
     }
+
+    private Review reviewWithSnapshot(ProductVariant variant, String options) {
+        OrderItem item = OrderItem.builder()
+            .id(7L)
+            .productVariant(variant)
+            .productNameSnapshot("Historical product")
+            .variantOptionsSnapshot(options)
+            .build();
+        Review review = Review.builder().orderItem(item).build();
+        item.setReview(review);
+        return review;
+    }
+
 }

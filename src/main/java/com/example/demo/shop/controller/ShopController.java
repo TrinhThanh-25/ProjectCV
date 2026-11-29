@@ -25,7 +25,22 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/shops")
 public class ShopController {
 
-    private static final Map<String, String> SORT_FIELDS = Map.of("id", "id", "productName", "productName");
+    private static final Map<String, String> SORT_FIELDS =
+            Map.of(
+                    "id",
+                    "id",
+                    "productName",
+                    "productName",
+                    "price",
+                    "price",
+                    "rating",
+                    "rating",
+                    "soldCount",
+                    "soldCount",
+                    "reviewCount",
+                    "reviewCount",
+                    "firstPublishedAt",
+                    "firstPublishedAt");
 
     private final ShopService shopService;
     private final ProductService productService;
@@ -47,12 +62,20 @@ public class ShopController {
 
     @GetMapping("/{shopId}/products")
     public ResponseEntity<PageResponse<ProductCardResponse>> getShopProducts(
-        @PathVariable Long shopId,
-        @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
-        @RequestParam MultiValueMap<String, String> parameters
-    ) {
+            @PathVariable Long shopId,
+            @jakarta.validation.Valid @org.springframework.web.bind.annotation.ModelAttribute
+                    com.example.demo.catalog.dto.request.ProductFilter filter,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC)
+                    Pageable pageable,
+            @RequestParam MultiValueMap<String, String> parameters) {
+        com.example.demo.common.validation.FilterParameters.validate(
+                parameters,
+                com.example.demo.common.validation.FilterParameters.allowed(
+                        "minPrice", "maxPrice", "minRating", "inStock"),
+                java.util.Set.of("sort"));
+        filter.validate();
         PageResponse<ProductCardResponse> productResponses = productService.getProductsForShop(
-            shopId, PaginationSupport.prepare(pageable, SORT_FIELDS, parameters)
+            shopId, PaginationSupport.prepare(pageable, SORT_FIELDS, parameters), filter
         );
         return ResponseEntity.ok(productResponses);
     }

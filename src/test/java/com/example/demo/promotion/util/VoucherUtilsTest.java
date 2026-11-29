@@ -50,8 +50,8 @@ class VoucherUtilsTest {
     }
 
     @ParameterizedTest(name = "expiry offset in nanoseconds={0} → notExpired={1}")
-    @CsvSource(value = { "NULL, true", "0, true", "-1, false" }, nullValues = "NULL")
-    void isNotExpired_shouldIncludeExactBoundaryAndSupportNoExpiry(Long offset, boolean expected) {
+    @CsvSource(value = { "NULL, true", "0, false", "-1, false" }, nullValues = "NULL")
+    void isNotExpired_shouldExcludeExactBoundaryAndSupportNoExpiry(Long offset, boolean expected) {
         Instant now = Instant.now();
         Instant until = offset == null ? null : now.plusNanos(offset);
 

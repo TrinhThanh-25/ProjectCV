@@ -49,7 +49,7 @@ public final class PaginationSupport {
             }
         }
         if (!properties.contains("id")) {
-            orders.add(Sort.Order.asc("id"));
+            orders.add(properties.contains("firstPublishedAt") ? Sort.Order.desc("id") : Sort.Order.asc("id"));
         }
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(orders));
     }

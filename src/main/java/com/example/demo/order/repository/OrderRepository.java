@@ -10,7 +10,11 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
-public interface OrderRepository extends JpaRepository<Order, Long> {
+public interface OrderRepository extends JpaRepository<Order, Long>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Order> {
+    @Override
+    @EntityGraph(attributePaths={"checkout","shop"})
+    Page<Order> findAll(org.springframework.data.jpa.domain.Specification<Order> spec, Pageable pageable);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Order> findForUpdateByCheckoutUserIdAndId(Long userId, Long orderId);
 

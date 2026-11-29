@@ -13,7 +13,7 @@ public final class VoucherUtils {
         Instant now = Instant.now();
         return (
             (validFrom == null || !validFrom.isAfter(now)) &&
-            (validUntil == null || !validUntil.isBefore(now))
+            (validUntil == null || validUntil.isAfter(now))
         );
     }
 
@@ -25,7 +25,7 @@ public final class VoucherUtils {
     }
 
     public static boolean isNotExpired(Instant validUntil, Instant now) {
-        return validUntil == null || !validUntil.isBefore(now);
+        return validUntil == null || validUntil.isAfter(now);
     }
 
     public static boolean hasRemainingUsage(Integer usageLimit, long usedCount) {

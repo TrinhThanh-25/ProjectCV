@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "projectcv-data-collector"
+version = "0.1.0"
+description = "Phase 1 real-first public marketplace dataset collector"
+requires-python = ">=3.12"
+dependencies = [
+    "playwright>=1.51,<2",
+    "httpx>=0.28,<1",
+    "beautifulsoup4>=4.13,<5",
+    "pydantic>=2.10,<3",
+    "Pillow>=11,<13",
+    "PyYAML>=6,<7",
+    "protego>=0.4,<1",
+]
+
+[project.optional-dependencies]
+etl = ["psycopg[binary]>=3.2,<4", "boto3>=1.35,<2"]
+dev = ["pytest>=8,<10", "pytest-asyncio>=0.25,<2"]
+
+[project.scripts]
+collector = "collector.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

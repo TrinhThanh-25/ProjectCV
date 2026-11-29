@@ -25,27 +25,23 @@ import com.example.demo.engagement.dto.response.ReviewResponse;
 import com.example.demo.engagement.entity.Review;
 import com.example.demo.engagement.exception.OrderItemNotReviewableException;
 import com.example.demo.engagement.repository.ReviewRepository;
+import com.example.demo.engagement.service.impl.ReviewServiceImpl;
 import com.example.demo.engagement.validator.ReviewValidator;
 import com.example.demo.media.entity.ImageUpload;
 import com.example.demo.media.service.ImageReferenceService;
 import com.example.demo.order.entity.OrderItem;
 import com.example.demo.order.service.OrderItemService;
-import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.Mock;
-import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 @ExtendWith(MockitoExtension.class)
 class ReviewServiceImplTest {
-
-    @Mock
-    EntityManager entityManager;
 
     @Mock
     ReviewRepository reviewRepository;
@@ -67,11 +63,6 @@ class ReviewServiceImplTest {
 
     @Mock
     ReviewValidator reviewValidator;
-
-    @BeforeEach
-    void setUp() {
-        ReflectionTestUtils.setField(service, "entityManager", entityManager);
-    }
 
     @Test
     void getReviewsForProduct_shouldReturnReviews_whenProductExists() {
@@ -186,6 +177,26 @@ class ReviewServiceImplTest {
 
         verify(reviewRepository, never()).save(any());
         verifyNoInteractions(reviewConverter);
+    }
+
+    @Test
+    void updateReviewForOrderItem_shouldPropagateOptimisticConflictWithoutRetry() {
+        Review review = review();
+        ReviewRequest request = reviewRequest();
+        when(reviewRepository.findByUserIdAndOrderItemOrderIdAndOrderItemId(1L, 6L, 9L))
+            .thenReturn(Optional.of(review));
+        when(imageReferenceService.getImageUploadEntities(1L, request.getImageIds()))
+            .thenReturn(List.of());
+        ObjectOptimisticLockingFailureException conflict =
+            new ObjectOptimisticLockingFailureException(Review.class, review.getId());
+        when(reviewRepository.save(review)).thenThrow(conflict);
+
+        assertThrows(ObjectOptimisticLockingFailureException.class,
+            () -> service.updateReviewForOrderItem(1L, 6L, 9L, request));
+
+        verify(reviewRepository).findByUserIdAndOrderItemOrderIdAndOrderItemId(1L, 6L, 9L);
+        verify(reviewRepository).save(review);
+        verify(reviewConverter, never()).toResponse(any());
     }
 
     private OrderItem item() {

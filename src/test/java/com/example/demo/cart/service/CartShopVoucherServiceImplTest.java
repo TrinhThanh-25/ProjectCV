@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import com.example.demo.cart.entity.Cart;
 import com.example.demo.cart.entity.CartShopVoucher;
 import com.example.demo.cart.repository.CartShopVoucherRepository;
+import com.example.demo.cart.service.impl.CartShopVoucherServiceImpl;
 import com.example.demo.promotion.entity.ShopVoucher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

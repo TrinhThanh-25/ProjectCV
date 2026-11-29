@@ -1,6 +1,6 @@
 package com.example.demo.user.entity;
 
-import com.example.demo.auth.entity.SocialAccount;
+import com.example.demo.auth.oauth2.entity.SocialAccount;
 import com.example.demo.cart.entity.Cart;
 import com.example.demo.engagement.entity.Review;
 import com.example.demo.engagement.entity.UserShopFollow;
@@ -29,6 +29,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -60,6 +61,11 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Positive
     private Long id;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    @Setter(AccessLevel.NONE)
+    private Long version;
 
     @Column(name = "display_name")
     @Size(max = 255)

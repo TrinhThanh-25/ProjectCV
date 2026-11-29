@@ -1,0 +1,15 @@
+Metadata-Version: 2.4
+Name: projectcv-data-collector
+Version: 0.1.0
+Summary: Phase 1 real-first public marketplace dataset collector
+Requires-Python: >=3.12
+Requires-Dist: playwright<2,>=1.51
+Requires-Dist: httpx<1,>=0.28
+Requires-Dist: beautifulsoup4<5,>=4.13
+Requires-Dist: pydantic<3,>=2.10
+Requires-Dist: Pillow<13,>=11
+Requires-Dist: PyYAML<7,>=6
+Requires-Dist: protego<1,>=0.4
+Provides-Extra: dev
+Requires-Dist: pytest<10,>=8; extra == "dev"
+Requires-Dist: pytest-asyncio<2,>=0.25; extra == "dev"

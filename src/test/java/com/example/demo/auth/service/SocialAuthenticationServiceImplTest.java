@@ -10,6 +10,8 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 
+import com.example.demo.auth.oauth2.service.impl.SocialAuthenticationServiceImpl;
+
 class SocialAuthenticationServiceImplTest {
 
     private final SocialAuthenticationServiceImpl service = new SocialAuthenticationServiceImpl();

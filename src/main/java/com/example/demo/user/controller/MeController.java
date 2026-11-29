@@ -44,13 +44,4 @@ public class MeController {
         UserResponse userResponse = userService.updateUser(userId, userRequest);
         return ResponseEntity.ok(userResponse);
     }
-
-    @GetMapping("/roles")
-    public ResponseEntity<List<RoleResponse>> getCurrentUserRoles(
-        @AuthenticationPrincipal Jwt jwt
-    ) {
-        Long userId = JwtUtils.getUserId(jwt);
-        List<RoleResponse> roleResponses = userService.getUserRoles(userId);
-        return ResponseEntity.ok(roleResponses);
-    }
 }

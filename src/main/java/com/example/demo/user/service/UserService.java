@@ -25,6 +25,4 @@ public interface UserService {
     User getRegisteredUserEntity(String username, String password);
 
     void changePassword(Long userId, String currentPassword, String newPassword);
-
-    List<RoleResponse> getUserRoles(Long userId);
 }

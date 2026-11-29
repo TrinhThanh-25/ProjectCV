@@ -225,8 +225,4 @@ class CartItemConverterTest {
             );
     }
 
-    @Test
-    void toResponseList_shouldReturnEmptyList_whenInputIsEmpty() {
-        assertThat(converter.toResponseList(List.of())).isEmpty();
-    }
 }

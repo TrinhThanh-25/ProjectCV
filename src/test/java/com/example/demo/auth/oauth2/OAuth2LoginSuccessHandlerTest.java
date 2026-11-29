@@ -1,6 +1,7 @@
 package com.example.demo.auth.oauth2;
 
 import static com.example.demo.testdata.auth.AuthTestData.oidcUser;
+import static com.example.demo.testdata.auth.AuthTestData.tokens;
 import static com.example.demo.testdata.user.UserTestData.activeUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.any;
@@ -11,8 +12,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.example.demo.auth.oauth2.user.CustomOidcUser;
-import com.example.demo.auth.security.JwtCookieService;
-import com.example.demo.auth.service.JwtService;
+import com.example.demo.auth.service.JwtCookieService;
+import com.example.demo.auth.service.RefreshTokenService;
+import com.example.demo.auth.dto.response.TokenResponse;
 import com.example.demo.user.entity.User;
 import com.example.demo.user.enums.AccountStatus;
 import java.util.List;
@@ -38,7 +40,7 @@ import org.springframework.security.oauth2.client.authentication.OAuth2Authentic
 class OAuth2LoginSuccessHandlerTest {
 
     @Mock
-    JwtService jwtService;
+    RefreshTokenService refreshTokenService;
 
     @Mock
     JwtCookieService jwtCookieService;
@@ -51,7 +53,7 @@ class OAuth2LoginSuccessHandlerTest {
     @BeforeEach
     void setUp() {
         handler = new OAuth2LoginSuccessHandler(
-            jwtService,
+            refreshTokenService,
             jwtCookieService,
             oauth2LoginFailureHandler,
             "https://frontend.test/?error=old"
@@ -75,20 +77,21 @@ class OAuth2LoginSuccessHandlerTest {
             "google"
         );
         SecurityContextHolder.getContext().setAuthentication(authentication);
-        when(jwtService.generateAccessToken(any())).thenReturn("signed-token");
+        TokenResponse tokens = tokens();
+        when(refreshTokenService.createTokens(any())).thenReturn(tokens);
 
         handler.onAuthenticationSuccess(request, response, authentication);
 
         ArgumentCaptor<Authentication> captor = ArgumentCaptor.forClass(Authentication.class);
 
-        verify(jwtService).generateAccessToken(captor.capture());
+        verify(refreshTokenService).createTokens(captor.capture());
 
         assertThat(captor.getValue().getName()).isEqualTo("alice");
         assertThat(captor.getValue().getAuthorities())
             .extracting("authority")
             .contains("ROLE_USER", "PROFILE_MANAGE");
 
-        verify(jwtCookieService).writeAccessToken(response, "signed-token");
+        verify(jwtCookieService).writeTokens(response, tokens);
 
         assertThat(response.getRedirectedUrl()).isEqualTo("https://frontend.test/?login=success");
         assertThat(session.isInvalid()).isTrue();
@@ -119,7 +122,7 @@ class OAuth2LoginSuccessHandlerTest {
             eq(response),
             any(AuthenticationException.class)
         );
-        verifyNoInteractions(jwtService, jwtCookieService);
+        verifyNoInteractions(refreshTokenService, jwtCookieService);
     }
 
     @Test
@@ -139,7 +142,7 @@ class OAuth2LoginSuccessHandlerTest {
             eq(response),
             any(AuthenticationException.class)
         );
-        verifyNoInteractions(jwtService, jwtCookieService);
+        verifyNoInteractions(refreshTokenService, jwtCookieService);
     }
 
     @Test
@@ -159,7 +162,7 @@ class OAuth2LoginSuccessHandlerTest {
             eq(response),
             any(AuthenticationException.class)
         );
-        verifyNoInteractions(jwtService, jwtCookieService);
+        verifyNoInteractions(refreshTokenService, jwtCookieService);
     }
 
     @Test
@@ -178,6 +181,6 @@ class OAuth2LoginSuccessHandlerTest {
             eq(response),
             any(AuthenticationException.class)
         );
-        verifyNoInteractions(jwtService, jwtCookieService);
+        verifyNoInteractions(refreshTokenService, jwtCookieService);
     }
 }

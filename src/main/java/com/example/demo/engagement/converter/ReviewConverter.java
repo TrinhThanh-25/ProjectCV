@@ -49,7 +49,7 @@ public class ReviewConverter {
                 .variantOptions(orderItem.getVariantOptionsSnapshot());
             ProductVariant variant = orderItem.getProductVariant();
             if (variant != null && variant.getProduct() != null) {
-                reviewResponseBuilder.productId(variant.getProduct().getId());
+                reviewResponseBuilder.productId(variant.getProduct().getId()).variantId(variant.getId());
             }
         }
         return reviewResponseBuilder.build();

@@ -70,7 +70,7 @@ class WishlistControllerIT extends ApiIntegrationSupport {
     }
 
     @Test
-    void addProduct_shouldReturnConflictWithoutDuplicateRow_whenAlreadyAdded() throws Exception {
+    void addProduct_shouldReturnExistingWithoutDuplicateRow_whenAlreadyAdded() throws Exception {
         ProductFixtures.Catalog catalog = products.catalog();
         Long user = identities.user(PermissionName.WISHLIST_MANAGE);
         engagement.wishlist(user, catalog.productId(), Instant.now().minus(1, ChronoUnit.DAYS));
@@ -79,7 +79,7 @@ class WishlistControllerIT extends ApiIntegrationSupport {
             withCsrf(post("/api/me/wishlist/products/{id}", catalog.productId())).cookie(
                 accessToken(user)
             )
-        ).andExpect(status().isConflict());
+        ).andExpect(status().isOk());
 
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wishlist", Integer.class)).isEqualTo(
             1
@@ -106,7 +106,7 @@ class WishlistControllerIT extends ApiIntegrationSupport {
     }
 
     @Test
-    void removeProduct_shouldReturnNotFound_whenOnlyAnotherUserHasEntry() throws Exception {
+    void removeProduct_shouldReturnNoContent_whenOnlyAnotherUserHasEntry() throws Exception {
         ProductFixtures.Catalog catalog = products.catalog();
         Long other = users.user();
         Long user = identities.user(PermissionName.WISHLIST_MANAGE);
@@ -116,7 +116,7 @@ class WishlistControllerIT extends ApiIntegrationSupport {
             withCsrf(delete("/api/me/wishlist/products/{id}", catalog.productId())).cookie(
                 accessToken(user)
             )
-        ).andExpect(status().isNotFound());
+        ).andExpect(status().isNoContent());
 
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wishlist", Integer.class)).isEqualTo(
             1

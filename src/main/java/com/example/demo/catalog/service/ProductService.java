@@ -11,6 +11,8 @@ import org.springframework.data.domain.Pageable;
 public interface ProductService {
     PageResponse<ProductCardResponse> getProductsForShop(Long shopId, Pageable pageable);
     PageResponse<ProductCardResponse> getProducts(Pageable pageable);
+    PageResponse<ProductCardResponse> getProducts(Pageable pageable, com.example.demo.catalog.dto.request.ProductFilter filter);
+    PageResponse<ProductCardResponse> getProductsForShop(Long shopId, Pageable pageable, com.example.demo.catalog.dto.request.ProductFilter filter);
     ProductDetailResponse getProduct(Long productId);
     Product getProductEntity(Long productId);
     ProductCardResponse getProductCard(Product product);

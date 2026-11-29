@@ -1,6 +1,5 @@
 package com.example.demo.cart.controller;
 
-import static com.example.demo.testdata.cart.CartTestData.cart;
 import static com.example.demo.testdata.cart.CartTestData.cartItemRequest;
 import static com.example.demo.testdata.cart.CartTestData.cartResponse;
 import static com.example.demo.testdata.cart.CartTestData.checkoutRequest;
@@ -19,11 +18,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.cart.dto.request.CartItemRequest;
@@ -34,7 +31,10 @@ import com.example.demo.cart.dto.request.SelectionRequest;
 import com.example.demo.cart.dto.response.CartResponse;
 import com.example.demo.cart.exception.NoSelectedCartItemsException;
 import com.example.demo.cart.service.CartService;
-import com.example.demo.config.ControllerTestSupport;
+import com.example.demo.config.IdempotencyControllerTestSupport;
+import com.example.demo.idempotency.response.SnapshotSerializer;
+import org.springframework.context.annotation.Import;
+import com.example.demo.cart.application.CartCommandApplicationService;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,12 +42,15 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.TestSecurityContextHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+@Import({CartCommandApplicationService.class, SnapshotSerializer.class})
 @WebMvcTest(CartController.class)
-class CartControllerTest extends ControllerTestSupport {
+class CartControllerTest extends IdempotencyControllerTestSupport {
 
     @MockitoBean
     CartService cartService;
@@ -73,7 +76,7 @@ class CartControllerTest extends ControllerTestSupport {
 
     @Test
     void getCart_shouldRejectMissingCartPermission() throws Exception {
-        mvc.perform(get("/api/me/cart").with(jwt().authorities())).andExpect(
+        mvc.perform(get("/api/me/cart").with(jwt().jwt(token -> token.claim("userId", 1L)).authorities())).andExpect(
             status().isForbidden()
         );
 
@@ -84,10 +87,7 @@ class CartControllerTest extends ControllerTestSupport {
     void addCartItem_shouldBindVariantAndQuantity() throws Exception {
         when(cartService.addCartItem(eq(1L), any())).thenReturn(cartResponse());
         mvc.perform(
-            post("/api/me/cart/items")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(cartItemRequest()))
+            jsonRequest(HttpMethod.POST, "/api/me/cart/items", cartItemRequest()).with(csrf()).header("Idempotency-Key", "mvc-unit-command")
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(11));
@@ -107,10 +107,7 @@ class CartControllerTest extends ControllerTestSupport {
         CartItemRequest request = cartItemRequest();
         request.setQuantity(quantity);
         mvc.perform(
-            post("/api/me/cart/items")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
+            jsonRequest(HttpMethod.POST, "/api/me/cart/items", request).with(csrf()).header("Idempotency-Key", "mvc-unit-command")
         ).andExpect(status().isBadRequest());
 
         verifyNoInteractions(cartService);
@@ -120,7 +117,7 @@ class CartControllerTest extends ControllerTestSupport {
     void addCartItem_shouldRejectMalformedJsonBeforeCallingService() throws Exception {
         mvc.perform(
             post("/api/me/cart/items")
-                .with(csrf())
+                .with(csrf()).header("Idempotency-Key", "mvc-unit-command")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"quantity\":")
         ).andExpect(status().isBadRequest());
@@ -131,9 +128,7 @@ class CartControllerTest extends ControllerTestSupport {
     @Test
     void addCartItem_shouldRejectMissingCsrf() throws Exception {
         mvc.perform(
-            post("/api/me/cart/items")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(cartItemRequest()))
+            jsonRequest(HttpMethod.POST, "/api/me/cart/items", cartItemRequest())
         ).andExpect(status().isForbidden());
 
         verifyNoInteractions(cartService);
@@ -141,26 +136,23 @@ class CartControllerTest extends ControllerTestSupport {
 
     @Test
     void updateCartItem_shouldUseItemIdAndRequest() throws Exception {
-        when(cartService.updateCartItem(eq(1L), eq(13L), any())).thenReturn(cartResponse());
+        when(cartService.updateCartItemQuantity(eq(1L), eq(13L), any())).thenReturn(cartResponse());
         mvc.perform(
-            put("/api/me/cart/items/13")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(cartItemRequest()))
+            jsonRequest(HttpMethod.PUT, "/api/me/cart/items/13/quantity", java.util.Map.of("quantity", 2)).with(csrf()).header("Idempotency-Key", "mvc-unit-command")
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(11));
 
-        verify(cartService).updateCartItem(
+        verify(cartService).updateCartItemQuantity(
             eq(1L),
             eq(13L),
-            argThat(r -> r.getProductVariantId().equals(4L) && r.getQuantity() == 2)
+            argThat(r -> r.getQuantity() == 2)
         );
     }
 
     @Test
     void deleteCartItem_shouldUseAuthenticatedOwnerAndItemId() throws Exception {
-        mvc.perform(delete("/api/me/cart/items/13").with(csrf()))
+        mvc.perform(delete("/api/me/cart/items/13").with(csrf()).header("Idempotency-Key", "mvc-unit-command"))
             .andExpect(status().isNoContent())
             .andExpect(content().string(""));
 
@@ -172,10 +164,7 @@ class CartControllerTest extends ControllerTestSupport {
         SelectionRequest request = selectionRequest(false);
         when(cartService.updateItemSelection(eq(1L), eq(13L), any())).thenReturn(cartResponse());
         mvc.perform(
-            put("/api/me/cart/items/13/selection")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
+            jsonRequest(HttpMethod.PUT, "/api/me/cart/items/13/selection", request).with(csrf()).header("Idempotency-Key", "mvc-unit-command")
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(11));
@@ -192,10 +181,7 @@ class CartControllerTest extends ControllerTestSupport {
         SelectionRequest request = selectionRequest(true);
         when(cartService.updateAllSelections(eq(1L), any())).thenReturn(cartResponse());
         mvc.perform(
-            put("/api/me/cart/selection")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
+            jsonRequest(HttpMethod.PUT, "/api/me/cart/selection", request).with(csrf()).header("Idempotency-Key", "mvc-unit-command")
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(11));
@@ -211,10 +197,7 @@ class CartControllerTest extends ControllerTestSupport {
         CartPlatformVoucherRequest request = platformVoucherRequest();
         when(cartService.applyPlatformVoucher(eq(1L), any())).thenReturn(cartResponse());
         mvc.perform(
-            put("/api/me/cart/platform-voucher")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
+            jsonRequest(HttpMethod.PUT, "/api/me/cart/platform-voucher", request).with(csrf()).header("Idempotency-Key", "mvc-unit-command")
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(11));
@@ -228,7 +211,7 @@ class CartControllerTest extends ControllerTestSupport {
     @Test
     void removePlatformVoucher_shouldUseAuthenticatedOwner() throws Exception {
         when(cartService.removePlatformVoucher(1L)).thenReturn(cartResponse());
-        mvc.perform(delete("/api/me/cart/platform-voucher").with(csrf()))
+        mvc.perform(delete("/api/me/cart/platform-voucher").with(csrf()).header("Idempotency-Key", "mvc-unit-command"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(11));
 
@@ -240,10 +223,7 @@ class CartControllerTest extends ControllerTestSupport {
         CartShopVoucherRequest request = shopVoucherRequest();
         when(cartService.applyShopVoucher(eq(1L), eq(2L), any())).thenReturn(cartResponse());
         mvc.perform(
-            put("/api/me/cart/shops/2/voucher")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
+            jsonRequest(HttpMethod.PUT, "/api/me/cart/shops/2/voucher", request).with(csrf()).header("Idempotency-Key", "mvc-unit-command")
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(11));
@@ -258,7 +238,7 @@ class CartControllerTest extends ControllerTestSupport {
     @Test
     void removeShopVoucher_shouldUseAuthenticatedOwnerAndShopId() throws Exception {
         when(cartService.removeShopVoucher(1L, 2L)).thenReturn(cartResponse());
-        mvc.perform(delete("/api/me/cart/shops/2/voucher").with(csrf()))
+        mvc.perform(delete("/api/me/cart/shops/2/voucher").with(csrf()).header("Idempotency-Key", "mvc-unit-command"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(11));
 
@@ -270,10 +250,7 @@ class CartControllerTest extends ControllerTestSupport {
         CheckoutRequest request = checkoutRequest();
         when(cartService.checkout(eq(1L), any())).thenReturn(cartResponse());
         mvc.perform(
-            post("/api/me/cart/checkout")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
+            jsonRequest(HttpMethod.POST, "/api/me/cart/checkout", request).with(csrf()).header("Idempotency-Key", "mvc-unit-command")
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(11));
@@ -296,10 +273,7 @@ class CartControllerTest extends ControllerTestSupport {
         );
 
         mvc.perform(
-            post("/api/me/cart/checkout")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
+            jsonRequest(HttpMethod.POST, "/api/me/cart/checkout", request).with(csrf()).header("Idempotency-Key", "mvc-unit-command")
         )
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.status").value(400))
@@ -313,10 +287,7 @@ class CartControllerTest extends ControllerTestSupport {
         CheckoutRequest request = checkoutRequest();
         request.setPaymentMethod(null);
         mvc.perform(
-            post("/api/me/cart/checkout")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
+            jsonRequest(HttpMethod.POST, "/api/me/cart/checkout", request).with(csrf()).header("Idempotency-Key", "mvc-unit-command")
         ).andExpect(status().isBadRequest());
 
         verifyNoInteractions(cartService);
@@ -331,10 +302,7 @@ class CartControllerTest extends ControllerTestSupport {
         request.setAddressId(addressId);
 
         mvc.perform(
-            post("/api/me/cart/checkout")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
+            jsonRequest(HttpMethod.POST, "/api/me/cart/checkout", request).with(csrf()).header("Idempotency-Key", "mvc-unit-command")
         ).andExpect(status().isBadRequest());
 
         verifyNoInteractions(cartService);
@@ -344,11 +312,18 @@ class CartControllerTest extends ControllerTestSupport {
     void checkout_shouldRejectUnknownPaymentMethodBeforeCallingService() throws Exception {
         mvc.perform(
             post("/api/me/cart/checkout")
-                .with(csrf())
+                .with(csrf()).header("Idempotency-Key", "mvc-unit-command")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"addressId\":2,\"paymentMethod\":\"UNKNOWN\"}")
         ).andExpect(status().isBadRequest());
 
         verifyNoInteractions(cartService);
+    }
+
+    private MockHttpServletRequestBuilder jsonRequest(HttpMethod method, String path, Object body)
+        throws Exception {
+        return request(method, path)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(body));
     }
 }

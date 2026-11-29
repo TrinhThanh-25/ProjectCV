@@ -7,24 +7,29 @@ import static com.example.demo.testdata.user.UserTestData.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.example.demo.common.exception.ResourceNotFoundException;
+import com.example.demo.common.exception.BusinessValidationException;
 import com.example.demo.user.converter.AddressConverter;
 import com.example.demo.user.dto.request.AddressRequest;
 import com.example.demo.user.dto.response.AddressResponse;
 import com.example.demo.user.entity.Address;
 import com.example.demo.user.entity.User;
 import com.example.demo.user.repository.AddressRepository;
+import com.example.demo.user.service.impl.AddressServiceImpl;
+import com.example.demo.user.validator.AddressValidator;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -40,8 +45,12 @@ class AddressServiceImplTest {
     @Mock
     AddressConverter addressConverter;
 
-    @InjectMocks
-    AddressServiceImpl service;
+    private AddressServiceImpl service;
+
+    @BeforeEach
+    void setUp() {
+        service = new AddressServiceImpl(addressRepository, userService, addressConverter, new AddressValidator());
+    }
 
     @Test
     void createAddress_shouldClearPreviousDefault_whenNewAddressIsDefault() {
@@ -70,11 +79,28 @@ class AddressServiceImplTest {
         AddressRequest request = addressRequest();
         Address created = address();
         when(userService.getUserEntityForUpdate(1L)).thenReturn(user());
+        when(addressRepository.existsByUserId(1L)).thenReturn(true);
         when(addressConverter.toEntity(request)).thenReturn(created);
         service.createAddress(1L, request);
 
-        verify(addressRepository, never()).findByUserIdAndIsDefaultTrue(anyLong());
+        assertThat(created.getIsDefault()).isFalse();
         verify(addressRepository, never()).flush();
+    }
+
+    @ParameterizedTest(name = "first address requested default={0} → default")
+    @NullSource
+    @ValueSource(booleans = false)
+    void createAddress_shouldMakeFirstAddressDefault_whenDefaultIsNotRequested(Boolean makeDefault) {
+        AddressRequest request = addressRequest();
+        request.setIsDefault(makeDefault);
+        Address created = address();
+        when(userService.getUserEntityForUpdate(1L)).thenReturn(user());
+        when(addressConverter.toEntity(request)).thenReturn(created);
+
+        service.createAddress(1L, request);
+
+        assertThat(created.getIsDefault()).isTrue();
+        verify(addressRepository).save(created);
     }
 
     @Test
@@ -132,12 +158,51 @@ class AddressServiceImplTest {
     }
 
     @Test
+    void updateAddress_shouldRejectUnsettingCurrentDefault() {
+        Address current = defaultAddress();
+        AddressRequest request = addressRequest();
+        request.setIsDefault(false);
+        when(addressRepository.findByUserIdAndId(1L, 2L)).thenReturn(Optional.of(current));
+
+        assertThrows(BusinessValidationException.class, () -> service.updateAddress(1L, 2L, request));
+
+        assertThat(current.getIsDefault()).isTrue();
+        verifyNoInteractions(addressConverter);
+        verify(addressRepository, never()).save(any());
+    }
+
+    @Test
     void deleteAddress_shouldDeleteOwnedAddress() {
         Address address = address();
         when(addressRepository.findByUserIdAndId(1L, 2L)).thenReturn(Optional.of(address));
         service.deleteAddress(1L, 2L);
 
         verify(addressRepository).delete(address);
+    }
+
+    @Test
+    void deleteAddress_shouldPromoteNewestRemainingAddress_whenDeletingDefault() {
+        Address current = defaultAddress();
+        Address replacement = address();
+        replacement.setId(8L);
+        when(addressRepository.findByUserIdAndId(1L, 2L)).thenReturn(Optional.of(current));
+        when(addressRepository.findFirstByUserIdAndIdNotOrderByIdDesc(1L, 2L))
+            .thenReturn(Optional.of(replacement));
+
+        service.deleteAddress(1L, 2L);
+
+        assertThat(replacement.getIsDefault()).isTrue();
+        verify(addressRepository).delete(current);
+    }
+
+    @Test
+    void deleteAddress_shouldAllowEmptyAddressBook_whenDeletingLastDefault() {
+        Address current = defaultAddress();
+        when(addressRepository.findByUserIdAndId(1L, 2L)).thenReturn(Optional.of(current));
+
+        service.deleteAddress(1L, 2L);
+
+        verify(addressRepository).delete(current);
     }
 
     @Test

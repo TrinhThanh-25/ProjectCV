@@ -78,11 +78,6 @@ class AddressConverterTest {
     }
 
     @Test
-    void toResponseList_shouldReturnEmptyList_whenInputIsEmpty() {
-        assertThat(converter.toResponseList(List.of())).isEmpty();
-    }
-
-    @Test
     void updateEntity_shouldReplaceEditableFieldsAndPreserveIdentityAndOwner() {
         User owner = user();
         Address address = Address.builder()

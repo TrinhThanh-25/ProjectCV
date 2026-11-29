@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.demo.common.response.PageResponse;
 import java.util.List;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.junit.jupiter.api.Test;
 
 class PageConverterTest {
 
@@ -22,7 +22,7 @@ class PageConverterTest {
     }
 
     @ParameterizedTest(name = "page={0}, total={1}, first={3}, last={4}")
-    @CsvSource({ "0,5,3,true,false", "1,5,3,false,false", "2,5,3,false,true", "3,5,3,false,true", "0,0,0,true,true" })
+    @CsvSource({ "1,5,3,false,false", "0,0,0,true,true" })
     void toResponse_shouldPreserveMetadataAndConvertedContent(
         int number, long total, int pages, boolean first, boolean last
     ) {

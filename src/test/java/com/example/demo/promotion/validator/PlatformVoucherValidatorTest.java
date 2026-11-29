@@ -1,7 +1,7 @@
 package com.example.demo.promotion.validator;
 
 import static com.example.demo.testdata.common.MoneyTestData.money;
-import static com.example.demo.testdata.order.OrderTestData.checkout;
+import static com.example.demo.testdata.order.OrderTestData.checkoutWithOrders;
 import static com.example.demo.testdata.order.OrderTestData.order;
 import static com.example.demo.testdata.promotion.VoucherTestData.activePlatformVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.expiredPlatformVoucher;
@@ -72,10 +72,7 @@ class PlatformVoucherValidatorTest {
 
     @Test
     void validateSavedCheckout_shouldAcceptCheckoutWithUserAndSavedOrders() {
-        Checkout checkout = checkout();
-        Order order = order();
-        order.setCheckout(checkout);
-        checkout.setOrders(List.of(order));
+        Checkout checkout = checkoutWithOrders();
 
         assertDoesNotThrow(() -> validator.validateSavedCheckout(checkout));
     }
@@ -89,11 +86,8 @@ class PlatformVoucherValidatorTest {
 
     @Test
     void validateSavedCheckout_shouldRejectOrderWithDifferentCheckout() {
-        Checkout checkout = checkout();
-        Order order = order();
-        order.setCheckout(checkout);
-        checkout.setOrders(List.of(order));
-        order.setCheckout(new Checkout());
+        Checkout checkout = checkoutWithOrders();
+        checkout.getOrders().getFirst().setCheckout(new Checkout());
 
         assertThrows(InvalidCheckoutStateException.class, () ->
             validator.validateSavedCheckout(checkout)
@@ -102,10 +96,7 @@ class PlatformVoucherValidatorTest {
 
     @Test
     void validateSavedCheckout_shouldRejectEmptyOrders() {
-        Checkout checkout = checkout();
-        Order order = order();
-        order.setCheckout(checkout);
-        checkout.setOrders(List.of(order));
+        Checkout checkout = checkoutWithOrders();
         checkout.setOrders(List.of());
 
         assertThrows(InvalidCheckoutStateException.class, () ->

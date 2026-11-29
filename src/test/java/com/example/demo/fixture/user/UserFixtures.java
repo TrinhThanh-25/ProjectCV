@@ -21,6 +21,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 public final class UserFixtures extends JpaFixtureSupport {
 
+    public record AddressOwnership(Long ownerId, Long otherUserId, Long addressId) {}
+
     public UserFixtures(
         EntityManager entityManager,
         PlatformTransactionManager transactionManager
@@ -95,5 +97,11 @@ public final class UserFixtures extends JpaFixtureSupport {
             entityManager.persist(address);
             return address.getId();
         });
+    }
+
+    public AddressOwnership addressWithOtherUser() {
+        Long ownerId = user();
+        Long otherUserId = user();
+        return new AddressOwnership(ownerId, otherUserId, address(ownerId, true));
     }
 }

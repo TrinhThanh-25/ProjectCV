@@ -1,7 +1,8 @@
 package com.example.demo.auth.oauth2.user;
 
-import com.example.demo.auth.enums.SocialProvider;
-import com.example.demo.auth.service.SocialAccountService;
+import com.example.demo.auth.oauth2.enums.SocialProvider;
+import com.example.demo.auth.oauth2.service.SocialAccountService;
+
 import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;

@@ -16,7 +16,7 @@ import com.example.demo.fixture.cart.CartFixtures;
 import com.example.demo.fixture.catalog.ProductFixtures;
 import com.example.demo.fixture.promotion.VoucherFixtures;
 import com.example.demo.fixture.user.UserFixtures;
-import com.example.demo.payment.enums.PaymentMethod;
+import com.example.demo.testdata.cart.CartTestData;
 import com.example.demo.promotion.exception.VoucherQuotaExceededException;
 import com.example.demo.user.entity.User;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,17 +64,18 @@ class CartServiceIT extends ServiceIntegrationSupport {
         assertThat(response.getId()).isEqualTo(cartId);
         assertThat(response.getShops()).hasSize(1);
         assertThat(response.getMerchandiseTotal()).isEqualByComparingTo("200");
-        assertThat(response.getTotalQuantity()).isEqualTo(2);
+        assertThat(response.getTotalQuantity()).isEqualTo(2L);
     }
 
     @Test
-    void addCartItem_shouldCommitMergedQuantityWithoutDuplicateRows() {
+    void addCartItem_shouldSetQuantityWithoutDuplicateRows() {
         CartItemRequest request = itemRequest(1);
+        service.addCartItem(buyerId, request);
         service.addCartItem(buyerId, request);
 
         assertThat(
             jdbc.queryForObject("SELECT quantity FROM cart_items WHERE id=?", Integer.class, itemId)
-        ).isEqualTo(3);
+        ).isEqualTo(1);
         assertThat(
             jdbc.queryForObject(
                 "SELECT COUNT(*) FROM cart_items WHERE cart_id=?",
@@ -86,7 +87,7 @@ class CartServiceIT extends ServiceIntegrationSupport {
 
     @Test
     void addCartItem_shouldPreserveCart_whenMergedQuantityExceedsAvailableStock() {
-        CartItemRequest request = itemRequest(7);
+        CartItemRequest request = itemRequest(Integer.MAX_VALUE);
 
         assertThrows(InsufficientStockException.class, () -> service.addCartItem(buyerId, request));
         assertThat(
@@ -96,7 +97,7 @@ class CartServiceIT extends ServiceIntegrationSupport {
 
     @Test
     void updateCartItem_shouldCommitReplacementQuantity() {
-        service.updateCartItem(buyerId, itemId, itemRequest(3));
+        service.updateCartItemQuantity(buyerId, itemId, quantityRequest(3));
 
         assertThat(
             jdbc.queryForObject("SELECT quantity FROM cart_items WHERE id=?", Integer.class, itemId)
@@ -405,16 +406,16 @@ class CartServiceIT extends ServiceIntegrationSupport {
     }
 
     private CartItemRequest itemRequest(int quantity) {
-        CartItemRequest request = new CartItemRequest();
-        request.setProductVariantId(catalog.variantId());
-        request.setQuantity(quantity);
-        return request;
+        return CartTestData.cartItemRequest(catalog.variantId(), quantity);
     }
 
     private CheckoutRequest checkoutRequest() {
-        CheckoutRequest request = new CheckoutRequest();
-        request.setAddressId(addressId);
-        request.setPaymentMethod(PaymentMethod.COD);
+        return CartTestData.checkoutRequest(addressId);
+    }
+
+    private com.example.demo.cart.dto.request.UpdateCartItemQuantityRequest quantityRequest(int quantity) {
+        var request = new com.example.demo.cart.dto.request.UpdateCartItemQuantityRequest();
+        request.setQuantity(quantity);
         return request;
     }
 }

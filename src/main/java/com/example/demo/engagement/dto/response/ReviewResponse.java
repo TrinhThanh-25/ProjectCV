@@ -25,6 +25,7 @@ public class ReviewResponse {
     private Long userId;
     private UserSummaryResponse author;
     private Long productId;
+    private Long variantId;
     private String productName;
     private String variantOptions;
     private List<Long> imageIds;

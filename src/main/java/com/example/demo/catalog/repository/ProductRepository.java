@@ -14,6 +14,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
+    @EntityGraph(attributePaths="shop")
+    List<Product> findByIdIn(List<Long> ids);
     @Query("SELECT p.shop.id AS id, COUNT(p) AS count FROM Product p " +
         "WHERE p.shop.id IN :shopIds AND p.productStatus = :productStatus " +
         "AND p.shop.shopStatus = :shopStatus GROUP BY p.shop.id")
@@ -42,7 +44,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
         ShopStatus shopStatus
     );
 
-    @EntityGraph(attributePaths = { "shop", "category", "images" })
+    @EntityGraph(attributePaths = { "shop", "category", "images", "variants", "variants.images" })
     Optional<Product> findDetailByIdAndProductStatusAndShopShopStatus(
         Long productId,
         ProductStatus productStatus,

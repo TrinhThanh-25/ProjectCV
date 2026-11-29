@@ -27,7 +27,7 @@ class AddressControllerIT extends ApiIntegrationSupport {
         Long previous = users.address(user, true);
 
         mvc.perform(
-            withCsrf(post("/api/me/addresses"))
+            withCsrf(post("/api/me/addresses")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(user))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(addressRequest()))
@@ -81,7 +81,7 @@ class AddressControllerIT extends ApiIntegrationSupport {
         Long address = users.address(user, true);
 
         mvc.perform(
-            withCsrf(put("/api/me/addresses/{id}", address))
+            withCsrf(put("/api/me/addresses/{id}", address)).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(user))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(addressRequest()))
@@ -140,7 +140,7 @@ class AddressControllerIT extends ApiIntegrationSupport {
         request.setRecipientName(" ");
 
         mvc.perform(
-            withCsrf(post("/api/me/addresses"))
+            withCsrf(post("/api/me/addresses")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(user))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -156,7 +156,7 @@ class AddressControllerIT extends ApiIntegrationSupport {
         AddressRequest request = addressRequest();
         request.setIsDefault(null);
 
-        mvc.perform(withCsrf(put("/api/me/addresses/{id}", addressId)).cookie(accessToken(userId))
+        mvc.perform(withCsrf(put("/api/me/addresses/{id}", addressId)).header("Idempotency-Key", java.util.UUID.randomUUID().toString()).cookie(accessToken(userId))
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.isDefault").value(true));

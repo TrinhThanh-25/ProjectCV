@@ -6,9 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
-import com.example.demo.auth.enums.SocialProvider;
-import com.example.demo.auth.exception.InvalidSocialAccountStateException;
-import com.example.demo.auth.service.SocialAccountService;
+import com.example.demo.auth.oauth2.enums.SocialProvider;
+import com.example.demo.auth.oauth2.exception.InvalidSocialAccountStateException;
+import com.example.demo.auth.oauth2.service.SocialAccountService;
+
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

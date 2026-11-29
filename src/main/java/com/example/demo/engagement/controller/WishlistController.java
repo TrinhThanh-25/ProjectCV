@@ -27,9 +27,24 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("hasAuthority('WISHLIST_MANAGE')")
 public class WishlistController {
 
-    private static final Map<String, String> SORT_FIELDS = Map.of(
-        "id", "product.id", "addedAt", "addedAt", "productName", "product.productName"
-    );
+    private static final Map<String, String> SORT_FIELDS =
+            Map.of(
+                    "id",
+                    "product.id",
+                    "addedAt",
+                    "addedAt",
+                    "productName",
+                    "product.productName",
+                    "price",
+                    "price",
+                    "rating",
+                    "rating",
+                    "soldCount",
+                    "soldCount",
+                    "reviewCount",
+                    "reviewCount",
+                    "firstPublishedAt",
+                    "firstPublishedAt");
 
     private final WishlistService wishlistService;
 
@@ -38,14 +53,25 @@ public class WishlistController {
     }
 
     @GetMapping
-    public ResponseEntity<PageResponse<ProductCardResponse>> getWishlist(
-        @AuthenticationPrincipal Jwt jwt,
-        @PageableDefault(size = 20, sort = "addedAt", direction = Sort.Direction.DESC) Pageable pageable,
-        @RequestParam MultiValueMap<String, String> parameters
-    ) {
+    public ResponseEntity<
+                    PageResponse<com.example.demo.engagement.dto.response.WishlistProductResponse>>
+            getWishlist(
+                    @AuthenticationPrincipal Jwt jwt,
+                    @jakarta.validation.Valid
+                            @org.springframework.web.bind.annotation.ModelAttribute
+                            com.example.demo.catalog.dto.request.ProductFilter filter,
+                    @PageableDefault(size = 20, sort = "addedAt", direction = Sort.Direction.DESC)
+                            Pageable pageable,
+                    @RequestParam MultiValueMap<String, String> parameters) {
         Long userId = JwtUtils.getUserId(jwt);
-        PageResponse<ProductCardResponse> responses = wishlistService.getWishlist(
-            userId, PaginationSupport.prepare(pageable, SORT_FIELDS, parameters)
+        com.example.demo.common.validation.FilterParameters.validate(
+                parameters,
+                com.example.demo.common.validation.FilterParameters.allowed(
+                        "minPrice", "maxPrice", "minRating", "inStock"),
+                java.util.Set.of("sort"));
+        filter.validate();
+        PageResponse<com.example.demo.engagement.dto.response.WishlistProductResponse> responses = wishlistService.getWishlist(
+            userId, PaginationSupport.prepare(pageable, SORT_FIELDS, parameters), filter
         );
         return ResponseEntity.ok(responses);
     }

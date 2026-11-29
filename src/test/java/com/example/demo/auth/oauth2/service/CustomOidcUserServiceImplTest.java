@@ -10,12 +10,12 @@ import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.example.demo.auth.enums.SocialProvider;
+import com.example.demo.auth.oauth2.enums.SocialProvider;
+import com.example.demo.auth.oauth2.service.impl.CustomOidcUserServiceImpl;
+import com.example.demo.auth.oauth2.service.impl.SocialAuthenticationServiceImpl;
 import com.example.demo.auth.oauth2.user.CustomOidcUser;
 import com.example.demo.auth.oauth2.user.OAuth2UserInfo;
 import com.example.demo.auth.oauth2.user.OAuth2UserInfoFactory;
-import com.example.demo.auth.service.SocialAuthenticationServiceImpl;
-import com.example.demo.auth.service.SocialLoginService;
 import com.example.demo.user.entity.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

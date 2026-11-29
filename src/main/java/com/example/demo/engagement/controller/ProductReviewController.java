@@ -30,14 +30,33 @@ public class ProductReviewController {
         this.reviewService = reviewService;
     }
 
+    @GetMapping("/statistics")
+    public ResponseEntity<com.example.demo.engagement.dto.response.ReviewStatisticsResponse> statistics(@PathVariable Long productId, @RequestParam MultiValueMap<String,String> parameters){
+        com.example.demo.common.validation.FilterParameters.validate(parameters,java.util.Set.of(),java.util.Set.of());
+        return ResponseEntity.ok(reviewService.getStatistics(productId));
+    }
+
     @GetMapping
     public ResponseEntity<PageResponse<ReviewResponse>> getProductReviews(
-        @PathVariable Long productId,
-        @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-        @RequestParam MultiValueMap<String, String> parameters
-    ) {
+            @PathVariable Long productId,
+            @jakarta.validation.Valid @org.springframework.web.bind.annotation.ModelAttribute
+                    com.example.demo.engagement.dto.request.ReviewFilter filter,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
+                    Pageable pageable,
+            @RequestParam MultiValueMap<String, String> parameters) {
+        com.example.demo.common.validation.FilterParameters.validate(
+                parameters,
+                com.example.demo.common.validation.FilterParameters.allowed(
+                        "rating",
+                        "variantId",
+                        "hasImages",
+                        "hasComment",
+                        "createdFrom",
+                        "createdTo"),
+                java.util.Set.of("sort", "rating"));
+        pageable=com.example.demo.common.pagination.SortPolicy.review(pageable,parameters);
         PageResponse<ReviewResponse> reviews = reviewService.getReviewsForProduct(
-            productId, PaginationSupport.prepare(pageable, SORT_FIELDS, parameters)
+            productId, PaginationSupport.prepare(pageable, SORT_FIELDS, parameters), filter
         );
         return ResponseEntity.ok(reviews);
     }

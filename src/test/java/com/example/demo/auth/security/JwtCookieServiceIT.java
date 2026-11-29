@@ -2,6 +2,7 @@ package com.example.demo.auth.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.demo.auth.service.JwtCookieService;
 import com.example.demo.config.ServiceIntegrationSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

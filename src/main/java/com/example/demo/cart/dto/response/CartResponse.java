@@ -22,7 +22,7 @@ public class CartResponse {
     private PlatformVoucherSummaryResponse platformVoucher;
 
     private Integer selectedCount;
-    private Integer totalQuantity;
+    private Long totalQuantity;
 
     private BigDecimal merchandiseTotal;
     private BigDecimal shopDiscountTotal;

@@ -18,6 +18,8 @@ import com.example.demo.promotion.dto.response.PlatformVoucherSummaryResponse;
 import com.example.demo.promotion.entity.PlatformVoucher;
 import com.example.demo.promotion.repository.PlatformVoucherRepository;
 import com.example.demo.promotion.repository.VoucherUsageCount;
+import com.example.demo.promotion.service.impl.PlatformVoucherServiceImpl;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -56,7 +58,7 @@ class PlatformVoucherServiceImplTest {
     void getPlatformVouchers_shouldIncludeUsageCountsInResponses() {
         PlatformVoucher voucher = platformVoucher();
         when(
-            platformVoucherRepository.findByValidUntilIsNullOrValidUntilGreaterThanEqual(any(), eq(pageable()))
+            platformVoucherRepository.findByValidUntilIsNullOrValidUntilGreaterThan(any(), eq(pageable()))
         ).thenReturn(page(List.of(voucher)));
         List<PlatformVoucherSummaryResponse> responses = List.of(
             new PlatformVoucherSummaryResponse()

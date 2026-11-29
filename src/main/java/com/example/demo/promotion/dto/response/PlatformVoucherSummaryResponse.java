@@ -15,6 +15,8 @@ import lombok.Setter;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class PlatformVoucherSummaryResponse {
 
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private CartEvaluationResponse cartEvaluation;
     private Long id;
     private String title;
     private Instant validFrom;

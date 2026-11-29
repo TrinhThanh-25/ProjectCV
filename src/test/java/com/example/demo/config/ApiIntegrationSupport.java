@@ -4,7 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.auth.security.CustomUserDetails;
-import com.example.demo.auth.service.JwtService;
+import com.example.demo.auth.service.JwtTokenService;
 import com.example.demo.fixture.auth.ApiAuthFixtures;
 import com.example.demo.fixture.cart.CartFixtures;
 import com.example.demo.fixture.catalog.ProductFixtures;
@@ -37,7 +37,7 @@ public abstract class ApiIntegrationSupport extends ServiceIntegrationSupport {
     protected ObjectMapper objectMapper;
 
     @Autowired
-    private JwtService jwtService;
+    private JwtTokenService jwtService;
 
     protected ApiAuthFixtures identities;
     protected UserFixtures users;

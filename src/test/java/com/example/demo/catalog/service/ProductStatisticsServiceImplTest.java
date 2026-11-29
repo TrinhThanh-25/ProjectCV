@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.example.demo.catalog.enums.ProductStatus;
 import com.example.demo.catalog.repository.ProductRepository;
+import com.example.demo.catalog.service.impl.ProductStatisticsServiceImpl;
 import com.example.demo.shop.enums.ShopStatus;
 import java.util.List;
 import java.util.Map;

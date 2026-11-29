@@ -9,6 +9,7 @@ import lombok.Setter;
 @Setter
 public class CartItemRequest {
 
+    /** Desired total quantity for add/upsert, not an increment. Variant commands use a separate DTO. */
     @NotNull
     @Positive
     private Integer quantity;

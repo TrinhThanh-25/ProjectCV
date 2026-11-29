@@ -9,6 +9,8 @@ import java.util.Map;
 import org.springframework.data.domain.Pageable;
 
 public interface ShopVoucherService {
+    com.example.demo.common.response.PageResponse<com.example.demo.promotion.dto.response.ShopVoucherSummaryResponse> getFilteredVouchers(Long userId, Long shopId, org.springframework.data.domain.Pageable pageable, com.example.demo.promotion.dto.request.VoucherFilter filter);
+
     ShopVoucher getShopVoucherEntityForUpdate(Long shopId, Long voucherId);
 
     PageResponse<ShopVoucherSummaryResponse> getShopVouchers(Long shopId, Pageable pageable);

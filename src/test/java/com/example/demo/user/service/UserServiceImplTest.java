@@ -36,6 +36,7 @@ import com.example.demo.user.exception.IncorrectCurrentPasswordException;
 import com.example.demo.user.exception.InvalidPasswordException;
 import com.example.demo.user.exception.UserAlreadyExistsException;
 import com.example.demo.user.repository.UserRepository;
+import com.example.demo.user.service.impl.UserServiceImpl;
 import com.example.demo.user.validator.UserValidator;
 import jakarta.persistence.EntityManager;
 import java.util.List;
@@ -45,6 +46,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
@@ -109,7 +112,7 @@ class UserServiceImplTest {
 
     @Test
     void getUser_shouldReturnUserResponse() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        givenExistingUser();
         UserResponse response = new UserResponse();
         when(userConverter.toResponse(user)).thenReturn(response);
 
@@ -125,7 +128,7 @@ class UserServiceImplTest {
 
     @Test
     void getUserProfile_shouldReturnProfile_whenUserHasNoShop() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        givenExistingUser();
         when(userShopFollowStatisticsService.getActiveShopFollowingCount(1L)).thenReturn(3L);
         when(shopService.getOwnedShopEntity(1L)).thenReturn(Optional.empty());
         UserProfileResponse response = new UserProfileResponse();
@@ -137,29 +140,20 @@ class UserServiceImplTest {
         verify(userShopFollowStatisticsService, never()).getShopFollowerCount(anyLong());
     }
 
-    @Test
-    void getUserProfile_shouldIncludeShopStatistics_whenUserOwnsShop() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+    @ParameterizedTest(name = "following={0}, followers={1}, owned shop rating={2}")
+    @CsvSource({ "3,7,4.5", "0,0,0.0" })
+    void getUserProfile_shouldIncludeShopStatistics_whenUserOwnsShop(
+        long followingCount, long followerCount, double rating
+    ) {
+        givenExistingUser();
         Shop shop = activeShop();
         shop.setId(9L);
         when(shopService.getOwnedShopEntity(1L)).thenReturn(Optional.of(shop));
-        when(userShopFollowStatisticsService.getActiveShopFollowingCount(1L)).thenReturn(3L);
-        when(userShopFollowStatisticsService.getShopFollowerCount(9L)).thenReturn(7L);
-        when(reviewStatisticsService.getShopRating(9L)).thenReturn(4.5);
+        when(userShopFollowStatisticsService.getActiveShopFollowingCount(1L)).thenReturn(followingCount);
+        when(userShopFollowStatisticsService.getShopFollowerCount(9L)).thenReturn(followerCount);
+        when(reviewStatisticsService.getShopRating(9L)).thenReturn(rating);
         UserProfileResponse response = new UserProfileResponse();
-        when(userConverter.toProfileResponse(user, 3L, 7L, 4.5)).thenReturn(response);
-
-        assertThat(service.getUserProfile(1L)).isSameAs(response);
-    }
-
-    @Test
-    void getUserProfile_shouldDefaultRatingToZero_whenShopRatingIsAbsent() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        Shop shop = activeShop();
-        shop.setId(9L);
-        when(shopService.getOwnedShopEntity(1L)).thenReturn(Optional.of(shop));
-        UserProfileResponse response = new UserProfileResponse();
-        when(userConverter.toProfileResponse(user, 0L, 0L, 0.0)).thenReturn(response);
+        when(userConverter.toProfileResponse(user, followingCount, followerCount, rating)).thenReturn(response);
 
         assertThat(service.getUserProfile(1L)).isSameAs(response);
     }
@@ -178,7 +172,7 @@ class UserServiceImplTest {
 
     @Test
     void getUserEntity_shouldReturnUser_whenIdExists() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        givenExistingUser();
 
         assertThat(service.getUserEntity(1L)).isSameAs(user);
     }
@@ -203,7 +197,7 @@ class UserServiceImplTest {
     @Test
     void updateUser_shouldValidateAndPersistChanges_whenUserExists() {
         UserRequest request = request();
-        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
+        givenExistingUser();
         User saved = User.builder().id(1L).username("updated").build();
         when(userRepository.save(user)).thenReturn(saved);
         UserResponse response = new UserResponse();
@@ -224,7 +218,7 @@ class UserServiceImplTest {
         UserRequest request = request();
         request.setProfileImageId(20L);
         ImageUpload image = image(20L);
-        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
+        givenExistingUser();
         when(imageReferenceService.getImageUploadEntity(1L, 20L)).thenReturn(image);
         when(userRepository.save(user)).thenReturn(user);
 
@@ -234,10 +228,37 @@ class UserServiceImplTest {
     }
 
     @Test
+    void updateUser_shouldPreserveAvatar_whenImageFieldIsOmitted() {
+        ImageUpload previous = image(20L);
+        user.setProfileImage(previous);
+        UserRequest request = request();
+        givenPersistableUser();
+
+        service.updateUser(1L, request);
+
+        assertThat(user.getProfileImage()).isSameAs(previous);
+        verifyNoInteractions(imageReferenceService);
+    }
+
+    @Test
+    void updateUser_shouldRemoveAvatar_whenImageFieldIsExplicitlyNull() {
+        user.setProfileImage(image(20L));
+        UserRequest request = request();
+        request.setProfileImageId(null);
+        givenPersistableUser();
+
+        service.updateUser(1L, request);
+
+        assertThat(user.getProfileImage()).isNull();
+        verify(userRepository).save(user);
+        verifyNoInteractions(imageReferenceService);
+    }
+
+    @Test
     void updateUser_shouldNotSaveUser_whenProfileImageDoesNotExist() {
         UserRequest request = request();
         request.setProfileImageId(99L);
-        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
+        givenExistingUser();
         when(imageReferenceService.getImageUploadEntity(1L, 99L))
             .thenThrow(new ResourceNotFoundException("Image media not found"));
 
@@ -256,7 +277,7 @@ class UserServiceImplTest {
 
     @Test
     void updateUser_shouldPreserveUser_whenUsernameIsUnavailable() {
-        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
+        givenExistingUser();
         doThrow(new UserAlreadyExistsException("Username exists"))
             .when(userValidator)
             .validateUsernameAvailable("updated", 1L);
@@ -270,7 +291,7 @@ class UserServiceImplTest {
 
     @Test
     void updateUser_shouldPreserveUser_whenEmailIsUnavailable() {
-        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
+        givenExistingUser();
         doThrow(new UserAlreadyExistsException("Email exists"))
             .when(userValidator)
             .validateEmailAvailable("updated@example.com", 1L);
@@ -383,7 +404,7 @@ class UserServiceImplTest {
 
     @Test
     void changePassword_shouldUpdatePassword_whenValidationSucceeds() {
-        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
+        givenExistingUser();
         when(passwordEncoder.encode("new-password")).thenReturn("new-hash");
         service.changePassword(1L, "current-password", "new-password");
 
@@ -391,7 +412,7 @@ class UserServiceImplTest {
 
         InOrder order = inOrder(userValidator, passwordEncoder, userRepository);
         order.verify(userValidator).validateNewPassword("new-password");
-        order.verify(userRepository).findForUpdateById(1L);
+        order.verify(userRepository).findById(1L);
         order
             .verify(userValidator)
             .validatePasswordChange(user, "current-password", "new-password");
@@ -401,7 +422,7 @@ class UserServiceImplTest {
 
     @Test
     void changePassword_shouldPreservePassword_whenCurrentPasswordIsIncorrect() {
-        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
+        givenExistingUser();
         doThrow(new IncorrectCurrentPasswordException("Incorrect password"))
             .when(userValidator)
             .validatePasswordChange(user, "wrong", "new-password");
@@ -440,7 +461,7 @@ class UserServiceImplTest {
 
     @Test
     void getUserRoles_shouldReturnRoles_whenUserExists() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        givenExistingUser();
         List<RoleResponse> roles = List.of(new RoleResponse());
         when(roleService.getUserRoles(1L)).thenReturn(roles);
 
@@ -452,6 +473,15 @@ class UserServiceImplTest {
         assertThrows(ResourceNotFoundException.class, () -> service.getUserRoles(1L));
 
         verifyNoInteractions(roleService);
+    }
+
+    private void givenExistingUser() {
+        when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
+    }
+
+    private void givenPersistableUser() {
+        givenExistingUser();
+        when(userRepository.save(user)).thenReturn(user);
     }
 
     private UserRequest request() {

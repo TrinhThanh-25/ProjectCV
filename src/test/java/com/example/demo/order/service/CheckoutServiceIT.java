@@ -2,6 +2,7 @@ package com.example.demo.order.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static com.example.demo.testdata.cart.CartTestData.checkoutRequest;
 
 import com.example.demo.cart.dto.request.CheckoutRequest;
 import com.example.demo.config.ServiceIntegrationSupport;
@@ -11,7 +12,6 @@ import com.example.demo.fixture.promotion.VoucherFixtures;
 import com.example.demo.fixture.user.UserFixtures;
 import com.example.demo.order.entity.Checkout;
 import com.example.demo.order.entity.Order;
-import com.example.demo.payment.enums.PaymentMethod;
 import com.example.demo.promotion.exception.VoucherQuotaExceededException;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,9 +55,7 @@ class CheckoutServiceIT extends ServiceIntegrationSupport {
         checkouts.platformVoucher(cartId, platform);
         checkouts.shopVoucher(cartId, shop);
         Long addressId = users.address(buyer, true);
-        CheckoutRequest request = new CheckoutRequest();
-        request.setAddressId(addressId);
-        request.setPaymentMethod(PaymentMethod.COD);
+        CheckoutRequest request = checkoutRequest(addressId);
         CheckoutFixtures.Input input = checkouts.input(cartId, addressId);
         Checkout result = service.createCheckout(input.cart(), request, input.address());
         Long checkoutId = result.getId();
@@ -94,28 +92,11 @@ class CheckoutServiceIT extends ServiceIntegrationSupport {
 
     @Test
     void createCheckout_shouldAllocatePlatformDiscountWithoutRoundingLoss() {
-        Long buyer = users.user();
-        ProductFixtures.Catalog first = products.catalog();
-        ProductFixtures.Catalog second = products.catalog();
-        jdbc.update(
-            "UPDATE product_variants SET selling_price=1 WHERE id IN (?,?)",
-            first.variantId(),
-            second.variantId()
+        CheckoutFixtures.Input input = persistTwoShopCheckout(
+            BigDecimal.ONE, BigDecimal.ONE, new BigDecimal("1.01")
         );
-        Long cartId = checkouts.cart(buyer);
-        checkouts.item(cartId, first.variantId(), 1, true);
-        checkouts.item(cartId, second.variantId(), 1, true);
-        Long voucher = vouchers.platformVoucher(10);
-        jdbc.update(
-            "UPDATE platform_vouchers SET discount_type='FIXED_AMOUNT',discount_value=1.01 WHERE id=?",
-            voucher
-        );
-        checkouts.platformVoucher(cartId, voucher);
-        vouchers.allocation(buyer, voucher, 1);
-        CheckoutRequest request = new CheckoutRequest();
-        request.setPaymentMethod(PaymentMethod.COD);
-        Long address = users.address(buyer, true);
-        CheckoutFixtures.Input input = checkouts.input(cartId, address);
+        CheckoutRequest request = checkoutRequest(null);
+
         Checkout checkout = service.createCheckout(input.cart(), request, input.address());
         inTransaction(() -> {
             Checkout loaded = entityManager.find(Checkout.class, checkout.getId());
@@ -140,34 +121,8 @@ class CheckoutServiceIT extends ServiceIntegrationSupport {
         BigDecimal firstPrice,
         BigDecimal secondPrice
     ) {
-        Long buyer = users.user();
-        ProductFixtures.Catalog first = products.catalog();
-        ProductFixtures.Catalog second = products.catalog();
-        jdbc.update(
-            "UPDATE product_variants SET selling_price=? WHERE id=?",
-            firstPrice,
-            first.variantId()
-        );
-        jdbc.update(
-            "UPDATE product_variants SET selling_price=? WHERE id=?",
-            secondPrice,
-            second.variantId()
-        );
-        Long cartId = checkouts.cart(buyer);
-        checkouts.item(cartId, first.variantId(), 1, true);
-        checkouts.item(cartId, second.variantId(), 1, true);
-        Long voucherId = vouchers.platformVoucher(10);
-        jdbc.update(
-            "UPDATE platform_vouchers SET discount_type='FIXED_AMOUNT',discount_value=1 WHERE id=?",
-            voucherId
-        );
-        vouchers.allocation(buyer, voucherId, 1);
-        checkouts.platformVoucher(cartId, voucherId);
-        Long addressId = users.address(buyer, true);
-        CheckoutRequest request = new CheckoutRequest();
-        request.setAddressId(addressId);
-        request.setPaymentMethod(PaymentMethod.COD);
-        CheckoutFixtures.Input input = checkouts.input(cartId, addressId);
+        CheckoutFixtures.Input input = persistTwoShopCheckout(firstPrice, secondPrice, BigDecimal.ONE);
+        CheckoutRequest request = checkoutRequest(input.address().getId());
 
         Checkout result = service.createCheckout(input.cart(), request, input.address());
 
@@ -207,8 +162,7 @@ class CheckoutServiceIT extends ServiceIntegrationSupport {
         checkouts.platformVoucher(cartId, voucher);
         Long addressId = users.address(buyer, true);
         CheckoutFixtures.Input input = checkouts.input(cartId, addressId);
-        CheckoutRequest request = new CheckoutRequest();
-        request.setPaymentMethod(PaymentMethod.COD);
+        CheckoutRequest request = checkoutRequest(null);
 
         assertThrows(VoucherQuotaExceededException.class, () ->
             service.createCheckout(input.cart(), request, input.address())
@@ -233,5 +187,26 @@ class CheckoutServiceIT extends ServiceIntegrationSupport {
                 voucher
             )
         ).isEqualTo(1);
+    }
+
+    private CheckoutFixtures.Input persistTwoShopCheckout(
+        BigDecimal firstPrice, BigDecimal secondPrice, BigDecimal discount
+    ) {
+        Long buyer = users.user();
+        ProductFixtures.Catalog first = products.catalog();
+        ProductFixtures.Catalog second = products.catalog();
+        jdbc.update("UPDATE product_variants SET selling_price=? WHERE id=?", firstPrice, first.variantId());
+        jdbc.update("UPDATE product_variants SET selling_price=? WHERE id=?", secondPrice, second.variantId());
+        Long cartId = checkouts.cart(buyer);
+        checkouts.item(cartId, first.variantId(), 1, true);
+        checkouts.item(cartId, second.variantId(), 1, true);
+        Long voucherId = vouchers.platformVoucher(10);
+        jdbc.update(
+            "UPDATE platform_vouchers SET discount_type='FIXED_AMOUNT',discount_value=? WHERE id=?",
+            discount, voucherId
+        );
+        vouchers.allocation(buyer, voucherId, 1);
+        checkouts.platformVoucher(cartId, voucherId);
+        return checkouts.input(cartId, users.address(buyer, true));
     }
 }

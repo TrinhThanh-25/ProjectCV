@@ -6,6 +6,7 @@ import static com.example.demo.testdata.common.TimeTestData.EVENT_TIME;
 import static com.example.demo.testdata.promotion.VoucherTestData.activePlatformVoucher;
 import static com.example.demo.testdata.promotion.VoucherTestData.activeShopVoucher;
 import static com.example.demo.testdata.user.UserTestData.activeUser;
+import static com.example.demo.testdata.shop.ShopTestData.shop;
 
 import com.example.demo.cart.dto.request.CartItemRequest;
 import com.example.demo.cart.dto.request.CartPlatformVoucherRequest;
@@ -90,16 +91,47 @@ public final class CartTestData {
         return cart;
     }
 
+    public static Cart cartWithPlatformVoucher(int quantity) {
+        Cart cart = emptyCart();
+        CartItem item = addItem(cart, variant(), true);
+        item.setQuantity(quantity);
+        cart.setPlatformVoucher(activePlatformVoucher());
+        return cart;
+    }
+
+    public static Cart cartForMultiShopCheckout() {
+        Cart cart = emptyCart();
+        cart.setPlatformVoucher(activePlatformVoucher());
+        Shop first = shop();
+        Shop second = shop();
+        second.setId(22L);
+        Shop unselected = shop();
+        unselected.setId(33L);
+        addItem(cart, variantForShop(first), true);
+        addItem(cart, variantForShop(first), true);
+        addItem(cart, variantForShop(second), true);
+        addItem(cart, variantForShop(unselected), false);
+        return cart;
+    }
+
     public static CartItemRequest cartItemRequest() {
+        return cartItemRequest(4L, 2);
+    }
+
+    public static CartItemRequest cartItemRequest(Long variantId, Integer quantity) {
         CartItemRequest request = new CartItemRequest();
-        request.setProductVariantId(4L);
-        request.setQuantity(2);
+        request.setProductVariantId(variantId);
+        request.setQuantity(quantity);
         return request;
     }
 
     public static CheckoutRequest checkoutRequest() {
+        return checkoutRequest(2L);
+    }
+
+    public static CheckoutRequest checkoutRequest(Long addressId) {
         CheckoutRequest request = new CheckoutRequest();
-        request.setAddressId(2L);
+        request.setAddressId(addressId);
         request.setPaymentMethod(PaymentMethod.COD);
         return request;
     }
@@ -127,7 +159,7 @@ public final class CartTestData {
             .id(11L)
             .shops(List.of())
             .selectedCount(0)
-            .totalQuantity(0)
+            .totalQuantity(0L)
             .merchandiseTotal(BigDecimal.ZERO)
             .shopDiscountTotal(BigDecimal.ZERO)
             .platformDiscountTotal(BigDecimal.ZERO)
@@ -147,5 +179,11 @@ public final class CartTestData {
             .build();
         cart.getCartItems().add(item);
         return item;
+    }
+
+    private static ProductVariant variantForShop(Shop shop) {
+        ProductVariant variant = variant();
+        variant.getProduct().setShop(shop);
+        return variant;
     }
 }

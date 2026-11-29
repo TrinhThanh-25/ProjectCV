@@ -10,8 +10,6 @@
 # Repository tooling and deployment files are not part of the backend image.
 .git/
 .github/
-.specify/
-specs/
 docs/
 certs/
 compose*.yml

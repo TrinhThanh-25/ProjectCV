@@ -26,6 +26,14 @@ public final class OrderTestData {
         return Checkout.builder().id(5L).user(user()).build();
     }
 
+    public static Checkout checkoutWithOrders() {
+        Checkout checkout = checkout();
+        Order order = order();
+        order.setCheckout(checkout);
+        checkout.setOrders(new ArrayList<>(List.of(order)));
+        return checkout;
+    }
+
     public static Order order() {
         return Order.builder()
             .id(6L)

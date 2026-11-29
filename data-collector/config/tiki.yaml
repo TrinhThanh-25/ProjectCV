@@ -1,0 +1,53 @@
+# Catalog-only Tiki dataset, separated from the earlier multi-source smoke test.
+browser:
+  channel: chrome
+  user_data_dir: .chrome-crawler-profile
+  profile_directory: Default
+  manual_action_timeout_seconds: 3600
+crawler:
+  image_concurrency: 8
+  background_images: true
+  image_queue_max_pending: 2000
+  image_queue_blocking: false
+  image_retry_attempts: 1
+  image_max_attempts: 3
+  image_retry_cooldown_seconds: 600
+  adaptive_product_render: true
+  collect_timings: true
+  timing_flush_seconds: 60
+  verify_optimization_pages: 20
+  request_delay_min_ms: 1000
+  request_delay_max_ms: 2000
+  product_delay_min_ms: 0
+  product_delay_max_ms: 0
+  review_delay_min_ms: 0
+  review_delay_max_ms: 0
+  review_checkpoint_every: 50
+  review_retry_cooldown_seconds: 600
+  scroll_steps: 3
+crawl:
+  source_priority: [tiki]
+  stop_at_product_target: true
+  collect_reviews: true
+  backfill_existing_reviews: true
+storage:
+  dataset_dir: dataset/tiki-public
+  max_disk_gb: 200
+  min_free_gb: 2
+  image_timeout_seconds: 10
+privacy:
+  collect_own_account: false
+  collect_reviewer_names: true
+  save_parser_diagnostics: false
+targets:
+  products: 20000
+  variants: 150000
+  shops: 2000
+  reviews: 100000
+sources:
+  tiki:
+    base_url: https://tiki.vn
+    product_hosts: [tiki.vn]
+    image_hosts: [tikicdn.com]
+    seed_urls: [https://tiki.vn/]
+    search_template: /search?q={keyword}

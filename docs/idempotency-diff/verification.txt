@@ -1,0 +1,3 @@
+PASS: 82 HTML sections; 82 complete Markdown diffs; source hashes verified.
+PASS: git apply --check, then apply on disposable baseline copies; 82 resulting files match normalized current text, including final-newline state.
+Only review artifacts were created; no application source was changed by this request.

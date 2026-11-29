@@ -1,0 +1,5 @@
+FROM localstack/localstack:4.14.0
+
+# The Community S3 store hardcodes 512 KB per-object RAM spooling. Force file
+# backing for this large local dataset without changing any licensing features.
+RUN python -c "from pathlib import Path; p=Path('/opt/code/localstack/localstack-core/localstack/services/s3/storage/ephemeral.py'); s=p.read_text(); old='S3_MAX_FILE_SIZE_BYTES = 512 * 1024'; assert old in s; p.write_text(s.replace(old, 'S3_MAX_FILE_SIZE_BYTES = 1'))"

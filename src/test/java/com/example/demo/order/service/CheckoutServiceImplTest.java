@@ -2,10 +2,9 @@ package com.example.demo.order.service;
 
 import static com.example.demo.testdata.cart.CartTestData.checkoutRequest;
 import static com.example.demo.testdata.cart.CartTestData.emptyCart;
+import static com.example.demo.testdata.cart.CartTestData.cartForMultiShopCheckout;
 import static com.example.demo.testdata.common.MoneyTestData.money;
 import static com.example.demo.testdata.order.OrderTestData.order;
-import static com.example.demo.testdata.promotion.VoucherTestData.platformVoucher;
-import static com.example.demo.testdata.shop.ShopTestData.shop;
 import static com.example.demo.testdata.user.AddressTestData.address;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -21,16 +20,15 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.example.demo.cart.entity.Cart;
-import com.example.demo.cart.entity.CartItem;
 import com.example.demo.order.entity.Checkout;
 import com.example.demo.order.entity.Order;
 import com.example.demo.order.exception.InvalidCheckoutStateException;
 import com.example.demo.order.repository.CheckoutRepository;
+import com.example.demo.order.service.impl.CheckoutServiceImpl;
 import com.example.demo.order.validator.CheckoutValidator;
 import com.example.demo.promotion.entity.PlatformVoucherRedemption;
 import com.example.demo.promotion.service.PlatformVoucherRedemptionService;
 import com.example.demo.shop.entity.Shop;
-import com.example.demo.testdata.cart.CartTestData;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -69,7 +67,10 @@ class CheckoutServiceImplTest {
 
     @Test
     void createCheckout_shouldCreateOrdersOnlyForSelectedShopsAndAssociateCheckout() {
-        Checkout result = create(BigDecimal.ZERO);
+        Cart cart = cartForMultiShopCheckout();
+        givenCheckoutDependencies(cart, BigDecimal.ZERO);
+
+        Checkout result = service.createCheckout(cart, checkoutRequest(), address());
 
         assertThat(
             result
@@ -89,7 +90,10 @@ class CheckoutServiceImplTest {
 
     @Test
     void createCheckout_shouldAllocateRoundingRemainderWithoutDiscountingShipping() {
-        Checkout result = create(money("1.01"));
+        Cart cart = cartForMultiShopCheckout();
+        givenCheckoutDependencies(cart, money("1.01"));
+
+        Checkout result = service.createCheckout(cart, checkoutRequest(), address());
         ArgumentCaptor<BigDecimal> captor = ArgumentCaptor.forClass(BigDecimal.class);
 
         verify(orderService, times(2)).applyPlatformDiscount(any(), captor.capture());
@@ -109,7 +113,10 @@ class CheckoutServiceImplTest {
         BigDecimal quotedDiscount,
         BigDecimal redeemedDiscount
     ) {
-        Checkout result = create(quotedDiscount, redeemedDiscount, BigDecimal.ONE, BigDecimal.ONE);
+        Cart cart = cartForMultiShopCheckout();
+        givenCheckoutDependencies(cart, quotedDiscount, redeemedDiscount, BigDecimal.ONE, BigDecimal.ONE);
+
+        Checkout result = service.createCheckout(cart, checkoutRequest(), address());
 
         assertThat(result.getPayableTotal()).isEqualByComparingTo(
             money("20002").subtract(redeemedDiscount)
@@ -142,7 +149,10 @@ class CheckoutServiceImplTest {
         BigDecimal secondBase,
         BigDecimal discount
     ) {
-        Checkout result = create(discount, discount, firstBase, secondBase);
+        Cart cart = cartForMultiShopCheckout();
+        givenCheckoutDependencies(cart, discount, discount, firstBase, secondBase);
+
+        Checkout result = service.createCheckout(cart, checkoutRequest(), address());
 
         assertThat(result.getPayableTotal()).isEqualByComparingTo("20000");
         assertThat(result.getOrders()).allSatisfy(order ->
@@ -164,36 +174,23 @@ class CheckoutServiceImplTest {
         verifyNoInteractions(checkoutRepository, orderService);
     }
 
-    private CartItem cartItem(Shop shop, boolean selected) {
-        return CartTestData.cartItem(13L, shop, 2, selected);
+    private void givenCheckoutDependencies(Cart cart, BigDecimal discount) {
+        givenCheckoutDependencies(cart, discount, discount, BigDecimal.ONE, BigDecimal.ONE);
     }
 
-    private Checkout create(BigDecimal discount) {
-        return create(discount, discount, BigDecimal.ONE, BigDecimal.ONE);
-    }
-
-    private Checkout create(
+    private void givenCheckoutDependencies(
+        Cart cart,
         BigDecimal quotedDiscount,
         BigDecimal appliedDiscount,
         BigDecimal firstBase,
         BigDecimal secondBase
     ) {
-        Shop first = shop();
-        Shop second = shop();
-        second.setId(22L);
-        Shop unselected = shop();
-        unselected.setId(33L);
-        Cart cart = emptyCart();
-        cart.setPlatformVoucher(platformVoucher());
-        cart.setCartItems(
-            List.of(
-                cartItem(first, true),
-                cartItem(first, true),
-                cartItem(second, true),
-                cartItem(unselected, false)
-            )
-        );
-        Map<Long, BigDecimal> bases = Map.of(first.getId(), firstBase, second.getId(), secondBase);
+        stubOrderCreation(cart, Map.of(2L, firstBase, 22L, secondBase));
+        stubCheckoutPersistence(cart);
+        stubPlatformDiscount(cart, quotedDiscount, appliedDiscount);
+    }
+
+    private void stubOrderCreation(Cart cart, Map<Long, BigDecimal> bases) {
         when(
             orderService.createOrder(any(), same(cart), any(), any(), eq(money("10000")))
         ).thenAnswer(i -> {
@@ -208,12 +205,18 @@ class CheckoutServiceImplTest {
             order.setPayableTotal(money("10000").add(base));
             return order;
         });
+    }
+
+    private void stubCheckoutPersistence(Cart cart) {
         when(checkoutRepository.saveAndFlush(any())).thenAnswer(i -> {
             Checkout checkout = i.getArgument(0);
             checkout.setId(5L);
             return checkout;
         });
         when(orderService.saveOrder(any(), same(cart), any())).thenAnswer(i -> i.getArgument(0));
+    }
+
+    private void stubPlatformDiscount(Cart cart, BigDecimal quotedDiscount, BigDecimal appliedDiscount) {
         when(
             platformVoucherRedemptionService.calculateAppliedDiscount(
                 any(),
@@ -239,6 +242,5 @@ class CheckoutServiceImplTest {
                 .when(orderService)
                 .applyPlatformDiscount(any(), any());
         }
-        return service.createCheckout(cart, checkoutRequest(), address());
     }
 }

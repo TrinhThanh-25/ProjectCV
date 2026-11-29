@@ -48,6 +48,7 @@ class CookieBearerTokenResolverTest {
         "POST,/api/auth/login",
         "POST,/api/auth/register",
         "POST,/api/auth/logout",
+        "POST,/api/auth/refresh",
         "GET,/api/csrf",
         "GET,/oauth2/authorization/google",
         "GET,/login/oauth2/code/google",

@@ -2,11 +2,9 @@ package com.example.demo.catalog.controller;
 
 import com.example.demo.catalog.dto.response.ProductCardResponse;
 import com.example.demo.catalog.dto.response.ProductDetailResponse;
-import com.example.demo.catalog.dto.response.ProductVariantResponse;
 import com.example.demo.catalog.service.ProductService;
 import com.example.demo.common.pagination.PaginationSupport;
 import com.example.demo.common.response.PageResponse;
-import java.util.List;
 import java.util.Map;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -23,7 +21,22 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/products")
 public class ProductController {
 
-    private static final Map<String, String> SORT_FIELDS = Map.of("id", "id", "productName", "productName");
+    private static final Map<String, String> SORT_FIELDS =
+            Map.of(
+                    "id",
+                    "id",
+                    "productName",
+                    "productName",
+                    "price",
+                    "price",
+                    "rating",
+                    "rating",
+                    "soldCount",
+                    "soldCount",
+                    "reviewCount",
+                    "reviewCount",
+                    "firstPublishedAt",
+                    "firstPublishedAt");
 
     private final ProductService productService;
 
@@ -33,10 +46,20 @@ public class ProductController {
 
     @GetMapping
     public ResponseEntity<PageResponse<ProductCardResponse>> getProducts(
-        @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
-        @RequestParam MultiValueMap<String, String> parameters
-    ) {
-        PageResponse<ProductCardResponse> products = productService.getProducts(PaginationSupport.prepare(pageable, SORT_FIELDS, parameters));
+            @jakarta.validation.Valid @org.springframework.web.bind.annotation.ModelAttribute
+                    com.example.demo.catalog.dto.request.ProductFilter filter,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC)
+                    Pageable pageable,
+            @RequestParam MultiValueMap<String, String> parameters) {
+        com.example.demo.common.validation.FilterParameters.validate(
+                parameters,
+                com.example.demo.common.validation.FilterParameters.allowed(
+                        "minPrice", "maxPrice", "minRating", "inStock"),
+                java.util.Set.of("sort"));
+        filter.validate();
+        PageResponse<ProductCardResponse> products =
+                productService.getProducts(
+                        PaginationSupport.prepare(pageable, SORT_FIELDS, parameters), filter);
         return ResponseEntity.ok(products);
     }
 
@@ -44,13 +67,5 @@ public class ProductController {
     public ResponseEntity<ProductDetailResponse> getProduct(@PathVariable Long productId) {
         ProductDetailResponse product = productService.getProduct(productId);
         return ResponseEntity.ok(product);
-    }
-
-    @GetMapping("/{productId}/variants")
-    public ResponseEntity<List<ProductVariantResponse>> getProductVariants(
-        @PathVariable Long productId
-    ) {
-        List<ProductVariantResponse> variants = productService.getProductVariants(productId);
-        return ResponseEntity.ok(variants);
     }
 }

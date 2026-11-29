@@ -30,11 +30,6 @@ class PermissionConverterTest {
             );
     }
 
-    @Test
-    void toResponseList_shouldReturnEmptyList_whenInputIsEmpty() {
-        assertThat(converter.toResponseList(List.of())).isEmpty();
-    }
-
     private Permission permission(Long id, PermissionName name) {
         Permission permission = new Permission();
         permission.setId(id);

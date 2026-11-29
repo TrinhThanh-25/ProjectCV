@@ -23,9 +23,9 @@ import org.springframework.http.MediaType;
 
 class MeControllerIT extends ApiIntegrationSupport {
 
-    @ParameterizedTest(name = "profile update preserves data for payload {0}")
-    @ValueSource(strings = { "{}", "{\"username\":null,\"email\":null,\"displayName\":null,\"phoneNumber\":null,\"gender\":null,\"dateOfBirth\":null,\"profileImageId\":null}" })
-    void updateCurrentUser_shouldPreserveStoredFields_whenFieldsAreOmittedOrNull(String json) throws Exception {
+    @ParameterizedTest(name = "preserve stored details for payload {0}")
+    @ValueSource(strings = { "{}", "{\"displayName\":null,\"phoneNumber\":null,\"gender\":null,\"dateOfBirth\":null}" })
+    void updateCurrentUser_shouldPreserveStoredFields_whenOmittedOrOptionalDetailsAreNull(String json) throws Exception {
         Long userId = identities.user(PermissionName.PROFILE_MANAGE);
         Long imageId = new ImageUploadFixtures(entityManager, transactionManager).image(userId);
         UserRequest initial = request();
@@ -46,6 +46,40 @@ class MeControllerIT extends ApiIntegrationSupport {
 
         assertThat(jdbc.queryForObject("SELECT profile_image_id FROM users WHERE id=?", Long.class, userId))
             .isEqualTo(imageId);
+    }
+
+    @Test
+    void updateCurrentUser_shouldRemoveAvatarReference_whenAvatarIsExplicitlyNull() throws Exception {
+        Long userId = identities.user(PermissionName.PROFILE_MANAGE);
+        Long imageId = new ImageUploadFixtures(entityManager, transactionManager).image(userId);
+        jdbc.update("UPDATE users SET profile_image_id=? WHERE id=?", imageId, userId);
+
+        mvc.perform(withCsrf(put("/api/me")).cookie(accessToken(userId))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"profileImageId\":null}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.profileImageId").isEmpty());
+
+        assertThat(jdbc.queryForObject("SELECT profile_image_id FROM users WHERE id=?", Long.class, userId))
+            .isNull();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM image_upload WHERE id=?", Long.class, imageId))
+            .isEqualTo(1L);
+    }
+
+    @ParameterizedTest(name = "explicit null identity field={0} → rejected")
+    @ValueSource(strings = { "username", "email" })
+    void updateCurrentUser_shouldRejectNullIdentityWithoutWriting(String field) throws Exception {
+        Long userId = identities.user(PermissionName.PROFILE_MANAGE);
+        String original = jdbc.queryForObject("SELECT username FROM users WHERE id=?", String.class, userId);
+
+        mvc.perform(withCsrf(put("/api/me")).cookie(accessToken(userId))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayName\":\"Rejected change\",\"" + field + "\":null}"))
+            .andExpect(status().isBadRequest());
+
+        assertThat(jdbc.queryForObject("SELECT username FROM users WHERE id=?", String.class, userId))
+            .isEqualTo(original);
+        assertThat(jdbc.queryForObject("SELECT display_name FROM users WHERE id=?", String.class, userId))
+            .isNull();
     }
 
     @Test

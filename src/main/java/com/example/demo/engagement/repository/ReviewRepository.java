@@ -12,7 +12,11 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface ReviewRepository extends JpaRepository<Review, Long> {
+public interface ReviewRepository extends JpaRepository<Review, Long>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Review> {
+    @Override
+    @EntityGraph(attributePaths={"user","orderItem.productVariant.product"})
+    Page<Review> findAll(org.springframework.data.jpa.domain.Specification<Review> spec, Pageable pageable);
+
     @Query("SELECT r.orderItem.productVariant.product.id AS id, AVG(r.rating) AS rating, " +
         "COUNT(r) AS count FROM Review r WHERE r.orderItem.productVariant.product.id IN :ids " +
         "GROUP BY r.orderItem.productVariant.product.id")
@@ -31,7 +35,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     @EntityGraph(attributePaths = "images")
     List<Review> findWithImagesByIdIn(List<Long> reviewIds);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Lock(LockModeType.OPTIMISTIC)
     Optional<Review> findByUserIdAndOrderItemOrderIdAndOrderItemId(
         Long userId,
         Long orderId,

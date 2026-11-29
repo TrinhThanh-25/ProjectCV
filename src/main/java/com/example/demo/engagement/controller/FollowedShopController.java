@@ -40,10 +40,14 @@ public class FollowedShopController {
 
     @GetMapping
     public ResponseEntity<PageResponse<ShopSummaryResponse>> getFollowedShops(
-        @AuthenticationPrincipal Jwt jwt,
-        @PageableDefault(size = 20, sort = "followedAt", direction = Sort.Direction.DESC) Pageable pageable,
-        @RequestParam MultiValueMap<String, String> parameters
-    ) {
+            @AuthenticationPrincipal Jwt jwt,
+            @PageableDefault(size = 20, sort = "followedAt", direction = Sort.Direction.DESC)
+                    Pageable pageable,
+            @RequestParam MultiValueMap<String, String> parameters) {
+        com.example.demo.common.validation.FilterParameters.validate(
+                parameters,
+                com.example.demo.common.validation.FilterParameters.allowed(),
+                java.util.Set.of("sort"));
         Long userId = JwtUtils.getUserId(jwt);
         PageResponse<ShopSummaryResponse> shopResponses = userShopFollowService.getFollowedShops(
             userId, PaginationSupport.prepare(pageable, SORT_FIELDS, parameters)

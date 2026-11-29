@@ -4,7 +4,8 @@ import static com.example.demo.testdata.auth.AuthTestData.googleAttributes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.example.demo.auth.enums.SocialProvider;
+import com.example.demo.auth.oauth2.enums.SocialProvider;
+import com.example.demo.auth.oauth2.service.SocialLoginService;
 import com.example.demo.auth.oauth2.user.GoogleOAuth2UserInfo;
 import com.example.demo.config.ServiceIntegrationSupport;
 import com.example.demo.fixture.auth.AuthFixtures;

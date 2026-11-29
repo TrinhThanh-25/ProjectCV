@@ -2,8 +2,8 @@ package com.example.demo.fixture.auth;
 
 import static com.example.demo.testdata.common.UniqueTestData.unique;
 
-import com.example.demo.auth.entity.SocialAccount;
-import com.example.demo.auth.enums.SocialProvider;
+import com.example.demo.auth.oauth2.entity.SocialAccount;
+import com.example.demo.auth.oauth2.enums.SocialProvider;
 import com.example.demo.fixture.common.JpaFixtureSupport;
 import com.example.demo.fixture.user.UserFixtures;
 import com.example.demo.user.entity.User;

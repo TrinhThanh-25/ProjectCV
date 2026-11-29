@@ -1,5 +1,6 @@
 package com.example.demo.engagement.controller;
 
+import static com.example.demo.testdata.engagement.EngagementTestData.reviewRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.argThat;
@@ -16,7 +17,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.common.exception.BusinessConflictException;
-import com.example.demo.config.ControllerTestSupport;
+import com.example.demo.config.IdempotencyControllerTestSupport;
+import com.example.demo.idempotency.response.SnapshotSerializer;
+import org.springframework.context.annotation.Import;
+import com.example.demo.engagement.application.ReviewCommandApplicationService;
 import com.example.demo.engagement.dto.request.ReviewRequest;
 import com.example.demo.engagement.dto.response.ReviewResponse;
 import com.example.demo.engagement.service.ReviewService;
@@ -32,18 +36,16 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+@Import({ReviewCommandApplicationService.class, SnapshotSerializer.class})
 @WebMvcTest(OrderItemReviewController.class)
-class OrderItemReviewControllerTest extends ControllerTestSupport {
+class OrderItemReviewControllerTest extends IdempotencyControllerTestSupport {
 
     @MockitoBean
     ReviewService reviewService;
 
     @Test
     void createReview_shouldReturnOkAndBindReviewRequest() throws Exception {
-        ReviewRequest request = new ReviewRequest();
-        request.setRating(5);
-        request.setComment("Good");
-        request.setImageIds(List.of(20L, 21L));
+        ReviewRequest request = reviewRequest(5, "Good", List.of(20L, 21L));
         ReviewResponse response = new ReviewResponse();
         response.setRating(5);
         response.setComment("Good");
@@ -53,7 +55,7 @@ class OrderItemReviewControllerTest extends ControllerTestSupport {
         ).thenReturn(response);
         mvc.perform(
             post("/api/me/orders/6/items/9/review")
-                .with(csrf())
+                .with(csrf()).header("Idempotency-Key", "mvc-unit-command")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         )
@@ -76,12 +78,10 @@ class OrderItemReviewControllerTest extends ControllerTestSupport {
     @MethodSource("invalidImageIds")
     void createReview_shouldReturnBadRequest_whenImageIdsViolateConstraints(List<Long> imageIds)
         throws Exception {
-        ReviewRequest request = new ReviewRequest();
-        request.setRating(5);
-        request.setImageIds(imageIds);
+        ReviewRequest request = reviewRequest(5, null, imageIds);
 
         mvc.perform(post("/api/me/orders/6/items/9/review")
-                .with(csrf())
+                .with(csrf()).header("Idempotency-Key", "mvc-unit-command")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isBadRequest());
@@ -99,11 +99,10 @@ class OrderItemReviewControllerTest extends ControllerTestSupport {
     @ValueSource(ints = { 0, 6 })
     void createReview_shouldReturnBadRequest_whenRatingIsOutsideAllowedRange(int rating)
         throws Exception {
-        ReviewRequest request = new ReviewRequest();
-        request.setRating(rating);
+        ReviewRequest request = reviewRequest(rating, null, null);
         mvc.perform(
             post("/api/me/orders/6/items/9/review")
-                .with(csrf())
+                .with(csrf()).header("Idempotency-Key", "mvc-unit-command")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         ).andExpect(status().isBadRequest());
@@ -113,14 +112,13 @@ class OrderItemReviewControllerTest extends ControllerTestSupport {
 
     @Test
     void createReview_shouldReturnConflict_whenReviewAlreadyExists() throws Exception {
-        ReviewRequest request = new ReviewRequest();
-        request.setRating(5);
+        ReviewRequest request = reviewRequest(5, null, null);
         when(reviewService.createReview(eq(1L), eq(6L), eq(9L), any())).thenThrow(
             new BusinessConflictException("Reviewed")
         );
         mvc.perform(
             post("/api/me/orders/6/items/9/review")
-                .with(csrf())
+                .with(csrf()).header("Idempotency-Key", "mvc-unit-command")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         )
@@ -130,9 +128,7 @@ class OrderItemReviewControllerTest extends ControllerTestSupport {
 
     @Test
     void updateReview_shouldReturnOkForAuthenticatedOrderItem() throws Exception {
-        ReviewRequest request = new ReviewRequest();
-        request.setRating(5);
-        request.setComment("Good");
+        ReviewRequest request = reviewRequest(5, "Good", null);
         ReviewResponse response = new ReviewResponse();
         response.setRating(5);
         when(
@@ -140,7 +136,7 @@ class OrderItemReviewControllerTest extends ControllerTestSupport {
         ).thenReturn(response);
         mvc.perform(
             put("/api/me/orders/6/items/9/review")
-                .with(csrf())
+                .with(csrf()).header("Idempotency-Key", "mvc-unit-command")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         )

@@ -5,7 +5,11 @@ import java.util.function.Supplier;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Persist setup independently of repositories and services under test. */
+/**
+ * Database fixture contract: creation methods persist, flush and clear their setup.
+ * They join RepositoryIT transactions or commit setup before ServiceIT calls.
+ * Keep these fixtures separate from the in-memory factories under testdata/.
+ */
 public abstract class JpaFixtureSupport {
 
     protected final EntityManager entityManager;

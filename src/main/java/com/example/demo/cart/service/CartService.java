@@ -1,6 +1,9 @@
 package com.example.demo.cart.service;
 
 import com.example.demo.cart.dto.request.CartItemRequest;
+import com.example.demo.cart.dto.request.UpdateCartItemQuantityRequest;
+import com.example.demo.cart.dto.request.ChangeCartItemVariantRequest;
+import com.example.demo.cart.dto.response.ChangeCartItemVariantResponse;
 import com.example.demo.cart.dto.request.CartPlatformVoucherRequest;
 import com.example.demo.cart.dto.request.CartShopVoucherRequest;
 import com.example.demo.cart.dto.request.CheckoutRequest;
@@ -15,7 +18,9 @@ public interface CartService {
 
     CartResponse addCartItem(Long userId, @NotNull @Valid CartItemRequest cartItemRequest);
 
-    CartResponse updateCartItem(Long userId, Long itemId, CartItemRequest cartItemRequest);
+    CartResponse updateCartItemQuantity(Long userId, Long itemId, UpdateCartItemQuantityRequest request);
+
+    ChangeCartItemVariantResponse changeCartItemVariant(Long userId, Long itemId, ChangeCartItemVariantRequest request);
 
     void deleteCartItem(Long userId, Long itemId);
 
@@ -30,6 +35,7 @@ public interface CartService {
     CartResponse applyShopVoucher(Long userId, Long shopId, CartShopVoucherRequest voucherRequest);
 
     CartResponse removeShopVoucher(Long userId, Long shopId);
+    
     void createCartForUser(User user);
 
     CartResponse checkout(Long userId, CheckoutRequest checkoutRequest);

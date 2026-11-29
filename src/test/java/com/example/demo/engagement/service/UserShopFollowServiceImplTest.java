@@ -6,23 +6,22 @@ import static com.example.demo.testdata.engagement.EngagementTestData.shopFollow
 import static com.example.demo.testdata.shop.ShopTestData.shop;
 import static com.example.demo.testdata.user.UserTestData.user;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.example.demo.common.exception.BusinessConflictException;
-import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.engagement.converter.UserShopFollowConverter;
 import com.example.demo.engagement.entity.UserShopFollow;
 import com.example.demo.engagement.repository.UserShopFollowRepository;
+import com.example.demo.engagement.service.impl.UserShopFollowServiceImpl;
 import com.example.demo.shop.dto.response.ShopSummaryResponse;
 import com.example.demo.shop.entity.Shop;
 import com.example.demo.shop.enums.ShopStatus;
 import com.example.demo.shop.service.ShopService;
 import com.example.demo.user.entity.User;
 import com.example.demo.user.service.UserService;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -68,7 +67,7 @@ class UserShopFollowServiceImplTest {
     void followShop_shouldAssociateUserShopAndFollowTime() {
         User owner = user();
         Shop shop = shop();
-        when(userService.getUserEntity(1L)).thenReturn(owner);
+        when(userService.getUserEntityForUpdate(1L)).thenReturn(owner);
         when(shopService.getShopEntity(2L)).thenReturn(shop);
         when(userShopFollowRepository.save(any())).thenAnswer(invocation ->
             invocation.getArgument(0)
@@ -84,12 +83,14 @@ class UserShopFollowServiceImplTest {
     }
 
     @Test
-    void followShop_shouldRejectDuplicateWithoutSaving() {
-        when(userShopFollowRepository.existsByUserIdAndShopId(1L, 2L)).thenReturn(true);
-
-        assertThrows(BusinessConflictException.class, () -> service.followShop(1L, 2L));
-
+    void followShop_shouldReturnExistingWithoutSavingOrChangingTimestamp() {
+        UserShopFollow existing = shopFollow();
+        Instant originalTime = existing.getFollowedAt();
+        when(userShopFollowRepository.findByUserIdAndShopId(1L, 2L)).thenReturn(Optional.of(existing));
+        service.followShop(1L, 2L);
+        assertThat(existing.getFollowedAt()).isEqualTo(originalTime);
         verify(userShopFollowRepository, never()).save(any());
+        verify(userService).getUserEntityForUpdate(1L);
     }
 
     @Test
@@ -104,7 +105,8 @@ class UserShopFollowServiceImplTest {
     }
 
     @Test
-    void unfollowShop_shouldRejectMissingFollow() {
-        assertThrows(ResourceNotFoundException.class, () -> service.unfollowShop(1L, 99L));
+    void unfollowShop_shouldIgnoreMissingFollow() {
+        service.unfollowShop(1L, 99L);
+        verify(userShopFollowRepository, never()).delete(any());
     }
 }

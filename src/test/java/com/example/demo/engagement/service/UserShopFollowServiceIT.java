@@ -49,14 +49,13 @@ class UserShopFollowServiceIT extends ServiceIntegrationSupport {
     }
 
     @Test
-    void followShop_shouldRejectDuplicateFollow() {
+    void followShop_shouldPreserveExistingFollow() {
         Long user = users.user();
         ProductFixtures.Catalog catalog = products.catalog();
         service.followShop(user, catalog.shopId());
 
-        assertThrows(BusinessConflictException.class, () ->
-            service.followShop(user, catalog.shopId())
-        );
+        service.followShop(user, catalog.shopId());
+        assertThat(service.getFollowedShops(user, pageable()).totalElements()).isEqualTo(1);
     }
 
     @Test
@@ -70,14 +69,13 @@ class UserShopFollowServiceIT extends ServiceIntegrationSupport {
     }
 
     @Test
-    void unfollowShop_shouldRejectAlreadyRemovedFollow() {
+    void unfollowShop_shouldIgnoreAlreadyRemovedFollow() {
         Long user = users.user();
         ProductFixtures.Catalog catalog = products.catalog();
         service.followShop(user, catalog.shopId());
         service.unfollowShop(user, catalog.shopId());
 
-        assertThrows(ResourceNotFoundException.class, () ->
-            service.unfollowShop(user, catalog.shopId())
-        );
+        service.unfollowShop(user, catalog.shopId());
+        assertThat(service.getFollowedShops(user, pageable()).content()).isEmpty();
     }
 }

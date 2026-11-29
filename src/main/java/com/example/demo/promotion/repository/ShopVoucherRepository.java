@@ -18,7 +18,7 @@ public interface ShopVoucherRepository extends JpaRepository<ShopVoucher, Long> 
     Optional<ShopVoucher> findForUpdateByIdAndShopId(Long voucherId, Long shopId);
 
     @Query("SELECT v FROM ShopVoucher v WHERE v.shop.id = :shopId AND v.shop.shopStatus = :status " +
-        "AND (v.validUntil IS NULL OR v.validUntil >= :now) " +
+        "AND (v.validUntil IS NULL OR v.validUntil > :now) " +
         "AND (v.usageLimit IS NULL OR v.usageLimit > 0)")
     Page<ShopVoucher> findRetrievableByShopId(
         @Param("shopId") Long shopId, @Param("status") ShopStatus status,

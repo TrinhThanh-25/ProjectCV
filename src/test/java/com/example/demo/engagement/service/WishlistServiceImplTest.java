@@ -6,7 +6,6 @@ import static com.example.demo.testdata.common.PaginationTestData.pageable;
 import static com.example.demo.testdata.engagement.EngagementTestData.wishlistItem;
 import static com.example.demo.testdata.user.UserTestData.user;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -15,12 +14,12 @@ import static org.mockito.Mockito.when;
 import com.example.demo.catalog.dto.response.ProductCardResponse;
 import com.example.demo.catalog.entity.Product;
 import com.example.demo.catalog.service.ProductService;
-import com.example.demo.common.exception.BusinessConflictException;
-import com.example.demo.common.exception.ResourceNotFoundException;
 import com.example.demo.engagement.entity.Wishlist;
 import com.example.demo.engagement.repository.WishlistRepository;
+import com.example.demo.engagement.service.impl.WishlistServiceImpl;
 import com.example.demo.user.entity.User;
 import com.example.demo.user.service.UserService;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,7 +61,7 @@ class WishlistServiceImplTest {
     void addProduct_shouldAssociateOwnerAndAddedTime() {
         User owner = user();
         Product product = product();
-        when(userService.getUserEntity(1L)).thenReturn(owner);
+        when(userService.getUserEntityForUpdate(1L)).thenReturn(owner);
         when(productService.getProductEntity(3L)).thenReturn(product);
         when(wishlistRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         service.addProduct(1L, 3L);
@@ -78,14 +77,14 @@ class WishlistServiceImplTest {
     }
 
     @Test
-    void addProduct_shouldRejectDuplicateWithoutSaving() {
-        when(wishlistRepository.findByUserIdAndProductId(1L, 3L)).thenReturn(
-            Optional.of(wishlistItem())
-        );
-
-        assertThrows(BusinessConflictException.class, () -> service.addProduct(1L, 3L));
-
+    void addProduct_shouldReturnExistingWithoutSavingOrChangingTimestamp() {
+        Wishlist existing = wishlistItem();
+        Instant originalTime = existing.getAddedAt();
+        when(wishlistRepository.findByUserIdAndProductId(1L, 3L)).thenReturn(Optional.of(existing));
+        service.addProduct(1L, 3L);
+        assertThat(existing.getAddedAt()).isEqualTo(originalTime);
         verify(wishlistRepository, never()).save(any());
+        verify(userService).getUserEntityForUpdate(1L);
     }
 
     @Test
@@ -98,7 +97,8 @@ class WishlistServiceImplTest {
     }
 
     @Test
-    void removeProduct_shouldRejectMissingEntry() {
-        assertThrows(ResourceNotFoundException.class, () -> service.removeProduct(1L, 99L));
+    void removeProduct_shouldIgnoreMissingEntry() {
+        service.removeProduct(1L, 99L);
+        verify(wishlistRepository, never()).delete(any());
     }
 }

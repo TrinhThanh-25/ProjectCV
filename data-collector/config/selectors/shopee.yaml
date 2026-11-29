@@ -1,0 +1,33 @@
+product_patterns:
+  - '-i\.(?P<shop>\d+)\.(?P<product>\d+)$'
+  - '^/product/(?P<shop>\d+)/(?P<product>\d+)/?$'
+shop_patterns:
+  - '^/shop/(?P<shop>\d+)/?$'
+discovery_patterns: ['-cat\.\d+', '^/search/?$', '^/mall/?$', '^/collections/']
+next_page: ['a[rel="next"]', 'a[aria-label="Next"]', 'a[data-testid="next-page"]']
+login_url_patterns: ['/buyer/login', '/login']
+challenge_url_patterns: ['/verify/', '/captcha/', '/security/']
+login_form: ['input[type="password"]']
+challenge_visible: ['iframe[src*="captcha"]', '[data-testid="captcha"]', '#captcha', '.g-recaptcha']
+login_success: ['[data-testid="account-menu"]', 'a[href*="/user/account"]']
+product:
+  name: ['h1', 'meta[property="og:title"]']
+  description: ['[data-testid="product-description"]', '.product-detail.page-product__detail .shopee-product-detail__description', 'meta[property="og:description"]']
+  price: ['[data-testid="product-price"]', 'meta[property="product:price:amount"]']
+  currency: ['meta[property="product:price:currency"]']
+  original_price: ['[data-testid="original-price"]']
+  rating: ['[data-testid="product-rating"]']
+  review_count: ['[data-testid="review-count"]']
+  sold_count: ['[data-testid="sold-count"]']
+  category: ['[data-testid="product-category"]']
+  images: ['[data-testid="product-gallery"] img', 'meta[property="og:image"]']
+  shop_link: ['[data-testid="shop-link"]', 'a[data-shopid]', 'a[href^="/shop/"]']
+shop:
+  name: ['[data-testid="shop-name"]', '.shop-page .section-seller-overview__item--name', 'h1']
+  description: ['[data-testid="shop-description"]']
+  rating: ['[data-testid="shop-rating"]']
+  product_count: ['[data-testid="shop-product-count"]']
+  follower_count: ['[data-testid="shop-follower-count"]']
+  joined: ['[data-testid="shop-joined"]']
+  avatar: ['[data-testid="shop-avatar"] img', 'img[data-testid="shop-avatar"]']
+  banner: ['[data-testid="shop-banner"] img', 'img[data-testid="shop-banner"]']

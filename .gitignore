@@ -1,4 +1,7 @@
 # Local environment files and credentials
+/.venv-import/
+__pycache__/
+*.pyc
 /certs/
 .env
 .env.*
@@ -92,9 +95,14 @@ replay_pid*
 # Local infrastructure data and tooling
 /.tools/
 /.codex/
-/.agents/
 /Frontend/
-/data-collector/
+# Keep only the minimal importer sources needed by the portable local bootstrap.
+/data-collector/*
+!/data-collector/scripts/
+/data-collector/scripts/*
+!/data-collector/scripts/import_prepared_dataset.py
+!/data-collector/scripts/validate_prepared_dataset.py
+!/data-collector/scripts/verify_local_import.py
 /Database-Design/
 /postman/
 /src/test/java/com/example/demo/example/
@@ -105,9 +113,7 @@ replay_pid*
 /localstack-data/
 /docker-data/
 
-# Local documentation, specifications, and server-managed deployment files.
-/.specify/
-/specs/
+# Local documentation and server-managed deployment files.
 /docs/
 /compose.dev.yml
 /nginx.conf

@@ -5,6 +5,7 @@ import static com.example.demo.testdata.catalog.ProductTestData.fullyReservedVar
 import static com.example.demo.testdata.catalog.ProductTestData.inStockVariant;
 import static com.example.demo.testdata.catalog.ProductTestData.inactiveProductVariant;
 import static com.example.demo.testdata.catalog.ProductTestData.variant;
+import static com.example.demo.testdata.catalog.ProductTestData.inventory;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.demo.catalog.entity.ProductVariant;
@@ -26,8 +27,7 @@ class ProductVariantUtilsTest {
         int expected
     ) {
         ProductVariant variant = variant();
-        variant.getInventory().setOnHandQuantity(onHand);
-        variant.getInventory().setReservedQuantity(reserved);
+        variant.setInventory(inventory(onHand, reserved));
 
         assertThat(ProductVariantUtils.getAvailableStock(variant)).isEqualTo(expected);
     }

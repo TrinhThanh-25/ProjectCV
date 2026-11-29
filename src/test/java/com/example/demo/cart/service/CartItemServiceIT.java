@@ -70,7 +70,7 @@ class CartItemServiceIT extends ServiceIntegrationSupport {
         request.setProductVariantId(catalog.variantId());
         request.setQuantity(3);
         // Exercise the real aggregate entry point: CartItemService mutates its managed item.
-        cartService.updateCartItem(catalog.ownerId(), itemId, request);
+        cartService.updateCartItemQuantity(catalog.ownerId(), itemId, quantityRequest(request.getQuantity()));
 
         assertThat(
             jdbc.queryForObject("SELECT quantity FROM cart_items WHERE id=?", Integer.class, itemId)
@@ -91,10 +91,16 @@ class CartItemServiceIT extends ServiceIntegrationSupport {
         request.setQuantity(9);
         CartItem item = service.getCartItemEntity(catalog.ownerId(), itemId);
 
-        assertThrows(InsufficientStockException.class, () -> service.updateCartItem(item, request));
+        assertThrows(InsufficientStockException.class, () -> service.updateQuantity(item, request.getQuantity()));
 
         assertThat(
             jdbc.queryForObject("SELECT quantity FROM cart_items WHERE id=?", Integer.class, itemId)
         ).isEqualTo(2);
+    }
+
+    private com.example.demo.cart.dto.request.UpdateCartItemQuantityRequest quantityRequest(int quantity) {
+        var request = new com.example.demo.cart.dto.request.UpdateCartItemQuantityRequest();
+        request.setQuantity(quantity);
+        return request;
     }
 }

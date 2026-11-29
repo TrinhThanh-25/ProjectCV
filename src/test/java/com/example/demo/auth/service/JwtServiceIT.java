@@ -20,7 +20,7 @@ import org.springframework.security.oauth2.jwt.JwtException;
 class JwtServiceIT extends ServiceIntegrationSupport {
 
     @Autowired
-    JwtService service;
+    JwtTokenService service;
 
     @Autowired
     JwtDecoder decoder;

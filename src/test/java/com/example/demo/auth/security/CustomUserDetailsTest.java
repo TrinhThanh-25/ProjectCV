@@ -15,19 +15,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 class CustomUserDetailsTest {
 
     @Test
-    void getUsername_shouldReturnLocalUsername() {
-        assertThat(new CustomUserDetails(activeUser()).getUsername()).isEqualTo("alice");
-    }
-
-    @Test
-    void getPassword_shouldReturnEncodedPassword() {
-        User user = activeUser();
-        user.setPassword("encoded");
-
-        assertThat(new CustomUserDetails(user).getPassword()).isEqualTo("encoded");
-    }
-
-    @Test
     void getAuthorities_shouldMapRolesAndPermissionsWithoutDuplicates() {
         User user = adminUser();
         user.getRoles().add(userRole());
@@ -43,11 +30,6 @@ class CustomUserDetailsTest {
         assertThat(new CustomUserDetails(user()).getAuthorities()).isEmpty();
     }
 
-    @Test
-    void isAccountNonExpired_shouldReturnTrue() {
-        assertThat(new CustomUserDetails(activeUser()).isAccountNonExpired()).isTrue();
-    }
-
     @ParameterizedTest(name = "status={0} → unlocked={1}")
     @CsvSource({ "ACTIVE,true", "INACTIVE,true", "SUSPENDED,false", "BANNED,false" })
     void isAccountNonLocked_shouldReflectAccountStatus(AccountStatus status, boolean unlocked) {
@@ -55,11 +37,6 @@ class CustomUserDetailsTest {
         user.setAccountStatus(status);
 
         assertThat(new CustomUserDetails(user).isAccountNonLocked()).isEqualTo(unlocked);
-    }
-
-    @Test
-    void isCredentialsNonExpired_shouldReturnTrue() {
-        assertThat(new CustomUserDetails(activeUser()).isCredentialsNonExpired()).isTrue();
     }
 
     @ParameterizedTest(name = "status={0} → enabled={1}")

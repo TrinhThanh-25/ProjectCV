@@ -9,6 +9,7 @@ import com.example.demo.order.exception.InvalidCheckoutStateException;
 import com.example.demo.order.exception.InvalidOrderStateException;
 import com.example.demo.order.exception.InvalidOrderTotalException;
 import com.example.demo.order.exception.OrderNotPayableException;
+import com.example.demo.order.exception.ReceiptNotAllowedException;
 import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -47,6 +48,12 @@ public class OrderValidator {
     public void validatePayableOrder(Order order) {
         if (order.getOrderStatus() != OrderStatus.PENDING) {
             throw new OrderNotPayableException("Only pending orders can be paid for");
+        }
+    }
+
+    public void validateReceiptConfirmation(Order order) {
+        if (order.getOrderStatus() != OrderStatus.SHIPPED && order.getOrderStatus() != OrderStatus.DELIVERED) {
+            throw new ReceiptNotAllowedException("Only shipped or delivered orders can be confirmed received");
         }
     }
 

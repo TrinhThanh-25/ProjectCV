@@ -1,13 +1,18 @@
 package com.example.demo.media.entity;
 
+import com.example.demo.common.validation.TimeOrder;
+import com.example.demo.media.enums.ImageUploadStatus;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
@@ -19,6 +24,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
+@TimeOrder(start = "createdAt", end = "expiresAt")
 @Table(name = "image_upload")
 @Getter
 @Setter
@@ -49,6 +55,7 @@ public class ImageUpload {
     @Column(name = "status", nullable = false, length = 30)
     @NotBlank
     @Size(max = 30)
+    @Pattern(regexp = "PENDING|COMPLETED|EXPIRED", message = "Unknown image upload status")
     private String status;
 
     @Column(name = "expires_at", nullable = false)
@@ -58,4 +65,11 @@ public class ImageUpload {
     @Column(name = "created_at", nullable = false, updatable = false)
     @NotNull
     private Instant createdAt;
+
+    @JsonIgnore
+    @AssertTrue(message = "Completed image upload must have a final key")
+    public boolean isCompletedImageValid() {
+        return !ImageUploadStatus.COMPLETED.name().equals(status)
+            || (finalKey != null && !finalKey.isBlank());
+    }
 }

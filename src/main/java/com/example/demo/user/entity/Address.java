@@ -11,6 +11,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
@@ -44,6 +45,7 @@ public class Address {
     @Column(name = "recipient_phone", nullable = false)
     @NotBlank
     @Size(max = 30)
+    @Pattern(regexp = "0[0-9]{9}", message = "Recipient phone must contain 10 digits starting with 0")
     private String recipientPhone;
 
     @Column(name = "address_text", nullable = false)

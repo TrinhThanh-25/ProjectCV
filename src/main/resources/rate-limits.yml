@@ -1,0 +1,285 @@
+# Initial provisional limits. See docs/rate-limiting.md.
+app:
+  rate-limit:
+    enabled: true
+    included-path: /api/**
+    general: [api-global, api-ip, api-user]
+    policies:
+      api-global:
+        scope: GLOBAL
+        algorithm: TOKEN_BUCKET
+        capacity: 60
+        refill-tokens: 20
+        refill-period: 1s
+      api-ip:
+        scope: IP
+        algorithm: TOKEN_BUCKET
+        capacity: 90
+        refill-tokens: 15
+        refill-period: 1s
+      api-user:
+        scope: USER
+        algorithm: TOKEN_BUCKET
+        capacity: 30
+        refill-tokens: 5
+        refill-period: 1s
+      login-ip:
+        scope: ENDPOINT_IP
+        algorithm: SLIDING_WINDOW
+        max-requests: 5
+        window: 1m
+      register-ip:
+        scope: ENDPOINT_IP
+        algorithm: TOKEN_BUCKET
+        capacity: 3
+        refill-tokens: 1
+        refill-period: 10m
+      refresh-ip:
+        scope: ENDPOINT_IP
+        algorithm: TOKEN_BUCKET
+        capacity: 15
+        refill-tokens: 1
+        refill-period: 6s
+      product-list-ip:
+        scope: ENDPOINT_IP
+        algorithm: TOKEN_BUCKET
+        capacity: 40
+        refill-tokens: 5
+        refill-period: 1s
+      product-detail-ip:
+        scope: ENDPOINT_IP
+        algorithm: TOKEN_BUCKET
+        capacity: 60
+        refill-tokens: 10
+        refill-period: 1s
+      product-reviews-ip:
+        scope: ENDPOINT_IP
+        algorithm: TOKEN_BUCKET
+        capacity: 30
+        refill-tokens: 5
+        refill-period: 1s
+      cart-read-user:
+        scope: ENDPOINT_USER
+        algorithm: TOKEN_BUCKET
+        capacity: 20
+        refill-tokens: 5
+        refill-period: 1s
+      cart-item-user:
+        scope: ENDPOINT_USER
+        algorithm: TOKEN_BUCKET
+        capacity: 10
+        refill-tokens: 2
+        refill-period: 1s
+      checkout-user:
+        scope: ENDPOINT_USER
+        algorithm: TOKEN_BUCKET
+        capacity: 3
+        refill-tokens: 1
+        refill-period: 20s
+      checkout-global:
+        scope: ENDPOINT_GLOBAL
+        algorithm: TOKEN_BUCKET
+        capacity: 10
+        refill-tokens: 2
+        refill-period: 1s
+      payment-user:
+        scope: ENDPOINT_USER
+        algorithm: TOKEN_BUCKET
+        capacity: 2
+        refill-tokens: 1
+        refill-period: 30s
+      payment-global:
+        scope: ENDPOINT_GLOBAL
+        algorithm: TOKEN_BUCKET
+        capacity: 6
+        refill-tokens: 1
+        refill-period: 1s
+      order-history-user:
+        scope: ENDPOINT_USER
+        algorithm: TOKEN_BUCKET
+        capacity: 10
+        refill-tokens: 2
+        refill-period: 1s
+      order-detail-user:
+        scope: ENDPOINT_USER
+        algorithm: TOKEN_BUCKET
+        capacity: 20
+        refill-tokens: 5
+        refill-period: 1s
+      voucher-apply-user:
+        scope: ENDPOINT_USER
+        algorithm: TOKEN_BUCKET
+        capacity: 5
+        refill-tokens: 1
+        refill-period: 10s
+      review-create-user:
+        scope: ENDPOINT_USER
+        algorithm: TOKEN_BUCKET
+        capacity: 3
+        refill-tokens: 1
+        refill-period: 60s
+      wishlist-write-user:
+        scope: ENDPOINT_USER
+        algorithm: TOKEN_BUCKET
+        capacity: 10
+        refill-tokens: 1
+        refill-period: 5s
+      shop-follow-user:
+        scope: ENDPOINT_USER
+        algorithm: TOKEN_BUCKET
+        capacity: 10
+        refill-tokens: 1
+        refill-period: 5s
+      profile-address-user:
+        scope: ENDPOINT_USER
+        algorithm: TOKEN_BUCKET
+        capacity: 5
+        refill-tokens: 1
+        refill-period: 10s
+      upload-url-user:
+        scope: ENDPOINT_USER
+        algorithm: TOKEN_BUCKET
+        capacity: 5
+        refill-tokens: 1
+        refill-period: 10s
+    endpoint-rules:
+      - method: POST
+        pattern: '/api/auth/login'
+        endpoint-id: login
+        stage: PRE_AUTH
+        policies: [login-ip]
+      - method: POST
+        pattern: '/api/auth/register'
+        endpoint-id: register
+        stage: PRE_AUTH
+        policies: [register-ip]
+      - method: POST
+        pattern: '/api/auth/refresh'
+        endpoint-id: refresh
+        stage: PRE_AUTH
+        policies: [refresh-ip]
+      - method: GET
+        pattern: '/api/products'
+        endpoint-id: product-list
+        stage: PRE_AUTH
+        policies: [product-list-ip]
+      - method: GET
+        pattern: '/api/shops/{shopId}/products'
+        endpoint-id: product-list
+        stage: PRE_AUTH
+        policies: [product-list-ip]
+      - method: GET
+        pattern: '/api/products/{productId}'
+        endpoint-id: product-detail
+        stage: PRE_AUTH
+        policies: [product-detail-ip]
+      - method: GET
+        pattern: '/api/products/{productId}/reviews'
+        endpoint-id: product-reviews
+        stage: PRE_AUTH
+        policies: [product-reviews-ip]
+      - method: GET
+        pattern: '/api/me/cart'
+        endpoint-id: cart-read
+        stage: POST_AUTH
+        policies: [cart-read-user]
+      - method: POST
+        pattern: '/api/me/cart/items'
+        endpoint-id: cart-item
+        stage: POST_AUTH
+        policies: [cart-item-user]
+      - method: PUT
+        pattern: '/api/me/cart/items/{itemId}/quantity'
+        endpoint-id: cart-item
+        stage: POST_AUTH
+        policies: [cart-item-user]
+      - method: POST
+        pattern: '/api/me/cart/items/{itemId}/change-variant'
+        endpoint-id: cart-item
+        stage: POST_AUTH
+        policies: [cart-item-user]
+      - method: DELETE
+        pattern: '/api/me/cart/items/{itemId}'
+        endpoint-id: cart-item
+        stage: POST_AUTH
+        policies: [cart-item-user]
+      - method: PUT
+        pattern: '/api/me/cart/items/{itemId}/selection'
+        endpoint-id: cart-item
+        stage: POST_AUTH
+        policies: [cart-item-user]
+      - method: PUT
+        pattern: '/api/me/cart/selection'
+        endpoint-id: cart-item
+        stage: POST_AUTH
+        policies: [cart-item-user]
+      - method: POST
+        pattern: '/api/me/cart/checkout'
+        endpoint-id: checkout
+        stage: POST_AUTH
+        policies: [checkout-user, checkout-global]
+      - method: POST
+        pattern: '/api/me/orders/{orderId}/pay'
+        endpoint-id: payment
+        stage: POST_AUTH
+        policies: [payment-user, payment-global]
+      - method: GET
+        pattern: '/api/me/orders'
+        endpoint-id: order-history
+        stage: POST_AUTH
+        policies: [order-history-user]
+      - method: GET
+        pattern: '/api/me/orders/{orderId}'
+        endpoint-id: order-detail
+        stage: POST_AUTH
+        policies: [order-detail-user]
+      - method: PUT
+        pattern: '/api/me/cart/platform-voucher'
+        endpoint-id: voucher-apply
+        stage: POST_AUTH
+        policies: [voucher-apply-user]
+      - method: PUT
+        pattern: '/api/me/cart/shops/{shopId}/voucher'
+        endpoint-id: voucher-apply
+        stage: POST_AUTH
+        policies: [voucher-apply-user]
+      - method: POST
+        pattern: '/api/me/orders/{orderId}/items/{orderItemId}/review'
+        endpoint-id: review-create
+        stage: POST_AUTH
+        policies: [review-create-user]
+      - method: POST
+        pattern: '/api/me/wishlist/products/{productId}'
+        endpoint-id: wishlist-write
+        stage: POST_AUTH
+        policies: [wishlist-write-user]
+      - method: DELETE
+        pattern: '/api/me/wishlist/products/{productId}'
+        endpoint-id: wishlist-write
+        stage: POST_AUTH
+        policies: [wishlist-write-user]
+      - method: POST
+        pattern: '/api/me/followed-shops/{shopId}'
+        endpoint-id: shop-follow
+        stage: POST_AUTH
+        policies: [shop-follow-user]
+      - method: DELETE
+        pattern: '/api/me/followed-shops/{shopId}'
+        endpoint-id: shop-follow
+        stage: POST_AUTH
+        policies: [shop-follow-user]
+      - method: PUT
+        pattern: '/api/me'
+        endpoint-id: profile-address
+        stage: POST_AUTH
+        policies: [profile-address-user]
+      - method: PUT
+        pattern: '/api/me/addresses/{addressId}'
+        endpoint-id: profile-address
+        stage: POST_AUTH
+        policies: [profile-address-user]
+      - method: POST
+        pattern: '/api/image-uploads'
+        endpoint-id: upload-url
+        stage: POST_AUTH
+        policies: [upload-url-user]

@@ -18,6 +18,7 @@ import com.example.demo.promotion.entity.ShopVoucherRedemption;
 import com.example.demo.promotion.exception.VoucherQuotaExceededException;
 import com.example.demo.promotion.exception.VoucherRedemptionConflictException;
 import com.example.demo.promotion.repository.ShopVoucherRedemptionRepository;
+import com.example.demo.promotion.service.impl.ShopVoucherRedemptionServiceImpl;
 import com.example.demo.promotion.validator.ShopVoucherValidator;
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -86,8 +87,7 @@ class ShopVoucherRedemptionServiceImplTest {
     void createShopVoucherRedemption_shouldSaveDiscountSnapshotAndAssociateOrder() {
         Order target = order();
         ShopVoucher voucher = shopVoucher();
-        when(shopVoucherService.getShopVoucherEntity(2L, 8L)).thenReturn(voucher);
-        when(shopVoucherService.getShopVoucherEntityForUpdate(2L, 8L)).thenReturn(voucher);
+        givenCurrentVoucher(voucher);
         when(shopVoucherRedemptionRepository.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
         ShopVoucherRedemption redemption = service.createShopVoucherRedemption(target, voucher);
 
@@ -103,8 +103,7 @@ class ShopVoucherRedemptionServiceImplTest {
     void createShopVoucherRedemption_shouldRejectRedemptionWithoutWrites_whenQuotaIsExhausted() {
         Order target = order();
         ShopVoucher voucher = shopVoucher();
-        when(shopVoucherService.getShopVoucherEntity(2L, 8L)).thenReturn(voucher);
-        when(shopVoucherService.getShopVoucherEntityForUpdate(2L, 8L)).thenReturn(voucher);
+        givenCurrentVoucher(voucher);
         when(shopVoucherRedemptionRepository.countByShopVoucherId(voucher.getId())).thenReturn(10L);
 
         assertThrows(VoucherQuotaExceededException.class, () ->
@@ -136,5 +135,11 @@ class ShopVoucherRedemptionServiceImplTest {
         voucher.setMinimumSpend(money("1000"));
 
         assertThat(service.calculateAppliedDiscount(target, voucher)).isZero();
+    }
+
+    private void givenCurrentVoucher(ShopVoucher voucher) {
+        Long shopId = voucher.getShop().getId();
+        when(shopVoucherService.getShopVoucherEntity(shopId, voucher.getId())).thenReturn(voucher);
+        when(shopVoucherService.getShopVoucherEntityForUpdate(shopId, voucher.getId())).thenReturn(voucher);
     }
 }

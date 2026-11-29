@@ -1,5 +1,7 @@
 package com.example.demo.config;
 
+import com.example.demo.auth.config.CorsConfig;
+import com.example.demo.auth.config.SecurityConfig;
 import com.example.demo.auth.oauth2.OAuth2LoginFailureHandler;
 import com.example.demo.auth.oauth2.OAuth2LoginSuccessHandler;
 import com.example.demo.auth.oauth2.service.CustomOidcUserService;
@@ -54,6 +56,7 @@ public abstract class ControllerTestSupport {
 
     @BeforeEach
     void authenticateUser() {
+        // HTTP business tests retain the filters without sharing rate-limit quotas.
         Jwt jwt = Jwt.withTokenValue("test-token")
             .header("alg", "HS256")
             .claim("userId", 1L)

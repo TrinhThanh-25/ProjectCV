@@ -1,6 +1,7 @@
 package com.example.demo.catalog.converter;
 
 import static com.example.demo.testdata.catalog.ProductTestData.product;
+import static com.example.demo.testdata.catalog.ProductTestData.productWithImages;
 import static com.example.demo.testdata.catalog.ProductTestData.variant;
 import static com.example.demo.testdata.media.ImageUploadTestData.image;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,7 +19,6 @@ import com.example.demo.catalog.enums.ProductStatus;
 import com.example.demo.media.entity.ImageUpload;
 import com.example.demo.shop.dto.response.ShopSummaryResponse;
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -43,8 +43,7 @@ class ProductConverterTest {
 
     @Test
     void toCardResponse_shouldMapIdentityFirstImageAndSuppliedStatistics() {
-        Product product = product();
-        product.setImages(List.of(image(20L), image(21L)));
+        Product product = productWithImages(20L, 21L);
 
         ProductCardResponse result = converter.toCardResponse(
             product,
@@ -83,10 +82,9 @@ class ProductConverterTest {
 
     @Test
     void toCardResponseList_shouldAssociateStatisticsWithEachProductInInputOrder() {
-        Product first = product();
+        Product first = productWithImages(20L);
         first.setId(9L);
         first.setProductName("First");
-        first.setImages(List.of(image(20L)));
         Product second = product();
         second.setId(2L);
         second.setProductName("Second");
@@ -133,13 +131,12 @@ class ProductConverterTest {
 
     @Test
     void toDetailResponse_shouldMapAllFieldsAndCopyImages() {
-        Product product = product();
+        Product product = productWithImages(20L, 21L);
         product.setDescription("Description");
         Category category = new Category();
         category.setId(6L);
         product.setCategory(category);
-        ArrayList<ImageUpload> images = new ArrayList<>(List.of(image(20L), image(21L)));
-        product.setImages(images);
+        List<ImageUpload> images = product.getImages();
         List<ProductVariant> variants = List.of(variant());
         List<ProductVariantResponse> variantResponses = List.of(
             ProductVariantResponse.builder().id(4L).sku("SKU").build()

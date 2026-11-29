@@ -99,8 +99,8 @@ public class CartConverter {
                 shops
                     .stream()
                     .flatMap(shop -> shop.getItems().stream())
-                    .mapToInt(item ->
-                        item.getQuantity() == null ? 0 : Math.max(item.getQuantity(), 0)
+                    .mapToLong(item ->
+                        item.getQuantity() == null ? 0L : Math.max(item.getQuantity().longValue(), 0L)
                     )
                     .sum()
             )

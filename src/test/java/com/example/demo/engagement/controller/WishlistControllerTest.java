@@ -12,7 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.demo.catalog.dto.response.ProductCardResponse;
-import com.example.demo.common.exception.BusinessConflictException;
 import com.example.demo.config.ControllerTestSupport;
 import com.example.demo.engagement.service.WishlistService;
 import java.util.List;
@@ -51,13 +50,9 @@ class WishlistControllerTest extends ControllerTestSupport {
     }
 
     @Test
-    void addProduct_shouldReturnConflict_whenProductIsAlreadyInWishlist() throws Exception {
-        when(wishlistService.addProduct(1L, 3L)).thenThrow(
-            new BusinessConflictException("Duplicate")
-        );
-        mvc.perform(post("/api/me/wishlist/products/3").with(csrf()))
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.message").value("Duplicate"));
+    void addProduct_shouldReturnOkForExistingMembership() throws Exception {
+        when(wishlistService.addProduct(1L, 3L)).thenReturn(new ProductCardResponse());
+        mvc.perform(post("/api/me/wishlist/products/3").with(csrf())).andExpect(status().isOk());
     }
 
     @Test

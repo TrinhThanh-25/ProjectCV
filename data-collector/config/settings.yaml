@@ -1,0 +1,86 @@
+browser:
+  channel: chrome
+  # Paths resolve relative to data-collector, never relative to Chrome's binary.
+  user_data_dir: .chrome-crawler-profile
+  profile_directory: Default
+  headless: false
+  navigation_timeout_ms: 45000
+  manual_action_timeout_seconds: 600
+  poll_seconds: 3
+
+crawler:
+  page_concurrency: 1
+  image_concurrency: 6
+  request_delay_min_ms: 1000
+  request_delay_max_ms: 3000
+  retry_attempts: 3
+  retry_base_seconds: 5
+  render_wait_ms: 1500
+  scroll_steps: 2
+  queue_batch_size: 500
+  max_links_per_page: 500
+  respect_robots: true
+  # Fail closed when policy cannot be retrieved; a transient failure is not exhaustion.
+  robots_failure: pause
+
+crawl:
+  prefer_real_data: true
+  stop_when_sources_exhausted: true
+  source_priority: [shopee, lazada, tiki]
+  # Phase 1 does not run synthetic generation automatically.
+  auto_generate_synthetic: false
+
+storage:
+  dataset_dir: dataset
+  max_disk_gb: 200
+  min_free_gb: 2
+  records_per_file: 20000
+  max_file_mb: 64
+  max_image_mb: 25
+  image_timeout_seconds: 30
+
+privacy:
+  collect_own_account: false
+  collect_reviewer_names: false
+  # Diagnostics contain only sanitized public extracted fields, never full page HTML.
+  save_parser_diagnostics: true
+
+synthetic:
+  seed: 42
+
+targets:
+  users: 100000
+  shops: 10000
+  products: 200000
+  variants: 600000
+  reviews: 500000
+  orders: 1000000
+  order_items: 4000000
+  carts: 100000
+  cart_items: 500000
+  wishlists: 500000
+  follows: 500000
+
+sources:
+  shopee:
+    base_url: https://shopee.vn
+    product_hosts: [shopee.vn]
+    image_hosts: [susercontent.com, shopee.vn, shopeemobile.com, shopee.com]
+    seed_urls: [https://shopee.vn/]
+    # Search seeds may be disallowed by robots; those paths will be skipped.
+    search_keywords: []
+    search_template: /search?keyword={keyword}
+  lazada:
+    base_url: https://www.lazada.vn
+    product_hosts: [lazada.vn]
+    image_hosts: [alicdn.com, lazada.vn, slatic.net]
+    seed_urls: [https://www.lazada.vn/]
+    search_keywords: []
+    search_template: /catalog/?q={keyword}
+  tiki:
+    base_url: https://tiki.vn
+    product_hosts: [tiki.vn]
+    image_hosts: [tiki.vn, tikicdn.com]
+    seed_urls: [https://tiki.vn/]
+    search_keywords: []
+    search_template: /search?q={keyword}

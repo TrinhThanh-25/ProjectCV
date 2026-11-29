@@ -1,5 +1,6 @@
 package com.example.demo.auth.dto.request;
 
+import com.example.demo.common.validation.Utf8Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -11,9 +12,11 @@ public class ChangePasswordRequest {
 
     @NotBlank
     @Size(max = 72)
+    @Utf8Size(max = 72)
     private String currentPassword;
 
     @NotBlank
     @Size(min = 8, max = 72)
+    @Utf8Size(max = 72)
     private String newPassword;
 }

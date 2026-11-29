@@ -42,13 +42,15 @@ class AuthenticationControllerIT extends ApiIntegrationSupport {
 
         MockHttpServletResponse response = mvc
             .perform(
-                withCsrf(post("/api/auth/register"))
+                withCsrf(post("/api/auth/register")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(objectMapper.writeValueAsString(request))
             )
             .andExpect(status().isCreated())
             .andExpect(header().string("Cache-Control", "no-store"))
             .andExpect(cookie().httpOnly("access_token", true))
+            .andExpect(cookie().httpOnly("refresh_token", true))
+            .andExpect(cookie().path("refresh_token", "/api/auth"))
             .andReturn()
             .getResponse();
 
@@ -81,7 +83,7 @@ class AuthenticationControllerIT extends ApiIntegrationSupport {
         );
 
         mvc.perform(
-            withCsrf(post("/api/auth/register"))
+            withCsrf(post("/api/auth/register")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         ).andExpect(status().isConflict());
@@ -98,7 +100,7 @@ class AuthenticationControllerIT extends ApiIntegrationSupport {
         request.setPassword(password);
 
         mvc.perform(
-            withCsrf(post("/api/auth/register"))
+            withCsrf(post("/api/auth/register")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         ).andExpect(status().isBadRequest());
@@ -111,7 +113,7 @@ class AuthenticationControllerIT extends ApiIntegrationSupport {
         LoginRequest request = credentials();
 
         mvc.perform(
-            withCsrf(post("/api/auth/login"))
+            withCsrf(post("/api/auth/login")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(new Cookie("access_token", "expired-token"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -127,7 +129,7 @@ class AuthenticationControllerIT extends ApiIntegrationSupport {
         request.setPassword("WrongPassword123!");
 
         mvc.perform(
-            withCsrf(post("/api/auth/login"))
+            withCsrf(post("/api/auth/login")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
         )
@@ -147,7 +149,7 @@ class AuthenticationControllerIT extends ApiIntegrationSupport {
     @Test
     void logout_shouldExpireCookieEvenWhenOldTokenIsInvalid() throws Exception {
         mvc.perform(
-            withCsrf(post("/api/auth/logout")).cookie(new Cookie("access_token", "invalid"))
+            withCsrf(post("/api/auth/logout")).header("Idempotency-Key", java.util.UUID.randomUUID().toString()).cookie(new Cookie("access_token", "invalid"))
         )
             .andExpect(status().isNoContent())
             .andExpect(cookie().maxAge("access_token", 0))
@@ -167,7 +169,7 @@ class AuthenticationControllerIT extends ApiIntegrationSupport {
         request.setNewPassword("NewPassword123!");
 
         mvc.perform(
-            withCsrf(put("/api/auth/password"))
+            withCsrf(put("/api/auth/password")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(user))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -200,7 +202,7 @@ class AuthenticationControllerIT extends ApiIntegrationSupport {
         request.setNewPassword("NewPassword123!");
 
         mvc.perform(
-            withCsrf(put("/api/auth/password"))
+            withCsrf(put("/api/auth/password")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(user))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))

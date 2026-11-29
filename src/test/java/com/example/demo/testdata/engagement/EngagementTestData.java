@@ -13,6 +13,7 @@ import com.example.demo.engagement.entity.Wishlist;
 import com.example.demo.order.entity.OrderItem;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.List;
 
 public final class EngagementTestData {
 
@@ -34,10 +35,14 @@ public final class EngagementTestData {
     }
 
     public static ReviewRequest reviewRequest() {
+        return reviewRequest(4, "Good", new ArrayList<>());
+    }
+
+    public static ReviewRequest reviewRequest(Integer rating, String comment, List<Long> imageIds) {
         ReviewRequest request = new ReviewRequest();
-        request.setRating(4);
-        request.setComment("Good");
-        request.setImageIds(new ArrayList<>());
+        request.setRating(rating);
+        request.setComment(comment);
+        request.setImageIds(imageIds == null ? null : new ArrayList<>(imageIds));
         return request;
     }
 

@@ -17,7 +17,7 @@ import com.example.demo.cart.dto.request.CheckoutRequest;
 import com.example.demo.cart.dto.request.SelectionRequest;
 import com.example.demo.config.ApiIntegrationSupport;
 import com.example.demo.fixture.catalog.ProductFixtures;
-import com.example.demo.payment.enums.PaymentMethod;
+import com.example.demo.testdata.cart.CartTestData;
 import com.example.demo.user.enums.PermissionName;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,19 +54,19 @@ class CartControllerIT extends ApiIntegrationSupport {
     }
 
     @Test
-    void addCartItem_shouldCommitMergedQuantityWithoutDuplicateRows() throws Exception {
+    void addCartItem_shouldSetQuantityWithoutDuplicateRows() throws Exception {
         mvc.perform(
-            withCsrf(post("/api/me/cart/items"))
+            withCsrf(post("/api/me/cart/items")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(itemRequest(1)))
         )
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.totalQuantity").value(3));
+            .andExpect(jsonPath("$.totalQuantity").value(1));
 
         assertThat(
             jdbc.queryForObject("SELECT quantity FROM cart_items WHERE id=?", Integer.class, item)
-        ).isEqualTo(3);
+        ).isEqualTo(1);
         assertThat(
             jdbc.queryForObject(
                 "SELECT COUNT(*) FROM cart_items WHERE cart_id=?",
@@ -80,10 +80,10 @@ class CartControllerIT extends ApiIntegrationSupport {
     void addCartItem_shouldReturnConflictAndPreserveCart_whenMergedQuantityExceedsStock()
         throws Exception {
         mvc.perform(
-            withCsrf(post("/api/me/cart/items"))
+            withCsrf(post("/api/me/cart/items")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(itemRequest(7)))
+                .content(objectMapper.writeValueAsString(itemRequest(Integer.MAX_VALUE)))
         ).andExpect(status().isConflict());
 
         assertThat(
@@ -96,7 +96,7 @@ class CartControllerIT extends ApiIntegrationSupport {
     @ValueSource(ints = { 0, -1 })
     void addCartItem_shouldRejectInvalidQuantityBeforeWriting(Integer quantity) throws Exception {
         mvc.perform(
-            withCsrf(post("/api/me/cart/items"))
+            withCsrf(post("/api/me/cart/items")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(itemRequest(quantity)))
@@ -110,10 +110,10 @@ class CartControllerIT extends ApiIntegrationSupport {
     @Test
     void updateCartItem_shouldCommitReplacementQuantity() throws Exception {
         mvc.perform(
-            withCsrf(put("/api/me/cart/items/{id}", item))
+            withCsrf(put("/api/me/cart/items/{id}/quantity", item)).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(itemRequest(3)))
+                .content(objectMapper.writeValueAsString(java.util.Map.of("quantity", 3)))
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.totalQuantity").value(3));
@@ -129,10 +129,10 @@ class CartControllerIT extends ApiIntegrationSupport {
         Long other = identities.user(PermissionName.CART_MANAGE);
 
         mvc.perform(
-            withCsrf(put("/api/me/cart/items/{id}", item))
+            withCsrf(put("/api/me/cart/items/{id}/quantity", item)).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(other))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(itemRequest(3)))
+                .content(objectMapper.writeValueAsString(java.util.Map.of("quantity", 3)))
         ).andExpect(status().isNotFound());
 
         assertThat(
@@ -156,7 +156,7 @@ class CartControllerIT extends ApiIntegrationSupport {
         request.setSelected(false);
 
         mvc.perform(
-            withCsrf(put("/api/me/cart/items/{id}/selection", item))
+            withCsrf(put("/api/me/cart/items/{id}/selection", item)).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -180,7 +180,7 @@ class CartControllerIT extends ApiIntegrationSupport {
         request.setSelected(selected);
 
         mvc.perform(
-            withCsrf(put("/api/me/cart/selection"))
+            withCsrf(put("/api/me/cart/selection")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -203,7 +203,7 @@ class CartControllerIT extends ApiIntegrationSupport {
         request.setPlatformVoucherId(voucher);
 
         mvc.perform(
-            withCsrf(put("/api/me/cart/platform-voucher"))
+            withCsrf(put("/api/me/cart/platform-voucher")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -247,7 +247,7 @@ class CartControllerIT extends ApiIntegrationSupport {
         request.setShopVoucherId(voucher);
 
         mvc.perform(
-            withCsrf(put("/api/me/cart/shops/{shop}/voucher", catalog.shopId()))
+            withCsrf(put("/api/me/cart/shops/{shop}/voucher", catalog.shopId()).header("Idempotency-Key", java.util.UUID.randomUUID().toString()))
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -298,7 +298,7 @@ class CartControllerIT extends ApiIntegrationSupport {
         jdbc.update("UPDATE carts SET platform_voucher_id=? WHERE id=?", platform, cart);
 
         mvc.perform(
-            withCsrf(post("/api/me/cart/checkout"))
+            withCsrf(post("/api/me/cart/checkout")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(checkoutRequest()))
@@ -356,7 +356,7 @@ class CartControllerIT extends ApiIntegrationSupport {
         jdbc.update("UPDATE carts SET platform_voucher_id=? WHERE id=?", voucher, cart);
 
         mvc.perform(
-            withCsrf(post("/api/me/cart/checkout"))
+            withCsrf(post("/api/me/cart/checkout")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(checkoutRequest()))
@@ -392,7 +392,7 @@ class CartControllerIT extends ApiIntegrationSupport {
         request.setAddressId(users.address(other, true));
 
         mvc.perform(
-            withCsrf(post("/api/me/cart/checkout"))
+            withCsrf(post("/api/me/cart/checkout")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -409,7 +409,7 @@ class CartControllerIT extends ApiIntegrationSupport {
         jdbc.update("UPDATE cart_items SET is_selected=false WHERE id=?", item);
 
         mvc.perform(
-            withCsrf(post("/api/me/cart/checkout"))
+            withCsrf(post("/api/me/cart/checkout")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(checkoutRequest()))
@@ -421,7 +421,7 @@ class CartControllerIT extends ApiIntegrationSupport {
     @Test
     void addCartItem_shouldRejectMalformedJsonWithoutChangingCart() throws Exception {
         mvc.perform(
-            withCsrf(post("/api/me/cart/items"))
+            withCsrf(post("/api/me/cart/items")).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"quantity\":")
@@ -450,20 +450,20 @@ class CartControllerIT extends ApiIntegrationSupport {
         request.setProductVariantId(destination.variantId());
 
         mvc.perform(
-            withCsrf(put("/api/me/cart/items/{id}", item))
+            withCsrf(post("/api/me/cart/items/{id}/change-variant", item)).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
+                .content(objectMapper.writeValueAsString(java.util.Map.of("targetProductVariantId", request.getProductVariantId())))
         )
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.totalQuantity").value(7));
+            .andExpect(jsonPath("$.cart.totalQuantity").value(1));
 
         assertThat(
             jdbc.queryForList("SELECT id FROM cart_items WHERE cart_id=?", Long.class, cart)
         ).containsExactly(target);
         assertThat(
             jdbc.queryForObject("SELECT quantity FROM cart_items WHERE id=?", Integer.class, target)
-        ).isEqualTo(7);
+        ).isEqualTo(1);
         assertThat(
             jdbc.queryForObject(
                 "SELECT product_variant_id FROM cart_items WHERE id=?",
@@ -480,13 +480,13 @@ class CartControllerIT extends ApiIntegrationSupport {
         request.setProductVariantId(destination.variantId());
 
         mvc.perform(
-            withCsrf(put("/api/me/cart/items/{id}", item))
+            withCsrf(post("/api/me/cart/items/{id}/change-variant", item)).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
+                .content(objectMapper.writeValueAsString(java.util.Map.of("targetProductVariantId", request.getProductVariantId())))
         )
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.totalQuantity").value(4));
+            .andExpect(jsonPath("$.cart.totalQuantity").value(1));
 
         assertThat(
             jdbc.queryForObject(
@@ -498,18 +498,20 @@ class CartControllerIT extends ApiIntegrationSupport {
     }
 
     @Test
-    void updateCartItem_shouldPreserveBothItems_whenMergedDestinationQuantityExceedsStock()
+    void updateCartItem_shouldPreserveBothItems_whenDestinationHasNoStock()
         throws Exception {
         ProductFixtures.Catalog destination = products.catalog();
         Long target = carts.item(cart, destination.variantId(), 3, true);
+        jdbc.update("UPDATE inventories SET on_hand_quantity=0, reserved_quantity=0 WHERE product_variant_id=?",
+            destination.variantId());
         CartItemRequest request = itemRequest(6);
         request.setProductVariantId(destination.variantId());
 
         mvc.perform(
-            withCsrf(put("/api/me/cart/items/{id}", item))
+            withCsrf(post("/api/me/cart/items/{id}/change-variant", item)).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .cookie(accessToken(buyer))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
+                .content(objectMapper.writeValueAsString(java.util.Map.of("targetProductVariantId", request.getProductVariantId())))
         ).andExpect(status().isConflict());
 
         assertThat(
@@ -521,16 +523,10 @@ class CartControllerIT extends ApiIntegrationSupport {
     }
 
     private CartItemRequest itemRequest(Integer quantity) {
-        CartItemRequest request = new CartItemRequest();
-        request.setProductVariantId(catalog.variantId());
-        request.setQuantity(quantity);
-        return request;
+        return CartTestData.cartItemRequest(catalog.variantId(), quantity);
     }
 
     private CheckoutRequest checkoutRequest() {
-        CheckoutRequest request = new CheckoutRequest();
-        request.setAddressId(address);
-        request.setPaymentMethod(PaymentMethod.COD);
-        return request;
+        return CartTestData.checkoutRequest(address);
     }
 }

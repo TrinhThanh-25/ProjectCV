@@ -15,6 +15,8 @@ import com.example.demo.shop.dto.response.ShopResponse;
 import com.example.demo.shop.entity.Shop;
 import com.example.demo.shop.enums.ShopStatus;
 import com.example.demo.shop.repository.ShopRepository;
+import com.example.demo.shop.service.impl.ShopServiceImpl;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

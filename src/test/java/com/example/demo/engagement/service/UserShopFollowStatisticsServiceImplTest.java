@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.example.demo.engagement.repository.UserShopFollowRepository;
+import com.example.demo.engagement.service.impl.UserShopFollowStatisticsServiceImpl;
 import com.example.demo.shop.enums.ShopStatus;
 import java.util.List;
 import java.util.Map;

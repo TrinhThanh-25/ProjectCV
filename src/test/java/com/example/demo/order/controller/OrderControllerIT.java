@@ -54,12 +54,12 @@ class OrderControllerIT extends ApiIntegrationSupport {
     }
 
     @Test
-    void payForOrder_shouldCommitPaymentAndConsumeReservedStockWithoutChangingDeliveryStatus()
+    void payForOrder_shouldCommitPaymentWithoutChangingReservedStock()
         throws Exception {
         OrderFixtures.Purchase purchase = purchase();
 
         mvc.perform(
-            withCsrf(post("/api/me/orders/{id}/pay", purchase.orderId())).cookie(
+            withCsrf(post("/api/me/orders/{id}/pay", purchase.orderId()).header("Idempotency-Key", java.util.UUID.randomUUID().toString())).cookie(
                 accessToken(purchase.userId())
             )
         ).andExpect(status().isOk());
@@ -84,18 +84,18 @@ class OrderControllerIT extends ApiIntegrationSupport {
                 Integer.class,
                 purchase.catalog().variantId()
             )
-        ).isEqualTo(8);
+        ).isEqualTo(10);
         assertThat(
             jdbc.queryForObject(
                 "SELECT reserved_quantity FROM inventories WHERE product_variant_id=?",
                 Integer.class,
                 purchase.catalog().variantId()
             )
-        ).isZero();
+        ).isEqualTo(2);
     }
 
     @Test
-    void payForOrder_shouldRollBackPayment_whenReservedStockIsInsufficient() throws Exception {
+    void payForOrder_shouldNotMutateInventoryDuringPayment() throws Exception {
         OrderFixtures.Purchase purchase = purchase();
         jdbc.update(
             "UPDATE inventories SET reserved_quantity=0 WHERE product_variant_id=?",
@@ -103,10 +103,10 @@ class OrderControllerIT extends ApiIntegrationSupport {
         );
 
         mvc.perform(
-            withCsrf(post("/api/me/orders/{id}/pay", purchase.orderId())).cookie(
+            withCsrf(post("/api/me/orders/{id}/pay", purchase.orderId()).header("Idempotency-Key", java.util.UUID.randomUUID().toString())).cookie(
                 accessToken(purchase.userId())
             )
-        ).andExpect(status().isConflict());
+        ).andExpect(status().isOk());
 
         assertThat(
             jdbc.queryForObject(
@@ -114,14 +114,14 @@ class OrderControllerIT extends ApiIntegrationSupport {
                 String.class,
                 purchase.orderId()
             )
-        ).isEqualTo("PENDING");
+        ).isEqualTo("SUCCESS");
         assertThat(
             jdbc.queryForObject(
                 "SELECT paid_at FROM payments WHERE order_id=?",
                 OffsetDateTime.class,
                 purchase.orderId()
             )
-        ).isNull();
+        ).isNotNull();
         assertThat(
             jdbc.queryForObject(
                 "SELECT on_hand_quantity FROM inventories WHERE product_variant_id=?",
@@ -138,7 +138,7 @@ class OrderControllerIT extends ApiIntegrationSupport {
         Long other = identities.user(PermissionName.ORDER_MANAGE, PermissionName.PAYMENT_MANAGE);
 
         mvc.perform(
-            withCsrf(post("/api/me/orders/{id}/pay", purchase.orderId())).cookie(accessToken(other))
+            withCsrf(post("/api/me/orders/{id}/pay", purchase.orderId()).header("Idempotency-Key", java.util.UUID.randomUUID().toString())).cookie(accessToken(other))
         ).andExpect(status().isNotFound());
 
         assertThat(
@@ -158,7 +158,7 @@ class OrderControllerIT extends ApiIntegrationSupport {
         Long caller = identities.user(permission);
 
         mvc.perform(
-            withCsrf(post("/api/me/orders/{id}/pay", purchase.orderId())).cookie(
+            withCsrf(post("/api/me/orders/{id}/pay", purchase.orderId()).header("Idempotency-Key", java.util.UUID.randomUUID().toString())).cookie(
                 accessToken(caller)
             )
         ).andExpect(status().isForbidden());
@@ -195,13 +195,13 @@ class OrderControllerIT extends ApiIntegrationSupport {
     void payForOrder_shouldRejectRepeatedPaymentWithoutReducingStockTwice() throws Exception {
         OrderFixtures.Purchase purchase = purchase();
         mvc.perform(
-            withCsrf(post("/api/me/orders/{id}/pay", purchase.orderId())).cookie(
+            withCsrf(post("/api/me/orders/{id}/pay", purchase.orderId()).header("Idempotency-Key", java.util.UUID.randomUUID().toString())).cookie(
                 accessToken(purchase.userId())
             )
         ).andExpect(status().isOk());
 
         mvc.perform(
-            withCsrf(post("/api/me/orders/{id}/pay", purchase.orderId())).cookie(
+            withCsrf(post("/api/me/orders/{id}/pay", purchase.orderId()).header("Idempotency-Key", java.util.UUID.randomUUID().toString())).cookie(
                 accessToken(purchase.userId())
             )
         ).andExpect(status().isConflict());
@@ -212,7 +212,7 @@ class OrderControllerIT extends ApiIntegrationSupport {
                 Integer.class,
                 purchase.catalog().variantId()
             )
-        ).isEqualTo(8);
+        ).isEqualTo(10);
         assertThat(
             jdbc.queryForObject(
                 "SELECT COUNT(*) FROM payments WHERE order_id=?",

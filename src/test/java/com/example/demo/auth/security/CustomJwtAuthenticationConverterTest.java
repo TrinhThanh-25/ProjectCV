@@ -128,11 +128,7 @@ class CustomJwtAuthenticationConverterTest {
     @Test
     void convert_shouldUseCurrentAuthoritiesInsteadOfStaleTokenClaims() {
         User user = activeUser();
-        Permission permission = new Permission();
-        permission.setPermissionName(PermissionName.MEDIA_MANAGE);
-        Role role = new Role();
-        role.setRoleName(RoleName.ADMIN);
-        role.setPermissions(List.of(permission));
+        Role role = UserTestData.role(RoleName.ADMIN, PermissionName.MEDIA_MANAGE);
         user.setRoles(Set.of(role));
         when(userService.getUserEntity(1L)).thenReturn(user);
         Jwt jwt = Jwt.withTokenValue("token")
@@ -162,8 +158,7 @@ class CustomJwtAuthenticationConverterTest {
     @Test
     void convert_shouldDeduplicateCurrentAuthoritiesAndIgnoreUnnamedRolesAndPermissions() {
         User user = activeUser();
-        Permission named = new Permission();
-        named.setPermissionName(PermissionName.MEDIA_MANAGE);
+        Permission named = UserTestData.permission(PermissionName.MEDIA_MANAGE);
         Role first = new Role();
         first.setRoleName(RoleName.ADMIN);
         first.setPermissions(List.of(named, new Permission(), named));

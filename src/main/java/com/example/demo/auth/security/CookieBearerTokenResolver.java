@@ -48,6 +48,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
             ("POST".equals(method) &&
                 ("/api/auth/login".equals(path) ||
                     "/api/auth/register".equals(path) ||
+                    "/api/auth/refresh".equals(path) ||
                     "/api/auth/logout".equals(path))) ||
             ("GET".equals(method) &&
                 ("/api/csrf".equals(path) ||

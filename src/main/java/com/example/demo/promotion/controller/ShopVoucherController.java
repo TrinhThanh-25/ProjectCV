@@ -23,7 +23,7 @@ public class ShopVoucherController {
 
     private static final Map<String, String> SORT_FIELDS = Map.of(
         "id", "id", "title", "title", "validFrom", "validFrom", "validUntil", "validUntil",
-        "discountValue", "discountValue"
+        "discountValue", "discountValue", "savings", "savings"
     );
 
     private final ShopVoucherService shopVoucherService;
@@ -34,13 +34,32 @@ public class ShopVoucherController {
 
     @GetMapping
     public ResponseEntity<PageResponse<ShopVoucherSummaryResponse>> getShopVouchers(
-        @PathVariable Long shopId,
-        @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
-        @RequestParam MultiValueMap<String, String> parameters
-    ) {
-        PageResponse<ShopVoucherSummaryResponse> shopVoucherResponses = shopVoucherService.getShopVouchers(
-            shopId, PaginationSupport.prepare(pageable, SORT_FIELDS, parameters)
-        );
+            @PathVariable Long shopId,
+            @jakarta.validation.Valid @org.springframework.web.bind.annotation.ModelAttribute
+                    com.example.demo.promotion.dto.request.VoucherFilter filter,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal
+                    org.springframework.security.oauth2.jwt.Jwt jwt,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC)
+                    Pageable pageable,
+            @RequestParam MultiValueMap<String, String> parameters) {
+        com.example.demo.common.validation.FilterParameters.validate(
+                parameters,
+                com.example.demo.common.validation.FilterParameters.allowed(
+                        "availability", "discountType", "applicableToCart"),
+                java.util.Set.of("sort"));
+        filter.validate();
+        boolean savings =
+                parameters.getOrDefault("sort", java.util.List.of()).stream()
+                        .anyMatch(x -> x.equals("savings") || x.startsWith("savings,"));
+        if (savings && parameters.get("sort").size() != 1)
+            throw new com.example.demo.common.exception.BusinessValidationException(
+                    "Savings requires a single requested sort");
+        PageResponse<ShopVoucherSummaryResponse> shopVoucherResponses =
+                shopVoucherService.getFilteredVouchers(
+                        jwt == null ? null : com.example.demo.auth.util.JwtUtils.getUserId(jwt),
+                        shopId,
+                        PaginationSupport.prepare(pageable, SORT_FIELDS, parameters),
+                        filter);
         return ResponseEntity.ok(shopVoucherResponses);
     }
 

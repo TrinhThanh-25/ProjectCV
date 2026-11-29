@@ -6,6 +6,7 @@ import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.example.demo.auth.service.impl.JwtTokenServiceImpl;
 import com.example.demo.user.service.UserService;
 import java.time.Instant;
 import java.util.List;
@@ -31,11 +32,11 @@ class JwtServiceImplTest {
     @Mock
     UserService userService;
 
-    private JwtServiceImpl service;
+    private JwtTokenServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new JwtServiceImpl(jwtEncoder, "https://issuer.test", 900, userService);
+        service = new JwtTokenServiceImpl(jwtEncoder, "https://issuer.test", 900, userService);
     }
 
     @Test

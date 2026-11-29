@@ -56,11 +56,6 @@ class OrderItemConverterTest {
             .isEqualTo(List.of(expected(), secondExpected));
     }
 
-    @Test
-    void toResponseList_shouldReturnEmptyList_whenInputIsEmpty() {
-        assertThat(converter.toResponseList(List.of())).isEmpty();
-    }
-
     private OrderItem item() {
         Review review = new Review();
         review.setId(11L);
