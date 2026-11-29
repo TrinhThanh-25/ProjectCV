@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: marketplace
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+          time_zone: UTC
+        order_inserts: true
+        order_updates: true
+  modulith:
+    runtime:
+      # Module-aware Flyway: db/migration/<module>/ with one history table per module (ticket 03).
+      flyway-enabled: true
+    events:
+      jdbc:
+        schema: platform
+        # The event publication tables are owned by platform's Flyway migrations.
+        schema-initialization:
+          enabled: false
+
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
