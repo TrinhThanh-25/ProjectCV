@@ -96,24 +96,9 @@ replay_pid*
 /Frontend/
 /data-collector/
 /Database-Design/
-/postman/
-/src/test/java/com/example/demo/example/
-/API_ENDPOINTS.md
-/HELP.md
-/TODOlist.md
 /postgres-data/
-/localstack-data/
 /docker-data/
 
-# Local documentation, specifications, and server-managed deployment files.
-/.specify/
-/specs/
-/docs/
-/compose.dev.yml
-/nginx.conf
-
-# Keep application migrations; exclude manual scripts and local seed data.
-/src/main/resources/db/*
-!/src/main/resources/db/migration/
-
-# Keep source, tests, Maven configuration, production Compose, and workflows versioned.
+# Local agent state
+/.claude/worktrees/
+/.claude/settings.local.json
