@@ -40,7 +40,7 @@
 - **Naming:** domain codes are `<MODULE>_<REASON>` in `UPPER_SNAKE`, prefixed with the owning module's name (`ORDER_NOT_FOUND`). Cross-cutting codes have no prefix and are declared only in `platform`. *(auto: convention test asserting unique names, module prefixes, and that only `platform` declares unprefixed codes)*
 - **Stability:** adding a code is free. A code is never renamed or reused for a different meaning, and it is deleted only when nothing can throw it any more. *(review)*
 - **Missing resources:** a domain resource that doesn't exist, or that belongs to someone else, returns its module's 404 code (`ORDER_NOT_FOUND`), the same code in both cases. `NOT_FOUND` means no route matched. *(API tests)*
-- **Cross-cutting codes** (`platform`):
+- **Cross-cutting codes** (`platform`, 14 in all):
 
   | Code | Status | When |
   |---|---|---|
@@ -50,6 +50,8 @@
   | `ACCESS_DENIED` | 403 | Authenticated, but the role isn't allowed. |
   | `NOT_FOUND` | 404 | No route matched. |
   | `METHOD_NOT_ALLOWED` | 405 | The route doesn't support the method. |
+  | `NOT_ACCEPTABLE` | 406 | The `Accept` header allows no format the endpoint can produce. See [ADR-0024](../adr/0024-add-payload-too-large-and-not-acceptable-codes.md). |
+  | `PAYLOAD_TOO_LARGE` | 413 | The request body is over the size limit (1 MB for JSON). See [ADR-0024](../adr/0024-add-payload-too-large-and-not-acceptable-codes.md). |
   | `UNSUPPORTED_MEDIA_TYPE` | 415 | The request content type isn't accepted. |
   | `RATE_LIMITED` | 429 | A rate limit was hit. |
   | `CONCURRENT_MODIFICATION` | 409 | Optimistic-lock conflict, see [concurrency.md](concurrency.md). |
