@@ -10,7 +10,7 @@ export default {
         // Application modules (architecture.md#modules)
         'shared', 'platform', 'user', 'media', 'shop', 'catalog', 'inventory', 'promotion', 'cart',
         'order', 'payment', 'review', 'engagement', 'recommendation', 'notification', 'storefront', 'demo',
-        // Non-module scopes: Dependabot and release-please
+        // Non-module scopes for bot titles: Dependabot and release-please (ADR-0023)
         'deps', 'main',
       ],
     ],

@@ -14,6 +14,7 @@
 ## Commits and PR titles
 
 - Commit messages and PR titles follow Conventional Commits, with the module name as scope: `feat(order): split checkout into per-shop orders`. *(auto: commitlint on the PR title in CI)*
+- **Scope:** the module name when the change belongs to one module. Leave it out when it belongs to none (build, CI, tooling, repository docs): `build: add the CI skeleton`. Bot titles use `deps` (Dependabot) and `main` (release-please). See [ADR-0023](../adr/0023-commit-scopes-outside-modules.md). *(auto: commitlint `scope-enum`)*
 - **Types:** `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`.
 - **Breaking API changes** are marked with `!` or a `BREAKING CHANGE:` footer.
 
