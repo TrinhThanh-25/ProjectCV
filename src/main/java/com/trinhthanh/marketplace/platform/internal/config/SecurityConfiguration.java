@@ -56,9 +56,8 @@ class SecurityConfiguration {
     @Order(1)
     SecurityFilterChain managementFilterChain(HttpSecurity http, ProblemSecurityHandlers problemHandlers)
             throws Exception {
-        http.securityMatcher("/actuator/**")
-                .csrf(AbstractHttpConfigurer::disable)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        stateless(http)
+                .securityMatcher("/actuator/**")
                 .authorizeHttpRequests(requests -> requests.requestMatchers(
                                 "/actuator/health", "/actuator/health/**", "/actuator/info")
                         .permitAll()
@@ -75,10 +74,9 @@ class SecurityConfiguration {
     @Order(2)
     @ConditionalOnProperty(name = "springdoc.api-docs.enabled", havingValue = "true", matchIfMissing = true)
     SecurityFilterChain apiDocsFilterChain(HttpSecurity http) throws Exception {
-        http.securityMatcher(
+        stateless(http)
+                .securityMatcher(
                         "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui/**", "/swagger-ui.html")
-                .csrf(AbstractHttpConfigurer::disable)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests.anyRequest().permitAll());
         return http.build();
     }
@@ -92,8 +90,7 @@ class SecurityConfiguration {
             ProblemResponseWriter problemWriter,
             HttpLimitsProperties limits)
             throws Exception {
-        http.csrf(AbstractHttpConfigurer::disable)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        stateless(http)
                 .cors(Customizer.withDefaults())
                 .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
                         .httpStrictTransportSecurity(hsts -> hsts.maxAgeInSeconds(HSTS_MAX_AGE.toSeconds())
@@ -124,6 +121,17 @@ class SecurityConfiguration {
                 .exceptionHandling(exceptions ->
                         exceptions.authenticationEntryPoint(problemHandlers).accessDeniedHandler(problemHandlers));
         return http.build();
+    }
+
+    /**
+     * No chain keeps a session or authenticates by cookie: the API takes a bearer token from the Authorization header,
+     * which a browser never attaches by itself, so there is no ambient credential for a cross-site request to ride on.
+     * CSRF protection would only reject legitimate token calls. Revisit this for the chain that serves the refresh
+     * cookie (security.md#refresh-token), which needs its own CSRF handling.
+     */
+    private static HttpSecurity stateless(HttpSecurity http) {
+        return http.csrf(AbstractHttpConfigurer::disable) // NOSONAR: stateless bearer-token API, see above
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
     }
 
     @Bean
