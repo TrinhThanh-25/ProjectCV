@@ -37,6 +37,7 @@ Covers PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005
 | `jsonb` | opaque payloads only (e.g. raw MoMo payload) |
 
 - Currency is VND only. The `currency` column stays for future currencies. *(review)*
+- `Money` stays a pure Java value object in `shared`, with no Jackson or JPA annotations. It is persisted through one separate `@Embeddable` persistence type (`amount` as `numeric(19,2)`, `currency` as `char(3)`) that converts to and from `Money`, so modules don't repeat the mapping. It is added with the first feature that needs it, not before. *(review)*
 - **Search:** PostgreSQL full-text search with `unaccent`, plus `pg_trgm` for fuzzy matching. No external search engine. *(review)*
 
 ## Deletion

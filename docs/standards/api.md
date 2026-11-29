@@ -19,7 +19,7 @@
 - Responses carry the resource or list directly, without an envelope. HTTP status codes carry the outcome. *(review)*
 - JSON field names are camelCase. *(review)*
 - Timestamps are ISO-8601 UTC `Instant` (`2026-11-29T10:15:30Z`). *(review)*
-- Money is `{ "amount": "125000", "currency": "VND" }`, with `amount` as a decimal string. *(review)*
+- Money is `{ "amount": "125000", "currency": "VND" }`, with `amount` as a decimal string. `platform` owns the Jackson serializer and deserializer, and tests pin this shape. `shared` `Money` carries no Jackson annotations. *(API tests)*
 - Enums are `UPPER_SNAKE` strings. *(review)*
 - Null fields are serialised as `null`, never omitted. *(config + review)*
 
@@ -75,7 +75,7 @@
 - **Keyset** pagination for buyer-facing feeds (catalog browsing, a shop's products, reviews). *(review)*
   - Query: `?cursor=...&size=20`.
   - Response: `content` plus `nextCursor`.
-- `size` defaults to 20, with a maximum of 100. *(review)*
+- `size` defaults to 20, with a maximum of 100. A page parameter out of range returns 400 `VALIDATION_FAILED` or `MALFORMED_REQUEST` with Problem Details. The `shared` request records also throw `IllegalArgumentException` as a backstop, and the advice does not map `IllegalArgumentException` globally. *(API tests)*
 - Sorting is allowed only on whitelisted fields. *(review)*
 
 ## OpenAPI contract

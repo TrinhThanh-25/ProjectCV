@@ -32,6 +32,7 @@ One deployable Spring Boot application in one Maven module. Every top-level pack
 | `demo` | Demo data seeding through other modules' public APIs, under the seeder profile only. No schema. | any business module's `*Api` |
 
 - Every module MAY depend on `shared`. The module dependency graph MUST stay acyclic. *(auto: Modulith `ApplicationModules.verify()`)*
+- `shared` is declared `@ApplicationModule(type = OPEN)`. Modulith treats a module's sub-packages as internal unless they are exposed, and `shared` is a kernel whose every sub-package (`money`, `id`, `error`, `paging`, `security`, `mapping`) is meant for all modules. OPEN exposes them without listing named interfaces, and adds no dependency edge. *(config)*
 - Adding a module or a dependency edge MUST be recorded in a new ADR before the code lands. *(review)*
 
 ## Module structure
