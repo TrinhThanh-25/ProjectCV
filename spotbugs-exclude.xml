@@ -4,4 +4,40 @@
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
     <!-- Every exclusion carries a comment explaining why (code-quality.md#suppressions). -->
+
+    <!-- ProblemResponseWriter is an injected, stateless collaborator. The two servlet-side classes keep a reference to
+         the shared singleton and never hand it out. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="~com\.trinhthanh\.marketplace\.platform\.internal\.security\.(ProblemSecurityHandlers|RequestSizeLimitFilter)"/>
+    </Match>
+
+    <!-- Spring Security's own exception translation must answer these two, so the advice rethrows them on purpose.
+         Rethrowing is the point of the method, and a narrower throws clause is not possible. -->
+    <Match>
+        <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>
+        <Class name="com.trinhthanh.marketplace.platform.internal.error.ProblemDetailsAdvice"/>
+        <Method name="rethrowSecurityException"/>
+    </Match>
+
+    <!-- These two are never serialized: the API is stateless, with no HTTP session and no remoting. Their fields are
+         a List of records and a UserId, which are not Serializable, and making them so would add nothing. -->
+    <Match>
+        <Bug pattern="SE_BAD_FIELD"/>
+        <Class name="~com\.trinhthanh\.marketplace\.platform\.internal\.(error\.PageParameterException|security\.AccessTokenAuthentication)"/>
+    </Match>
+
+    <!-- HttpSecurity.build() declares "throws Exception", so the filter chain bean methods must too. -->
+    <Match>
+        <Bug pattern="THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"/>
+        <Class name="com.trinhthanh.marketplace.platform.internal.config.SecurityConfiguration"/>
+    </Match>
+
+    <!-- The logged method and URI come from a request Tomcat has already parsed. It rejects raw CR and LF in the
+         request line, and the line is useful to find the failing call. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.platform.internal.error.ProblemDetailsAdvice"/>
+        <Method name="handleUnexpected"/>
+    </Match>
 </FindBugsFilter>
