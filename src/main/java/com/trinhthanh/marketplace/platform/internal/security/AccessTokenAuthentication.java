@@ -1,0 +1,49 @@
+package com.trinhthanh.marketplace.platform.internal.security;
+
+import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.shared.security.Role;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.AbstractOAuth2TokenAuthenticationToken;
+
+/** The authenticated caller of a verified access token. Its roles are also granted as {@code ROLE_<name>}. */
+public final class AccessTokenAuthentication extends AbstractOAuth2TokenAuthenticationToken<Jwt> {
+
+    private static final long serialVersionUID = 1L;
+
+    private final UserId userId;
+    private final Set<Role> roles;
+
+    public AccessTokenAuthentication(Jwt token, UserId userId, Set<Role> roles) {
+        super(
+                token,
+                userId,
+                token,
+                roles.stream()
+                        .map(role -> new SimpleGrantedAuthority("ROLE_" + role.name()))
+                        .toList());
+        this.userId = userId;
+        this.roles = Set.copyOf(roles);
+        setAuthenticated(true);
+    }
+
+    public UserId userId() {
+        return userId;
+    }
+
+    public Set<Role> roles() {
+        return roles;
+    }
+
+    @Override
+    public Map<String, Object> getTokenAttributes() {
+        return getToken().getClaims();
+    }
+
+    @Override
+    public String getName() {
+        return userId.value().toString();
+    }
+}

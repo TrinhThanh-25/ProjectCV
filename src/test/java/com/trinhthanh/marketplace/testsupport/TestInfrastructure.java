@@ -1,0 +1,27 @@
+package com.trinhthanh.marketplace.testsupport;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+
+/**
+ * The shared test infrastructure of every integration test: the singleton PostgreSQL container, and a fixed clock in
+ * place of the application clock, so time-dependent logic is deterministic (testing.md#infrastructure).
+ */
+@TestConfiguration(proxyBeanMethods = false)
+@Import(PostgresTestcontainer.class)
+public class TestInfrastructure {
+
+    public static final Instant NOW = Instant.parse("2026-11-29T10:15:30Z");
+    public static final Clock FIXED = Clock.fixed(NOW, ZoneOffset.UTC);
+
+    @Bean
+    @Primary
+    Clock fixedClock() {
+        return FIXED;
+    }
+}

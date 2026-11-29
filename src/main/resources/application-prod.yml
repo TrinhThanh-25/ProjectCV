@@ -1,0 +1,7 @@
+# Production overrides. No secrets: those come from the environment (security.md#secrets).
+springdoc:
+  # security.md#transport-and-exposure: the committed spec is the published contract.
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

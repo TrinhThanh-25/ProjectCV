@@ -8,12 +8,19 @@ import java.lang.annotation.Target;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.TestConstructor;
 
-/** Full application context on the shared PostgreSQL container, under the {@code test} profile. */
+/**
+ * Full application context on the shared PostgreSQL container, under the {@code test} profile, with a fixed
+ * {@code Clock} and the generated JWT public keys of {@link TestJwt}. Constructor parameters of the test class are autowired.
+ */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 @SpringBootTest
 @ActiveProfiles("test")
-@Import(PostgresTestcontainer.class)
+@ContextConfiguration(initializers = TestJwtKeysInitializer.class)
+@TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
+@Import(TestInfrastructure.class)
 public @interface IntegrationTest {}
