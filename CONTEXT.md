@@ -17,7 +17,9 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Account status** | Whether a User may sign in. An Admin changes it, for example to suspend a User. | Ban flag |
 | **Email verification** | A signed-in User proving they own their email by entering a Verification code. A User without it can't check out or become a Seller. | Activation, email confirmation |
 | **Verification code** | The short-lived 6-digit code emailed for Email verification. Only the newest one a User was sent is valid. | OTP, verification token, verification link |
-| **Password reset** | A signed-out User setting a new password through a Reset link. It ends every Session and counts as Email verification. | Forgot password (as a noun), password recovery |
+| **Password reset** | A signed-out User setting a new password through a Reset link. It ends every Session and counts as Email verification. A User who has no password sets their first one this way. | Forgot password (as a noun), password recovery |
+| **Google sign-in** | A User signing in with their Google account instead of a password. It opens a Session like a login. It creates the User if none exists, and counts as Email verification. | Social login, OAuth login |
+| **Linked Google account** | The one Google account tied to a User. Google sign-in recognises it from then on, even if either side's email changes. | Social account, provider account |
 | **Reset link** | The single-use, short-lived link emailed for a Password reset. Only the newest one a User was sent is valid. | Reset token (in UI or docs), magic link |
 | **Address** | A delivery destination a User keeps for checkout: recipient name, phone and one free-text address line. An Order keeps its own copy, so editing or deleting an Address never changes a placed Order. | Shipping address (for the saved entry), location |
 | **Default address** | The one Address checkout preselects. A User with any Address always has exactly one: the first is the default, choosing another replaces it, and deleting it passes the role to the newest remaining Address. | Primary address |

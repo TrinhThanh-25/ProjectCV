@@ -32,7 +32,9 @@ Rationale:
 - **Mobile clients:** receive both tokens in the response body. *(API test)*
 
 ### Login and account
-- **Login methods:** email + password, and Google login (OAuth2 client). The Google callback issues our own tokens. *(review)*
+- **Login methods:** email + password, and Google sign-in by ID-token exchange ([ADR-0028](../adr/0028-google-sign-in-by-id-token-exchange.md)). The client sends a Google ID token. The backend checks its signature, `iss`, `aud` (an allowlist of our client IDs), `exp` and `email_verified`, then issues our own tokens. There is no server-side OAuth2 redirect flow. *(review)*
+  - A Linked Google account is matched by Google `sub`, never by email. *(auto: test)*
+  - A verified Google email that matches an existing User links to it. If that User is unverified, their password and Login lockout are cleared and every Session is revoked before linking, which closes pre-account takeover. *(auto: test)*
 - **Email verification:** required before checkout and seller registration (403 `USER_EMAIL_NOT_VERIFIED`). *(auto: test)*
   - A Verification code is 6 digits, valid for 5 minutes, and burned after 5 wrong attempts. *(auto: test)*
   - It's stored as an HMAC-SHA256 with a server secret, never as a plain hash. *(review)*
