@@ -48,10 +48,7 @@ public final class Bucket4jRateLimiter implements RateLimitApi {
         ConsumptionProbe probe = entry.bucket().tryConsumeAndReturnRemaining(1);
         if (!probe.isConsumed()) {
             long seconds = Math.max(1, Math.ceilDiv(probe.getNanosToWaitForRefill(), NANOS_PER_SECOND));
-            throw new DomainException(
-                    PlatformErrorCode.RATE_LIMITED,
-                    PlatformErrorCode.RATE_LIMITED.description(),
-                    Map.of("Retry-After", Long.toString(seconds)));
+            throw new DomainException(PlatformErrorCode.RATE_LIMITED, Map.of("Retry-After", Long.toString(seconds)));
         }
     }
 
