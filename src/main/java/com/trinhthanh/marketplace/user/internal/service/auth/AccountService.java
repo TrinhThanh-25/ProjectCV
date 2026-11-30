@@ -1,0 +1,46 @@
+package com.trinhthanh.marketplace.user.internal.service.auth;
+
+import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.user.UserErrorCode;
+import com.trinhthanh.marketplace.user.UserRegisteredEvent;
+import com.trinhthanh.marketplace.user.internal.entity.User;
+import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
+import com.trinhthanh.marketplace.user.internal.service.session.IssuedTokens;
+import com.trinhthanh.marketplace.user.internal.service.session.SessionService;
+import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** The writes of an account, each one transaction: create it, sign it in, change its password. */
+@Service
+public class AccountService {
+
+    private final UserRepository users;
+    private final SessionService sessions;
+    private final ApplicationEventPublisher events;
+
+    public AccountService(UserRepository users, SessionService sessions, ApplicationEventPublisher events) {
+        this.users = users;
+        this.sessions = sessions;
+        this.events = events;
+    }
+
+    /** Creates the account as a BUYER, opens its first Session, and publishes {@link UserRegisteredEvent}. */
+    @Transactional
+    public IssuedTokens register(String email, String passwordHash, String displayName, @Nullable String userAgent) {
+        if (users.existsByEmail(email)) {
+            throw emailTaken();
+        }
+        User user = users.saveAndFlush(User.register(email, passwordHash, displayName));
+        UserId userId = new UserId(user.getId());
+        IssuedTokens tokens = sessions.open(userId, user.roles(), userAgent);
+        events.publishEvent(new UserRegisteredEvent(userId, email, displayName, user.getCreatedAt()));
+        return tokens;
+    }
+
+    static DomainException emailTaken() {
+        return new DomainException(UserErrorCode.USER_EMAIL_TAKEN);
+    }
+}

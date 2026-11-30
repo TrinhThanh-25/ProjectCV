@@ -1,0 +1,26 @@
+package com.trinhthanh.marketplace.user;
+
+import com.trinhthanh.marketplace.shared.error.ErrorCode;
+
+/** The {@code user} module's error codes (api.md#error-code-catalog). Never renamed or reused for another meaning. */
+public enum UserErrorCode implements ErrorCode {
+    USER_EMAIL_TAKEN(409, "An account with this email already exists.");
+
+    private final int httpStatus;
+    private final String description;
+
+    UserErrorCode(int httpStatus, String description) {
+        this.httpStatus = httpStatus;
+        this.description = description;
+    }
+
+    @Override
+    public int httpStatus() {
+        return httpStatus;
+    }
+
+    @Override
+    public String description() {
+        return description;
+    }
+}
