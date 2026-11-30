@@ -111,6 +111,18 @@
             <version>${bucket4j.version}</version>
         </dependency>
 
+        <!-- Scheduled jobs under a Postgres lock (concurrency.md#scheduled-jobs) -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+            <version>${shedlock.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
+            <version>${shedlock.version}</version>
+        </dependency>
+
         <!-- Argon2id password hashing (Spring Security's Argon2PasswordEncoder needs Bouncy Castle) -->
         <dependency>
             <groupId>org.bouncycastle</groupId>
@@ -193,14 +205,6 @@
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit-junit5</artifactId>
             <version>${archunit.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <!-- Test scope until the first scheduled job needs a LockProvider. Skeleton PR 3 adds an IT
-                 proving the provider works against platform's timestamptz ShedLock table (ticket 03). -->
-            <groupId>net.javacrumbs.shedlock</groupId>
-            <artifactId>shedlock-provider-jdbc-template</artifactId>
-            <version>${shedlock.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

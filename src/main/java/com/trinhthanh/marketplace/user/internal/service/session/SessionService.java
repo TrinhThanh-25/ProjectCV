@@ -14,6 +14,7 @@ import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -119,6 +120,16 @@ public class SessionService {
     @Transactional
     public void revokeAllExcept(UserId userId, SessionId keep) {
         sessions.revokeAllExcept(userId.value(), keep.value(), clock.instant());
+    }
+
+    /** Deletes one batch of Sessions that can no longer be used. Returns how many went. */
+    @Transactional
+    public int deleteUnusableBatch(Instant revokedBefore, int batchSize) {
+        List<UUID> ids = sessions.claimDeletable(clock.instant(), revokedBefore, batchSize);
+        if (ids.isEmpty()) {
+            return 0;
+        }
+        return sessions.deleteByIds(ids);
     }
 
     private IssuedTokens issue(UserId userId, Set<Role> roles, UUID sessionId) {

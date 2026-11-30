@@ -58,4 +58,25 @@ public interface SessionRepository extends JpaRepository<Session, UUID> {
             where s.id = :id and s.revokedAt is null
             """)
     int slide(@Param("id") UUID id, @Param("now") Instant now, @Param("expiresAt") Instant expiresAt);
+
+    /**
+     * Claims a batch of Sessions that can no longer be used: expired and never revoked, or revoked before
+     * {@code revokedBefore}. A Session revoked more recently is kept even past its expiry, because reuse detection
+     * still needs its tokens. Rows another instance has already claimed are skipped (concurrency.md#scheduled-jobs).
+     * Call inside a transaction.
+     */
+    @Query(value = """
+            select id from identity.sessions
+            where (revoked_at is null and expires_at < :now) or revoked_at < :revokedBefore
+            order by id
+            limit :batch
+            for update skip locked
+            """, nativeQuery = true)
+    List<UUID> claimDeletable(
+            @Param("now") Instant now, @Param("revokedBefore") Instant revokedBefore, @Param("batch") int batch);
+
+    /** Deletes Sessions. Their refresh tokens go with them (ON DELETE CASCADE). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from Session s where s.id in :ids")
+    int deleteByIds(@Param("ids") List<UUID> ids);
 }

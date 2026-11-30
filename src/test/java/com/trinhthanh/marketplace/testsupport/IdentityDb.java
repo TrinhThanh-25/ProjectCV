@@ -54,6 +54,12 @@ public final class IdentityDb {
         return nullableInstant("select revoked_at from identity.sessions where id = ?::uuid", sessionId);
     }
 
+    public boolean sessionExists(String sessionId) {
+        Integer count = jdbc.queryForObject(
+                "select count(*) from identity.sessions where id = ?::uuid", Integer.class, sessionId);
+        return count != null && count > 0;
+    }
+
     public int tokenCount(String sessionId) {
         Integer count = jdbc.queryForObject(
                 "select count(*) from identity.refresh_tokens where session_id = ?::uuid", Integer.class, sessionId);
@@ -93,6 +99,25 @@ public final class IdentityDb {
                         + " values (?::uuid, ?, 'x', 'Seeded', now(), now(), 0)",
                 id,
                 email);
+        return id;
+    }
+
+    /** Adds a session and one refresh token directly. Returns the session ID. */
+    public String insertSession(String userId, Instant expiresAt, @Nullable Instant revokedAt) {
+        String id = java.util.UUID.randomUUID().toString();
+        jdbc.update(
+                "insert into identity.sessions (id, user_id, last_used_at, expires_at, revoked_at, created_at, updated_at,"
+                        + " version) values (?::uuid, ?::uuid, now(), ?, ?, now(), now(), 0)",
+                id,
+                userId,
+                Timestamp.from(expiresAt),
+                revokedAt == null ? null : Timestamp.from(revokedAt));
+        jdbc.update(
+                "insert into identity.refresh_tokens (id, session_id, token_hash, created_at, updated_at)"
+                        + " values (?::uuid, ?::uuid, ?, now(), now())",
+                java.util.UUID.randomUUID().toString(),
+                id,
+                java.util.UUID.randomUUID().toString().replace("-", ""));
         return id;
     }
 
