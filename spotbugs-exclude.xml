@@ -27,10 +27,18 @@
         <Class name="~com\.trinhthanh\.marketplace\.platform\.internal\.(error\.PageParameterException|security\.AccessTokenAuthentication)"/>
     </Match>
 
-    <!-- HttpSecurity.build() declares "throws Exception", so the filter chain bean methods must too. -->
+    <!-- HttpSecurity.build() declares "throws Exception", so the filter chain bean methods must too, and so must
+         SecurityChainApi, which hands the HttpSecurity on. -->
     <Match>
         <Bug pattern="THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"/>
-        <Class name="com.trinhthanh.marketplace.platform.internal.config.SecurityConfiguration"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.config\.SecurityConfiguration|platform\.SecurityChainApi)"/>
+    </Match>
+
+    <!-- The API security helper keeps a reference to Spring-managed singletons (the decoder and the handlers) that the
+         container injects. It never hands them out, and copying a decoder is not possible. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="com.trinhthanh.marketplace.platform.internal.security.StatelessApiSecurity"/>
     </Match>
 
     <!-- The logged method and URI come from a request Tomcat has already parsed. It rejects raw CR and LF in the

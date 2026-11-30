@@ -24,7 +24,7 @@ class KidJwtDecoderTest {
     private static final Map<String, RSAPublicKey> KEYS = Map.of(
             TestJwt.KID, TestJwt.publicKey(TestJwt.KID), TestJwt.ROTATED_KID, TestJwt.publicKey(TestJwt.ROTATED_KID));
 
-    private final KidJwtDecoder decoder = new KidJwtDecoder(KEYS, null, TestInfrastructure.FIXED);
+    private final KidJwtDecoder decoder = new KidJwtDecoder(KEYS, "marketplace", TestInfrastructure.FIXED);
 
     @Test
     @DisplayName("Accepts an RS256 token signed by the key its kid names")
@@ -160,8 +160,8 @@ class KidJwtDecoderTest {
     }
 
     @Test
-    @DisplayName("When an issuer is configured, only tokens from that issuer are accepted")
-    void checksTheIssuerWhenConfigured() {
+    @DisplayName("Only tokens from the configured issuer are accepted, and a token with no issuer is refused")
+    void checksTheIssuer() {
         // given
         KidJwtDecoder withIssuer = new KidJwtDecoder(KEYS, "https://issuer.example", TestInfrastructure.FIXED);
 
@@ -173,5 +173,7 @@ class KidJwtDecoderTest {
                         TestJwt.token().issuer("https://other.example").build()))
                 .isInstanceOf(JwtValidationException.class);
         assertThatThrownBy(() -> withIssuer.decode(TestJwt.token().build())).isInstanceOf(JwtValidationException.class);
+        assertThatThrownBy(() -> withIssuer.decode(TestJwt.token().issuer(null).build()))
+                .isInstanceOf(JwtValidationException.class);
     }
 }

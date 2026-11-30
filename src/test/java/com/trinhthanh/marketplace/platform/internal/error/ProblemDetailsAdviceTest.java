@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.trinhthanh.marketplace.platform.internal.paging.PagingArgumentResolver;
+import com.trinhthanh.marketplace.shared.id.SessionId;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import com.trinhthanh.marketplace.shared.security.Role;
@@ -52,6 +53,11 @@ class ProblemDetailsAdviceTest {
             @Override
             public Set<Role> roles() {
                 return Set.of(Role.BUYER);
+            }
+
+            @Override
+            public SessionId sessionId() {
+                return new SessionId(UUID.fromString("0198a5b0-0000-7000-8000-000000000002"));
             }
         };
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
@@ -211,6 +217,18 @@ class ProblemDetailsAdviceTest {
 
         // then
         problem(result, 409, "PROBE_CONFLICT").andExpect(jsonPath("$.detail").value("The probe is taken."));
+    }
+
+    @Test
+    @DisplayName("A domain exception's response headers are written onto the problem response")
+    void domainExceptionHeaders() throws Exception {
+        // when
+        ResultActions result = mvc.perform(get("/api/v1/me/busy"));
+
+        // then
+        problem(result, 429, "PROBE_BUSY")
+                .andExpect(header().string("Retry-After", "30"))
+                .andExpect(header().string("X-Probe", "busy"));
     }
 
     @Test

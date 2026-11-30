@@ -4,7 +4,10 @@
  * {@code platform} schema (event publication registry and ShedLock). Depends only on {@code shared}.
  */
 @NullMarked
-@ApplicationModule(id = "platform", displayName = "Platform")
+@ApplicationModule(
+        id = "platform",
+        displayName = "Platform",
+        allowedDependencies = {"shared"})
 package com.trinhthanh.marketplace.platform;
 
 import org.jspecify.annotations.NullMarked;

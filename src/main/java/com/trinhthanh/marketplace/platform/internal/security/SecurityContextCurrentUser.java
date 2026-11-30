@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.platform.internal.security;
 
+import com.trinhthanh.marketplace.shared.id.SessionId;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import com.trinhthanh.marketplace.shared.security.Role;
@@ -24,6 +25,11 @@ public final class SecurityContextCurrentUser implements CurrentUser {
     @Override
     public Set<Role> roles() {
         return caller().roles();
+    }
+
+    @Override
+    public SessionId sessionId() {
+        return caller().sessionId();
     }
 
     private static AccessTokenAuthentication caller() {

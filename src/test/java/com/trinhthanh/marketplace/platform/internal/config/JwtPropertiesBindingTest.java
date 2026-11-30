@@ -3,10 +3,10 @@ package com.trinhthanh.marketplace.platform.internal.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.trinhthanh.marketplace.platform.internal.security.JwtKeyRing;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,7 +26,7 @@ class JwtPropertiesBindingTest {
                 StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, variables));
         return new Binder(ConfigurationPropertySources.from(sources))
                 .bind("marketplace.security.jwt", JwtProperties.class)
-                .orElseGet(() -> new JwtProperties(Map.of(), null));
+                .orElseGet(() -> new JwtProperties(Map.of(), Map.of(), null, null));
     }
 
     @Test
@@ -57,16 +57,16 @@ class JwtPropertiesBindingTest {
     }
 
     @Test
-    @DisplayName("The application refuses to start with no public key configured")
+    @DisplayName("The application refuses to start with no signing key outside local")
     void failsWithoutKeys() {
         // given
-        SecurityConfiguration configuration = new SecurityConfiguration();
-        JwtProperties none = new JwtProperties(Map.of(), null);
+        JwtProperties none = new JwtProperties(Map.of(), Map.of(), null, null);
 
         // when / then
-        assertThatThrownBy(() -> configuration.jwtDecoder(none, new DefaultResourceLoader(), Clock.systemUTC()))
+        assertThatThrownBy(() -> JwtKeyRing.create(
+                        none.publicKeys(), none.privateKeys(), none.activeKid(), false, new DefaultResourceLoader()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("public-keys");
+                .hasMessageContaining("private-keys");
     }
 
     @Test

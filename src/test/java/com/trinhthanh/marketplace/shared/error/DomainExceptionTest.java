@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.shared.error;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -42,6 +43,28 @@ class DomainExceptionTest {
         assertThat(exception.code().name()).isEqualTo("TEST_CONFLICT");
         assertThat(exception.getMessage()).isEqualTo("It is taken.");
         assertThat(exception).isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
+    @DisplayName("Without a detail, the detail is the code's description")
+    void defaultsDetailToDescription() {
+        // when
+        DomainException exception = new DomainException(TestCode.TEST_CONFLICT);
+
+        // then
+        assertThat(exception.getMessage()).isEqualTo("The thing is in the way.");
+        assertThat(exception.responseHeaders()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Without a detail but with headers, it keeps the headers and uses the code's description")
+    void defaultsDetailAndKeepsHeaders() {
+        // when
+        DomainException exception = new DomainException(TestCode.TEST_CONFLICT, Map.of("Retry-After", "5"));
+
+        // then
+        assertThat(exception.getMessage()).isEqualTo("The thing is in the way.");
+        assertThat(exception.responseHeaders()).containsEntry("Retry-After", "5");
     }
 
     @Test
