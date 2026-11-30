@@ -10,10 +10,12 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestConstructor;
+import org.springframework.test.context.TestExecutionListeners;
+import org.springframework.test.context.TestExecutionListeners.MergeMode;
 
 /**
- * Full application context on the shared PostgreSQL container, under the {@code test} profile, with a fixed
- * {@code Clock} and the generated JWT public keys of {@link TestJwt}. Constructor parameters of the test class are autowired.
+ * Full application context on the shared PostgreSQL container, under the {@code test} profile, with a movable
+ * {@link TestClock} (reset to NOW after every test) and the generated JWT public keys of {@link TestJwt}. Constructor parameters of the test class are autowired.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
@@ -23,4 +25,5 @@ import org.springframework.test.context.TestConstructor;
 @ContextConfiguration(initializers = TestJwtKeysInitializer.class)
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 @Import(TestInfrastructure.class)
+@TestExecutionListeners(listeners = TestClockResetListener.class, mergeMode = MergeMode.MERGE_WITH_DEFAULTS)
 public @interface IntegrationTest {}

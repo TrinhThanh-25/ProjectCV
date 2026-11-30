@@ -10,7 +10,9 @@ import org.springframework.context.annotation.Primary;
 
 /**
  * The shared test infrastructure of every integration test: the singleton PostgreSQL container, and a fixed clock in
- * place of the application clock, so time-dependent logic is deterministic (testing.md#infrastructure).
+ * place of the application clock, so time-dependent logic is deterministic (testing.md#infrastructure). The clock is a
+ * {@link TestClock}: it starts at {@link #NOW} and a test may advance it. {@link #FIXED} stays a fixed clock at
+ * {@link #NOW}, for unit tests.
  */
 @TestConfiguration(proxyBeanMethods = false)
 @Import(PostgresTestcontainer.class)
@@ -21,7 +23,7 @@ public class TestInfrastructure {
 
     @Bean
     @Primary
-    Clock fixedClock() {
-        return FIXED;
+    TestClock testClock() {
+        return new TestClock();
     }
 }
