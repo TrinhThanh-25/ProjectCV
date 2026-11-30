@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.trinhthanh.marketplace.platform.internal.paging.PagingArgumentResolver;
+import com.trinhthanh.marketplace.shared.id.SessionId;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import com.trinhthanh.marketplace.shared.security.Role;
@@ -52,6 +53,11 @@ class ProblemDetailsAdviceTest {
             @Override
             public Set<Role> roles() {
                 return Set.of(Role.BUYER);
+            }
+
+            @Override
+            public SessionId sessionId() {
+                return new SessionId(UUID.fromString("0198a5b0-0000-7000-8000-000000000002"));
             }
         };
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();

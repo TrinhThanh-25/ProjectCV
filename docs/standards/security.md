@@ -10,16 +10,20 @@ Rationale:
 - A self-issued JWT, valid for 15 minutes. *(review)*
 - Signed with RS256 and verified by Spring `oauth2-resource-server`. *(review)*
 - Tokens carry a `kid` header so keys can be rotated. *(review)*
+- Claims: `sub` (User ID), `roles`, `sid` (the Session, i.e. the refresh-token family), `iss`, `iat`, `exp`. No email or other PII. *(API test)*
+- The current Session is read from `sid`. Logout, password change and the sessions list's `current` flag rely on it, because the refresh cookie never reaches those endpoints. *(review)*
+- Revocation is not checked per request: an access token stays valid until it expires, at most 15 minutes after its Session is revoked. *(review)*
 
 ### Refresh token
 - Opaque and random. *(review)*
-- Valid for 30 days. *(auto: test)*
+- Valid for 30 days, sliding: each rotation issues a token valid for another 30 days, so a Session idle for 30 days expires. *(auto: test)*
 - Stored hashed in the database. *(review)*
 - Rotated on every use. *(auto: test)*
-- Reuse detection: a refresh token presented a second time revokes its whole token family. *(auto: test)*
+- Reuse detection: a refresh token presented a second time revokes its whole token family. There is no grace window: two concurrent refreshes with the same token count as reuse, so clients MUST run one refresh at a time. *(auto: test)*
 - Logout revokes the current token family. Password change revokes every family except the caller's current one. *(auto: test)*
 
 ### Token delivery
+- The client type comes from the `X-Client-Type` request header: `mobile` means a mobile client; a missing header or any other value means a browser client. *(API test)*
 - **Browser clients:**
   - The refresh token goes in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth/refresh`.
   - The access token goes in the response body, and the client keeps it in memory.
@@ -52,8 +56,18 @@ Rationale:
 ## Abuse protection
 
 - **Edge rate limits:** coarse per-IP limits at Caddy. *(config)*
-- **Application rate limits:** Bucket4j (in memory, single instance), per IP and per account, on login, register, password reset, refresh, review creation, and checkout. The limit values are still open. *(config + API tests)*
-- **Progressive lockout:** after 5 failed login attempts, login is blocked for 15 minutes. *(auto: test)*
+- **Application rate limits:** Bucket4j (in memory, single instance), per IP and per account, on login, register, password reset, refresh, review creation, and checkout. Values are configuration properties; a hit returns 429 `RATE_LIMITED` with `Retry-After`. *(config + API tests)*
+
+  | Endpoint | Per IP | Per account |
+  |---|---|---|
+  | login | 20 / minute | 10 / minute per email |
+  | register | 5 / hour | — |
+  | refresh | 60 / minute | 10 / minute per Session |
+  | password reset request | 10 / hour | 3 / hour per email |
+
+  Review creation and checkout values are still open.
+- **Client IP:** the per-IP limits key on `request.getRemoteAddr()`. Behind Caddy the TCP peer is the proxy, so Tomcat's `RemoteIpValve` (`server.tomcat.remoteip`) takes the client from `X-Forwarded-For` only when the peer is an internal proxy (loopback and private ranges, which covers the Docker network). From any other peer the header is ignored, so a client cannot choose its own IP. *(config)*
+- **Login lockout:** after 5 consecutive failed login attempts on one account, login is blocked for a fixed 15 minutes, even with the right password (423 `USER_LOGIN_LOCKED` with `Retry-After`). A success resets the count. A wrong current password on password change counts as a failed attempt, and a locked account can't change its password. An unknown email returns the same 401 as a wrong password, after a dummy hash so the timing matches. *(auto: test)*
 - **Request size:** maximum request size limits are configured. *(config)*
 
 ## Secrets
@@ -61,7 +75,7 @@ Rationale:
 - **Production:** secrets live in AWS SSM Parameter Store (SecureString). The deploy step renders `.env` on the VM from it. *(review)*
 - **Local development:** `.env.example` with fake values. *(review)*
 - **Git:** no secret is ever committed. *(auto: gitleaks in CI and pre-commit)*
-- **JWT signing keys:** generated once, stored as secrets, identified by `kid`. *(review)*
+- **JWT signing keys:** generated once, stored as secrets, identified by `kid`. Configured as a list of keys with one active `kid`: every listed key verifies, only the active one signs. Under `local`, if no key is configured, the app generates an ephemeral key pair at startup, so no private key is ever committed. *(review)*
 
 ## Uploads
 

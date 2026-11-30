@@ -1,0 +1,63 @@
+package com.trinhthanh.marketplace.user.internal.repository;
+
+import com.trinhthanh.marketplace.user.internal.entity.User;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/**
+ * Users. The lockout counters and the password hash change by one UPDATE each, so a concurrent change cannot be
+ * overwritten by a stale entity (concurrency.md). {@code versioned} keeps the row's version moving.
+ */
+public interface UserRepository extends JpaRepository<User, UUID> {
+
+    boolean existsByEmail(String email);
+
+    /** The roles are fetched with the user, because they go into the access token. */
+    @EntityGraph(attributePaths = "roles")
+    Optional<User> findByEmail(String email);
+
+    @EntityGraph(attributePaths = "roles")
+    Optional<User> findWithRolesById(UUID id);
+
+    /** Counts one more consecutive failure. Atomic, so concurrent failures all count. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.failedLoginCount = u.failedLoginCount + 1, u.updatedAt = :now
+            where u.id = :id
+            """)
+    int incrementFailedLogins(@Param("id") UUID id, @Param("now") Instant now);
+
+    /** Locks the account when the count has reached {@code max}, and starts the count again for after the lock. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.lockedUntil = :until, u.failedLoginCount = 0, u.updatedAt = :now
+            where u.id = :id and u.failedLoginCount >= :max
+            """)
+    int lockIfFailuresReached(
+            @Param("id") UUID id, @Param("max") int max, @Param("until") Instant until, @Param("now") Instant now);
+
+    /** A successful sign-in clears the count and any lock that has run out. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.failedLoginCount = 0, u.lockedUntil = null, u.updatedAt = :now
+            where u.id = :id and (u.failedLoginCount > 0 or u.lockedUntil is not null)
+            """)
+    int resetFailedLogins(@Param("id") UUID id, @Param("now") Instant now);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.passwordHash = :hash, u.updatedAt = :now
+            where u.id = :id
+            """)
+    int updatePasswordHash(@Param("id") UUID id, @Param("hash") String hash, @Param("now") Instant now);
+}

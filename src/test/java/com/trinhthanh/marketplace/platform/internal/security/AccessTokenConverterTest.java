@@ -14,11 +14,14 @@ import org.springframework.security.oauth2.server.resource.InvalidBearerTokenExc
 
 class AccessTokenConverterTest {
 
+    private static final UUID SESSION = UUID.randomUUID();
+
     private final AccessTokenConverter converter = new AccessTokenConverter();
 
     private static Jwt.Builder jwt() {
         return Jwt.withTokenValue("token")
                 .header("alg", "RS256")
+                .claim("sid", SESSION.toString())
                 .issuedAt(Instant.parse("2026-11-29T10:15:30Z"))
                 .expiresAt(Instant.parse("2026-11-29T10:30:30Z"));
     }
@@ -37,6 +40,7 @@ class AccessTokenConverterTest {
 
         // then
         assertThat(authentication.userId().value()).isEqualTo(id);
+        assertThat(authentication.sessionId().value()).isEqualTo(SESSION);
         assertThat(authentication.roles()).containsExactlyInAnyOrder(Role.BUYER, Role.SELLER);
         assertThat(authentication.getAuthorities())
                 .extracting(Object::toString)

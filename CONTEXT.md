@@ -10,7 +10,13 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Seller registration** | The self-service call by which an authenticated user is granted `SELLER`. | Seller application, seller approval |
 | **Admin** | Platform operator. | |
 | **Session** | One sign-in by a User on one device, which lasts until it is logged out, expires or is revoked. | Login (as a noun), device |
+| **Login lockout** | A User being blocked from signing in for a while after repeated wrong passwords. It ends by itself and is not an Account status. | Ban, suspension (those are Account status) |
 | **Account status** | Whether a User may sign in. An Admin changes it, for example to suspend a User. | Ban flag |
+| **Email verification** | A signed-in User proving they own their email by entering a Verification code. A User without it can't check out or become a Seller. | Activation, email confirmation |
+| **Verification code** | The short-lived 6-digit code emailed for Email verification. Only the newest one a User was sent is valid. | OTP, verification token, verification link |
+| **Password reset** | A signed-out User setting a new password through a Reset link. It ends every Session and counts as Email verification. | Forgot password (as a noun), password recovery |
+| **Reset link** | The single-use, short-lived link emailed for a Password reset. Only the newest one a User was sent is valid. | Reset token (in UI or docs), magic link |
+| **Recipient directory** | `notification`'s own copy of who can be emailed, kept up to date from other modules' events. | Contacts, mailing list |
 | **Shop** | A seller's storefront on the platform. Owns Products. Status includes `SUSPENDED`. There is no approval step. A Shop is visible to buyers only while it is active and has at least one active Product; visibility is not a status. | Store, vendor |
 | **Shop member** | A user linked to a Shop with a shop role. Only `OWNER` exists for now. | |
 | **Category** | A node in the platform-wide category tree. Each Product belongs to one. | |

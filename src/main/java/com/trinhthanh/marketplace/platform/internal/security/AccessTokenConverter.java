@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.platform.internal.security;
 
+import com.trinhthanh.marketplace.shared.id.SessionId;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.shared.security.Role;
 import java.util.EnumSet;
@@ -11,16 +12,17 @@ import org.springframework.security.oauth2.server.resource.InvalidBearerTokenExc
 
 /**
  * Turns a verified JWT into the caller. The contract {@code user} issues tokens against: {@code sub} is the user's
- * UUID, and {@code roles} is an array of {@link Role} names without a {@code ROLE_} prefix. An absent {@code roles}
- * means no roles. Anything else is a malformed token and so a 401.
+ * UUID, {@code sid} is the Session's UUID, and {@code roles} is an array of {@link Role} names without a
+ * {@code ROLE_} prefix. An absent {@code roles} means no roles. Anything else is a malformed token and so a 401.
  */
 public final class AccessTokenConverter implements Converter<Jwt, AccessTokenAuthentication> {
 
     static final String ROLES_CLAIM = "roles";
+    static final String SESSION_CLAIM = "sid";
 
     @Override
     public AccessTokenAuthentication convert(Jwt jwt) {
-        return new AccessTokenAuthentication(jwt, userId(jwt), roles(jwt));
+        return new AccessTokenAuthentication(jwt, userId(jwt), roles(jwt), sessionId(jwt));
     }
 
     private static UserId userId(Jwt jwt) {
@@ -32,6 +34,18 @@ public final class AccessTokenConverter implements Converter<Jwt, AccessTokenAut
             return new UserId(UUID.fromString(subject));
         } catch (IllegalArgumentException e) {
             throw invalid("The token subject is not a user ID");
+        }
+    }
+
+    private static SessionId sessionId(Jwt jwt) {
+        Object claim = jwt.getClaims().get(SESSION_CLAIM);
+        if (!(claim instanceof String text)) {
+            throw invalid("The token has no session");
+        }
+        try {
+            return new SessionId(UUID.fromString(text));
+        } catch (IllegalArgumentException e) {
+            throw invalid("The token session is not a session ID");
         }
     }
 

@@ -1,0 +1,10 @@
+# Test profile. Many tests sign in from the same address (MockMvc is always 127.0.0.1), so the auth limits are far above
+# what they use. A test that exercises a limit overrides the one it needs with @TestPropertySource.
+marketplace:
+  rate-limit:
+    limits:
+      login-ip: {requests: 100000, per: 1m}
+      login-account: {requests: 100000, per: 1m}
+      register-ip: {requests: 100000, per: 1h}
+      refresh-ip: {requests: 100000, per: 1m}
+      refresh-session: {requests: 100000, per: 1m}
