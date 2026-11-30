@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.user.internal.web.buyer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -49,7 +50,8 @@ class RegisterAndLoginIT {
     }
 
     @Test
-    @DisplayName("A browser registers: 201, the access token in the body, the refresh token only in a strict cookie")
+    @DisplayName(
+            "A browser registers: 201, the access token in the body, the refresh token only in a strict cookie and null in the body")
     void registerAsBrowser() throws Exception {
         // when
         MockHttpServletResponse response = mvc.perform(
@@ -58,12 +60,12 @@ class RegisterAndLoginIT {
                 .andExpect(jsonPath("$.accessToken").isString())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.expiresIn").value(900))
-                .andExpect(jsonPath("$.refreshToken").doesNotExist())
+                .andExpect(jsonPath("$.refreshToken").value(nullValue()))
                 .andReturn()
                 .getResponse();
 
         // then
-        assertThat(response.getContentAsString()).doesNotContain("refreshToken");
+        assertThat(response.getContentAsString()).doesNotContain(AuthSupport.cookieValue(response));
         assertThat(AuthSupport.setCookie(response))
                 .startsWith("refresh_token=")
                 .contains("HttpOnly")
@@ -186,7 +188,7 @@ class RegisterAndLoginIT {
         mvc.perform(AuthSupport.loginRequest(email.toUpperCase(java.util.Locale.ROOT), AuthSupport.PASSWORD, false))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isString())
-                .andExpect(jsonPath("$.refreshToken").doesNotExist())
+                .andExpect(jsonPath("$.refreshToken").value(nullValue()))
                 .andExpect(header().exists(HttpHeaders.SET_COOKIE));
         mvc.perform(AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true))
                 .andExpect(status().isOk())

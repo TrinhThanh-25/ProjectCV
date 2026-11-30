@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.user.internal.web.buyer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -63,7 +64,7 @@ class RefreshIT {
     }
 
     @Test
-    @DisplayName("A browser refresh reads the cookie, sets a new one, and puts no refresh token in the body")
+    @DisplayName("A browser refresh reads the cookie, sets a new one, and the body's refresh token is null")
     void rotationAsBrowser() throws Exception {
         // given
         Tokens first = AuthSupport.register(mvc, AuthSupport.newEmail(), false);
@@ -72,7 +73,7 @@ class RefreshIT {
         MockHttpServletResponse response = mvc.perform(AuthSupport.browserRefresh(first.refreshToken()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isString())
-                .andExpect(jsonPath("$.refreshToken").doesNotExist())
+                .andExpect(jsonPath("$.refreshToken").value(nullValue()))
                 .andReturn()
                 .getResponse();
 

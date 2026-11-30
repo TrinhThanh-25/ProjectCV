@@ -25,7 +25,7 @@ Rationale:
 ### Token delivery
 - The client type comes from the `X-Client-Type` request header: `mobile` means a mobile client; a missing header or any other value means a browser client. *(API test)*
 - **Browser clients:**
-  - The refresh token goes in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth/refresh`.
+  - The refresh token goes in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth/refresh`. The body's `refreshToken` is `null`.
   - The access token goes in the response body, and the client keeps it in memory.
   - *(API test)*
 - **Mobile clients:** receive both tokens in the response body. *(API test)*
