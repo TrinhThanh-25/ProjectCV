@@ -1,11 +1,14 @@
 package com.trinhthanh.marketplace.user.internal.repository;
 
+import com.trinhthanh.marketplace.user.internal.entity.AccountStatus;
 import com.trinhthanh.marketplace.user.internal.entity.User;
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -66,7 +69,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("""
             update versioned User u
             set u.passwordHash = :hash, u.updatedAt = :now
-            where u.id = :id
+            where u.id = :id and u.status = com.trinhthanh.marketplace.user.internal.entity.AccountStatus.ACTIVE
             """)
     int updatePasswordHashIfActive(@Param("id") UUID id, @Param("hash") String hash, @Param("now") Instant now);
 
@@ -89,4 +92,56 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             where u.id = :id and u.emailVerifiedAt is null
             """)
     int markEmailVerified(@Param("id") UUID id, @Param("now") Instant now);
+
+    /**
+     * Locks the User's row until the transaction ends, so writes that count or move a User's Addresses run one at a
+     * time (concurrency.md#conditional-updates). Call inside a transaction.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u.id from User u where u.id = :id")
+    Optional<UUID> lockById(@Param("id") UUID id);
+
+    /**
+     * Locks the User's row until the transaction ends, but only while the User is {@code ACTIVE}. Empty means the User
+     * is suspended, or was suspended by a transaction that committed while this one waited: Postgres re-checks the
+     * condition after the wait, so a Suspension is never missed (concurrency.md#conditional-updates). Call inside a
+     * transaction, before the write that must not happen to a suspended User.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select u.id from User u
+            where u.id = :id and u.status = com.trinhthanh.marketplace.user.internal.entity.AccountStatus.ACTIVE
+            """)
+    Optional<UUID> lockIfActive(@Param("id") UUID id);
+
+    /** {@link #lockIfActive}, and only while the password hash is still {@code hash}. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select u.id from User u
+            where u.id = :id and u.passwordHash = :hash
+              and u.status = com.trinhthanh.marketplace.user.internal.entity.AccountStatus.ACTIVE
+            """)
+    Optional<UUID> lockIfActiveWithPasswordHash(@Param("id") UUID id, @Param("hash") String hash);
+
+    boolean existsByIdAndStatus(UUID id, AccountStatus status);
+
+    /** Suspends an active User. Zero rows means the User is unknown or already suspended. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.status = com.trinhthanh.marketplace.user.internal.entity.AccountStatus.SUSPENDED,
+                u.suspendedAt = :now, u.suspensionReason = :reason, u.updatedAt = :now
+            where u.id = :id and u.status = com.trinhthanh.marketplace.user.internal.entity.AccountStatus.ACTIVE
+            """)
+    int suspend(@Param("id") UUID id, @Param("reason") String reason, @Param("now") Instant now);
+
+    /** Reinstates a suspended User and clears the Suspension. It leaves the lockout alone. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.status = com.trinhthanh.marketplace.user.internal.entity.AccountStatus.ACTIVE,
+                u.suspendedAt = null, u.suspensionReason = null, u.updatedAt = :now
+            where u.id = :id and u.status = com.trinhthanh.marketplace.user.internal.entity.AccountStatus.SUSPENDED
+            """)
+    int reinstate(@Param("id") UUID id, @Param("now") Instant now);
 }
