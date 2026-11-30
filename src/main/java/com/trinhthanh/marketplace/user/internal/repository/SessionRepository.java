@@ -3,7 +3,6 @@ package com.trinhthanh.marketplace.user.internal.repository;
 import com.trinhthanh.marketplace.user.internal.entity.Session;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -20,8 +19,6 @@ public interface SessionRepository extends JpaRepository<Session, UUID> {
             order by s.lastUsedAt desc, s.id
             """)
     List<Session> findActive(@Param("userId") UUID userId, @Param("now") Instant now);
-
-    Optional<Session> findByIdAndUserId(UUID id, UUID userId);
 
     /** Revokes one Session, once: a later call finds nothing to change. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)

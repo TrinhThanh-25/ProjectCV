@@ -38,9 +38,7 @@ public class PasswordService {
         attempts.ensureNotLocked(user);
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             attempts.recordFailure(user.getId());
-            throw new DomainException(
-                    UserErrorCode.USER_CURRENT_PASSWORD_INCORRECT,
-                    UserErrorCode.USER_CURRENT_PASSWORD_INCORRECT.description());
+            throw new DomainException(UserErrorCode.USER_CURRENT_PASSWORD_INCORRECT);
         }
         accounts.changePassword(userId, passwordEncoder.encode(newPassword), current);
     }

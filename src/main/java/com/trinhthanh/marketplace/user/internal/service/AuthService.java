@@ -51,7 +51,7 @@ public class AuthService {
     /** {@code email} must already be normalised (trimmed and in lower case). */
     public IssuedTokens register(
             String email, String password, String displayName, @Nullable String userAgent, String clientIp) {
-        rateLimits.check("register-ip", clientIp);
+        rateLimits.check(AuthRateLimit.REGISTER_IP.configName(), clientIp);
         String hash = passwordEncoder.encode(password);
         try {
             return accounts.register(email, hash, displayName, userAgent);
@@ -63,8 +63,8 @@ public class AuthService {
 
     /** {@code email} must already be normalised. */
     public IssuedTokens login(String email, String password, @Nullable String userAgent, String clientIp) {
-        rateLimits.check("login-ip", clientIp);
-        rateLimits.check("login-account", email);
+        rateLimits.check(AuthRateLimit.LOGIN_IP.configName(), clientIp);
+        rateLimits.check(AuthRateLimit.LOGIN_ACCOUNT.configName(), email);
         Optional<User> found = users.findByEmail(email);
         if (found.isEmpty()) {
             passwordEncoder.matches(password, dummyHash);
@@ -81,12 +81,14 @@ public class AuthService {
 
     /** Swaps a refresh token for new tokens. Any failure is 401 {@code USER_REFRESH_TOKEN_INVALID}. */
     public IssuedTokens refresh(@Nullable String refreshToken, String clientIp) {
-        rateLimits.check("refresh-ip", clientIp);
+        rateLimits.check(AuthRateLimit.REFRESH_IP.configName(), clientIp);
         if (refreshToken == null || refreshToken.isBlank()) {
             throw refreshTokenInvalid();
         }
         sessions.sessionOfToken(refreshToken)
-                .ifPresent(sessionId -> rateLimits.check("refresh-session", sessionId.toString()));
+                .ifPresent(sessionId -> rateLimits.check(
+                        AuthRateLimit.REFRESH_SESSION.configName(),
+                        sessionId.value().toString()));
         return sessions.rotate(refreshToken).orElseThrow(AuthService::refreshTokenInvalid);
     }
 
@@ -95,12 +97,10 @@ public class AuthService {
     }
 
     static DomainException invalidCredentials() {
-        return new DomainException(
-                UserErrorCode.USER_INVALID_CREDENTIALS, UserErrorCode.USER_INVALID_CREDENTIALS.description());
+        return new DomainException(UserErrorCode.USER_INVALID_CREDENTIALS);
     }
 
     static DomainException refreshTokenInvalid() {
-        return new DomainException(
-                UserErrorCode.USER_REFRESH_TOKEN_INVALID, UserErrorCode.USER_REFRESH_TOKEN_INVALID.description());
+        return new DomainException(UserErrorCode.USER_REFRESH_TOKEN_INVALID);
     }
 }

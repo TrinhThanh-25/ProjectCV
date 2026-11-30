@@ -64,8 +64,8 @@ public class SessionService {
 
     /** The Session a refresh token belongs to, if the token is known. Lets the caller rate-limit per Session. */
     @Transactional(readOnly = true)
-    public Optional<UUID> sessionOfToken(String rawToken) {
-        return tokens.findByTokenHash(RefreshTokens.hash(rawToken)).map(RefreshToken::getSessionId);
+    public Optional<SessionId> sessionOfToken(String rawToken) {
+        return tokens.findByTokenHash(RefreshTokens.hash(rawToken)).map(token -> new SessionId(token.getSessionId()));
     }
 
     /**

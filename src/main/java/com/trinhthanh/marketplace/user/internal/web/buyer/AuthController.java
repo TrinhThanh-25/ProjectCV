@@ -68,8 +68,7 @@ class AuthController {
         } catch (DomainException e) {
             if (e.code() == UserErrorCode.USER_REFRESH_TOKEN_INVALID) {
                 // A failed refresh also removes the cookie, so a browser stops sending a token that is dead.
-                throw new DomainException(
-                        e.code(), e.code().description(), Map.of(HttpHeaders.SET_COOKIE, RefreshCookies.clear()));
+                throw new DomainException(e.code(), Map.of(HttpHeaders.SET_COOKIE, RefreshCookies.clear()));
             }
             throw e;
         }

@@ -37,10 +37,7 @@ public class LoginAttemptService {
         Instant until = user.getLockedUntil();
         if (until != null && until.isAfter(now)) {
             long seconds = Math.max(1, Math.ceilDiv(Duration.between(now, until).toMillis(), 1000L));
-            throw new DomainException(
-                    UserErrorCode.USER_LOGIN_LOCKED,
-                    UserErrorCode.USER_LOGIN_LOCKED.description(),
-                    Map.of("Retry-After", Long.toString(seconds)));
+            throw new DomainException(UserErrorCode.USER_LOGIN_LOCKED, Map.of("Retry-After", Long.toString(seconds)));
         }
     }
 

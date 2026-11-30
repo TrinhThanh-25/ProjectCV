@@ -61,6 +61,6 @@ public class AccountService {
     }
 
     static DomainException emailTaken() {
-        return new DomainException(UserErrorCode.USER_EMAIL_TAKEN, UserErrorCode.USER_EMAIL_TAKEN.description());
+        return new DomainException(UserErrorCode.USER_EMAIL_TAKEN);
     }
 }
