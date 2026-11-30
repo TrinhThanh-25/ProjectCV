@@ -19,6 +19,8 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Verification code** | The short-lived 6-digit code emailed for Email verification. Only the newest one a User was sent is valid. | OTP, verification token, verification link |
 | **Password reset** | A signed-out User setting a new password through a Reset link. It ends every Session and counts as Email verification. | Forgot password (as a noun), password recovery |
 | **Reset link** | The single-use, short-lived link emailed for a Password reset. Only the newest one a User was sent is valid. | Reset token (in UI or docs), magic link |
+| **Address** | A delivery destination a User keeps for checkout: recipient name, phone and one free-text address line. An Order keeps its own copy, so editing or deleting an Address never changes a placed Order. | Shipping address (for the saved entry), location |
+| **Default address** | The one Address checkout preselects. A User with any Address always has exactly one: the first is the default, choosing another replaces it, and deleting it passes the role to the newest remaining Address. | Primary address |
 | **Recipient directory** | `notification`'s own copy of who can be emailed, kept up to date from other modules' events. | Contacts, mailing list |
 | **Shop** | A seller's storefront on the platform. Owns Products. Status includes `SUSPENDED`. There is no approval step. A Shop is visible to buyers only while it is active and has at least one active Product; visibility is not a status. | Store, vendor |
 | **Shop member** | A user linked to a Shop with a shop role. Only `OWNER` exists for now. | |
