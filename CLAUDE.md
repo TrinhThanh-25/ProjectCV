@@ -64,6 +64,18 @@ Which suffix a test gets is defined in [testing.md](docs/standards/testing.md#un
 - [ ] Architectural decisions have an ADR.
 - [ ] Commit and PR titles are Conventional Commits with the module as scope.
 
+## Error log rule
+
+The user keeps a permanent record of development errors in [docs/error-log/](docs/error-log/README.md), to re-read in detail later.
+
+Whenever a **real error is encountered and dealt with** (a failing build, test, migration, or runtime exception; a bug found in review; a wrong design that had to be reverted), or the user asks to record one, create an entry in the same turn:
+
+1. Copy [docs/error-log/TEMPLATE.md](docs/error-log/TEMPLATE.md) to `docs/error-log/NNNN-<slug>.md` (next free number).
+2. Fill every section: date and time, related commits (introduced by, fixed by), module/feature and issue, what occurred (exact error text), evidence (logs, failing test output, queries, responses; capture it before fixing), root cause, risks, how it was solved, code before and after, prevention, verification.
+3. Add a row to the index in [docs/error-log/README.md](docs/error-log/README.md).
+
+Do not log trivial typos fixed within seconds, and never include secrets or personal data. If the fix is not done yet, log it with `Status: open` and update it when solved. Commit the entry with the fix, or as `docs(<module>): log error NNNN`.
+
 ## Agent skills
 
 ### Issue tracker
