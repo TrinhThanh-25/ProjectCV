@@ -25,12 +25,16 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @EntityGraph(attributePaths = "roles")
     Optional<User> findWithRolesById(UUID id);
 
-    /** Counts one more consecutive failure. Atomic, so concurrent failures all count. */
+    /**
+     * Counts one more consecutive failure, unless the account is locked. Atomic, so concurrent failures all count. The
+     * lock is checked here and not only before the attempt: a failure that passed that check just before a parallel one
+     * set the lock must not count toward the next lock (concurrency.md#conditional-updates).
+     */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update versioned User u
             set u.failedLoginCount = u.failedLoginCount + 1, u.updatedAt = :now
-            where u.id = :id
+            where u.id = :id and (u.lockedUntil is null or u.lockedUntil <= :now)
             """)
     int incrementFailedLogins(@Param("id") UUID id, @Param("now") Instant now);
 

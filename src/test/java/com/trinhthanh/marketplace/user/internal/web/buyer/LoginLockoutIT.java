@@ -153,4 +153,32 @@ class LoginLockoutIT {
         // then
         assertThat(db.lockedUntil(email)).isEqualTo(TestInfrastructure.NOW.plus(Duration.ofMinutes(15)));
     }
+
+    @Test
+    @DisplayName("Twelve failed logins at the same moment lock once, and none of them counts toward the next lock")
+    void concurrentFailuresAboveTheLimitDoNotCarryOver() throws Exception {
+        // given
+        String email = registered();
+        int threads = 12;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Integer>> results = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            results.add(pool.submit(() -> {
+                start.await();
+                return login(email, WRONG);
+            }));
+        }
+
+        // when
+        start.countDown();
+        for (Future<Integer> result : results) {
+            assertThat(result.get()).isIn(401, 423);
+        }
+        pool.shutdown();
+
+        // then
+        assertThat(db.lockedUntil(email)).isEqualTo(TestInfrastructure.NOW.plus(Duration.ofMinutes(15)));
+        assertThat(db.failedLogins(email)).isZero();
+    }
 }
