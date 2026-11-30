@@ -1,0 +1,63 @@
+package com.trinhthanh.marketplace.user.internal.web.admin;
+
+import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.shared.paging.OffsetPage;
+import com.trinhthanh.marketplace.shared.paging.OffsetPageRequest;
+import com.trinhthanh.marketplace.shared.security.CurrentUser;
+import com.trinhthanh.marketplace.user.internal.service.admin.AdminUserQueryService;
+import com.trinhthanh.marketplace.user.internal.service.admin.AdminUserSearch;
+import com.trinhthanh.marketplace.user.internal.service.admin.AdminUserService;
+import com.trinhthanh.marketplace.user.internal.service.admin.AdminUserSort;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** What an Admin does to a User. Every route under {@code /api/v1/admin} needs {@code ADMIN} (SecurityConfiguration). */
+@RestController
+@RequestMapping("/api/v1/admin/users")
+class AdminUserController {
+
+    private final AdminUserService admin;
+    private final AdminUserQueryService queries;
+    private final CurrentUser currentUser;
+
+    AdminUserController(AdminUserService admin, AdminUserQueryService queries, CurrentUser currentUser) {
+        this.admin = admin;
+        this.queries = queries;
+        this.currentUser = currentUser;
+    }
+
+    @GetMapping
+    OffsetPage<AdminUserResponse> list(
+            @Valid @ParameterObject AdminUserListParams params, @ParameterObject OffsetPageRequest page) {
+        AdminUserSort order = AdminUserSort.parse(params.sort()).orElseThrow();
+        return queries.list(
+                        new AdminUserSearch(params.q(), params.role(), params.status(), params.emailVerified(), order),
+                        page)
+                .map(AdminUserResponse::from);
+    }
+
+    @GetMapping("/{id}")
+    AdminUserDetailResponse detail(@PathVariable UUID id) {
+        return AdminUserDetailResponse.from(queries.detail(new UserId(id)));
+    }
+
+    @PostMapping("/{id}/suspend")
+    ResponseEntity<Void> suspend(@PathVariable UUID id, @Valid @RequestBody SuspendRequest request) {
+        admin.suspend(currentUser.id(), new UserId(id), request.reason());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/reinstate")
+    ResponseEntity<Void> reinstate(@PathVariable UUID id) {
+        admin.reinstate(currentUser.id(), new UserId(id));
+        return ResponseEntity.noContent().build();
+    }
+}

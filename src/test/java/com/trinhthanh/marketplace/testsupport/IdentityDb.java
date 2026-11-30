@@ -84,12 +84,45 @@ public final class IdentityDb {
                 email);
     }
 
+    /** Gives the User the {@code ADMIN} role. Nothing in the API does this. Their next login carries it. */
+    public void grantAdmin(String email) {
+        grantRole(email, "ADMIN");
+    }
+
+    public void grantRole(String email, String role) {
+        jdbc.update(
+                "insert into identity.user_roles (user_id, role) values (?::uuid, ?) on conflict do nothing",
+                userId(email),
+                role);
+    }
+
     /** The User's roles, in alphabetical order. */
     public List<String> roles(String email) {
         return jdbc.query(
                 "select role from identity.user_roles where user_id = ?::uuid order by role",
                 (rs, row) -> rs.getString(1),
                 userId(email));
+    }
+
+    /** Marks the email verified without the code, to arrange a verified User. */
+    public void markEmailVerified(String email) {
+        jdbc.update("update identity.users set email_verified_at = now() where email = ?", email);
+    }
+
+    /** Suspends the User directly, to arrange one without an Admin. */
+    public void suspend(String email) {
+        jdbc.update(
+                "update identity.users set status = 'SUSPENDED', suspended_at = now(), suspension_reason = 'arranged'"
+                        + " where email = ?",
+                email);
+    }
+
+    /** Reinstates the User directly, the way an Admin's Reinstatement leaves the row. */
+    public void reinstate(String email) {
+        jdbc.update(
+                "update identity.users set status = 'ACTIVE', suspended_at = null, suspension_reason = null"
+                        + " where email = ?",
+                email);
     }
 
     public boolean emailVerified(String email) {
@@ -135,6 +168,10 @@ public final class IdentityDb {
     public UUID resetTokenId(String email) {
         return jdbc.queryForObject(
                 "select id from identity.password_reset_tokens where user_id = ?::uuid", UUID.class, userId(email));
+    }
+
+    public String accountStatus(String email) {
+        return jdbc.queryForObject("select status from identity.users where email = ?", String.class, email);
     }
 
     /** Adds a user row directly, for tests of the cleanup job. Returns its ID. */

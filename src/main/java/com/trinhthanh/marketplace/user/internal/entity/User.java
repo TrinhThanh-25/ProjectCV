@@ -69,9 +69,19 @@ public class User {
     @Column(name = "locked_until")
     private @Nullable Instant lockedUntil;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private AccountStatus status = AccountStatus.ACTIVE;
+
     /** Set once the User proves they own the email. It changes by an UPDATE in the repository, like the status. */
     @Column(name = "email_verified_at")
     private @Nullable Instant emailVerifiedAt;
+
+    @Column(name = "suspended_at")
+    private @Nullable Instant suspendedAt;
+
+    @Column(name = "suspension_reason")
+    private @Nullable String suspensionReason;
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -106,6 +116,10 @@ public class User {
 
     public boolean isEmailVerified() {
         return emailVerifiedAt != null;
+    }
+
+    public boolean isSuspended() {
+        return status == AccountStatus.SUSPENDED;
     }
 
     public Set<Role> roles() {

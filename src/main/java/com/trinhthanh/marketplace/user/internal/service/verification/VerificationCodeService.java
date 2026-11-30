@@ -7,6 +7,7 @@ import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.internal.entity.EmailVerificationCode;
 import com.trinhthanh.marketplace.user.internal.repository.EmailVerificationCodeRepository;
 import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
+import com.trinhthanh.marketplace.user.internal.service.admin.AdminBootstrapService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -42,6 +43,7 @@ public class VerificationCodeService {
     private final UserRepository users;
     private final VerificationCodes verificationCodes;
     private final ApplicationEventPublisher events;
+    private final AdminBootstrapService adminBootstrap;
     private final Clock clock;
 
     public VerificationCodeService(
@@ -49,11 +51,13 @@ public class VerificationCodeService {
             UserRepository users,
             VerificationCodes verificationCodes,
             ApplicationEventPublisher events,
+            AdminBootstrapService adminBootstrap,
             Clock clock) {
         this.codes = codes;
         this.users = users;
         this.verificationCodes = verificationCodes;
         this.events = events;
+        this.adminBootstrap = adminBootstrap;
         this.clock = clock;
     }
 
@@ -123,6 +127,7 @@ public class VerificationCodeService {
         }
         codes.deleteByUserId(userId.value());
         users.markEmailVerified(userId.value(), now);
+        adminBootstrap.grantIfListed(userId);
         return Check.VERIFIED;
     }
 

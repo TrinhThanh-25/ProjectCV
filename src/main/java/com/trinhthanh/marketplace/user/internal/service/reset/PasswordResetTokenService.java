@@ -8,6 +8,7 @@ import com.trinhthanh.marketplace.user.internal.entity.User;
 import com.trinhthanh.marketplace.user.internal.repository.PasswordResetTokenRepository;
 import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.user.internal.service.UuidV7;
+import com.trinhthanh.marketplace.user.internal.service.admin.AdminBootstrapService;
 import com.trinhthanh.marketplace.user.internal.service.session.SessionService;
 import java.time.Clock;
 import java.time.Duration;
@@ -29,6 +30,7 @@ public class PasswordResetTokenService {
     private final UserRepository users;
     private final SessionService sessions;
     private final ApplicationEventPublisher events;
+    private final AdminBootstrapService adminBootstrap;
     private final Clock clock;
 
     public PasswordResetTokenService(
@@ -36,11 +38,13 @@ public class PasswordResetTokenService {
             UserRepository users,
             SessionService sessions,
             ApplicationEventPublisher events,
+            AdminBootstrapService adminBootstrap,
             Clock clock) {
         this.tokens = tokens;
         this.users = users;
         this.sessions = sessions;
         this.events = events;
+        this.adminBootstrap = adminBootstrap;
         this.clock = clock;
     }
 
@@ -60,7 +64,17 @@ public class PasswordResetTokenService {
         if (user.isEmpty()) {
             return;
         }
+        if (user.get().isSuspended()) {
+            // A suspended User is treated like an unknown email: nothing is stored or sent, so a reset can't
+            // be used to get back in, and a link issued earlier is left as it was (ticket 05).
+            return;
+        }
         UUID userId = user.get().getId();
+        if (users.lockIfActive(userId).isEmpty()) {
+            // Suspended after the check above: the lock re-checked the status, so no token is stored and no email
+            // is sent (concurrency.md#conditional-updates).
+            return;
+        }
         tokens.upsert(UuidV7.at(now), userId, hash, expiresAt, now);
         events.publishEvent(
                 new PasswordResetRequestedEvent(new UserId(userId), user.get().getEmail(), token, expiresAt));
@@ -81,10 +95,13 @@ public class PasswordResetTokenService {
                 .orElseThrow(() -> new DomainException(UserErrorCode.USER_RESET_TOKEN_INVALID));
         // The refusal rolls this transaction back, so the consumed link is unused again and works after Reinstatement.
         // The guard is in the UPDATE, and the row it touches stays locked, so the writes after it are safe too.
-        users.updatePasswordHashIfActive(userId, newPasswordHash, now);
+        if (users.updatePasswordHashIfActive(userId, newPasswordHash, now) == 0) {
+            throw new DomainException(UserErrorCode.USER_ACCOUNT_SUSPENDED);
+        }
         users.resetFailedLogins(userId, now);
         users.markEmailVerified(userId, now);
         UserId user = new UserId(userId);
+        adminBootstrap.grantIfListed(user);
         sessions.revokeAll(user);
     }
 

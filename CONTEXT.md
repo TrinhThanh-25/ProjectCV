@@ -14,7 +14,9 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Reuse detection** | A Refresh token presented a second time revokes its whole Session. | Replay protection |
 | **Logout** | A User ending their current Session. | Sign-out (as a separate concept) |
 | **Login lockout** | A User being blocked from any action that checks their password, after repeated wrong passwords. It ends after a fixed wait or with a Password reset, and is not an Account status. | Ban, suspension (those are Account status) |
-| **Account status** | Whether a User may sign in. An Admin changes it, for example to suspend a User. | Ban flag |
+| **Account status** | Whether a User may sign in: `ACTIVE` or `SUSPENDED`. Only an Admin changes it. | Ban flag, banned, deactivated |
+| **Suspension** | An Admin blocking a User from signing in, with a reason only Admins see. It ends every Session and can always be undone by Reinstatement. It has no effect on the User's Shop, Orders or Reviews by itself. | Ban, block, deactivation |
+| **Reinstatement** | An Admin lifting a Suspension, which makes the User `ACTIVE` again. The User signs in afresh, since their old Sessions stay ended. | Unban, unblock |
 | **Email verification** | A signed-in User proving they own their email by entering a Verification code. A User without it can't check out or become a Seller. | Activation, email confirmation |
 | **Verification code** | The short-lived 6-digit code emailed for Email verification, or to the Pending email for an Email change. Only the newest one a User was sent for each purpose is valid. | OTP, verification token, verification link |
 | **Password reset** | A signed-out User setting a new password through a Reset link. It ends every Session and counts as Email verification. A User who has no password sets their first one this way. | Forgot password (as a noun), password recovery |

@@ -87,7 +87,8 @@ public class AuthService {
             attempts.recordFailure(user.getId());
             throw invalidCredentials();
         }
-        return accounts.signIn(new UserId(user.getId()), user.roles(), userAgent);
+        ensureNotSuspended(user);
+        return accounts.signIn(new UserId(user.getId()), hash, user.roles(), userAgent);
     }
 
     /** Swaps a refresh token for new tokens. Any failure is 401 {@code USER_REFRESH_TOKEN_INVALID}. */
@@ -105,6 +106,26 @@ public class AuthService {
 
     public void logout(SessionId sessionId) {
         sessions.revoke(sessionId);
+    }
+
+    /** Checked after the password, so only someone who knows it learns the account is suspended. */
+    public static void ensureNotSuspended(User user) {
+        if (user.isSuspended()) {
+            throw new DomainException(UserErrorCode.USER_ACCOUNT_SUSPENDED);
+        }
+    }
+
+    /**
+     * Locks the User's row for the rest of the transaction if the User is still active. A Suspension that committed
+     * after the caller loaded the User is seen here, because the lock re-checks the status; one that has not
+     * committed yet makes the lock wait, and the Suspension has already ended every Session by then.
+     *
+     * @throws DomainException {@code USER_ACCOUNT_SUSPENDED} (403)
+     */
+    public static void lockActive(UserRepository users, UUID userId) {
+        if (users.lockIfActive(userId).isEmpty()) {
+            throw new DomainException(UserErrorCode.USER_ACCOUNT_SUSPENDED);
+        }
     }
 
     static DomainException invalidCredentials() {
