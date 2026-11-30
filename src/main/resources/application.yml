@@ -25,6 +25,8 @@ spring:
       # Module-aware Flyway: db/migration/<module>/ with one history table per module (ticket 03).
       flyway-enabled: true
     events:
+      # Completed publications are deleted, so the email secrets they carry don't linger (ADR-0026).
+      completion-mode: delete
       jdbc:
         schema: platform
         # The event publication tables are owned by platform's Flyway migrations.
