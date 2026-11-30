@@ -107,4 +107,20 @@ public final class AuthSupport {
     public static @Nullable String setCookie(MockHttpServletResponse response) {
         return response.getHeader(HttpHeaders.SET_COOKIE);
     }
+
+    /** Asks for a Reset link. */
+    public static MockHttpServletRequestBuilder resetRequest(String email) {
+        return post("/api/v1/auth/password-reset/request")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email":"%s"}""".formatted(email));
+    }
+
+    /** Submits a Reset link's token with the new password. */
+    public static MockHttpServletRequestBuilder resetSubmit(String token, String newPassword) {
+        return post("/api/v1/auth/password-reset")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"token":"%s","newPassword":"%s"}""".formatted(token, newPassword));
+    }
 }

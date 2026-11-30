@@ -15,7 +15,8 @@ public enum UserErrorCode implements ErrorCode {
     USER_EMAIL_ALREADY_VERIFIED(409, "The email address is already verified."),
     USER_VERIFICATION_CODE_INVALID(422, "The verification code is wrong."),
     USER_VERIFICATION_CODE_EXPIRED(
-            422, "The verification code has expired, was replaced, was used up by wrong tries or was never sent.");
+            422, "The verification code has expired, was replaced, was used up by wrong tries or was never sent."),
+    USER_RESET_TOKEN_INVALID(422, "The reset link is unknown, expired, already used or replaced by a newer one.");
 
     private final int httpStatus;
     private final String description;

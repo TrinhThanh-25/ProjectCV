@@ -31,7 +31,7 @@ class RateLimitPropertiesBindingTest {
     }
 
     @Test
-    @DisplayName("application.yml holds the auth limits of security.md")
+    @DisplayName("application.yml holds the auth limits of security.md, and the password reset values for step 2")
     void authLimitsComeFromConfiguration() throws IOException {
         // when
         RateLimitProperties properties = bindApplicationYaml();
@@ -42,5 +42,7 @@ class RateLimitPropertiesBindingTest {
         assertLimit(properties, "register-ip", 5, Duration.ofHours(1));
         assertLimit(properties, "refresh-ip", 60, Duration.ofMinutes(1));
         assertLimit(properties, "refresh-session", 10, Duration.ofMinutes(1));
+        assertLimit(properties, "password-reset-ip", 10, Duration.ofHours(1));
+        assertLimit(properties, "password-reset-account", 3, Duration.ofHours(1));
     }
 }

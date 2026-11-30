@@ -110,6 +110,12 @@ public class SessionService {
         sessions.revoke(sessionId.value(), clock.instant());
     }
 
+    /** Revokes every Session of the user, so none of their devices can refresh. */
+    @Transactional
+    public void revokeAll(UserId userId) {
+        sessions.revokeAll(userId.value(), clock.instant());
+    }
+
     /** Revokes one of the user's own active Sessions. False when it is unknown, someone else's or already over. */
     @Transactional
     public boolean revokeOwned(UserId userId, SessionId sessionId) {

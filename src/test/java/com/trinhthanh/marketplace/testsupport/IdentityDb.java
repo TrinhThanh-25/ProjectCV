@@ -5,6 +5,7 @@ import java.sql.Timestamp;
 import java.text.ParseException;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -116,6 +117,24 @@ public final class IdentityDb {
                 Integer.class,
                 userId(email));
         return attempts == null ? 0 : attempts;
+    }
+
+    /** The stored SHA-256 of the User's reset token, or null when they have none. */
+    public @Nullable String resetTokenHash(String email) {
+        return jdbc
+                .query(
+                        "select token_hash from identity.password_reset_tokens where user_id = ?::uuid",
+                        (rs, row) -> rs.getString(1),
+                        userId(email))
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** The primary key of the User's stored Reset link. */
+    public UUID resetTokenId(String email) {
+        return jdbc.queryForObject(
+                "select id from identity.password_reset_tokens where user_id = ?::uuid", UUID.class, userId(email));
     }
 
     /** Adds a user row directly, for tests of the cleanup job. Returns its ID. */

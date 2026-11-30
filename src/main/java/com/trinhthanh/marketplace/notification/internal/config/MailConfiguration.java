@@ -2,6 +2,7 @@ package com.trinhthanh.marketplace.notification.internal.config;
 
 import com.trinhthanh.marketplace.notification.internal.integration.MailSender;
 import com.trinhthanh.marketplace.notification.internal.integration.SmtpMailSender;
+import com.trinhthanh.marketplace.notification.internal.service.ResetLinks;
 import java.util.Set;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -19,6 +20,11 @@ class MailConfiguration {
     @Bean
     MailSender mailSender(JavaMailSender javaMailSender, MailProperties properties) {
         return new SmtpMailSender(javaMailSender, properties.from());
+    }
+
+    @Bean
+    ResetLinks resetLinks(FrontendProperties frontend) {
+        return new ResetLinks(frontend.baseUrl());
     }
 
     /** Two resolvers under {@code mail/}: {@code *.html} templates in HTML mode, {@code *.txt} ones in text mode. */

@@ -79,6 +79,9 @@ marketplace:
     # The From address of our emails. The SMTP server is spring.mail.*: Mailpit under local (application-local.yml),
     # and the production provider is open decision 8.
     from: no-reply@localhost
+  frontend:
+    # Links in our emails (the Reset link) point here.
+    base-url: http://localhost:3000
   cors:
     # Local origin only. The production allowlist is open decision 7.
     allowed-origins: http://localhost:3000
@@ -97,4 +100,8 @@ marketplace:
       verification-send-ip: {requests: 20, per: 1h}
       verification-send-user-minute: {requests: 1, per: 1m}
       verification-send-user-hour: {requests: 5, per: 1h}
+      # Password reset: a request is limited per IP and per email, whether or not the email exists; a submit per IP.
+      password-reset-ip: {requests: 10, per: 1h}
+      password-reset-account: {requests: 3, per: 1h}
+      password-reset-submit-ip: {requests: 20, per: 1h}
 

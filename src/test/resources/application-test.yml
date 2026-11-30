@@ -17,6 +17,9 @@ marketplace:
       verification-send-ip: {requests: 100000, per: 1h}
       verification-send-user-minute: {requests: 100000, per: 1m}
       verification-send-user-hour: {requests: 100000, per: 1h}
+      password-reset-ip: {requests: 100000, per: 1h}
+      password-reset-account: {requests: 100000, per: 1h}
+      password-reset-submit-ip: {requests: 100000, per: 1h}
   # Fake values for the email features: a test secret, and the sender every captured mail is checked against.
   verification:
     code-secret: test-only-verification-code-secret-not-for-real-use

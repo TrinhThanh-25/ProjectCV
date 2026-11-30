@@ -12,7 +12,10 @@ public enum AuthRateLimit {
     REFRESH_SESSION("refresh-session"),
     VERIFICATION_SEND_IP("verification-send-ip"),
     VERIFICATION_SEND_USER_MINUTE("verification-send-user-minute"),
-    VERIFICATION_SEND_USER_HOUR("verification-send-user-hour");
+    VERIFICATION_SEND_USER_HOUR("verification-send-user-hour"),
+    PASSWORD_RESET_IP("password-reset-ip"),
+    PASSWORD_RESET_ACCOUNT("password-reset-account"),
+    PASSWORD_RESET_SUBMIT_IP("password-reset-submit-ip");
 
     private final String configName;
 

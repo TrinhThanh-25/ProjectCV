@@ -38,6 +38,15 @@ public interface SessionRepository extends JpaRepository<Session, UUID> {
             """)
     int revokeOwned(@Param("id") UUID id, @Param("userId") UUID userId, @Param("now") Instant now);
 
+    /** Revokes every Session of the user that is not revoked yet. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned Session s
+            set s.revokedAt = :now, s.updatedAt = :now
+            where s.userId = :userId and s.revokedAt is null
+            """)
+    int revokeAll(@Param("userId") UUID userId, @Param("now") Instant now);
+
     /** Revokes every active Session of the user except {@code keep}. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
