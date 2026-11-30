@@ -11,6 +11,16 @@ public class DomainException extends RuntimeException {
     private final ErrorCode code;
     private final Map<String, String> responseHeaders;
 
+    /** A failure whose detail is the code's catalog description. */
+    public DomainException(ErrorCode code) {
+        this(code, code.description(), Map.of());
+    }
+
+    /** A failure whose detail is the code's catalog description, with response headers. */
+    public DomainException(ErrorCode code, Map<String, String> responseHeaders) {
+        this(code, code.description(), responseHeaders);
+    }
+
     public DomainException(ErrorCode code, String detail) {
         this(code, detail, Map.of());
     }
