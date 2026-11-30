@@ -56,4 +56,17 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             where u.id = :id and (u.failedLoginCount > 0 or u.lockedUntil is not null)
             """)
     int resetFailedLogins(@Param("id") UUID id, @Param("now") Instant now);
+
+    /**
+     * Sets the password of an ACTIVE User. Zero rows means the User is suspended (or unknown): a Suspension that
+     * committed after the caller's check is seen here, and the row stays locked for the rest of the transaction, so
+     * one committing later waits (concurrency.md#conditional-updates).
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.passwordHash = :hash, u.updatedAt = :now
+            where u.id = :id
+            """)
+    int updatePasswordHashIfActive(@Param("id") UUID id, @Param("hash") String hash, @Param("now") Instant now);
 }

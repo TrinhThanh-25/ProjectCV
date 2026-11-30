@@ -112,6 +112,20 @@ paths:
           description: OK
       tags:
       - auth-controller
+  /api/v1/me/password:
+    post:
+      operationId: change
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+      tags:
+      - password-controller
   /api/v1/me/sessions:
     delete:
       operationId: revokeOthers
@@ -150,6 +164,20 @@ paths:
       - session-controller
 components:
   schemas:
+    ChangePasswordRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          maxLength: 128
+          minLength: 0
+        newPassword:
+          type: string
+          maxLength: 128
+          minLength: 8
+      required:
+      - currentPassword
+      - newPassword
     FieldViolation:
       type: object
       description: One rejected field.
@@ -200,6 +228,7 @@ components:
           - PAYLOAD_TOO_LARGE
           - RATE_LIMITED
           - UNSUPPORTED_MEDIA_TYPE
+          - USER_CURRENT_PASSWORD_INCORRECT
           - USER_EMAIL_TAKEN
           - USER_INVALID_CREDENTIALS
           - USER_LOGIN_LOCKED

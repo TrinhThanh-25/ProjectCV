@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.user.internal.service.auth;
 
 import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.shared.id.SessionId;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.shared.security.Role;
 import com.trinhthanh.marketplace.user.UserErrorCode;
@@ -51,6 +52,14 @@ public class AccountService {
     public IssuedTokens signIn(UserId userId, Set<Role> roles, @Nullable String userAgent) {
         users.resetFailedLogins(userId.value(), clock.instant());
         return sessions.open(userId, roles, userAgent);
+    }
+
+    /** Sets the new password, clears the failure count and signs every other Session out. */
+    @Transactional
+    public void changePassword(UserId userId, String newPasswordHash, SessionId keep) {
+        users.updatePasswordHashIfActive(userId.value(), newPasswordHash, clock.instant());
+        users.resetFailedLogins(userId.value(), clock.instant());
+        sessions.revokeAllExcept(userId, keep);
     }
 
     static DomainException emailTaken() {
