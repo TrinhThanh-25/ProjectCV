@@ -25,6 +25,7 @@ public enum UserErrorCode implements ErrorCode {
             401, "The Google ID token is malformed, wrongly signed, from another issuer, for another app or expired."),
     USER_GOOGLE_EMAIL_NOT_VERIFIED(403, "Google has not verified the email address of this Google account."),
     USER_GOOGLE_ACCOUNT_CONFLICT(409, "The account with this email is already linked to a different Google account."),
+    USER_GOOGLE_UNAVAILABLE(503, "Google sign-in is unavailable right now. Try again later or use your password."),
     USER_PASSWORD_NOT_SET(422, "This account has no password. Use a password reset to set one.");
 
     private final int httpStatus;
