@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.user.internal.service.auth;
 
 import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.shared.id.SessionId;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.internal.entity.User;
@@ -75,6 +76,10 @@ public class AuthService {
             throw refreshTokenInvalid();
         }
         return sessions.rotate(refreshToken).orElseThrow(AuthService::refreshTokenInvalid);
+    }
+
+    public void logout(SessionId sessionId) {
+        sessions.revoke(sessionId);
     }
 
     static DomainException invalidCredentials() {

@@ -97,6 +97,24 @@ public class SessionService {
         return Optional.of(issue(new UserId(userId), user.get().roles(), sessionId));
     }
 
+    /** Revokes a Session. Revoking one that is already revoked changes nothing. */
+    @Transactional
+    public void revoke(SessionId sessionId) {
+        sessions.revoke(sessionId.value(), clock.instant());
+    }
+
+    /** Revokes one of the user's own active Sessions. False when it is unknown, someone else's or already over. */
+    @Transactional
+    public boolean revokeOwned(UserId userId, SessionId sessionId) {
+        return sessions.revokeOwned(sessionId.value(), userId.value(), clock.instant()) > 0;
+    }
+
+    /** Revokes every Session of the user except {@code keep}. */
+    @Transactional
+    public void revokeAllExcept(UserId userId, SessionId keep) {
+        sessions.revokeAllExcept(userId.value(), keep.value(), clock.instant());
+    }
+
     private IssuedTokens issue(UserId userId, Set<Role> roles, UUID sessionId) {
         String refreshToken = RefreshTokens.generate();
         tokens.save(RefreshToken.issue(sessionId, RefreshTokens.hash(refreshToken)));

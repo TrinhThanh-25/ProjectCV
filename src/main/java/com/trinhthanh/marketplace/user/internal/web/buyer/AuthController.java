@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.user.internal.web.buyer;
 
 import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.internal.service.auth.AuthService;
 import com.trinhthanh.marketplace.user.internal.service.session.IssuedTokens;
@@ -24,9 +25,11 @@ import org.springframework.web.bind.annotation.RestController;
 class AuthController {
 
     private final AuthService auth;
+    private final CurrentUser currentUser;
 
-    AuthController(AuthService auth) {
+    AuthController(AuthService auth, CurrentUser currentUser) {
         this.auth = auth;
+        this.currentUser = currentUser;
     }
 
     @PostMapping("/register")
@@ -67,6 +70,14 @@ class AuthController {
             }
             throw e;
         }
+    }
+
+    @PostMapping("/logout")
+    ResponseEntity<Void> logout() {
+        auth.logout(currentUser.sessionId());
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, RefreshCookies.clear())
+                .build();
     }
 
     private static ResponseEntity<TokenResponse> deliver(HttpStatus status, IssuedTokens tokens, boolean mobile) {

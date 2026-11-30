@@ -33,6 +33,8 @@ class AuthSecurityConfiguration {
                         .requestMatchers(
                                 HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh")
                         .permitAll()
+                        .requestMatchers(HttpMethod.POST, LOGOUT)
+                        .authenticated()
                         .anyRequest()
                         .denyAll())
                 .oauth2ResourceServer(resourceServer -> {

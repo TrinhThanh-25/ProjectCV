@@ -250,6 +250,19 @@ class RegisterAndLoginIT {
     }
 
     @Test
+    @DisplayName("An access token from login is accepted on a /api/v1/me route")
+    void loginTokenWorksOnMeRoutes() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        AuthSupport.register(mvc, email, true);
+        AuthSupport.Tokens tokens = AuthSupport.loginMobile(mvc, email, AuthSupport.PASSWORD);
+
+        // when / then
+        mvc.perform(get("/api/v1/me/sessions").header(HttpHeaders.AUTHORIZATION, tokens.bearer()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     @DisplayName("A session stores the user agent and its times, and no IP address")
     void sessionStoresNoIp() throws Exception {
         // when
@@ -419,6 +432,26 @@ class RegisterAndLoginIT {
         assertThat(statuses).containsExactlyInAnyOrder(201, 409);
         assertThat(jdbc.queryForObject("select count(*) from identity.users where email = ?", Integer.class, email))
                 .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A signed-in caller who registers gets a second User and Session, and the first Session still works")
+    void registerWhileSignedIn() throws Exception {
+        // given
+        AuthSupport.Tokens first = AuthSupport.registerMobile(mvc);
+
+        // when
+        AuthSupport.Tokens second = AuthSupport.register(mvc, AuthSupport.newEmail(), true);
+        mvc.perform(AuthSupport.registerRequest(AuthSupport.newEmail(), AuthSupport.PASSWORD, true)
+                        .header(HttpHeaders.AUTHORIZATION, first.bearer()))
+                .andExpect(status().isCreated());
+
+        // then
+        assertThat(second.accessToken()).isNotEqualTo(first.accessToken());
+        mvc.perform(get("/api/v1/me/sessions").header(HttpHeaders.AUTHORIZATION, first.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(AuthSupport.mobileRefresh(first.refreshToken())).andExpect(status().isOk());
     }
 
     @Test
