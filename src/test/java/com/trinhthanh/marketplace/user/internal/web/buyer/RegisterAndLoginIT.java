@@ -286,6 +286,57 @@ class RegisterAndLoginIT {
     }
 
     @Test
+    @DisplayName("A login opens its own Session that stores the user agent and its times")
+    void loginSessionStoresItsFields() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        AuthSupport.register(mvc, email, true);
+
+        // when
+        mvc.perform(AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true)
+                        .header(HttpHeaders.USER_AGENT, "LoginAgent/2.0"))
+                .andExpect(status().isOk());
+
+        // then
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from identity.session where user_agent = 'LoginAgent/2.0'"
+                                + " and created_at is not null and last_used_at is not null"
+                                + " and user_id = (select id from identity.users where email = ?)",
+                        Integer.class,
+                        email))
+                .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A wrong password and an unknown email give the same 401 body")
+    void sameBodyForWrongPasswordAndUnknownEmail() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        AuthSupport.register(mvc, email, true);
+
+        // when
+        String wrongPassword = mvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/auth/login")
+                                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                                .content(AuthSupport.loginJson(email, "the wrong password")))
+                .andExpect(status().isUnauthorized())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String unknownEmail = mvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/auth/login")
+                                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                                .content(AuthSupport.loginJson(AuthSupport.newEmail(), AuthSupport.PASSWORD)))
+                .andExpect(status().isUnauthorized())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        // then
+        assertThat(wrongPassword).isEqualTo(unknownEmail);
+    }
+
+    @Test
     @DisplayName(
             "A stale bearer token on login is ignored, so a client that always attaches its token can still log in")
     void loginIgnoresABearerToken() throws Exception {
