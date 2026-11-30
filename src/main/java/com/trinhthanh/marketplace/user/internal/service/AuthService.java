@@ -76,6 +76,7 @@ public class AuthService {
             attempts.recordFailure(user.getId());
             throw invalidCredentials();
         }
+        ensureNotSuspended(user);
         return accounts.signIn(new UserId(user.getId()), user.roles(), userAgent);
     }
 
@@ -94,6 +95,13 @@ public class AuthService {
 
     public void logout(SessionId sessionId) {
         sessions.revoke(sessionId);
+    }
+
+    /** Checked after the password, so only someone who knows it learns the account is suspended. */
+    static void ensureNotSuspended(User user) {
+        if (user.isSuspended()) {
+            throw new DomainException(UserErrorCode.USER_ACCOUNT_SUSPENDED);
+        }
     }
 
     static DomainException invalidCredentials() {

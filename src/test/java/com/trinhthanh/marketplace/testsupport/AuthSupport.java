@@ -83,6 +83,13 @@ public final class AuthSupport {
         return register(mvc, newEmail(), true);
     }
 
+    /** Registers a new User, makes them an Admin, and signs them in again so the token carries the role. */
+    public static Tokens registerAdmin(MockMvc mvc, IdentityDb db, String email) throws Exception {
+        register(mvc, email, true);
+        db.grantAdmin(email);
+        return loginMobile(mvc, email, PASSWORD);
+    }
+
     public static Tokens loginMobile(MockMvc mvc, String email, String password) throws Exception {
         return tokensOf(
                 mvc.perform(loginRequest(email, password, true)).andReturn().getResponse(), true);

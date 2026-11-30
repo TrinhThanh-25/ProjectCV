@@ -74,4 +74,24 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u.id from User u where u.id = :id")
     Optional<UUID> lockById(@Param("id") UUID id);
+
+    /** Suspends an active User. Zero rows means the User is unknown or already suspended. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.status = com.trinhthanh.marketplace.user.internal.entity.AccountStatus.SUSPENDED,
+                u.suspendedAt = :now, u.suspensionReason = :reason, u.updatedAt = :now
+            where u.id = :id and u.status = com.trinhthanh.marketplace.user.internal.entity.AccountStatus.ACTIVE
+            """)
+    int suspend(@Param("id") UUID id, @Param("reason") String reason, @Param("now") Instant now);
+
+    /** Reinstates a suspended User and clears the Suspension. It leaves the lockout alone. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.status = com.trinhthanh.marketplace.user.internal.entity.AccountStatus.ACTIVE,
+                u.suspendedAt = null, u.suspensionReason = null, u.updatedAt = :now
+            where u.id = :id and u.status = com.trinhthanh.marketplace.user.internal.entity.AccountStatus.SUSPENDED
+            """)
+    int reinstate(@Param("id") UUID id, @Param("now") Instant now);
 }

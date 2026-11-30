@@ -56,4 +56,12 @@
         <Class name="com.trinhthanh.marketplace.platform.internal.error.ProblemDetailsAdvice"/>
         <Method name="handleUnexpected"/>
     </Match>
+
+    <!-- The logged values are the target's and the Admin's User IDs: UUIDs, which hold only hex digits and hyphens. No
+         text from the request reaches the log (the Suspension reason is never logged). -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.user.internal.service.AdminUserService"/>
+        <Method name="~suspend|reinstate"/>
+    </Match>
 </FindBugsFilter>

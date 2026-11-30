@@ -40,6 +40,7 @@ public class PasswordService {
             attempts.recordFailure(user.getId());
             throw new DomainException(UserErrorCode.USER_CURRENT_PASSWORD_INCORRECT);
         }
+        AuthService.ensureNotSuspended(user);
         accounts.changePassword(userId, passwordEncoder.encode(newPassword), current);
     }
 }

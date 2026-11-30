@@ -38,6 +38,15 @@ public interface SessionRepository extends JpaRepository<Session, UUID> {
             """)
     int revokeOwned(@Param("id") UUID id, @Param("userId") UUID userId, @Param("now") Instant now);
 
+    /** Revokes every Session of the user that is not revoked yet. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned Session s
+            set s.revokedAt = :now, s.updatedAt = :now
+            where s.userId = :userId and s.revokedAt is null
+            """)
+    int revokeAll(@Param("userId") UUID userId, @Param("now") Instant now);
+
     /** Revokes every active Session of the user except {@code keep}. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
@@ -47,12 +56,15 @@ public interface SessionRepository extends JpaRepository<Session, UUID> {
             """)
     int revokeAllExcept(@Param("userId") UUID userId, @Param("keep") UUID keep, @Param("now") Instant now);
 
-    /** A refresh keeps the Session alive for another stretch. */
+    /**
+     * A refresh keeps the Session alive for another stretch, unless it was revoked meanwhile. The guard makes a
+     * Suspension and a refresh of one Session resolve in the row lock: whichever goes second sees the other's result.
+     */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update versioned Session s
             set s.lastUsedAt = :now, s.expiresAt = :expiresAt, s.updatedAt = :now
-            where s.id = :id
+            where s.id = :id and s.revokedAt is null
             """)
     int slide(@Param("id") UUID id, @Param("now") Instant now, @Param("expiresAt") Instant expiresAt);
 

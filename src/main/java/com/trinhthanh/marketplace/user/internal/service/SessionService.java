@@ -97,7 +97,10 @@ public class SessionService {
         if (user.isEmpty()) {
             return Optional.empty();
         }
-        sessions.slide(sessionId, now, now.plus(LIFETIME));
+        // Zero rows: a Suspension or a logout revoked the Session after the check above.
+        if (user.get().isSuspended() || sessions.slide(sessionId, now, now.plus(LIFETIME)) == 0) {
+            return Optional.empty();
+        }
         return Optional.of(issue(new UserId(userId), user.get().roles(), sessionId));
     }
 
@@ -105,6 +108,12 @@ public class SessionService {
     @Transactional
     public void revoke(SessionId sessionId) {
         sessions.revoke(sessionId.value(), clock.instant());
+    }
+
+    /** Revokes every Session of the user, so none of their devices can refresh. */
+    @Transactional
+    public void revokeAll(UserId userId) {
+        sessions.revokeAll(userId.value(), clock.instant());
     }
 
     /** Revokes one of the user's own active Sessions. False when it is unknown, someone else's or already over. */

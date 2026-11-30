@@ -31,7 +31,8 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 /**
  * One account (CONTEXT.md: User). The email is stored trimmed and in lower case, and is unique. The password is kept
  * only as an Argon2id hash. The lockout columns change by atomic UPDATE statements in the repository, never by setters
- * on a loaded entity, so concurrent failed logins cannot undercount.
+ * on a loaded entity, so concurrent failed logins cannot undercount. The status and the Suspension fields change the
+ * same way.
  */
 @Entity
 @Table(schema = "identity", name = "users")
@@ -68,6 +69,16 @@ public class User {
     @Column(name = "locked_until")
     private @Nullable Instant lockedUntil;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private AccountStatus status = AccountStatus.ACTIVE;
+
+    @Column(name = "suspended_at")
+    private @Nullable Instant suspendedAt;
+
+    @Column(name = "suspension_reason")
+    private @Nullable String suspensionReason;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -97,6 +108,10 @@ public class User {
     /** A new account. The email must already be normalised, and the password already hashed. */
     public static User register(String email, String passwordHash, String displayName) {
         return new User(email, passwordHash, displayName, EnumSet.of(Role.BUYER));
+    }
+
+    public boolean isSuspended() {
+        return status == AccountStatus.SUSPENDED;
     }
 
     public Set<Role> roles() {

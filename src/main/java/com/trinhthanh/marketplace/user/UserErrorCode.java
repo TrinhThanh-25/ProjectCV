@@ -9,7 +9,12 @@ public enum UserErrorCode implements ErrorCode {
     USER_LOGIN_LOCKED(423, "Too many failed sign-in attempts. Try again later."),
     USER_REFRESH_TOKEN_INVALID(401, "The refresh token is missing, unknown, expired, revoked or already used."),
     USER_CURRENT_PASSWORD_INCORRECT(422, "The current password is wrong."),
-    USER_SESSION_NOT_FOUND(404, "The session does not exist.");
+    USER_SESSION_NOT_FOUND(404, "The session does not exist."),
+    USER_ACCOUNT_SUSPENDED(403, "This account is suspended."),
+    USER_NOT_FOUND(404, "The user does not exist."),
+    USER_ALREADY_SUSPENDED(409, "The user is already suspended."),
+    USER_NOT_SUSPENDED(409, "The user is not suspended."),
+    USER_ADMIN_NOT_SUSPENDABLE(422, "An admin cannot be suspended.");
 
     private final int httpStatus;
     private final String description;

@@ -83,6 +83,22 @@ public final class IdentityDb {
                 email);
     }
 
+    /** Gives the User the {@code ADMIN} role. Nothing in the API does this. Their next login carries it. */
+    public void grantAdmin(String email) {
+        grantRole(email, "ADMIN");
+    }
+
+    public void grantRole(String email, String role) {
+        jdbc.update(
+                "insert into identity.user_role (user_id, role) values (?::uuid, ?) on conflict do nothing",
+                userId(email),
+                role);
+    }
+
+    public String accountStatus(String email) {
+        return jdbc.queryForObject("select status from identity.users where email = ?", String.class, email);
+    }
+
     /** Adds a user row directly, for tests of the cleanup job. Returns its ID. */
     public String insertUser(String email) {
         String id = java.util.UUID.randomUUID().toString();
