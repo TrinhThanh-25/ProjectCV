@@ -14,3 +14,8 @@ marketplace:
       register-ip: {requests: 100000, per: 1h}
       refresh-ip: {requests: 100000, per: 1m}
       refresh-session: {requests: 100000, per: 1m}
+  # Fake values for the email features: a test secret, and the sender every captured mail is checked against.
+  verification:
+    code-secret: test-only-verification-code-secret-not-for-real-use
+  mail:
+    from: no-reply@marketplace.test

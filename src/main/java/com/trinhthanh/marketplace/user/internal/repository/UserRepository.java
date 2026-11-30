@@ -69,4 +69,15 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             where u.id = :id
             """)
     int updatePasswordHashIfActive(@Param("id") UUID id, @Param("hash") String hash, @Param("now") Instant now);
+
+    boolean existsByIdAndEmailVerifiedAtIsNotNull(UUID id);
+
+    /** Marks the email as verified, once: a User who already is keeps the time they were first verified. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.emailVerifiedAt = :now, u.updatedAt = :now
+            where u.id = :id and u.emailVerifiedAt is null
+            """)
+    int markEmailVerified(@Param("id") UUID id, @Param("now") Instant now);
 }

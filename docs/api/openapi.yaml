@@ -112,6 +112,20 @@ paths:
           description: OK
       tags:
       - auth-controller
+  /api/v1/me/email-verification:
+    post:
+      operationId: verify
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailRequest"
+        required: true
+      responses:
+        "204":
+          description: "Verified, or already verified"
+      tags:
+      - email-verification-controller
   /api/v1/me/password:
     post:
       operationId: change
@@ -229,11 +243,15 @@ components:
           - RATE_LIMITED
           - UNSUPPORTED_MEDIA_TYPE
           - USER_CURRENT_PASSWORD_INCORRECT
+          - USER_EMAIL_ALREADY_VERIFIED
+          - USER_EMAIL_NOT_VERIFIED
           - USER_EMAIL_TAKEN
           - USER_INVALID_CREDENTIALS
           - USER_LOGIN_LOCKED
           - USER_REFRESH_TOKEN_INVALID
           - USER_SESSION_NOT_FOUND
+          - USER_VERIFICATION_CODE_EXPIRED
+          - USER_VERIFICATION_CODE_INVALID
           - VALIDATION_FAILED
         detail:
           type: string
@@ -319,3 +337,11 @@ components:
           type: string
         tokenType:
           type: string
+    VerifyEmailRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          pattern: "\\d{6}"
+      required:
+      - code

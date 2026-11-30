@@ -91,6 +91,33 @@ public final class IdentityDb {
                 userId(email));
     }
 
+    public boolean emailVerified(String email) {
+        Boolean verified = jdbc.queryForObject(
+                "select email_verified_at is not null from identity.users where email = ?", Boolean.class, email);
+        return Boolean.TRUE.equals(verified);
+    }
+
+    /** The stored hash of the User's Verification code, or null when they have none. */
+    public @Nullable String verificationCodeHash(String email) {
+        return jdbc
+                .query(
+                        "select code_hash from identity.email_verification_codes where user_id = ?::uuid",
+                        (rs, row) -> rs.getString(1),
+                        userId(email))
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** How many guesses have been counted against the User's Verification code. */
+    public int verificationAttempts(String email) {
+        Integer attempts = jdbc.queryForObject(
+                "select attempts from identity.email_verification_codes where user_id = ?::uuid",
+                Integer.class,
+                userId(email));
+        return attempts == null ? 0 : attempts;
+    }
+
     /** Adds a user row directly, for tests of the cleanup job. Returns its ID. */
     public String insertUser(String email) {
         String id = java.util.UUID.randomUUID().toString();

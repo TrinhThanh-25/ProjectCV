@@ -162,6 +162,16 @@
             <optional>true</optional>
         </dependency>
 
+        <!-- Email (notification module): SMTP through Jakarta Mail, templates through Thymeleaf -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.thymeleaf</groupId>
+            <artifactId>thymeleaf</artifactId>
+        </dependency>
+
         <!-- Local development: starts compose.yaml -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -1,5 +1,4 @@
 # Local environment (delivery.md#environments). Started by Spring Boot's Docker Compose support.
-# MinIO arrives with the media module, Mailpit with the first email.
 services:
   postgres:
     image: postgres:18.7
@@ -12,5 +11,11 @@ services:
       - "5432"
     volumes:
       - postgres-data:/var/lib/postgresql
+  # Catches every email the app sends locally: read them at http://localhost:8025. Nothing leaves the machine.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 volumes:
   postgres-data:
