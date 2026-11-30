@@ -27,3 +27,4 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0009](0009-refresh-token-omitted-from-browser-body.md) | 2026-11-30 | `refreshToken` was left out of a browser's token response, against api.md | user | low | resolved |
 | [0010](0010-scheduler-lock-config-in-repository-package.md) | 2026-11-30 | Scheduler lock `@Configuration` placed in `internal.repository` | platform | low | resolved |
 | [0011](0011-mixed-commit-and-branch-history.md) | 2026-11-30 | Branch history mixed features: a docs commit changed runtime config, and the branch name broke git.md | repository | medium | resolved |
+| [0012](0012-two-migrations-with-one-version.md) | 2026-12-01 | Two sessions created a Flyway migration with the same version | user | low | resolved |

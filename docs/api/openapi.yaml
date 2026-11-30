@@ -112,6 +112,37 @@ paths:
           description: OK
       tags:
       - auth-controller
+  /api/v1/me/addresses:
+    get:
+      operationId: list
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AddressResponse"
+          description: OK
+      tags:
+      - address-controller
+    post:
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+          description: OK
+      tags:
+      - address-controller
   /api/v1/me/password:
     post:
       operationId: change
@@ -135,7 +166,7 @@ paths:
       tags:
       - session-controller
     get:
-      operationId: list
+      operationId: list_1
       responses:
         "200":
           content:
@@ -164,6 +195,38 @@ paths:
       - session-controller
 components:
   schemas:
+    AddressRequest:
+      type: object
+      properties:
+        line:
+          type: string
+          maxLength: 255
+          minLength: 12
+        phone:
+          type: string
+          pattern: "^0[0-9]{9}$"
+        recipientName:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - line
+      - phone
+      - recipientName
+    AddressResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        isDefault:
+          type: boolean
+        line:
+          type: string
+        phone:
+          type: string
+        recipientName:
+          type: string
     ChangePasswordRequest:
       type: object
       properties:
