@@ -15,6 +15,11 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Logout** | A User ending their current Session. | Sign-out (as a separate concept) |
 | **Login lockout** | A User being blocked from any action that checks their password, after repeated wrong passwords. It ends after a fixed wait or with a Password reset, and is not an Account status. | Ban, suspension (those are Account status) |
 | **Account status** | Whether a User may sign in. An Admin changes it, for example to suspend a User. | Ban flag |
+| **Email verification** | A signed-in User proving they own their email by entering a Verification code. A User without it can't check out or become a Seller. | Activation, email confirmation |
+| **Verification code** | The short-lived 6-digit code emailed for Email verification, or to the Pending email for an Email change. Only the newest one a User was sent for each purpose is valid. | OTP, verification token, verification link |
+| **Password reset** | A signed-out User setting a new password through a Reset link. It ends every Session and counts as Email verification. A User who has no password sets their first one this way. | Forgot password (as a noun), password recovery |
+| **Reset link** | The single-use, short-lived link emailed for a Password reset. Only the newest one a User was sent is valid. | Reset token (in UI or docs), magic link |
+| **Recipient directory** | The platform's own list of who can be emailed, kept up to date as Users change. | Contacts, mailing list |
 | **Shop** | A seller's storefront on the platform. Owns Products. An Admin may put it under Shop suspension. There is no approval step. A Shop is visible to buyers only while it is active and has at least one active Product; visibility is not a status. | Store, vendor |
 | **Shop suspension** | An Admin hiding a Shop from Buyers and blocking its selling. It has no effect on the owner's account, and an Admin can lift it. | Suspension (alone, which is for a User), shop ban, shop closure |
 | **Shop member** | A user linked to a Shop with a shop role. Only `OWNER` exists for now. | |
