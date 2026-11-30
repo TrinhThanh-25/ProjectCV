@@ -5,11 +5,15 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | Term | Meaning | Avoid |
 |---|---|---|
 | **User** | One account. Holds one or more roles: `BUYER`, `SELLER`, `ADMIN`. | Customer account, seller account (as separate account types) |
-| **Buyer** | A user acting as purchaser. | Customer |
+| **Buyer** | Every User, in the role of purchaser. Every User holds `BUYER` from registration. | Customer |
 | **Seller** | A user granted the `SELLER` role through seller registration. Owns at most one Shop. | Vendor (as a separate account) |
 | **Seller registration** | The self-service call by which an authenticated user is granted `SELLER`. | Seller application, seller approval |
-| **Admin** | Platform operator. | |
-| **Session** | One sign-in by a User on one device, which lasts until it is logged out, expires or is revoked. | Login (as a noun), device |
+| **Admin** | Platform operator, holding the `ADMIN` role. No API call grants it: the platform's operator names the first Admins. | |
+| **Session** | One sign-in by a User on one device, which lasts until it is logged out, expires or is revoked. | Login (as a noun), device, token family |
+| **Refresh token** | The opaque, single-use credential that keeps a Session going. Using it swaps it for a new one. | Token family, remember-me token |
+| **Reuse detection** | A Refresh token presented a second time revokes its whole Session. | Replay protection |
+| **Logout** | A User ending their current Session. | Sign-out (as a separate concept) |
+| **Login lockout** | A User being blocked from any action that checks their password, after repeated wrong passwords. It ends after a fixed wait or with a Password reset, and is not an Account status. | Ban, suspension (those are Account status) |
 | **Account status** | Whether a User may sign in. An Admin changes it, for example to suspend a User. | Ban flag |
 | **Shop** | A seller's storefront on the platform. Owns Products. An Admin may put it under Shop suspension. There is no approval step. A Shop is visible to buyers only while it is active and has at least one active Product; visibility is not a status. | Store, vendor |
 | **Shop suspension** | An Admin hiding a Shop from Buyers and blocking its selling. It has no effect on the owner's account, and an Admin can lift it. | Suspension (alone, which is for a User), shop ban, shop closure |
