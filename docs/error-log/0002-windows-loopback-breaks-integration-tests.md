@@ -64,3 +64,7 @@ Per-class runs of the six classes above passed. Full `./mvnw verify` not green.
 - Plain loopback TCP works: PowerShell `TcpClient` to 127.0.0.1 connects, and in Java a blocking `Socket` and a `SocketChannel` on loopback connect fine. The Windows firewall is on for all profiles. No VPN process is running (Radmin VPN adapter is Disabled).
 - A Unix-domain socket in the user temp dir (`C:\Users\TRINHT~1\AppData\Local\Temp`) fails at `connect` with `Invalid argument: connect`, the same error as the Selector, and the leftover `.sock` file cannot be deleted ("The file cannot be accessed by the system"). The same test in `C:/Windows/Temp` connects fine. So the likely cause is AF_UNIX socket files in the user profile misbehaving (a filter driver or similar), and the JDK Selector uses that path on Windows.
 - Setting `-Djava.io.tmpdir=C:/Windows/Temp` did not fix `Selector.open()` on its own, so the Selector's socket location is not simply the temp dir. Not yet resolved.
+
+## Update 2026-11-30 (after elevated Winsock reset and reboot)
+- The assistant's own `netsh winsock reset` was refused (needs an elevated shell). The user then reported a reboot, after which the standalone `Selector.open()` check still failed with the same `Unable to establish loopback connection`. It is unknown whether the reset itself was run elevated before that reboot.
+- Next candidates: antivirus or filter driver on AF_UNIX files in the user profile, a different JDK build, or running the suite in CI or WSL/Docker.
