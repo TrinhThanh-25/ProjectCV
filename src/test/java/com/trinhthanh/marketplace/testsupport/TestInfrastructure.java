@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Primary;
  * {@link #NOW}, for unit tests.
  */
 @TestConfiguration(proxyBeanMethods = false)
-@Import(PostgresTestcontainer.class)
+@Import({PostgresTestcontainer.class})
 public class TestInfrastructure {
 
     public static final Instant NOW = Instant.parse("2026-11-29T10:15:30Z");
@@ -32,5 +32,12 @@ public class TestInfrastructure {
     @Bean
     static BeanPostProcessor queryCountingDataSource() {
         return QueryCounter.wrapDataSources();
+    }
+
+    /** Records outgoing mail instead of opening an SMTP connection. */
+    @Bean
+    @Primary
+    RecordingMailSender recordingMailSender() {
+        return new RecordingMailSender();
     }
 }

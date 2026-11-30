@@ -1,6 +1,12 @@
 spring:
   application:
     name: marketplace
+  mail:
+    # Every SMTP call has a deadline (security.md#outbound-calls), in milliseconds.
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   jpa:
     open-in-view: false
     hibernate:
@@ -42,6 +48,11 @@ management:
     web:
       exposure:
         include: health,info
+  health:
+    mail:
+      # A mail server outage must not make the app unhealthy: the deploy health gate would roll a good release back.
+      # An email that cannot be sent stays an incomplete event publication and is tried again (ADR-0026).
+      enabled: false
   endpoint:
     health:
       probes:
@@ -64,6 +75,13 @@ springdoc:
   writer-with-order-by-keys: true
 
 marketplace:
+  mail:
+    # The From address of our emails. The SMTP server is spring.mail.*: Mailpit under local (application-local.yml),
+    # and the production provider is open decision 8.
+    from: no-reply@localhost
+  frontend:
+    # Links in our emails (the Reset link) point here.
+    base-url: http://localhost:3000
   cors:
     # Local origin only. The production allowlist is open decision 7.
     allowed-origins: http://localhost:3000
@@ -78,4 +96,12 @@ marketplace:
       register-ip: {requests: 5, per: 1h}
       refresh-ip: {requests: 60, per: 1m}
       refresh-session: {requests: 10, per: 1m}
+      # Sending a Verification code: the one at register counts toward the per-User limits.
+      verification-send-ip: {requests: 20, per: 1h}
+      verification-send-user-minute: {requests: 1, per: 1m}
+      verification-send-user-hour: {requests: 5, per: 1h}
+      # Password reset: a request is limited per IP and per email, whether or not the email exists; a submit per IP.
+      password-reset-ip: {requests: 10, per: 1h}
+      password-reset-account: {requests: 3, per: 1h}
+      password-reset-submit-ip: {requests: 20, per: 1h}
 

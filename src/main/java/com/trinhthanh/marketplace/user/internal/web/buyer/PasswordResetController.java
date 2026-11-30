@@ -1,0 +1,39 @@
+package com.trinhthanh.marketplace.user.internal.web.buyer;
+
+import com.trinhthanh.marketplace.user.internal.service.reset.PasswordResetService;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Password reset for a signed-out User: ask for a Reset link by email, then set a new password with it. */
+@RestController
+@RequestMapping("/api/v1/auth/password-reset")
+class PasswordResetController {
+
+    private final PasswordResetService resets;
+
+    PasswordResetController(PasswordResetService resets) {
+        this.resets = resets;
+    }
+
+    /** Always 202 with no body, so it does not tell whether the email is registered. */
+    @PostMapping("/request")
+    @ApiResponse(responseCode = "202", description = "Accepted. A Reset link is emailed if the address is registered")
+    ResponseEntity<Void> request(@Valid @RequestBody PasswordResetRequest request, HttpServletRequest http) {
+        resets.request(request.email(), http.getRemoteAddr());
+        return ResponseEntity.accepted().build();
+    }
+
+    /** Sets the password, signs every Session out and issues no tokens: the User signs in themself. */
+    @PostMapping
+    @ApiResponse(responseCode = "204", description = "The password was set and every session was signed out")
+    ResponseEntity<Void> reset(@Valid @RequestBody ResetPasswordRequest request, HttpServletRequest http) {
+        resets.reset(request.token(), request.newPassword(), http.getRemoteAddr());
+        return ResponseEntity.noContent().build();
+    }
+}

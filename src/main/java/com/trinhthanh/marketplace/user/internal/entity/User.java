@@ -69,6 +69,10 @@ public class User {
     @Column(name = "locked_until")
     private @Nullable Instant lockedUntil;
 
+    /** Set once the User proves they own the email. It changes by an UPDATE in the repository, like the status. */
+    @Column(name = "email_verified_at")
+    private @Nullable Instant emailVerifiedAt;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -98,6 +102,10 @@ public class User {
     /** A new account. The email must already be normalised, and the password already hashed. */
     public static User register(String email, String passwordHash, String displayName) {
         return new User(email, passwordHash, displayName, EnumSet.of(Role.BUYER));
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
     }
 
     public Set<Role> roles() {

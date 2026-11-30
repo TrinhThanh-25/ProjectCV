@@ -9,7 +9,14 @@ public enum UserErrorCode implements ErrorCode {
     USER_LOGIN_LOCKED(423, "Too many failed sign-in attempts. Try again later."),
     USER_REFRESH_TOKEN_INVALID(401, "The refresh token is missing, unknown, expired, revoked or already used."),
     USER_CURRENT_PASSWORD_INCORRECT(422, "The current password is wrong."),
-    USER_SESSION_NOT_FOUND(404, "The session does not exist.");
+    USER_SESSION_NOT_FOUND(404, "The session does not exist."),
+    USER_NOT_FOUND(404, "The user does not exist."),
+    USER_EMAIL_NOT_VERIFIED(403, "The email address is not verified yet."),
+    USER_EMAIL_ALREADY_VERIFIED(409, "The email address is already verified."),
+    USER_VERIFICATION_CODE_INVALID(422, "The verification code is wrong."),
+    USER_VERIFICATION_CODE_EXPIRED(
+            422, "The verification code has expired, was replaced, was used up by wrong tries or was never sent."),
+    USER_RESET_TOKEN_INVALID(422, "The reset link is unknown, expired, already used or replaced by a newer one.");
 
     private final int httpStatus;
     private final String description;
