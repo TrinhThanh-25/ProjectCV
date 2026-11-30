@@ -85,6 +85,18 @@ public class Address {
         return new Address(userId, recipientName, phone, line, isDefault);
     }
 
+    /** Replaces the three fields. The Default address role is not touched. */
+    public void replaceDetails(String recipientName, String phone, String line) {
+        this.recipientName = recipientName;
+        this.phone = phone;
+        this.line = line;
+    }
+
+    /** Gives this Address the Default address role. */
+    public void makeDefault() {
+        this.isDefault = true;
+    }
+
     @Override
     public boolean equals(Object other) {
         return this == other || (other instanceof Address that && id != null && id.equals(that.id));

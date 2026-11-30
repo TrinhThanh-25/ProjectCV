@@ -14,7 +14,8 @@ public enum UserErrorCode implements ErrorCode {
     USER_NOT_FOUND(404, "The user does not exist."),
     USER_ALREADY_SUSPENDED(409, "The user is already suspended."),
     USER_NOT_SUSPENDED(409, "The user is not suspended."),
-    USER_ADMIN_NOT_SUSPENDABLE(422, "An admin cannot be suspended.");
+    USER_ADMIN_NOT_SUSPENDABLE(422, "An admin cannot be suspended."),
+    USER_ADDRESS_NOT_FOUND(404, "The address does not exist.");
 
     private final int httpStatus;
     private final String description;

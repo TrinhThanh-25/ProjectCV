@@ -4,6 +4,8 @@ import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.user.internal.entity.Address;
 import com.trinhthanh.marketplace.user.internal.repository.AddressRepository;
 import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,5 +29,40 @@ public class AddressService {
         boolean first = !addresses.existsByUserId(userId.value());
         Address saved = addresses.save(Address.create(userId.value(), recipientName, phone, line, first));
         return AddressQueryService.view(saved);
+    }
+
+    /** Replaces an Address's fields, last write wins. Empty when it is unknown or another User's. */
+    @Transactional
+    public Optional<AddressView> edit(UserId userId, UUID addressId, String recipientName, String phone, String line) {
+        // Serialise with this User's other address writes, so the @Version check never turns an edit into a failure.
+        users.lockById(userId.value());
+        return addresses.findByIdAndUserId(addressId, userId.value()).map(address -> {
+            address.replaceDetails(recipientName, phone, line);
+            return AddressQueryService.view(address);
+        });
+    }
+
+    /**
+     * Deletes an Address. Deleting the Default address passes the role to the newest remaining one.
+     *
+     * @return false when it is unknown or another User's
+     */
+    @Transactional
+    public boolean delete(UserId userId, UUID addressId) {
+        users.lockById(userId.value());
+        Optional<Address> found = addresses.findByIdAndUserId(addressId, userId.value());
+        if (found.isEmpty()) {
+            return false;
+        }
+        boolean wasDefault = found.get().isDefault();
+        addresses.delete(found.get());
+        // The old default must be gone before the new one is set, or the one-default index would refuse it.
+        addresses.flush();
+        if (wasDefault) {
+            addresses
+                    .findFirstByUserIdOrderByCreatedAtDescIdDesc(userId.value())
+                    .ifPresent(Address::makeDefault);
+        }
+        return true;
     }
 }

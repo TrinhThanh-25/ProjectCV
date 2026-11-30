@@ -179,6 +179,63 @@ paths:
           description: OK
       tags:
       - address-controller
+  /api/v1/me/addresses/{id}:
+    delete:
+      operationId: delete
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+      tags:
+      - address-controller
+    get:
+      operationId: get
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+          description: OK
+      tags:
+      - address-controller
+    put:
+      operationId: edit
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+          description: OK
+      tags:
+      - address-controller
   /api/v1/me/password:
     post:
       operationId: change
@@ -328,6 +385,7 @@ components:
           - RATE_LIMITED
           - UNSUPPORTED_MEDIA_TYPE
           - USER_ACCOUNT_SUSPENDED
+          - USER_ADDRESS_NOT_FOUND
           - USER_ADMIN_NOT_SUSPENDABLE
           - USER_ALREADY_SUSPENDED
           - USER_CURRENT_PASSWORD_INCORRECT
