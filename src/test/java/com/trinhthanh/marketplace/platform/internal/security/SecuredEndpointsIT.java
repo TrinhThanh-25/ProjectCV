@@ -36,6 +36,7 @@ class SecuredEndpointsIT {
     private static final Set<String> PUBLIC = Set.of(
             "POST /api/v1/auth/register",
             "POST /api/v1/auth/login",
+            "POST /api/v1/auth/google",
             "POST /api/v1/auth/refresh",
             "POST /api/v1/auth/password-reset/request",
             "POST /api/v1/auth/password-reset");

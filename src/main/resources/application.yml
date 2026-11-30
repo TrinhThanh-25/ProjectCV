@@ -79,6 +79,10 @@ marketplace:
     # The From address of our emails. The SMTP server is spring.mail.*: Mailpit under local (application-local.yml),
     # and the production provider is open decision 8.
     from: no-reply@localhost
+  google:
+    # Google sign-in (ADR-0028). client-ids is the allowlist of our Google client IDs (MARKETPLACE_GOOGLE_CLIENTIDS), empty
+    # by default, which refuses every ID token. jwks-uri defaults to Google's published signing keys.
+    client-ids: []
   frontend:
     # Links in our emails (the Reset link) point here.
     base-url: http://localhost:3000

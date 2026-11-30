@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Primary;
  * {@link #NOW}, for unit tests.
  */
 @TestConfiguration(proxyBeanMethods = false)
-@Import({PostgresTestcontainer.class})
+@Import({PostgresTestcontainer.class, GoogleKeysTestServer.class})
 public class TestInfrastructure {
 
     public static final Instant NOW = Instant.parse("2026-11-29T10:15:30Z");
