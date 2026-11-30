@@ -7,9 +7,9 @@
 - **Module / feature:** platform / auth plumbing (`JwtKeyRing`)
 - **Related issue / spec:** `.scratch/accounts-and-auth/issues/01-platform-auth-plumbing.md`
 - **Related commits:**
-  - Introduced by: `0053c55` feat(user): add accounts and auth
-  - Fixed by: see the `fix(platform)` commit that adds this entry
-- **Related branch / PR:** chore/dependabot-manual
+  - Introduced by: `b5322e5` feat(user): add accounts and auth
+  - Fixed by: `5f497c7` fix(platform): add summary line to JwtKeyRing Javadoc
+- **Related branch / PR:** `feat/accounts-and-auth` (no PR yet)
 
 ## What occurred
 `./mvnw verify` failed at `compile` with `warnings found and -Werror specified`. It was noticed when `target/` had been cleaned, forcing a full recompile. Earlier runs had compiled incrementally, so the warning was hidden. A clean checkout would have failed the same way. Reproduce with `./mvnw clean compile`.
@@ -36,7 +36,7 @@
 ```
 
 ## Root cause
-Trigger: a full recompile. Underlying cause: the Javadoc on `JwtKeyRing.create` began with `@param` tags and no summary sentence, which the Error Prone `MissingSummary` check reports, and the build treats warnings as errors. Incremental builds had skipped the file, so the warning went unseen after commit `0053c55`.
+Trigger: a full recompile. Underlying cause: the Javadoc on `JwtKeyRing.create` began with `@param` tags and no summary sentence, which the Error Prone `MissingSummary` check reports, and the build treats warnings as errors. Incremental builds had skipped the file, so the warning went unseen after commit `b5322e5`.
 
 ## Risks it brings
 A clean build, CI, or a fresh clone fails at compile, which blocks every merge. Likelihood was certain on any clean build. No data or security impact.

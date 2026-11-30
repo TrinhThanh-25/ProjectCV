@@ -7,9 +7,9 @@
 - **Module / feature:** user / accounts and auth, session cleanup job
 - **Related issue / spec:** `.scratch/accounts-and-auth/issues/09-session-cleanup-job.md`
 - **Related commits:**
-  - Introduced by: `0053c55` feat(user): add accounts and auth
-  - Fixed by: `f4455dc` fix(user): keep recently revoked Sessions past expiry in cleanup
-- **Related branch / PR:** `chore/dependabot-manual` (no PR)
+  - Introduced by: `b5322e5` feat(user): add accounts and auth
+  - Fixed by: `ea36b1d` fix(user): keep recently revoked Sessions past expiry in cleanup
+- **Related branch / PR:** `feat/accounts-and-auth` (no PR yet)
 
 ## What occurred
 The daily cleanup job selected Sessions to delete with `expires_at < :now or revoked_at < :revokedBefore`. The `expires_at` condition applied to every Session, including ones revoked less than 30 days ago. A Session that was revoked and then passed its expiry was deleted together with its refresh tokens. Issue 09 requires the opposite: "It keeps a Session revoked less than 30 days ago, even after its expiry has passed."
@@ -20,14 +20,14 @@ It was found because no test covered that acceptance criterion. The existing tes
 No log, stack trace or failing run was captured before the fix; the defect is a silent wrong result, and the original failure output was not saved. Evidence below is reconstructed from the repository.
 
 - **Logs:** none (the job logs no error; it deleted rows without complaint).
-- **Failing test or command:** none existed. The criterion "a Session revoked 10 days ago is kept past its expiry" (issue 09, test list) had no test. `SessionCleanupIT.recentlyRevokedSessionIsKeptPastExpiry` was added in `f4455dc`. It was not run against the old query, so a red run is unconfirmed.
+- **Failing test or command:** none existed. The criterion "a Session revoked 10 days ago is kept past its expiry" (issue 09, test list) had no test. `SessionCleanupIT.recentlyRevokedSessionIsKeptPastExpiry` was added in `ea36b1d`. It was not run against the old query, so a red run is unconfirmed.
 - **Stack trace:** n/a
 - **Database state:** n/a. Per the old query, a row with `revoked_at = now - 10d` and `expires_at = now - 1d` matches `expires_at < :now`, so it was claimed and deleted.
 - **Request / response:** n/a
 - **Screenshots / files:** n/a
 
 ```text
--- SessionRepository.claimDeletable at 0053c55
+-- SessionRepository.claimDeletable at b5322e5
 where expires_at < :now or revoked_at < :revokedBefore
 
 -- Row: revoked_at = now - 10 days, expires_at = now - 1 day
@@ -93,4 +93,4 @@ void recentlyRevokedSessionIsKeptPastExpiry() {
 - Cheaper lesson for this log: capture the failing run before fixing, so the Evidence section holds real output.
 
 ## Verification
-Not re-run while writing this entry. `f4455dc` added the regression test; run `./mvnw -Dit.test=SessionCleanupIT verify` to confirm it passes, and temporarily revert the query to see it fail.
+Not re-run while writing this entry. `ea36b1d` added the regression test; run `./mvnw -Dit.test=SessionCleanupIT verify` to confirm it passes, and temporarily revert the query to see it fail.
