@@ -1,0 +1,11 @@
+/**
+ * Transactional email: it reacts to events from other modules and sends the matching Vietnamese email. It has its own
+ * Recipient directory and no public API, because nothing calls it. Depends on {@code user}'s events only
+ * (architecture.md#modules).
+ */
+@NullMarked
+@ApplicationModule(id = "notification", displayName = "Notification")
+package com.trinhthanh.marketplace.notification;
+
+import org.jspecify.annotations.NullMarked;
+import org.springframework.modulith.ApplicationModule;

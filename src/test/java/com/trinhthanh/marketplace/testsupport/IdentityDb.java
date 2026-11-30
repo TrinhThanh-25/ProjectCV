@@ -95,6 +95,33 @@ public final class IdentityDb {
                 role);
     }
 
+    public boolean emailVerified(String email) {
+        Boolean verified = jdbc.queryForObject(
+                "select email_verified_at is not null from identity.users where email = ?", Boolean.class, email);
+        return Boolean.TRUE.equals(verified);
+    }
+
+    /** The stored hash of the User's Verification code, or null when they have none. */
+    public @Nullable String verificationCodeHash(String email) {
+        return jdbc
+                .query(
+                        "select code_hash from identity.email_verification_code where user_id = ?::uuid",
+                        (rs, row) -> rs.getString(1),
+                        userId(email))
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** How many guesses have been counted against the User's Verification code. */
+    public int verificationAttempts(String email) {
+        Integer attempts = jdbc.queryForObject(
+                "select attempts from identity.email_verification_code where user_id = ?::uuid",
+                Integer.class,
+                userId(email));
+        return attempts == null ? 0 : attempts;
+    }
+
     public String accountStatus(String email) {
         return jdbc.queryForObject("select status from identity.users where email = ?", String.class, email);
     }

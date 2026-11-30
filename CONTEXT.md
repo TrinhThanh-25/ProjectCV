@@ -53,3 +53,5 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Wishlist** | Products a user saved, owned by `engagement`. | Favourites |
 | **Follow** | A user following a Shop, owned by `engagement`. | |
 | **Followed-shops feed** | The newest Products from the Shops a Buyer follows. | Following timeline |
+| **Image** | A picture a User uploaded, owned by `media`. It is `PENDING` until its uploader Confirms it, and `CONFIRMED` afterwards. Only a confirmed Image can be used elsewhere, and only by its uploader. A confirmed Image is never deleted. An Image has no purpose: an avatar, a product photo and a review photo are all just Images. | Upload, asset, media file, attachment |
+| **Confirm** | The uploader declaring their upload finished, after which the platform checks the picture and makes it a confirmed Image. A `PENDING` Image that is never confirmed is discarded. | Complete, finalize, commit |

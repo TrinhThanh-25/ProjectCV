@@ -27,6 +27,8 @@ spring:
     events:
       # Completed publications are deleted, so the email secrets they carry don't linger (ADR-0026).
       completion-mode: delete
+      # A publication left incomplete by a crash or a failed send is sent again when the app starts (stories 31, 32).
+      republish-outstanding-events-on-restart: true
       jdbc:
         schema: platform
         # The event publication tables are owned by platform's Flyway migrations.
@@ -40,6 +42,11 @@ management:
     web:
       exposure:
         include: health,info
+  health:
+    mail:
+      # A mail server outage must not make the app unhealthy: the deploy health gate would roll a good release back.
+      # An email that cannot be sent stays an incomplete event publication and is tried again (ADR-0026).
+      enabled: false
   endpoint:
     health:
       probes:
@@ -62,6 +69,13 @@ springdoc:
   writer-with-order-by-keys: true
 
 marketplace:
+  mail:
+    # The From address of our emails. The SMTP server is spring.mail.*: Mailpit under local (application-local.yml),
+    # and the production provider is open decision 8.
+    from: no-reply@localhost
+  frontend:
+    # Links in our emails (the Reset link) point here.
+    base-url: http://localhost:3000
   cors:
     # Local origin only. The production allowlist is open decision 7.
     allowed-origins: http://localhost:3000

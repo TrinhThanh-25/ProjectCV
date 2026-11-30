@@ -67,6 +67,17 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             """)
     int updatePasswordHash(@Param("id") UUID id, @Param("hash") String hash, @Param("now") Instant now);
 
+    boolean existsByIdAndEmailVerifiedAtIsNotNull(UUID id);
+
+    /** Marks the email as verified, once: a User who already is keeps the time they were first verified. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.emailVerifiedAt = :now, u.updatedAt = :now
+            where u.id = :id and u.emailVerifiedAt is null
+            """)
+    int markEmailVerified(@Param("id") UUID id, @Param("now") Instant now);
+
     /**
      * Locks the User's row until the transaction ends, so writes that count or move a User's Addresses run one at a
      * time (concurrency.md#conditional-updates). Call inside a transaction.

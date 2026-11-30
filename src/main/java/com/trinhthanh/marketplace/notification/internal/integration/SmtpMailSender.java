@@ -1,0 +1,38 @@
+package com.trinhthanh.marketplace.notification.internal.integration;
+
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
+import java.nio.charset.StandardCharsets;
+import org.springframework.mail.MailException;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+
+/** Sends over SMTP. Locally the server is Mailpit, which keeps every message for a developer to read. */
+public class SmtpMailSender implements MailSender {
+
+    private final JavaMailSender mailSender;
+    private final String from;
+
+    public SmtpMailSender(JavaMailSender mailSender, String from) {
+        this.mailSender = mailSender;
+        this.from = from;
+    }
+
+    @Override
+    public void send(OutgoingMail mail) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
+            helper.setFrom(from);
+            helper.setTo(mail.to());
+            helper.setSubject(mail.subject());
+            // Both parts: a client that cannot show HTML still shows the text.
+            helper.setText(mail.text(), mail.html());
+            mailSender.send(message);
+        } catch (MessagingException | MailException e) {
+            // Neither the address nor the body is in the message: a code must not reach the logs (ADR-0026).
+            throw new MailDeliveryException(
+                    "The email could not be sent: " + e.getClass().getSimpleName(), e);
+        }
+    }
+}

@@ -26,4 +26,11 @@ public class TestInfrastructure {
     TestClock testClock() {
         return new TestClock();
     }
+
+    /** Records outgoing mail instead of opening an SMTP connection. */
+    @Bean
+    @Primary
+    RecordingMailSender recordingMailSender() {
+        return new RecordingMailSender();
+    }
 }

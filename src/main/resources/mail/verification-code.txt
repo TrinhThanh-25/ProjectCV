@@ -1,0 +1,7 @@
+Xin chào,
+
+Mã xác minh email của bạn là: [[${code}]]
+
+Mã có hiệu lực trong [[${minutes}]] phút. Hãy nhập mã vào ứng dụng để xác minh email.
+
+Nếu bạn không yêu cầu mã này, hãy bỏ qua email này. Không chia sẻ mã với bất kỳ ai.
