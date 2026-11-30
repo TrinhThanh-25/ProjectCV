@@ -111,7 +111,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
   - sets `email_verified_at` if it's empty;
   - returns 204 without issuing tokens.
 - The new password follows register's rules (8–128), and reusing the old one is allowed.
-- A locked account may reset. Whether a suspended User may reset is left to step 3.
+- A locked account may reset. A suspended User may not: step 3 decided it ([admin-user-management](../admin-user-management/spec.md), decision 8).
 - The reset request always returns 202 with the same body. An unknown email does comparable work and publishes nothing, so known and unknown emails look the same.
 
 ### Events
@@ -208,7 +208,7 @@ Expiry is tested by moving time forward, not by backdating rows.
 
 - Applying the verification gate in checkout (step 11) and seller registration (step 6).
 - Email change resetting `email_verified_at`, and `UserEmailChangedEvent` (step 5).
-- Whether a suspended User may reset (step 3).
+- A suspended User and Password reset: decided in step 3, [admin-user-management](../admin-user-management/spec.md), decision 8.
 - Google sign-in counting as verified (step 19).
 - Production SMTP and the provider choice (open item 8, at the `production-deploy` milestone).
 - A verification link, other languages, a per-User locale, and password history.

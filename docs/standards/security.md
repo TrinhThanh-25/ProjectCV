@@ -13,7 +13,7 @@ Rationale:
 - Tokens carry a `kid` header so keys can be rotated. *(review)*
 - Claims: `sub` (User ID), `roles`, `sid` (the Session), `iss`, `iat`, `exp`. No email or other PII. *(API test)*
 - The current Session is read from `sid`. Logout, password change and the sessions list's `current` flag rely on it, because the refresh cookie never reaches those endpoints. *(review)*
-- Revocation is not checked per request: an access token stays valid until it expires, at most 15 minutes after its Session is revoked. *(review)*
+- Revocation is not checked per request: an access token stays valid until it expires, at most 15 minutes after its Session is revoked. This includes the Sessions a Suspension revokes: a suspended User's access token works until it expires. This is an accepted risk. *(review)*
 
 ### Refresh token
 - Opaque and random. *(review)*
@@ -49,6 +49,8 @@ Rationale:
   - One `User` account holds roles. There is no separate seller account type.
   - An authenticated user is granted `SELLER` by calling the seller registration API, owned by the `user` module. No admin approval is involved.
   - One shop per user (`shop.owner_id` unique). Membership is stored in `shop_member(shop_id, user_id, shop_role)`, with `OWNER` as the only shop role for now.
+  - No API grants or removes `ADMIN`. The property `user.admin.bootstrap-emails` lists Admin emails. An `ACTIVE` User on the list with a verified email is granted `ADMIN` at startup, and when they complete Email verification or a Password reset. Removing an email from the list keeps the role. An operator removes an Admin with `DELETE FROM identity.user_role WHERE user_id = ? AND role = 'ADMIN'`, then suspends them if needed. *(auto: test)*
+  - An Admin can't be suspended, including by themselves (422 `USER_ADMIN_NOT_SUSPENDABLE`). *(auto: test)*
 - **Coarse checks:** URL rules in `SecurityFilterChain`. Anything not matched is denied by default. *(API tests)*
   - `/api/v1/admin/**` → `ADMIN`
   - `/api/v1/seller/**` → `SELLER`
@@ -76,7 +78,7 @@ Rationale:
 
   A wrong Verification code needs no separate limit: 5 wrong attempts burn the code, and a new one costs a send.
 
-  Review creation and checkout values are still open.
+  Review creation and checkout values are still open. Admin endpoints have no application rate limits: only Admins can call them, and the Caddy limits cover the edge.
 - **Client IP:** the per-IP limits key on `request.getRemoteAddr()`. Behind Caddy the TCP peer is the proxy, so Tomcat's `RemoteIpValve` (`server.tomcat.remoteip`) takes the client from `X-Forwarded-For` only when the peer is an internal proxy (loopback and private ranges, which covers the Docker network). From any other peer the header is ignored, so a client cannot choose its own IP. *(config)*
 - **Login lockout:** after 5 consecutive failed login attempts on one account, login is blocked for a fixed 15 minutes, even with the right password (423 `USER_LOGIN_LOCKED` with `Retry-After`). A success resets the count. A wrong current password on password change counts as a failed attempt, and a locked account can't change its password. An unknown email returns the same 401 as a wrong password, after a dummy hash so the timing matches. A Password reset clears the lockout. *(auto: test)*
   - **Accepted risks:** the lockout is keyed only by account, so anyone who knows an email can keep that account locked out of login. Existing Sessions keep working and a Password reset lifts the lock. A 423 also tells the caller that the email has an account, as register's 409 already does. Both are accepted at this scale. *(review)*
