@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,7 +35,8 @@ public class ProbeController {
     /** A domain code for the tests. Private and nested, so the error code catalog ignores it. */
     private enum ProbeCode implements ErrorCode {
         PROBE_NOT_FOUND(404, "The probe does not exist."),
-        PROBE_CONFLICT(409, "The probe is in the way.");
+        PROBE_CONFLICT(409, "The probe is in the way."),
+        PROBE_BUSY(429, "The probe is busy.");
 
         private final int httpStatus;
         private final String description;
@@ -70,7 +72,8 @@ public class ProbeController {
     public Map<String, Object> whoami() {
         return Map.of(
                 "id", currentUser.id().value().toString(),
-                "roles", currentUser.roles().stream().map(Enum::name).sorted().toList());
+                "roles", currentUser.roles().stream().map(Enum::name).sorted().toList(),
+                "sessionId", currentUser.sessionId().value().toString());
     }
 
     @GetMapping("/api/v1/admin/ping")
@@ -107,6 +110,12 @@ public class ProbeController {
     @GetMapping("/api/v1/me/conflict")
     public String conflict() {
         throw new DomainException(ProbeCode.PROBE_CONFLICT, "The probe is taken.");
+    }
+
+    @GetMapping("/api/v1/me/busy")
+    public String busy() {
+        throw new DomainException(
+                ProbeCode.PROBE_BUSY, "The probe is busy.", Map.of(HttpHeaders.RETRY_AFTER, "30", "X-Probe", "busy"));
     }
 
     @GetMapping("/api/v1/me/stale")

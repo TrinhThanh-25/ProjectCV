@@ -3,9 +3,10 @@ package com.trinhthanh.marketplace.platform.internal.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.trinhthanh.marketplace.shared.id.SessionId;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.shared.security.Role;
-import java.time.Instant;
+import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -30,17 +31,19 @@ class SecurityContextCurrentUserTest {
     void readsTheCaller() {
         // given
         UserId id = new UserId(UUID.randomUUID());
+        SessionId session = new SessionId(UUID.randomUUID());
         Jwt jwt = Jwt.withTokenValue("token")
                 .header("alg", "RS256")
                 .subject(id.value().toString())
-                .issuedAt(Instant.now())
+                .issuedAt(TestInfrastructure.NOW)
                 .build();
         SecurityContextHolder.getContext()
-                .setAuthentication(new AccessTokenAuthentication(jwt, id, Set.of(Role.SELLER, Role.BUYER)));
+                .setAuthentication(new AccessTokenAuthentication(jwt, id, Set.of(Role.SELLER, Role.BUYER), session));
 
         // when / then
         assertThat(currentUser.id()).isEqualTo(id);
         assertThat(currentUser.roles()).containsExactlyInAnyOrder(Role.SELLER, Role.BUYER);
+        assertThat(currentUser.sessionId()).isEqualTo(session);
         assertThat(currentUser.hasRole(Role.SELLER)).isTrue();
         assertThat(currentUser.hasRole(Role.ADMIN)).isFalse();
     }
@@ -51,6 +54,7 @@ class SecurityContextCurrentUserTest {
         // when / then
         assertThatThrownBy(currentUser::id).isInstanceOf(AuthenticationCredentialsNotFoundException.class);
         assertThatThrownBy(currentUser::roles).isInstanceOf(AuthenticationCredentialsNotFoundException.class);
+        assertThatThrownBy(currentUser::sessionId).isInstanceOf(AuthenticationCredentialsNotFoundException.class);
     }
 
     @Test

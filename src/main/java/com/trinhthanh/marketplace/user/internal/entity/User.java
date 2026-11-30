@@ -1,0 +1,116 @@
+package com.trinhthanh.marketplace.user.internal.entity;
+
+import com.trinhthanh.marketplace.shared.security.Role;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.UuidGenerator;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedBy;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+
+/**
+ * One account (CONTEXT.md: User). The email is stored trimmed and in lower case, and is unique. The password is kept
+ * only as an Argon2id hash. The lockout columns change by atomic UPDATE statements in the repository, never by setters
+ * on a loaded entity, so concurrent failed logins cannot undercount. The status and the Suspension fields change the
+ * same way.
+ */
+@Entity
+@Table(schema = "identity", name = "users")
+@EntityListeners(AuditingEntityListener.class)
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@SuppressWarnings("NullAway.Init") // JPA fills the fields after the protected constructor, where NullAway cannot see
+public class User {
+
+    @Id
+    @GeneratedValue
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+    private UUID id;
+
+    @Column(nullable = false, updatable = false)
+    private String email;
+
+    @Column(name = "password_hash", nullable = false)
+    private String passwordHash;
+
+    @Column(name = "display_name", nullable = false)
+    private String displayName;
+
+    @Getter(AccessLevel.NONE)
+    @ElementCollection
+    @CollectionTable(schema = "identity", name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "role", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private Set<Role> roles = EnumSet.noneOf(Role.class);
+
+    @Column(name = "failed_login_count", nullable = false)
+    private int failedLoginCount;
+
+    @Column(name = "locked_until")
+    private @Nullable Instant lockedUntil;
+
+    @CreatedDate
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @LastModifiedDate
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @CreatedBy
+    @Column(name = "created_by", updatable = false)
+    private @Nullable UUID createdBy;
+
+    @LastModifiedBy
+    @Column(name = "updated_by")
+    private @Nullable UUID updatedBy;
+
+    @Version
+    private long version;
+
+    private User(String email, String passwordHash, String displayName, Set<Role> roles) {
+        this.email = email;
+        this.passwordHash = passwordHash;
+        this.displayName = displayName;
+        this.roles = EnumSet.copyOf(roles);
+    }
+
+    /** A new account. The email must already be normalised, and the password already hashed. */
+    public static User register(String email, String passwordHash, String displayName) {
+        return new User(email, passwordHash, displayName, EnumSet.of(Role.BUYER));
+    }
+
+    public Set<Role> roles() {
+        return Set.copyOf(roles);
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return this == other || (other instanceof User that && id != null && id.equals(that.id));
+    }
+
+    @Override
+    public int hashCode() {
+        return User.class.hashCode();
+    }
+}

@@ -66,7 +66,7 @@ class OpenApiDriftIT {
     }
 
     @Test
-    @DisplayName("The spec is deterministic, has no paths yet, and publishes the error code catalog")
+    @DisplayName("The spec is deterministic, lists the API paths, and publishes the error code catalog")
     void specShape() throws Exception {
         // given
         String generated = mvc.perform(get("/v3/api-docs.yaml"))
@@ -81,7 +81,7 @@ class OpenApiDriftIT {
         assertThat(spec.path("info").path("version").asString()).isEqualTo("v1");
         assertThat(spec.path("servers")).hasSize(1);
         assertThat(spec.path("servers").get(0).path("url").asString()).isEqualTo("/");
-        assertThat(spec.path("paths")).isEmpty();
+        assertThat(spec.path("paths").propertyNames()).contains("/api/v1/auth/login", "/api/v1/me/sessions");
         JsonNode codes = spec.path("components")
                 .path("schemas")
                 .path("ProblemDetails")
@@ -90,7 +90,13 @@ class OpenApiDriftIT {
                 .path("enum");
         assertThat(codes).isNotEmpty();
         assertThat(codes.valueStream().map(JsonNode::asString))
-                .contains("VALIDATION_FAILED", "PAYLOAD_TOO_LARGE", "NOT_ACCEPTABLE", "INTERNAL_ERROR")
+                .contains(
+                        "VALIDATION_FAILED",
+                        "PAYLOAD_TOO_LARGE",
+                        "NOT_ACCEPTABLE",
+                        "INTERNAL_ERROR",
+                        "USER_EMAIL_TAKEN",
+                        "USER_LOGIN_LOCKED")
                 .isSorted();
     }
 

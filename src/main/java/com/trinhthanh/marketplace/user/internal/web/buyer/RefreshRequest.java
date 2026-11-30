@@ -1,0 +1,6 @@
+package com.trinhthanh.marketplace.user.internal.web.buyer;
+
+import org.jspecify.annotations.Nullable;
+
+/** The body of a refresh by a mobile client. A browser sends no body: its token is in the cookie. */
+public record RefreshRequest(@Nullable String refreshToken) {}

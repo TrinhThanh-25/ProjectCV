@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.platform.internal.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -8,12 +9,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.trinhthanh.marketplace.platform.AccessTokenApi;
+import com.trinhthanh.marketplace.platform.IssuedAccessToken;
+import com.trinhthanh.marketplace.shared.id.SessionId;
+import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.shared.security.Role;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.ProbeController;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
 import com.trinhthanh.marketplace.testsupport.TestJwt;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,9 +43,11 @@ class SecurityFilterChainIT {
     private static final String FRONTEND = "http://localhost:3000";
 
     private final MockMvc mvc;
+    private final AccessTokenApi accessTokens;
 
-    SecurityFilterChainIT(MockMvc mvc) {
+    SecurityFilterChainIT(MockMvc mvc, AccessTokenApi accessTokens) {
         this.mvc = mvc;
+        this.accessTokens = accessTokens;
     }
 
     private static MockHttpServletRequestBuilder asCaller(MockHttpServletRequestBuilder request, String... roles) {
@@ -64,7 +73,8 @@ class SecurityFilterChainIT {
         // then
         expectProblem(result, 401, "AUTHENTICATION_REQUIRED")
                 .andExpect(jsonPath("$.instance").value("/api/v1/me/whoami"))
-                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, org.hamcrest.Matchers.startsWith("Bearer")));
+                .andExpect(mvcResult -> assertThat(mvcResult.getResponse().getHeader(HttpHeaders.WWW_AUTHENTICATE))
+                        .startsWith("Bearer"));
     }
 
     @Test
@@ -121,6 +131,22 @@ class SecurityFilterChainIT {
                                     "Bearer " + TestJwt.token().kid(kid).build()))
                     .andExpect(status().isOk());
         }
+    }
+
+    @Test
+    @DisplayName("A token minted by AccessTokenApi is accepted, and CurrentUser reads its user, roles and session")
+    void issuedTokenIsAccepted() throws Exception {
+        // given
+        UserId user = new UserId(UUID.randomUUID());
+        SessionId session = new SessionId(UUID.randomUUID());
+        IssuedAccessToken token = accessTokens.issue(user, Set.of(Role.BUYER), session);
+
+        // when / then
+        mvc.perform(get("/api/v1/me/whoami").header(HttpHeaders.AUTHORIZATION, "Bearer " + token.value()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(user.value().toString()))
+                .andExpect(jsonPath("$.roles[0]").value("BUYER"))
+                .andExpect(jsonPath("$.sessionId").value(session.value().toString()));
     }
 
     @Test
@@ -212,7 +238,8 @@ class SecurityFilterChainIT {
                 .andExpect(header().string("Referrer-Policy", "no-referrer"))
                 .andExpect(header().string("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"))
                 .andExpect(header().string("Strict-Transport-Security", "max-age=31536000 ; includeSubDomains"))
-                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
+                .andExpect(mvcResult -> assertThat(mvcResult.getResponse().getHeader("Cache-Control"))
+                        .contains("no-store"));
         mvc.perform(get("/api/v1/me/whoami")).andExpect(header().string("X-Content-Type-Options", "nosniff"));
     }
 

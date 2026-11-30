@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.platform.internal.security;
 
+import com.trinhthanh.marketplace.shared.id.SessionId;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.shared.security.Role;
 import java.util.Map;
@@ -15,8 +16,9 @@ public final class AccessTokenAuthentication extends AbstractOAuth2TokenAuthenti
 
     private final UserId userId;
     private final Set<Role> roles;
+    private final SessionId sessionId;
 
-    public AccessTokenAuthentication(Jwt token, UserId userId, Set<Role> roles) {
+    public AccessTokenAuthentication(Jwt token, UserId userId, Set<Role> roles, SessionId sessionId) {
         super(
                 token,
                 userId,
@@ -26,6 +28,7 @@ public final class AccessTokenAuthentication extends AbstractOAuth2TokenAuthenti
                         .toList());
         this.userId = userId;
         this.roles = Set.copyOf(roles);
+        this.sessionId = sessionId;
         setAuthenticated(true);
     }
 
@@ -35,6 +38,10 @@ public final class AccessTokenAuthentication extends AbstractOAuth2TokenAuthenti
 
     public Set<Role> roles() {
         return roles;
+    }
+
+    public SessionId sessionId() {
+        return sessionId;
     }
 
     @Override
