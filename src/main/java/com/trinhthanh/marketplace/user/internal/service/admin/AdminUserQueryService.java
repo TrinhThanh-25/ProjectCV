@@ -1,11 +1,16 @@
 package com.trinhthanh.marketplace.user.internal.service.admin;
 
+import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.shared.paging.OffsetPage;
 import com.trinhthanh.marketplace.shared.paging.OffsetPageRequest;
+import com.trinhthanh.marketplace.user.UserErrorCode;
+import com.trinhthanh.marketplace.user.internal.repository.AdminUserListRepository.DetailRow;
 import com.trinhthanh.marketplace.user.internal.repository.AdminUserListRepository.Filter;
 import com.trinhthanh.marketplace.user.internal.repository.AdminUserListRepository.Result;
 import com.trinhthanh.marketplace.user.internal.repository.AdminUserListRepository.Row;
 import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
+import java.time.Clock;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,9 +21,24 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminUserQueryService {
 
     private final UserRepository users;
+    private final Clock clock;
 
-    public AdminUserQueryService(UserRepository users) {
+    public AdminUserQueryService(UserRepository users, Clock clock) {
         this.users = users;
+        this.clock = clock;
+    }
+
+    /** One User in full. An unknown ID is USER_NOT_FOUND. */
+    public AdminUserDetailView detail(UserId id) {
+        DetailRow detail = users.findAdminUserDetail(id.value(), clock.instant())
+                .orElseThrow(() -> new DomainException(UserErrorCode.USER_NOT_FOUND));
+        Row row = detail.row();
+        return new AdminUserDetailView(
+                viewOf(row),
+                detail.suspendedAt(),
+                detail.suspensionReason(),
+                detail.loginLockedUntil(),
+                detail.lastActiveAt());
     }
 
     public OffsetPage<AdminUserView> list(AdminUserSearch search, OffsetPageRequest page) {

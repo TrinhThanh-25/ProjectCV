@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.user.internal.repository;
 import com.trinhthanh.marketplace.shared.security.Role;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -35,6 +36,14 @@ public interface AdminUserListRepository {
         }
     }
 
+    /** One User with what only the detail shows. {@code loginLockedUntil} is already null once the lock has run out. */
+    record DetailRow(
+            Row row,
+            @Nullable Instant suspendedAt,
+            @Nullable String suspensionReason,
+            @Nullable Instant loginLockedUntil,
+            @Nullable Instant lastActiveAt) {}
+
     record Result(List<Row> rows, long total) {
 
         public Result {
@@ -47,4 +56,7 @@ public interface AdminUserListRepository {
      * orderBy} is an ORDER BY list chosen by the caller from a fixed set, never user input.
      */
     Result findAdminUserPage(Filter filter, String orderBy, int limit, long offset);
+
+    /** One User's detail, or empty for an unknown ID. A lock that ended before {@code now} reads as null. */
+    Optional<DetailRow> findAdminUserDetail(UUID id, Instant now);
 }

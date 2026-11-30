@@ -44,6 +44,11 @@ class AdminUserController {
                 .map(AdminUserResponse::from);
     }
 
+    @GetMapping("/{id}")
+    AdminUserDetailResponse detail(@PathVariable UUID id) {
+        return AdminUserDetailResponse.from(queries.detail(new UserId(id)));
+    }
+
     @PostMapping("/{id}/suspend")
     ResponseEntity<Void> suspend(@PathVariable UUID id, @Valid @RequestBody SuspendRequest request) {
         admin.suspend(currentUser.id(), new UserId(id), request.reason());

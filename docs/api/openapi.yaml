@@ -72,6 +72,25 @@ paths:
           description: OK
       tags:
       - admin-user-controller
+  /api/v1/admin/users/{id}:
+    get:
+      operationId: detail
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AdminUserDetailResponse"
+          description: OK
+      tags:
+      - admin-user-controller
   /api/v1/admin/users/{id}/reinstate:
     post:
       operationId: reinstate
@@ -320,6 +339,42 @@ paths:
       - session-controller
 components:
   schemas:
+    AdminUserDetailResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        displayName:
+          type: string
+        email:
+          type: string
+        emailVerified:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        lastActiveAt:
+          type: string
+          format: date-time
+        loginLockedUntil:
+          type: string
+          format: date-time
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - BUYER
+            - SELLER
+            - ADMIN
+        status:
+          type: string
+        suspendedAt:
+          type: string
+          format: date-time
+        suspensionReason:
+          type: string
     AdminUserResponse:
       type: object
       properties:

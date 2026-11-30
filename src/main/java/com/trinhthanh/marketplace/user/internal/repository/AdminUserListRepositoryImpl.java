@@ -4,11 +4,15 @@ import com.trinhthanh.marketplace.shared.security.Role;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** The {@link AdminUserListRepository} fragment. The text filter uses LIKE on the trigram indexes. */
@@ -70,6 +74,24 @@ class AdminUserListRepositoryImpl implements AdminUserListRepository {
         return new Result(rows, total);
     }
 
+    @Override
+    public Optional<DetailRow> findAdminUserDetail(UUID id, Instant now) {
+        return jdbc.sql(ROW_COLUMNS + """
+                        , u.suspended_at, u.suspension_reason,
+                          CASE WHEN u.locked_until > ? THEN u.locked_until END AS login_locked_until,
+                          (SELECT max(s.last_used_at) FROM identity.sessions s WHERE s.user_id = u.id) AS last_active_at
+                        FROM identity.users u WHERE u.id = ?
+                        """)
+                .params(OffsetDateTime.ofInstant(now, ZoneOffset.UTC), id)
+                .query((rs, n) -> new DetailRow(
+                        rowOf(rs),
+                        instantOrNull(rs, "suspended_at"),
+                        rs.getString("suspension_reason"),
+                        instantOrNull(rs, "login_locked_until"),
+                        instantOrNull(rs, "last_active_at")))
+                .optional();
+    }
+
     private static Row rowOf(ResultSet rs) throws SQLException {
         return new Row(
                 rs.getObject("id", UUID.class),
@@ -79,6 +101,11 @@ class AdminUserListRepositoryImpl implements AdminUserListRepository {
                 rs.getString("status"),
                 rs.getBoolean("email_verified"),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant());
+    }
+
+    private static @Nullable Instant instantOrNull(ResultSet rs, String column) throws SQLException {
+        OffsetDateTime value = rs.getObject(column, OffsetDateTime.class);
+        return value == null ? null : value.toInstant();
     }
 
     private static List<Role> rolesOf(Array array) throws SQLException {
