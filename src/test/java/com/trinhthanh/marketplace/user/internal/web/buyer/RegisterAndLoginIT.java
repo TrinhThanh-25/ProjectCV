@@ -1,7 +1,9 @@
 package com.trinhthanh.marketplace.user.internal.web.buyer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,6 +18,10 @@ import com.trinhthanh.marketplace.user.UserRegisteredEvent;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -299,5 +305,116 @@ class RegisterAndLoginIT {
         // when / then
         mvc.perform(get("/api/v1/auth/login")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/auth/unknown")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Register enforces the field limits: email 254, password 128, display name 100 characters")
+    void registerFieldLimits() throws Exception {
+        // given
+        String longEmail = "a".repeat(250) + "@b.co";
+        String longName = "n".repeat(101);
+
+        // when / then
+        for (String body : List.of(AuthSupport.registerJson(longEmail, AuthSupport.PASSWORD), """
+                {"email":"%s","password":"%s","displayName":"%s"}""".formatted(
+                        AuthSupport.newEmail(), AuthSupport.PASSWORD, longName))) {
+            mvc.perform(post("/api/v1/auth/register")
+                            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                    .andExpect(jsonPath("$.errors").isNotEmpty());
+        }
+        mvc.perform(AuthSupport.registerRequest(AuthSupport.newEmail(), "x".repeat(128), true))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    @DisplayName("Register keeps dots and plus-tags: two such addresses are two accounts")
+    void dotsAndPlusTagsAreKept() throws Exception {
+        // given
+        String id = java.util.UUID.randomUUID().toString().replace("-", "");
+        String plain = "first.last+" + id + "@example.com";
+        String other = "firstlast+" + id + "@example.com";
+
+        // when / then
+        mvc.perform(AuthSupport.registerRequest(plain, AuthSupport.PASSWORD, true))
+                .andExpect(status().isCreated());
+        mvc.perform(AuthSupport.registerRequest(other, AuthSupport.PASSWORD, true))
+                .andExpect(status().isCreated());
+        assertThat(jdbc.queryForObject("select count(*) from identity.users where email = ?", Integer.class, plain))
+                .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A user agent longer than 512 characters is stored truncated to 512")
+    void userAgentIsTruncated() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+
+        // when
+        mvc.perform(AuthSupport.registerRequest(email, AuthSupport.PASSWORD, true)
+                        .header(HttpHeaders.USER_AGENT, "u".repeat(600)))
+                .andExpect(status().isCreated());
+
+        // then
+        assertThat(jdbc.queryForObject(
+                        "select length(user_agent) from identity.session where user_id = (select id from identity.users where email = ?)",
+                        Integer.class,
+                        email))
+                .isEqualTo(512);
+    }
+
+    @Test
+    @DisplayName("Two registrations of one email at the same moment: one is 201 and the other is 409")
+    void racingRegistrations() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        Callable<Integer> register = () -> mvc.perform(AuthSupport.registerRequest(email, AuthSupport.PASSWORD, true))
+                .andReturn()
+                .getResponse()
+                .getStatus();
+
+        // when
+        List<Integer> statuses;
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            List<Future<Integer>> futures = pool.invokeAll(List.of(register, register));
+            statuses = List.of(futures.get(0).get(), futures.get(1).get());
+        }
+
+        // then
+        assertThat(statuses).containsExactlyInAnyOrder(201, 409);
+        assertThat(jdbc.queryForObject("select count(*) from identity.users where email = ?", Integer.class, email))
+                .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A signed-in caller who registers gets a second User and Session, and the first Session still works")
+    void registerWhileSignedIn() throws Exception {
+        // given
+        AuthSupport.Tokens first = AuthSupport.registerMobile(mvc);
+
+        // when
+        AuthSupport.Tokens second = AuthSupport.register(mvc, AuthSupport.newEmail(), true);
+        mvc.perform(AuthSupport.registerRequest(AuthSupport.newEmail(), AuthSupport.PASSWORD, true)
+                        .header(HttpHeaders.AUTHORIZATION, first.bearer()))
+                .andExpect(status().isCreated());
+
+        // then
+        assertThat(second.accessToken()).isNotEqualTo(first.accessToken());
+        mvc.perform(get("/api/v1/me/sessions").header(HttpHeaders.AUTHORIZATION, first.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(AuthSupport.mobileRefresh(first.refreshToken())).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Paths and methods the auth chain doesn't serve are denied")
+    void otherMethodsAreDenied() throws Exception {
+        // when / then
+        mvc.perform(get("/api/v1/auth/register")).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/v1/auth/login")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/auth/unknown")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/auth/logout")).andExpect(status().isUnauthorized());
     }
 }
