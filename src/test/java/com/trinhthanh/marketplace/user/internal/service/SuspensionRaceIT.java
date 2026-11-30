@@ -3,11 +3,14 @@ package com.trinhthanh.marketplace.user.internal.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.user.UserErrorCode;
+import com.trinhthanh.marketplace.user.internal.service.admin.AdminBootstrapService;
 import com.trinhthanh.marketplace.user.internal.service.admin.AdminUserService;
 import java.util.List;
 import java.util.UUID;
@@ -45,14 +48,20 @@ class SuspensionRaceIT {
 
     private final MockMvc mvc;
     private final AdminUserService adminUsers;
+    private final AdminBootstrapService bootstrap;
     private final TransactionTemplate transaction;
     private final IdentityDb db;
     private final ExecutorService pool = Executors.newFixedThreadPool(2);
 
     SuspensionRaceIT(
-            MockMvc mvc, AdminUserService adminUsers, PlatformTransactionManager transactions, JdbcTemplate jdbc) {
+            MockMvc mvc,
+            AdminUserService adminUsers,
+            AdminBootstrapService bootstrap,
+            PlatformTransactionManager transactions,
+            JdbcTemplate jdbc) {
         this.mvc = mvc;
         this.adminUsers = adminUsers;
+        this.bootstrap = bootstrap;
         this.transaction = new TransactionTemplate(transactions);
         this.db = new IdentityDb(jdbc);
     }
@@ -103,11 +112,68 @@ class SuspensionRaceIT {
         return new UserId(UUID.randomUUID());
     }
 
+    private static UserErrorCode codeOf(Future<?> outcome) {
+        try {
+            outcome.get();
+            throw new AssertionError("Expected a DomainException, but the call succeeded");
+        } catch (ExecutionException e) {
+            if (!(e.getCause() instanceof DomainException domain)) {
+                throw new AssertionError("Expected a DomainException", e.getCause());
+            }
+            return (UserErrorCode) domain.code();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(e);
+        }
+    }
+
     private int loginStatus(String email, String password) throws Exception {
         return mvc.perform(AuthSupport.loginRequest(email, password, true))
                 .andReturn()
                 .getResponse()
                 .getStatus();
+    }
+
+    @Test
+    @DisplayName("A suspend that runs while a Bootstrap grant is uncommitted waits for it and refuses the new Admin")
+    void suspendWaitsForAnOpenGrant() throws Exception {
+        // given a listed, verified User
+        String email = "bootstrap-race-grant-first@example.com";
+        AuthSupport.register(mvc, email, true);
+        db.markEmailVerified(email);
+        UserId target = idOf(db, email);
+
+        // when the grant is held open while an Admin suspends the User
+        Future<Void> suspend = race(() -> bootstrap.grantIfListed(target), () -> {
+            adminUsers.suspend(anAdmin(), target, REASON);
+            return null;
+        });
+
+        // then there is no suspended Admin: the suspend saw the role and was refused
+        assertThat(codeOf(suspend)).isEqualTo(UserErrorCode.USER_ADMIN_NOT_SUSPENDABLE);
+        assertThat(db.accountStatus(email)).isEqualTo("ACTIVE");
+        assertThat(db.roles(email)).contains("ADMIN");
+    }
+
+    @Test
+    @DisplayName("A Bootstrap grant that runs while a suspend is uncommitted waits for it and grants nothing")
+    void grantWaitsForAnOpenSuspend() throws Exception {
+        // given a listed, verified User
+        String email = "bootstrap-race-suspend-first@example.com";
+        AuthSupport.register(mvc, email, true);
+        db.markEmailVerified(email);
+        UserId target = idOf(db, email);
+
+        // when the suspend is held open while the grant runs
+        Future<Void> grant = race(() -> adminUsers.suspend(anAdmin(), target, REASON), () -> {
+            bootstrap.grantIfListed(target);
+            return null;
+        });
+
+        // then there is no suspended Admin: the grant saw the Suspension and skipped the User
+        assertThat(grant.get()).isNull();
+        assertThat(db.accountStatus(email)).isEqualTo("SUSPENDED");
+        assertThat(db.roles(email)).containsExactly("BUYER");
     }
 
     @Test

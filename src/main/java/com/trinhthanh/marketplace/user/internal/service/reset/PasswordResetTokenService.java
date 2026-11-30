@@ -8,6 +8,7 @@ import com.trinhthanh.marketplace.user.internal.entity.User;
 import com.trinhthanh.marketplace.user.internal.repository.PasswordResetTokenRepository;
 import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.user.internal.service.UuidV7;
+import com.trinhthanh.marketplace.user.internal.service.admin.AdminBootstrapService;
 import com.trinhthanh.marketplace.user.internal.service.session.SessionService;
 import java.time.Clock;
 import java.time.Duration;
@@ -29,6 +30,7 @@ public class PasswordResetTokenService {
     private final UserRepository users;
     private final SessionService sessions;
     private final ApplicationEventPublisher events;
+    private final AdminBootstrapService adminBootstrap;
     private final Clock clock;
 
     public PasswordResetTokenService(
@@ -36,11 +38,13 @@ public class PasswordResetTokenService {
             UserRepository users,
             SessionService sessions,
             ApplicationEventPublisher events,
+            AdminBootstrapService adminBootstrap,
             Clock clock) {
         this.tokens = tokens;
         this.users = users;
         this.sessions = sessions;
         this.events = events;
+        this.adminBootstrap = adminBootstrap;
         this.clock = clock;
     }
 
@@ -85,6 +89,7 @@ public class PasswordResetTokenService {
         users.resetFailedLogins(userId, now);
         users.markEmailVerified(userId, now);
         UserId user = new UserId(userId);
+        adminBootstrap.grantIfListed(user);
         sessions.revokeAll(user);
     }
 
