@@ -1,0 +1,49 @@
+# Feature spec standards
+
+Decision: [ADR-0027](../adr/0027-spec-structure-and-test-integrity.md). A feature's spec is `.scratch/<feature>/spec.md` (see [issue-tracker.md](../agents/issue-tracker.md)).
+
+## Required sections
+
+A spec has these sections, in this order. *(review)*
+
+1. Problem Statement
+2. Solution
+3. User Stories
+4. Non-Functional Requirements
+5. Implementation Decisions
+6. Testing Decisions
+7. Out of Scope
+8. Issues
+9. Further Notes
+
+## User stories
+
+- Every story has a priority and an independent test. *(review)*
+  - **P1:** the feature is not usable without it. A P1 story alone is a viable slice.
+  - **P2:** needed for a complete feature, but the feature works without it for a while.
+  - **P3:** nice to have. It may ship later or never.
+- **Independent test:** one sentence saying how this story is checked alone, without any story of lower priority built. If it can't be tested alone, split the story or merge it with the one it depends on.
+- Format for a new spec:
+
+```markdown
+12. [P1] As a User, I want …, so that ….
+    - Independent test: <the request sent and the response or state checked>
+```
+
+- A spec that groups stories under a heading MAY give priority and independent test once per group in a table, if all stories in the group share them. The table lists the story numbers it covers.
+- Issues are cut so that each P1 story is covered before any P2 story.
+
+## Non-functional requirements
+
+A spec has a "Non-Functional Requirements" section. Each item is measurable or checkable and says how it is tested. It covers, where relevant:
+
+- security (what a token or response must not reveal, what is hashed)
+- limits (rate limits, sizes, attempts) and timing (expiry, lockout durations)
+- performance, concurrency and retention
+- observability (what is logged, and what must never be)
+
+An area with no requirement is stated as "none", not left out.
+
+## Out of scope
+
+The "Out of Scope" section lists what the feature does not do, with the step or feature that owns it, or "rejected" with the reason. A thing considered and rejected is listed so it isn't reopened by accident.

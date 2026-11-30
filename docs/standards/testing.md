@@ -42,6 +42,16 @@ These MUST accompany the change that introduces the behaviour:
 
 TDD for new features is recommended (SHOULD), not required.
 
+## Test integrity
+
+Decision: [ADR-0027](../adr/0027-spec-structure-and-test-integrity.md). *(review)*
+
+- A failing test MUST NOT be made green by deleting it, skipping or disabling it (`@Disabled`, `assumeTrue`, commenting it out, excluding it in the build), or weakening its assertions.
+- Fix the code. If the test itself is wrong, say why in the commit message or PR description, correct the test so it still checks the behaviour, and tell the user before continuing.
+- A flaky test is fixed or quarantined with a linked issue. It is not silently retried or removed.
+- Coverage gates are met with real tests, not by excluding packages.
+- A PR whose diff removes or disables a test states the reason.
+
 ## Infrastructure
 
 - **Containers:** singleton Testcontainers, one Postgres per JVM, wired with `@ServiceConnection`.

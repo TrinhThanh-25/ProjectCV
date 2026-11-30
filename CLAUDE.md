@@ -26,7 +26,8 @@ How to read the standards:
 | [docs/standards/security.md](docs/standards/security.md) | touch authentication, roles or ownership checks, uploads, the MoMo webhook, secrets, or logging of user data |
 | [docs/standards/transactions.md](docs/standards/transactions.md) | place `@Transactional`, call an external service, or change checkout |
 | [docs/standards/concurrency.md](docs/standards/concurrency.md) | write to stock, vouchers, order status, or payments; add a scheduled job or an idempotent endpoint |
-| [docs/standards/testing.md](docs/standards/testing.md) | write any test. Every change needs one. |
+| [docs/standards/testing.md](docs/standards/testing.md) | write any test. Every change needs one. Never make a test pass by deleting, skipping or weakening it. |
+| [docs/standards/specs.md](docs/standards/specs.md) | write or change a feature spec in `.scratch/`: story priorities (P1–P3), independent tests, non-functional requirements, out of scope |
 | [docs/standards/code-quality.md](docs/standards/code-quality.md) | use Lombok, MapStruct, or nullness annotations, or fix a formatting or analyser failure |
 | [docs/standards/git.md](docs/standards/git.md) | branch, commit, or open a PR |
 | [docs/standards/delivery.md](docs/standards/delivery.md) | change CI workflows, the Dockerfile, Compose, profiles, configuration, or deployment |
@@ -58,6 +59,8 @@ Which suffix a test gets is defined in [testing.md](docs/standards/testing.md#un
 
 - [ ] `./mvnw verify` is green.
 - [ ] New behaviour has the tests [testing.md](docs/standards/testing.md#required-tests) requires.
+- [ ] No test was deleted, disabled or weakened to get green ([testing.md](docs/standards/testing.md#test-integrity)).
+- [ ] A feature spec follows [specs.md](docs/standards/specs.md).
 - [ ] Schema changes ship as a new expand/contract Flyway migration. Merged migrations are untouched.
 - [ ] API changes include the regenerated committed OpenAPI spec.
 - [ ] Domain terms match [CONTEXT.md](CONTEXT.md).
