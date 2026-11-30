@@ -21,7 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Logout and the sessions list (issue 03). */
+/** Logout and the sessions list (issue 05). */
 @IntegrationTest
 @AutoConfigureMockMvc
 class SessionsIT {
