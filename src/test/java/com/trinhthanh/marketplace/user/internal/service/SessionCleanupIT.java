@@ -66,6 +66,24 @@ class SessionCleanupIT {
     }
 
     @Test
+    @DisplayName("A Session revoked 10 days ago is kept even after its expiry has passed")
+    void recentlyRevokedSessionIsKeptPastExpiry() {
+        // given
+        String user = db.insertUser(AuthSupport.newEmail());
+        String revoked = db.insertSession(
+                user,
+                TestInfrastructure.NOW.minus(Duration.ofDays(1)),
+                TestInfrastructure.NOW.minus(Duration.ofDays(10)));
+
+        // when
+        cleanup.deleteUnusableSessions();
+
+        // then
+        assertThat(db.sessionExists(revoked)).isTrue();
+        assertThat(db.tokenCount(revoked)).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("An active Session is kept")
     void activeSessionIsKept() {
         // given

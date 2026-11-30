@@ -9,7 +9,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * The daily job that deletes Sessions that can no longer be used: expired, or revoked more than 30 days ago, with their
- * refresh tokens. A Session revoked more recently stays, because reuse detection still needs its tokens. It runs under
+ * refresh tokens. A Session revoked more recently stays, even past its expiry, because reuse detection still needs its
+ * tokens. It runs under
  * a ShedLock lock, and deletes in batches that skip rows another instance holds (concurrency.md#scheduled-jobs).
  */
 @Slf4j
