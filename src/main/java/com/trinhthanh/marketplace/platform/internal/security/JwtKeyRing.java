@@ -44,6 +44,8 @@ public final class JwtKeyRing {
     }
 
     /**
+     * Builds the key ring from the configured public and private keys.
+     *
      * @param publicKeys kid to X.509 PEM, inline or a resource location
      * @param privateKeys kid to PKCS#8 PEM, inline or a resource location
      * @param configuredActiveKid the kid that signs, or null to use the only private key

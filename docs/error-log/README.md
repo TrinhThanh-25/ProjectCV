@@ -1,0 +1,21 @@
+# Error log
+
+A permanent record of the errors met while developing this backend, so each one can be re-read in detail later: what happened, why, what risk it carried, how it was fixed, and the code before and after.
+
+## Conventions
+
+- One error per file: `docs/error-log/NNNN-<slug>.md`, numbered from `0001`, never reused.
+- Copy [TEMPLATE.md](TEMPLATE.md) and fill every section. Write "n/a" rather than deleting a section.
+- Get the date and time from the system clock (`Get-Date -Format "yyyy-MM-dd HH:mm"`), and the commits from `git log` (use the real short SHAs; if the fix is not committed yet, write `uncommitted` and fill the SHA in once it is).
+- Capture the evidence (logs, failing test output, queries, responses) before fixing, while it can still be reproduced. Store bulky files in `docs/error-log/evidence/NNNN/`.
+- Keep the exact error text and the real before/after code. Never paste secrets, tokens, or personal data.
+- Add one row to the index below in the same change.
+- Entries are history: do not rewrite an old entry. If the situation changes, append a `## Update <date>` section.
+
+## Index
+
+| No. | Date | Title | Module | Severity | Status |
+|---|---|---|---|---|---|
+| [0001](0001-session-cleanup-deletes-recently-revoked.md) | 2026-11-30 | Session cleanup job deleted recently revoked Sessions | user | high | resolved |
+| [0002](0002-windows-loopback-breaks-integration-tests.md) | 2026-11-30 | Windows loopback failure breaks the full integration test run | platform | medium | open |
+| [0003](0003-jwtkeyring-javadoc-missing-summary-breaks-build.md) | 2026-11-30 | JwtKeyRing Javadoc without a summary line fails the clean build | platform | medium | resolved |

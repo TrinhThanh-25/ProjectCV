@@ -1,0 +1,60 @@
+# 0002 — Windows loopback failure breaks the full integration test run
+
+- **Date/time found:** 2026-11-30 (afternoon, +07:00; first full `./mvnw verify` after ticket 9)
+- **Date/time resolved:** not resolved
+- **Status:** open
+- **Severity:** medium
+- **Module / feature:** platform / test infrastructure (developer machine, not application code)
+- **Related issue / spec:** `.scratch/accounts-and-auth/issues/09-session-cleanup-job.md` (found while verifying it)
+- **Related commits:**
+  - Introduced by: none (environment problem on the developer machine)
+  - Fixed by: none yet
+- **Related branch / PR:** chore/dependabot-manual
+
+## What occurred
+`./mvnw verify` failed four times in a row with the same result: 86 tests, 11 failures, 41 errors, in 9 classes. Running `SessionCleanupIT`, `RegisterAndLoginIT`, `LoginLockoutIT`, `RefreshIT`, `SessionsIT` and `ChangePasswordIT` one at a time passed every test.
+
+The first failure is `ManagementEndpointsIT` (and `ChunkedBodyLimitIT`), the tests that start Tomcat on a random port. Tomcat cannot open a Selector. When that Spring context fails and closes, the shared Testcontainers Postgres container is stopped. Every later class then fails with `Connection refused` or a missing `$['accessToken']` (login got no response from the dead database).
+
+A standalone three-line Java program calling `Selector.open()` fails the same way, so the project code is not involved.
+
+```text
+java.io.IOException: Unable to establish loopback connection
+	at java.base/sun.nio.ch.PipeImpl$Initializer.init(PipeImpl.java:96)
+	at java.base/sun.nio.ch.WEPollSelectorImpl.<init>(WEPollSelectorImpl.java:78)
+Caused by: java.net.SocketException: Invalid argument: connect
+```
+
+## Evidence
+- **Logs:** `target/verify3.log` and `target/verify4.log` (since cleaned): Tomcat `Connector failed to start` in `ManagementEndpointsIT`; later `Connection to localhost:<port> refused` and Hikari timeouts after 30 s in `SessionCleanupIT`.
+- **Failing command:** `./mvnw verify` (full); `java S.java` with `Selector.open()` in a loop.
+- **Stack trace:** see above.
+- **Database state:** no `postgres:18.7` container left after the run, even with `TESTCONTAINERS_RYUK_DISABLED=true`.
+- **Request / response:** n/a
+- **Screenshots / files:** n/a
+
+```text
+Connection to localhost:52215 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.
+HikariPool-1 - Connection is not available, request timed out after 30002ms (total=0, active=0, idle=0, waiting=0)
+```
+
+## Root cause
+Trigger: the JDK on this Windows machine cannot make a loopback TCP connection for its Selector wake-up pipe. Underlying cause is not confirmed. Tried and ruled out: Ryuk (same failure with it disabled), port exhaustion (about 200 sockets in TIME_WAIT, default dynamic range), Radmin VPN adapter disabled, one reboot (check still failed after it). Not yet tried: `netsh winsock reset`, antivirus or firewall checks, other JDK build.
+
+## Risks it brings
+The full gate cannot go green on this machine, so a real regression in a later class could hide behind the cascade. Likelihood is high until the machine is fixed. Impact is a blind spot, not a defect in shipped code.
+
+## How we solved it
+Not solved. Workaround: run integration test classes one at a time with `./mvnw -Dit.test=<ClassIT> verify`.
+
+## Code before
+n/a (no code change)
+
+## Code after
+n/a (no code change)
+
+## Prevention / lessons
+Run CI as the source of truth for the full gate. Consider failing fast when the shared container stops, so one broken context does not turn into 50 misleading errors.
+
+## Verification
+Per-class runs of the six classes above passed. Full `./mvnw verify` not green.
