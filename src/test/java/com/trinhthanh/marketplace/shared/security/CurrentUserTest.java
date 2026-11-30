@@ -2,6 +2,7 @@ package com.trinhthanh.marketplace.shared.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.trinhthanh.marketplace.shared.id.SessionId;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import java.util.Set;
 import java.util.UUID;
@@ -22,6 +23,11 @@ class CurrentUserTest {
             @Override
             public Set<Role> roles() {
                 return roleSet;
+            }
+
+            @Override
+            public SessionId sessionId() {
+                return new SessionId(UUID.randomUUID());
             }
         };
     }

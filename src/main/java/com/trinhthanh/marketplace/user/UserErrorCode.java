@@ -1,0 +1,31 @@
+package com.trinhthanh.marketplace.user;
+
+import com.trinhthanh.marketplace.shared.error.ErrorCode;
+
+/** The {@code user} module's error codes (api.md#error-code-catalog). Never renamed or reused for another meaning. */
+public enum UserErrorCode implements ErrorCode {
+    USER_EMAIL_TAKEN(409, "An account with this email already exists."),
+    USER_INVALID_CREDENTIALS(401, "The email or the password is wrong."),
+    USER_LOGIN_LOCKED(423, "Too many failed sign-in attempts. Try again later."),
+    USER_REFRESH_TOKEN_INVALID(401, "The refresh token is missing, unknown, expired, revoked or already used."),
+    USER_CURRENT_PASSWORD_INCORRECT(422, "The current password is wrong."),
+    USER_SESSION_NOT_FOUND(404, "The session does not exist.");
+
+    private final int httpStatus;
+    private final String description;
+
+    UserErrorCode(int httpStatus, String description) {
+        this.httpStatus = httpStatus;
+        this.description = description;
+    }
+
+    @Override
+    public int httpStatus() {
+        return httpStatus;
+    }
+
+    @Override
+    public String description() {
+        return description;
+    }
+}

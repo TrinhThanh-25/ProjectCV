@@ -2,9 +2,16 @@
 
 The database is the source of truth for every business invariant. In-JVM locks never guard one. *(review)*
 
-Rationale: [ADR-0008](../adr/0008-database-enforced-concurrency-control.md).
+Rationale: [ADR-0008](../adr/0008-database-enforced-concurrency-control.md), [ADR-0029](../adr/0029-conditional-updates-carry-their-guard.md).
 
 Every hot spot below MUST have a concurrency integration test: N parallel threads against real Postgres, asserting the invariant. See [testing.md](testing.md).
+
+## Conditional updates
+
+- A write that is only allowed while a condition holds carries that condition in its own `WHERE` clause, or locks the row first. This applies whenever a concurrent write can change the condition. *(review)*
+- A check on an entity loaded earlier is only a fast path that picks the error response. It never replaces the guard in the write. *(review)*
+- The UPDATE's row count decides whether the write happened. *(review)*
+- A concurrency test for a threshold (a lockout, a limit, stock) sends more parallel requests than the threshold. It asserts the state after the extra requests too. *(review)*
 
 ## Inventory
 

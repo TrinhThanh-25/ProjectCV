@@ -14,6 +14,9 @@ public final class TestJwtKeysInitializer implements ApplicationContextInitializ
         Map<String, String> properties = new HashMap<>();
         TestJwt.configuredPublicKeys()
                 .forEach((kid, pem) -> properties.put("marketplace.security.jwt.public-keys." + kid, pem));
+        // The application signs with the first test key; the tests' own tokens are signed with either key.
+        properties.put("marketplace.security.jwt.private-keys." + TestJwt.KID, TestJwt.privateKeyPem(TestJwt.KID));
+        properties.put("marketplace.security.jwt.active-kid", TestJwt.KID);
         TestPropertyValues.of(properties).applyTo(context);
     }
 }

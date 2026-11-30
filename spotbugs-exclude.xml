@@ -27,10 +27,26 @@
         <Class name="~com\.trinhthanh\.marketplace\.platform\.internal\.(error\.PageParameterException|security\.AccessTokenAuthentication)"/>
     </Match>
 
-    <!-- HttpSecurity.build() declares "throws Exception", so the filter chain bean methods must too. -->
+    <!-- HttpSecurity.build() declares "throws Exception", so the filter chain bean methods must too, and so must
+         ApiSecurity, which hands the HttpSecurity on. -->
     <Match>
         <Bug pattern="THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"/>
-        <Class name="com.trinhthanh.marketplace.platform.internal.config.SecurityConfiguration"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.config\.SecurityConfiguration|platform\.ApiSecurity|user\.internal\.config\.AuthSecurityConfiguration)"/>
+    </Match>
+
+    <!-- Services and the API security helper keep a reference to Spring-managed singletons (other services,
+         repositories, the Clock, the encoder) that the container injects. They never hand them out, and copying a
+         repository or a clock is not possible. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(user\.internal\.service\..*|platform\.internal\.security\.StatelessApiSecurity)"/>
+    </Match>
+
+    <!-- A controller is a Spring endpoint by definition; this informational finding says nothing about a defect. The
+         requests are validated, the callers authorised by the filter chain, and the ownership rules tested. -->
+    <Match>
+        <Bug pattern="SPRING_ENDPOINT"/>
+        <Class name="~com\.trinhthanh\.marketplace\..*\.internal\.web\..*Controller"/>
     </Match>
 
     <!-- The logged method and URI come from a request Tomcat has already parsed. It rejects raw CR and LF in the

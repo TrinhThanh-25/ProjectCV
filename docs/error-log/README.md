@@ -1,0 +1,29 @@
+# Error log
+
+A permanent record of the errors met while developing this backend, so each one can be re-read in detail later: what happened, why, what risk it carried, how it was fixed, and the code before and after.
+
+## Conventions
+
+- One error per file: `docs/error-log/NNNN-<slug>.md`, numbered from `0001`, never reused.
+- Copy [TEMPLATE.md](TEMPLATE.md) and fill every section. Write "n/a" rather than deleting a section.
+- Get the date and time from the system clock (`Get-Date -Format "yyyy-MM-dd HH:mm"`), and the commits from `git log` (use the real short SHAs; if the fix is not committed yet, write `uncommitted` and fill the SHA in once it is).
+- Capture the evidence (logs, failing test output, queries, responses) before fixing, while it can still be reproduced. Store bulky files in `docs/error-log/evidence/NNNN/`.
+- Keep the exact error text and the real before/after code. Never paste secrets, tokens, or personal data.
+- Add one row to the index below in the same change.
+- Entries are history: do not rewrite an old entry. If the situation changes, append a `## Update <date>` section.
+
+## Index
+
+| No. | Date | Title | Module | Severity | Status |
+|---|---|---|---|---|---|
+| [0001](0001-session-cleanup-deletes-recently-revoked.md) | 2026-11-30 | Session cleanup job deleted recently revoked Sessions | user | high | resolved |
+| [0002](0002-windows-loopback-breaks-integration-tests.md) | 2026-11-30 | Windows loopback failure breaks the full integration test run | platform | medium | open |
+| [0003](0003-jwtkeyring-javadoc-missing-summary-breaks-build.md) | 2026-11-30 | JwtKeyRing Javadoc without a summary line fails the clean build | platform | medium | resolved |
+| [0004](0004-lockout-counts-failures-during-the-lock.md) | 2026-11-30 | Login lockout counted failures that arrived during the lock | user | medium | resolved |
+| [0005](0005-registry-it-expects-completed-publications-kept.md) | 2026-11-30 | Event registry test still expected completed publications to be kept | platform | medium | resolved |
+| [0006](0006-linux-build-needs-jdk-25.md) | 2026-11-30 | Build fails on the Linux machine: JDK 21 cannot compile release 25 | platform | medium | workaround |
+| [0007](0007-ci-dependency-review-forbidden.md) | 2026-12-01 | CI dependency review fails with 403: the repository's Dependency graph is off | ci | medium | resolved |
+| [0008](0008-nullaway-rejects-nullable-results-in-new-tests.md) | 2026-11-30 | NullAway rejects nullable Spring results in two new tests | user, platform | low | resolved |
+| [0009](0009-refresh-token-omitted-from-browser-body.md) | 2026-11-30 | `refreshToken` was left out of a browser's token response, against api.md | user | low | resolved |
+| [0010](0010-scheduler-lock-config-in-repository-package.md) | 2026-11-30 | Scheduler lock `@Configuration` placed in `internal.repository` | platform | low | resolved |
+| [0011](0011-mixed-commit-and-branch-history.md) | 2026-11-30 | Branch history mixed features: a docs commit changed runtime config, and the branch name broke git.md | repository | medium | resolved |

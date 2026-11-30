@@ -26,7 +26,8 @@ How to read the standards:
 | [docs/standards/security.md](docs/standards/security.md) | touch authentication, roles or ownership checks, uploads, the MoMo webhook, secrets, or logging of user data |
 | [docs/standards/transactions.md](docs/standards/transactions.md) | place `@Transactional`, call an external service, or change checkout |
 | [docs/standards/concurrency.md](docs/standards/concurrency.md) | write to stock, vouchers, order status, or payments; add a scheduled job or an idempotent endpoint |
-| [docs/standards/testing.md](docs/standards/testing.md) | write any test. Every change needs one. |
+| [docs/standards/testing.md](docs/standards/testing.md) | write any test. Every change needs one. Never make a test pass by deleting, skipping or weakening it. |
+| [docs/standards/specs.md](docs/standards/specs.md) | write or change a feature spec in `.scratch/`: story priorities (P1–P3), independent tests, non-functional requirements, out of scope |
 | [docs/standards/code-quality.md](docs/standards/code-quality.md) | use Lombok, MapStruct, or nullness annotations, or fix a formatting or analyser failure |
 | [docs/standards/git.md](docs/standards/git.md) | branch, commit, or open a PR |
 | [docs/standards/delivery.md](docs/standards/delivery.md) | change CI workflows, the Dockerfile, Compose, profiles, configuration, or deployment |
@@ -58,11 +59,25 @@ Which suffix a test gets is defined in [testing.md](docs/standards/testing.md#un
 
 - [ ] `./mvnw verify` is green.
 - [ ] New behaviour has the tests [testing.md](docs/standards/testing.md#required-tests) requires.
+- [ ] No test was deleted, disabled or weakened to get green ([testing.md](docs/standards/testing.md#test-integrity)).
+- [ ] A feature spec follows [specs.md](docs/standards/specs.md).
 - [ ] Schema changes ship as a new expand/contract Flyway migration. Merged migrations are untouched.
 - [ ] API changes include the regenerated committed OpenAPI spec.
 - [ ] Domain terms match [CONTEXT.md](CONTEXT.md).
 - [ ] Architectural decisions have an ADR.
 - [ ] Commit and PR titles are Conventional Commits with the module as scope.
+
+## Error log rule
+
+The user keeps a permanent record of development errors in [docs/error-log/](docs/error-log/README.md), to re-read in detail later.
+
+Whenever a **real error is encountered and dealt with** (a failing build, test, migration, or runtime exception; a bug found in review; a wrong design that had to be reverted), or the user asks to record one, create an entry in the same turn:
+
+1. Copy [docs/error-log/TEMPLATE.md](docs/error-log/TEMPLATE.md) to `docs/error-log/NNNN-<slug>.md` (next free number).
+2. Fill every section: date and time, related commits (introduced by, fixed by), module/feature and issue, what occurred (exact error text), evidence (logs, failing test output, queries, responses; capture it before fixing), root cause, risks, how it was solved, code before and after, prevention, verification.
+3. Add a row to the index in [docs/error-log/README.md](docs/error-log/README.md).
+
+Do not log trivial typos fixed within seconds, and never include secrets or personal data. If the fix is not done yet, log it with `Status: open` and update it when solved. Commit the entry with the fix, or as `docs(<module>): log error NNNN`.
 
 ## Agent skills
 

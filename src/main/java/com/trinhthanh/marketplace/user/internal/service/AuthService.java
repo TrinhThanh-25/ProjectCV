@@ -1,0 +1,106 @@
+package com.trinhthanh.marketplace.user.internal.service;
+
+import com.trinhthanh.marketplace.platform.RateLimitApi;
+import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.shared.id.SessionId;
+import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.user.UserErrorCode;
+import com.trinhthanh.marketplace.user.internal.entity.User;
+import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+/**
+ * Register, login, refresh and logout. This class is not transactional on purpose: the slow password hash runs outside
+ * any transaction, and a failure (which throws) must not roll back what has to survive it, such as a lockout count or
+ * the revocation after a reused refresh token. The transactions are in {@link AccountService} and
+ * {@link SessionService}.
+ */
+@Service
+public class AuthService {
+
+    private final RateLimitApi rateLimits;
+    private final UserRepository users;
+    private final PasswordEncoder passwordEncoder;
+    private final AccountService accounts;
+    private final LoginAttemptService attempts;
+    private final SessionService sessions;
+    private final String dummyHash;
+
+    public AuthService(
+            RateLimitApi rateLimits,
+            UserRepository users,
+            PasswordEncoder passwordEncoder,
+            AccountService accounts,
+            LoginAttemptService attempts,
+            SessionService sessions) {
+        this.rateLimits = rateLimits;
+        this.users = users;
+        this.passwordEncoder = passwordEncoder;
+        this.accounts = accounts;
+        this.attempts = attempts;
+        this.sessions = sessions;
+        // A hash of nothing real, checked when the email is unknown so the answer takes as long as a wrong password.
+        this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
+    }
+
+    /** {@code email} must already be normalised (trimmed and in lower case). */
+    public IssuedTokens register(
+            String email, String password, String displayName, @Nullable String userAgent, String clientIp) {
+        rateLimits.check(AuthRateLimit.REGISTER_IP.configName(), clientIp);
+        String hash = passwordEncoder.encode(password);
+        try {
+            return accounts.register(email, hash, displayName, userAgent);
+        } catch (DataIntegrityViolationException e) {
+            // Two registrations with one email raced past the existence check; the unique constraint decided.
+            throw AccountService.emailTaken();
+        }
+    }
+
+    /** {@code email} must already be normalised. */
+    public IssuedTokens login(String email, String password, @Nullable String userAgent, String clientIp) {
+        rateLimits.check(AuthRateLimit.LOGIN_IP.configName(), clientIp);
+        rateLimits.check(AuthRateLimit.LOGIN_ACCOUNT.configName(), email);
+        Optional<User> found = users.findByEmail(email);
+        if (found.isEmpty()) {
+            passwordEncoder.matches(password, dummyHash);
+            throw invalidCredentials();
+        }
+        User user = found.get();
+        attempts.ensureNotLocked(user);
+        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+            attempts.recordFailure(user.getId());
+            throw invalidCredentials();
+        }
+        return accounts.signIn(new UserId(user.getId()), user.roles(), userAgent);
+    }
+
+    /** Swaps a refresh token for new tokens. Any failure is 401 {@code USER_REFRESH_TOKEN_INVALID}. */
+    public IssuedTokens refresh(@Nullable String refreshToken, String clientIp) {
+        rateLimits.check(AuthRateLimit.REFRESH_IP.configName(), clientIp);
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw refreshTokenInvalid();
+        }
+        sessions.sessionOfToken(refreshToken)
+                .ifPresent(sessionId -> rateLimits.check(
+                        AuthRateLimit.REFRESH_SESSION.configName(),
+                        sessionId.value().toString()));
+        return sessions.rotate(refreshToken).orElseThrow(AuthService::refreshTokenInvalid);
+    }
+
+    public void logout(SessionId sessionId) {
+        sessions.revoke(sessionId);
+    }
+
+    static DomainException invalidCredentials() {
+        return new DomainException(UserErrorCode.USER_INVALID_CREDENTIALS);
+    }
+
+    static DomainException refreshTokenInvalid() {
+        return new DomainException(UserErrorCode.USER_REFRESH_TOKEN_INVALID);
+    }
+}

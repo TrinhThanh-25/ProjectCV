@@ -40,6 +40,13 @@ public final class TestJwt {
         return Map.of(KID, publicKeyPem(KID), ROTATED_KID, publicKeyPem(ROTATED_KID));
     }
 
+    /** The private key of a configured kid as PKCS#8 PEM, for {@code marketplace.security.jwt.private-keys}. */
+    public static String privateKeyPem(String kid) {
+        String body = Base64.getMimeEncoder(64, new byte[] {'\n'})
+                .encodeToString(KEYS.get(kid).getPrivate().getEncoded());
+        return "-----BEGIN PRIVATE KEY-----\n" + body + "\n-----END PRIVATE KEY-----";
+    }
+
     public static RSAPublicKey publicKey(String kid) {
         return (RSAPublicKey) KEYS.get(kid).getPublic();
     }
@@ -61,6 +68,7 @@ public final class TestJwt {
         private @Nullable String signedBy;
         private JWSAlgorithm algorithm = JWSAlgorithm.RS256;
         private @Nullable String subject = UUID.randomUUID().toString();
+        private @Nullable String sessionId = UUID.randomUUID().toString();
         private @Nullable List<?> roles = List.of("BUYER");
         private @Nullable String issuer;
         private Instant issuedAt = TestInfrastructure.NOW;
@@ -93,6 +101,11 @@ public final class TestJwt {
 
         public Builder subject(@Nullable String subject) {
             this.subject = subject;
+            return this;
+        }
+
+        public Builder sessionId(@Nullable String sessionId) {
+            this.sessionId = sessionId;
             return this;
         }
 
@@ -147,6 +160,9 @@ public final class TestJwt {
             }
             if (subject != null) {
                 claims.subject(subject);
+            }
+            if (sessionId != null) {
+                claims.claim("sid", sessionId);
             }
             if (rolesAsText != null) {
                 claims.claim("roles", rolesAsText);

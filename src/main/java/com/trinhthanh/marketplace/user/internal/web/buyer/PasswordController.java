@@ -1,0 +1,30 @@
+package com.trinhthanh.marketplace.user.internal.web.buyer;
+
+import com.trinhthanh.marketplace.shared.security.CurrentUser;
+import com.trinhthanh.marketplace.user.internal.service.PasswordService;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Change password. Every other Session is signed out; this one keeps working, with no new tokens. */
+@RestController
+@RequestMapping("/api/v1/me/password")
+class PasswordController {
+
+    private final PasswordService passwords;
+    private final CurrentUser currentUser;
+
+    PasswordController(PasswordService passwords, CurrentUser currentUser) {
+        this.passwords = passwords;
+        this.currentUser = currentUser;
+    }
+
+    @PostMapping
+    ResponseEntity<Void> change(@Valid @RequestBody ChangePasswordRequest request) {
+        passwords.change(currentUser.id(), currentUser.sessionId(), request.currentPassword(), request.newPassword());
+        return ResponseEntity.noContent().build();
+    }
+}

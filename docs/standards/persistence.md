@@ -21,7 +21,7 @@ Covers PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005
 ## Tables and columns
 
 - **Names:** `snake_case`, singular table names (`product_variant`). The primary key is `id`. A reference column is `<entity>_id`. *(review)*
-  - Exception: the Order table is `orders`, because `order` is a reserved word.
+  - Exceptions: the Order table is `orders` and the User table is `users` (`identity.users`), because `order` and `user` are reserved words.
 - **Constraint names:** `pk_`, `fk_`, `uk_`, `ix_`, `ck_` + table + columns. *(review)*
 - **Primary keys:** UUIDv7, generated in the application (Hibernate 7 native support). *(review)*
 - **Aggregate roots** carry `created_at timestamptz`, `updated_at timestamptz`, `created_by uuid`, `updated_by uuid` (Spring Data JPA auditing), and `version bigint` (`@Version`). *(review)*
