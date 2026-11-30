@@ -1,14 +1,14 @@
 # 0007 — CI dependency review fails with 403: the repository's Dependency graph is off
 
 - **Date/time found:** 2026-12-01 00:05 (+07:00). The same failure was on PR #6 on 2026-11-29 and went unnoticed.
-- **Date/time resolved:** not resolved
-- **Status:** open
+- **Date/time resolved:** 2026-12-01 00:25 (+07:00)
+- **Status:** resolved
 - **Severity:** medium
 - **Module / feature:** CI / job 7 "Secrets and dependency scan (gitleaks, dependency review, Trivy)"
 - **Related issue / spec:** none
 - **Related commits:**
   - Introduced by: `189cc6d` build: add the build, analysers and CI skeleton (adds `actions/dependency-review-action` to `.github/workflows/pr.yml`)
-  - Fixed by: none yet. It needs a repository setting, not a commit.
+  - Fixed by: no commit. The fix was a repository setting (Dependency graph and Dependabot alerts enabled on 2026-12-01).
 - **Related branch / PR:** [PR #7](https://github.com/TrinhThanh-25/ProjectCV/pull/7) (run 46469150145); also [PR #6](https://github.com/TrinhThanh-25/ProjectCV/pull/6) (run 46288002185)
 
 ## What occurred
@@ -45,14 +45,11 @@ with:
 - Dependabot alerts are off too, so a known-vulnerable dependency on `main` raises nothing.
 
 ## How we solved it
-Not yet solved. You are turning on **Dependency graph** (and Dependabot alerts) in Settings → Advanced Security, then re-running the failed job:
-
-```bash
-gh run rerun 46469150145 --repo TrinhThanh-25/ProjectCV --failed
-```
-
+- You turned on **Dependency graph** and **Dependabot alerts** in Settings → Advanced Security.
+- The first try didn't save. A re-run of job 7 (job 142034137915) failed with the same 403, and the API still showed the feature off: the SBOM endpoint and `vulnerability-alerts` both returned 404. You fixed the setting.
+- Probed before the next re-run: `dependency-graph/compare/08db8f2...d90683f` returned 5 changes, and `vulnerability-alerts` returned `204 No Content`.
+- Re-ran the failed job: `gh run rerun 46470938466 --repo TrinhThanh-25/ProjectCV --failed`.
 - Rejected alternative: making the step non-blocking (`continue-on-error: true`). That weakens a security gate and changes CI, which delivery.md leaves to you.
-- When the re-run is green, update this entry to `Status: resolved` with the run ID and any Trivy findings.
 
 ## Code before
 ```yaml
@@ -67,6 +64,7 @@ gh run rerun 46469150145 --repo TrinhThanh-25/ProjectCV --failed
 ## Code after
 ```text
 No code change. GitHub → Settings → Advanced Security → Dependency graph: Enabled; Dependabot alerts: Enabled.
+Check it took effect: gh api -i repos/TrinhThanh-25/ProjectCV/vulnerability-alerts  → 204 (404 means off)
 ```
 
 ## Prevention / lessons
@@ -75,4 +73,8 @@ No code change. GitHub → Settings → Advanced Security → Dependency graph: 
 - Order the job's steps so an infrastructure failure doesn't hide other scans, or split them, so a dependency-review outage doesn't stop Trivy. That is a workflow change for you to decide.
 
 ## Verification
-- Pending: the re-run of job 7 on PR #7 after the setting is enabled.
+- Run 46470938466, job 142039654007 (PR #7, head `d90683f`): **pass**. It is the first PR on which the whole job has run.
+  - gitleaks: "no leaks found".
+  - Dependency review: "did not detect any vulnerable packages with severity level \"high\" or higher".
+  - Trivy: `pom.xml`, 0 vulnerabilities. It also noted that Trivy 0.76.2 is out (CI pins 0.70.0); that is an update to consider, not a finding.
+- All PR #7 checks are green.
