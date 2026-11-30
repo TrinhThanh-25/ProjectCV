@@ -2,12 +2,14 @@ package com.trinhthanh.marketplace.user.internal.service.auth;
 
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.shared.security.Role;
 import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.UserRegisteredEvent;
 import com.trinhthanh.marketplace.user.internal.entity.User;
 import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.user.internal.service.session.IssuedTokens;
 import com.trinhthanh.marketplace.user.internal.service.session.SessionService;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -38,6 +40,12 @@ public class AccountService {
         IssuedTokens tokens = sessions.open(userId, user.roles(), userAgent);
         events.publishEvent(new UserRegisteredEvent(userId, email, displayName, user.getCreatedAt()));
         return tokens;
+    }
+
+    /** A correct password: opens a Session, and clears the failure count. */
+    @Transactional
+    public IssuedTokens signIn(UserId userId, Set<Role> roles, @Nullable String userAgent) {
+        return sessions.open(userId, roles, userAgent);
     }
 
     static DomainException emailTaken() {

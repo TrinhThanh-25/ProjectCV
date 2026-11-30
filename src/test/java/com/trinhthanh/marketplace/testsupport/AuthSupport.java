@@ -36,10 +36,21 @@ public final class AuthSupport {
                 {"email":"%s","password":"%s","displayName":"Test User"}""".formatted(email, password);
     }
 
+    public static String loginJson(String email, String password) {
+        return """
+                {"email":"%s","password":"%s"}""".formatted(email, password);
+    }
+
     public static MockHttpServletRequestBuilder registerRequest(String email, String password, boolean mobile) {
         return client(post("/api/v1/auth/register"), mobile)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(registerJson(email, password));
+    }
+
+    public static MockHttpServletRequestBuilder loginRequest(String email, String password, boolean mobile) {
+        return client(post("/api/v1/auth/login"), mobile)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(loginJson(email, password));
     }
 
     /** A refresh as a mobile client: the token is in the body. */
@@ -64,6 +75,11 @@ public final class AuthSupport {
 
     public static Tokens registerMobile(MockMvc mvc) throws Exception {
         return register(mvc, newEmail(), true);
+    }
+
+    public static Tokens loginMobile(MockMvc mvc, String email, String password) throws Exception {
+        return tokensOf(
+                mvc.perform(loginRequest(email, password, true)).andReturn().getResponse(), true);
     }
 
     public static Tokens tokensOf(MockHttpServletResponse response, boolean mobile) throws Exception {

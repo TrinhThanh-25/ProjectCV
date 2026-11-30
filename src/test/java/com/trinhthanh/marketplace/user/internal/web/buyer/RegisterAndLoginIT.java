@@ -9,12 +9,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.nimbusds.jwt.SignedJWT;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
+import com.trinhthanh.marketplace.testsupport.TestJwt;
 import com.trinhthanh.marketplace.user.UserRegisteredEvent;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -171,6 +175,81 @@ class RegisterAndLoginIT {
     }
 
     @Test
+    @DisplayName("The right credentials log in with 200, and the email is matched however it is cased")
+    void login() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        AuthSupport.register(mvc, email, true);
+
+        // when / then
+        mvc.perform(AuthSupport.loginRequest(email.toUpperCase(java.util.Locale.ROOT), AuthSupport.PASSWORD, false))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isString())
+                .andExpect(jsonPath("$.refreshToken").isEmpty())
+                .andExpect(header().exists(HttpHeaders.SET_COOKIE));
+        mvc.perform(AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.refreshToken").isString())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from identity.sessions where user_id = (select id from identity.users where email = ?)",
+                        Integer.class,
+                        email))
+                .isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A wrong password and an unknown email both answer 401 USER_INVALID_CREDENTIALS")
+    void invalidCredentials() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        AuthSupport.register(mvc, email, true);
+
+        // when / then
+        for (String attempt : List.of(
+                AuthSupport.loginJson(email, "the wrong password"),
+                AuthSupport.loginJson(AuthSupport.newEmail(), AuthSupport.PASSWORD))) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/auth/login")
+                            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                            .content(attempt))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                    .andExpect(jsonPath("$.code").value("USER_INVALID_CREDENTIALS"));
+        }
+    }
+
+    @Test
+    @DisplayName(
+            "The access token is RS256 with a kid, lasts 15 minutes and has sub, roles, sid, iss, iat, exp and no PII")
+    void accessTokenShape() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+
+        // when
+        AuthSupport.Tokens tokens = AuthSupport.register(mvc, email, true);
+
+        // then
+        SignedJWT jwt = SignedJWT.parse(tokens.accessToken());
+        assertThat(jwt.getHeader().getAlgorithm().getName()).isEqualTo("RS256");
+        assertThat(jwt.getHeader().getKeyID()).isEqualTo(TestJwt.KID);
+        Map<String, Object> claims = jwt.getJWTClaimsSet().getClaims();
+        assertThat(claims).containsOnlyKeys("sub", "roles", "sid", "iss", "iat", "exp");
+        assertThat(claims.get("roles")).isEqualTo(List.of("BUYER"));
+        assertThat(claims.get("iss")).isEqualTo("marketplace");
+        Instant issuedAt = jwt.getJWTClaimsSet().getIssueTime().toInstant();
+        assertThat(jwt.getJWTClaimsSet().getExpirationTime().toInstant()).isEqualTo(issuedAt.plusSeconds(900));
+        assertThat(claims.get("sub"))
+                .isEqualTo(jdbc.queryForObject(
+                        "select id::text from identity.users where email = ?", String.class, email));
+        assertThat(claims.get("sid"))
+                .isEqualTo(jdbc.queryForObject(
+                        "select id::text from identity.sessions where user_id = ?::uuid",
+                        String.class,
+                        claims.get("sub")));
+        assertThat(tokens.accessToken()).doesNotContain(email);
+    }
+
+    @Test
     @DisplayName("A session stores the user agent and its times, and no IP address")
     void sessionStoresNoIp() throws Exception {
         // when
@@ -190,6 +269,71 @@ class RegisterAndLoginIT {
         assertThat(jdbc.queryForObject(
                         "select count(*) from identity.sessions where user_agent = 'TestAgent/1.0'", Integer.class))
                 .isPositive();
+    }
+
+    @Test
+    @DisplayName("A login opens its own Session that stores the user agent and its times")
+    void loginSessionStoresItsFields() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        AuthSupport.register(mvc, email, true);
+
+        // when
+        mvc.perform(AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true)
+                        .header(HttpHeaders.USER_AGENT, "LoginAgent/2.0"))
+                .andExpect(status().isOk());
+
+        // then
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from identity.sessions where user_agent = 'LoginAgent/2.0'"
+                                + " and created_at is not null and last_used_at is not null"
+                                + " and user_id = (select id from identity.users where email = ?)",
+                        Integer.class,
+                        email))
+                .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A wrong password and an unknown email give the same 401 body")
+    void sameBodyForWrongPasswordAndUnknownEmail() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        AuthSupport.register(mvc, email, true);
+
+        // when
+        String wrongPassword = mvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/auth/login")
+                                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                                .content(AuthSupport.loginJson(email, "the wrong password")))
+                .andExpect(status().isUnauthorized())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String unknownEmail = mvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/auth/login")
+                                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                                .content(AuthSupport.loginJson(AuthSupport.newEmail(), AuthSupport.PASSWORD)))
+                .andExpect(status().isUnauthorized())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        // then
+        assertThat(wrongPassword).isEqualTo(unknownEmail);
+    }
+
+    @Test
+    @DisplayName(
+            "A stale bearer token on login is ignored, so a client that always attaches its token can still log in")
+    void loginIgnoresABearerToken() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        AuthSupport.register(mvc, email, true);
+
+        // when / then
+        mvc.perform(AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer an.expired.token"))
+                .andExpect(status().isOk());
     }
 
     @Test

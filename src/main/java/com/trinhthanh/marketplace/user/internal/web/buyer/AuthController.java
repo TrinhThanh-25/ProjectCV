@@ -36,6 +36,16 @@ class AuthController {
         return deliver(HttpStatus.CREATED, tokens, RefreshCookies.isMobile(clientType));
     }
 
+    @PostMapping("/login")
+    ResponseEntity<TokenResponse> login(
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest http,
+            @RequestHeader(value = RefreshCookies.CLIENT_TYPE_HEADER, required = false) @Nullable String clientType,
+            @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) @Nullable String userAgent) {
+        IssuedTokens tokens = auth.login(request.email(), request.password(), userAgent, http.getRemoteAddr());
+        return deliver(HttpStatus.OK, tokens, RefreshCookies.isMobile(clientType));
+    }
+
     private static ResponseEntity<TokenResponse> deliver(HttpStatus status, IssuedTokens tokens, boolean mobile) {
         ResponseEntity.BodyBuilder response = ResponseEntity.status(status);
         if (!mobile) {

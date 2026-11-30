@@ -7,6 +7,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
@@ -20,17 +22,31 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration(proxyBeanMethods = false)
 class AuthSecurityConfiguration {
 
+    private static final String LOGOUT = "/api/v1/auth/logout";
+
     @Bean
     @Order(10)
     SecurityFilterChain authFilterChain(HttpSecurity http, SecurityChainApi api) throws Exception {
         api.common(http.securityMatcher("/api/v1/auth/**"))
                 .authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ERROR)
                         .permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login")
                         .permitAll()
                         .anyRequest()
                         .denyAll())
-                .oauth2ResourceServer(api.bearerToken());
+                .oauth2ResourceServer(resourceServer -> {
+                    api.bearerToken().customize(resourceServer);
+                    resourceServer.bearerTokenResolver(logoutOnly());
+                });
         return http.build();
+    }
+
+    /**
+     * Only logout reads a bearer token. A client that attaches its old access token to login or refresh, which is what
+     * a token-refreshing HTTP interceptor does, must not be turned away because that token has expired.
+     */
+    private static BearerTokenResolver logoutOnly() {
+        DefaultBearerTokenResolver delegate = new DefaultBearerTokenResolver();
+        return request -> LOGOUT.equals(request.getRequestURI()) ? delegate.resolve(request) : null;
     }
 }

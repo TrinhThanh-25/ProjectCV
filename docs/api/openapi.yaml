@@ -6,6 +6,39 @@ servers:
 - description: The server that serves this document.
   url: /
 paths:
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      parameters:
+      - in: header
+        name: X-Client-Type
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: header
+        name: User-Agent
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+          description: OK
+      tags:
+      - auth-controller
   /api/v1/auth/register:
     post:
       operationId: register
@@ -54,6 +87,20 @@ components:
       required:
       - field
       - message
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+        password:
+          type: string
+          maxLength: 128
+          minLength: 0
+      required:
+      - email
+      - password
     ProblemDetails:
       type: object
       description: RFC 9457 Problem Details. The code is the only problem identity
@@ -78,6 +125,7 @@ components:
           - RATE_LIMITED
           - UNSUPPORTED_MEDIA_TYPE
           - USER_EMAIL_TAKEN
+          - USER_INVALID_CREDENTIALS
           - VALIDATION_FAILED
         detail:
           type: string

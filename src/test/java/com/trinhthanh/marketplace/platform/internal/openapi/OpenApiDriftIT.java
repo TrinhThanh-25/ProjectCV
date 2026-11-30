@@ -81,7 +81,7 @@ class OpenApiDriftIT {
         assertThat(spec.path("info").path("version").asString()).isEqualTo("v1");
         assertThat(spec.path("servers")).hasSize(1);
         assertThat(spec.path("servers").get(0).path("url").asString()).isEqualTo("/");
-        assertThat(spec.path("paths").propertyNames()).contains("/api/v1/auth/register");
+        assertThat(spec.path("paths").propertyNames()).contains("/api/v1/auth/login");
         JsonNode codes = spec.path("components")
                 .path("schemas")
                 .path("ProblemDetails")

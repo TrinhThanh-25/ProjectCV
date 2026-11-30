@@ -1,7 +1,14 @@
 package com.trinhthanh.marketplace.user.internal.service.auth;
 
+import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.user.UserErrorCode;
+import com.trinhthanh.marketplace.user.internal.entity.User;
+import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.user.internal.service.session.IssuedTokens;
 import com.trinhthanh.marketplace.user.internal.service.session.SessionService;
+import java.util.Optional;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,12 +23,17 @@ import org.springframework.stereotype.Service;
 @Service
 public class AuthService {
 
+    private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final AccountService accounts;
+    private final String dummyHash;
 
-    public AuthService(PasswordEncoder passwordEncoder, AccountService accounts) {
+    public AuthService(UserRepository users, PasswordEncoder passwordEncoder, AccountService accounts) {
+        this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.accounts = accounts;
+        // A hash of nothing real, checked when the email is unknown so the answer takes as long as a wrong password.
+        this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     /**
@@ -37,5 +49,24 @@ public class AuthService {
             // Two registrations with one email raced past the existence check; the unique constraint decided.
             throw AccountService.emailTaken();
         }
+    }
+
+    /** {@code email} must already be normalised. */
+    public IssuedTokens login(String email, String password, @Nullable String userAgent, String clientIp) {
+        Optional<User> found = users.findByEmail(email);
+        if (found.isEmpty()) {
+            passwordEncoder.matches(password, dummyHash);
+            throw invalidCredentials();
+        }
+        User user = found.get();
+        String hash = user.getPasswordHash();
+        if (!passwordEncoder.matches(password, hash)) {
+            throw invalidCredentials();
+        }
+        return accounts.signIn(new UserId(user.getId()), user.roles(), userAgent);
+    }
+
+    static DomainException invalidCredentials() {
+        return new DomainException(UserErrorCode.USER_INVALID_CREDENTIALS);
     }
 }
