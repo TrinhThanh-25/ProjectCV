@@ -12,6 +12,7 @@ import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.user.internal.service.session.IssuedTokens;
 import com.trinhthanh.marketplace.user.internal.service.session.SessionService;
 import com.trinhthanh.marketplace.user.internal.service.verification.VerificationCodeService;
+import com.trinhthanh.marketplace.user.internal.service.verification.VerificationSendLimits;
 import java.time.Clock;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -26,6 +27,7 @@ public class AccountService {
     private final UserRepository users;
     private final SessionService sessions;
     private final VerificationCodeService verificationCodes;
+    private final VerificationSendLimits sendLimits;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
@@ -33,11 +35,13 @@ public class AccountService {
             UserRepository users,
             SessionService sessions,
             VerificationCodeService verificationCodes,
+            VerificationSendLimits sendLimits,
             ApplicationEventPublisher events,
             Clock clock) {
         this.users = users;
         this.sessions = sessions;
         this.verificationCodes = verificationCodes;
+        this.sendLimits = sendLimits;
         this.events = events;
         this.clock = clock;
     }
@@ -55,6 +59,7 @@ public class AccountService {
         UserId userId = new UserId(user.getId());
         IssuedTokens tokens = sessions.open(userId, user.roles(), userAgent);
         events.publishEvent(new UserRegisteredEvent(userId, email, displayName, user.getCreatedAt()));
+        sendLimits.checkUser(userId);
         verificationCodes.send(userId, email);
         return tokens;
     }

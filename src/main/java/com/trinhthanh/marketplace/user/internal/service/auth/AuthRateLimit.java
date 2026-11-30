@@ -9,7 +9,10 @@ public enum AuthRateLimit {
     LOGIN_IP("login-ip"),
     LOGIN_ACCOUNT("login-account"),
     REFRESH_IP("refresh-ip"),
-    REFRESH_SESSION("refresh-session");
+    REFRESH_SESSION("refresh-session"),
+    VERIFICATION_SEND_IP("verification-send-ip"),
+    VERIFICATION_SEND_USER_MINUTE("verification-send-user-minute"),
+    VERIFICATION_SEND_USER_HOUR("verification-send-user-hour");
 
     private final String configName;
 

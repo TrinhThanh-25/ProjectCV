@@ -93,4 +93,8 @@ marketplace:
       register-ip: {requests: 5, per: 1h}
       refresh-ip: {requests: 60, per: 1m}
       refresh-session: {requests: 10, per: 1m}
+      # Sending a Verification code: the one at register counts toward the per-User limits.
+      verification-send-ip: {requests: 20, per: 1h}
+      verification-send-user-minute: {requests: 1, per: 1m}
+      verification-send-user-hour: {requests: 5, per: 1h}
 

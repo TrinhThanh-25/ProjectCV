@@ -11,11 +11,15 @@ import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.CapturedMail;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
+import com.trinhthanh.marketplace.testsupport.TestClock;
 import com.trinhthanh.marketplace.user.UserApi;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -38,12 +42,14 @@ class EmailVerificationIT {
     private final RecordingMailSender mail;
     private final UserApi users;
     private final IdentityDb db;
+    private final TestClock clock;
 
-    EmailVerificationIT(MockMvc mvc, RecordingMailSender mail, UserApi users, JdbcTemplate jdbc) {
+    EmailVerificationIT(MockMvc mvc, RecordingMailSender mail, UserApi users, JdbcTemplate jdbc, TestClock clock) {
         this.mvc = mvc;
         this.mail = mail;
         this.users = users;
         this.db = new IdentityDb(jdbc);
+        this.clock = clock;
     }
 
     private static MockHttpServletRequestBuilder verify(Tokens caller, String code) {
@@ -131,6 +137,89 @@ class EmailVerificationIT {
                 .formatHex(MessageDigest.getInstance("SHA-256").digest(code.getBytes(StandardCharsets.UTF_8)));
         assertThat(stored).isNotNull().isNotEqualTo(plainSha256).isNotEqualTo(code);
         assertThat(stored).hasSize(64);
+    }
+
+    @Test
+    @DisplayName("Verifying again once verified simply succeeds")
+    void verifyingTwice() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        Tokens caller = AuthSupport.register(mvc, email, true);
+        String code = mail.awaitTo(email).verificationCode();
+        mvc.perform(verify(caller, code)).andExpect(status().isNoContent());
+
+        // when / then even a wrong code is fine, because there is nothing left to prove
+        mvc.perform(verify(caller, code)).andExpect(status().isNoContent());
+        mvc.perform(verify(caller, wrongCodeFor(code))).andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("A code is expired after 5 minutes: 422 USER_VERIFICATION_CODE_EXPIRED")
+    void expiredCode() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        Tokens caller = AuthSupport.register(mvc, email, true);
+        String code = mail.awaitTo(email).verificationCode();
+
+        // when
+        clock.advance(Duration.ofMinutes(5).plusSeconds(1));
+
+        // then
+        mvc.perform(verify(caller, code))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("USER_VERIFICATION_CODE_EXPIRED"));
+        assertThat(isVerified(email)).isFalse();
+    }
+
+    @Test
+    @DisplayName(
+            "The 5th wrong attempt burns the code: it answers EXPIRED, since no attempt remains, and so does the right one")
+    void fiveWrongAttemptsBurnTheCode() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        Tokens caller = AuthSupport.register(mvc, email, true);
+        String code = mail.awaitTo(email).verificationCode();
+
+        // when
+        for (int attempt = 0; attempt < 4; attempt++) {
+            mvc.perform(verify(caller, wrongCodeFor(code)))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("USER_VERIFICATION_CODE_INVALID"));
+        }
+        mvc.perform(verify(caller, wrongCodeFor(code)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("USER_VERIFICATION_CODE_EXPIRED"));
+
+        // then
+        mvc.perform(verify(caller, code))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("USER_VERIFICATION_CODE_EXPIRED"));
+        assertThat(isVerified(email)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Parallel wrong guesses count at most 5 between them, so the code cannot be brute-forced in a burst")
+    void parallelGuessesAreCapped() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        Tokens caller = AuthSupport.register(mvc, email, true);
+        String code = mail.awaitTo(email).verificationCode();
+        int threads = 20;
+
+        // when
+        List<Integer> statuses = RaceSupport.raceAll(
+                threads,
+                () -> mvc.perform(verify(caller, wrongCodeFor(code)))
+                        .andReturn()
+                        .getResponse()
+                        .getStatus());
+
+        // then
+        assertThat(statuses).hasSize(threads).containsOnly(422);
+        assertThat(db.verificationAttempts(email)).isEqualTo(5);
+        mvc.perform(verify(caller, code))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("USER_VERIFICATION_CODE_EXPIRED"));
     }
 
     @Test

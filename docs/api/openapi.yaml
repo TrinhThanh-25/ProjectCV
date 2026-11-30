@@ -126,6 +126,18 @@ paths:
           description: "Verified, or already verified"
       tags:
       - email-verification-controller
+  /api/v1/me/email-verification/code:
+    post:
+      operationId: requestCode
+      responses:
+        "202":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CodeRequestedResponse"
+          description: A new code was sent; it expires at expiresAt
+      tags:
+      - email-verification-controller
   /api/v1/me/password:
     post:
       operationId: change
@@ -192,6 +204,12 @@ components:
       required:
       - currentPassword
       - newPassword
+    CodeRequestedResponse:
+      type: object
+      properties:
+        expiresAt:
+          type: string
+          format: date-time
     FieldViolation:
       type: object
       description: One rejected field.
@@ -248,6 +266,7 @@ components:
           - USER_EMAIL_TAKEN
           - USER_INVALID_CREDENTIALS
           - USER_LOGIN_LOCKED
+          - USER_NOT_FOUND
           - USER_REFRESH_TOKEN_INVALID
           - USER_SESSION_NOT_FOUND
           - USER_VERIFICATION_CODE_EXPIRED

@@ -1,7 +1,9 @@
 package com.trinhthanh.marketplace.user.internal.service.verification;
 
+import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.user.EmailVerificationRequestedEvent;
+import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.internal.entity.EmailVerificationCode;
 import com.trinhthanh.marketplace.user.internal.repository.EmailVerificationCodeRepository;
 import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
@@ -73,6 +75,27 @@ public class VerificationCodeService {
         }
         events.publishEvent(new EmailVerificationRequestedEvent(userId, email, code, expiresAt));
         return new IssuedCode(code, expiresAt);
+    }
+
+    /** Whether the User's email is already verified, so there is nothing to send. */
+    @Transactional(readOnly = true)
+    public boolean isVerified(UserId userId) {
+        return users.existsByIdAndEmailVerifiedAtIsNotNull(userId.value());
+    }
+
+    /**
+     * Replaces the User's code with a new one and publishes it for sending. The old code stops working, because there
+     * is one row per User.
+     *
+     * @throws DomainException {@code USER_EMAIL_ALREADY_VERIFIED} (409)
+     */
+    @Transactional
+    public IssuedCode request(UserId userId) {
+        var user = users.findById(userId.value()).orElseThrow(() -> new DomainException(UserErrorCode.USER_NOT_FOUND));
+        if (user.isEmailVerified()) {
+            throw new DomainException(UserErrorCode.USER_EMAIL_ALREADY_VERIFIED);
+        }
+        return storeAndPublish(userId, user.getEmail());
     }
 
     /**
