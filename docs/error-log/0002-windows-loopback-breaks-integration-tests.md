@@ -68,3 +68,7 @@ Per-class runs of the six classes above passed. Full `./mvnw verify` not green.
 ## Update 2026-11-30 (after elevated Winsock reset and reboot)
 - The assistant's own `netsh winsock reset` was refused (needs an elevated shell). The user then reported a reboot, after which the standalone `Selector.open()` check still failed with the same `Unable to establish loopback connection`. It is unknown whether the reset itself was run elevated before that reboot.
 - Next candidates: antivirus or filter driver on AF_UNIX files in the user profile, a different JDK build, or running the suite in CI or WSL/Docker.
+
+## Update 2026-12-01 (Linux machine)
+- On the Linux handoff machine (Ubuntu 24.04, OpenJDK 25.0.5, Docker with Testcontainers), the full `./mvnw verify` passed twice on `feat/accounts-and-auth`: 186 unit tests and 89 integration tests. CI on PR #7 also passed the integration job. This confirms the failure is specific to the Windows machine, not the code or the test setup.
+- Status stays open for the Windows machine. Until it is fixed, run the full gate on Linux or in CI (the "WSL/Docker" candidate above).

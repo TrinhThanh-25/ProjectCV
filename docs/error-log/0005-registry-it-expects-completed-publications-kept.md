@@ -8,8 +8,8 @@
 - **Related issue / spec:** `.scratch/email-verification-and-reset/spec.md`, [ADR-0026](../adr/0026-email-secrets-travel-in-events.md)
 - **Related commits:**
   - Introduced by: `1b098a9` docs(user): add email verification, reset and Google sign-in specs. That commit is on the old `wip/linux-handoff` branch; on `feat/accounts-and-auth` it is `feat(platform): delete completed event publications`.
-  - Fixed by: the `fix(platform): expect completed event publications to be deleted` commit that follows it
-- **Related branch / PR:** `feat/accounts-and-auth`
+  - Fixed by: `62aedbd` fix(platform): expect completed event publications to be deleted
+- **Related branch / PR:** `feat/accounts-and-auth`, [PR #7](https://github.com/TrinhThanh-25/ProjectCV/pull/7)
 
 ## What occurred
 `./mvnw verify` on the reordered branch failed in one integration test. The old `wip/linux-handoff` head had the same failure. Nobody saw it because the change came in a `docs(user)` commit, and `verify` was not run after it. The code review had already flagged that commit for changing runtime behaviour with no test.
@@ -83,4 +83,4 @@ assertThat(remaining).isZero();
 ## Verification
 - Before: `./mvnw verify` failed with the error above.
 - After: `./mvnw -Dit.test=PlatformSchemaIT verify` passes 5 tests. With the setting removed, `eventPublicationRegistryWorks` fails, so the test depends on deletion.
-- `./mvnw verify` on the branch head: see the commit.
+- `./mvnw verify` on the branch head: green (186 unit tests, 89 integration tests).

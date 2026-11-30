@@ -21,3 +21,9 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0003](0003-jwtkeyring-javadoc-missing-summary-breaks-build.md) | 2026-11-30 | JwtKeyRing Javadoc without a summary line fails the clean build | platform | medium | resolved |
 | [0004](0004-lockout-counts-failures-during-the-lock.md) | 2026-11-30 | Login lockout counted failures that arrived during the lock | user | medium | resolved |
 | [0005](0005-registry-it-expects-completed-publications-kept.md) | 2026-11-30 | Event registry test still expected completed publications to be kept | platform | medium | resolved |
+| [0006](0006-linux-build-needs-jdk-25.md) | 2026-11-30 | Build fails on the Linux machine: JDK 21 cannot compile release 25 | platform | medium | workaround |
+| [0007](0007-ci-dependency-review-forbidden.md) | 2026-12-01 | CI dependency review fails with 403: the repository's Dependency graph is off | ci | medium | open |
+| [0008](0008-nullaway-rejects-nullable-results-in-new-tests.md) | 2026-11-30 | NullAway rejects nullable Spring results in two new tests | user, platform | low | resolved |
+| [0009](0009-refresh-token-omitted-from-browser-body.md) | 2026-11-30 | `refreshToken` was left out of a browser's token response, against api.md | user | low | resolved |
+| [0010](0010-scheduler-lock-config-in-repository-package.md) | 2026-11-30 | Scheduler lock `@Configuration` placed in `internal.repository` | platform | low | resolved |
+| [0011](0011-mixed-commit-and-branch-history.md) | 2026-11-30 | Branch history mixed features: a docs commit changed runtime config, and the branch name broke git.md | repository | medium | resolved |

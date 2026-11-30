@@ -8,8 +8,8 @@
 - **Related issue / spec:** `.scratch/accounts-and-auth/issues/06-login-lockout.md`
 - **Related commits:**
   - Introduced by: `b5322e5` feat(user): add accounts and auth
-  - Fixed by: the `fix(user): stop counting failed logins while the account is locked` commit on `feat/accounts-and-auth`
-- **Related branch / PR:** `feat/accounts-and-auth`
+  - Fixed by: `e6e6833` fix(user): stop counting failed logins while the account is locked
+- **Related branch / PR:** `feat/accounts-and-auth`, [PR #7](https://github.com/TrinhThanh-25/ProjectCV/pull/7)
 
 ## What occurred
 Found in the two-axis code review of accounts-and-auth (the Spec axis). Ticket 06 says "Attempts during the lock aren't counted". When more than 5 wrong passwords for one account arrive at the same moment, the ones processed after the fifth one set the lock were still counted. The lock resets the count to 0, so these leftovers counted toward the *next* lock. Once the first lock ran out, the account locked again after fewer than 5 new failures.
@@ -88,4 +88,4 @@ int incrementFailedLogins(@Param("id") UUID id, @Param("now") Instant now);
 ## Verification
 - Before the fix: `LoginAttemptServiceIT` red (`expected: 0 but was: 1`); the 12-thread `LoginLockoutIT` test red twice (`but was: 2`).
 - After the fix: `./mvnw -Dit.test='LoginAttemptServiceIT,LoginLockoutIT,RegisterAndLoginIT,RefreshIT,SessionCleanupIT,ChangePasswordIT' verify` passes 45 tests.
-- `./mvnw spotless:apply` and `./mvnw verify`: see the commit.
+- `./mvnw spotless:apply` and `./mvnw verify`: green (186 unit tests, 89 integration tests).
