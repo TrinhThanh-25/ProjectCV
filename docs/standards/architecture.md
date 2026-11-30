@@ -59,7 +59,7 @@ One deployable Spring Boot application in one Maven module. Every top-level pack
 - **Synchronous call** to another module's `*Api` interface when the caller needs an answer now (price validation, stock reservation at checkout, verified-purchase check). *(auto: Modulith, only public API is reachable)*
 - **Domain event** for side effects after a state change (order placed → notify, payment succeeded → confirm orders, order delivered → allow review, anything → recommendation):
   - Publish with `ApplicationEventPublisher`. Handle with `@ApplicationModuleListener` (after commit, async, own transaction). *(review)*
-  - Events are durable through the Spring Modulith Event Publication Registry on Postgres. *(config)*
+  - Events are durable through the Spring Modulith Event Publication Registry on Postgres. Completed publications are deleted ([ADR-0026](../adr/0026-email-secrets-travel-in-events.md)). *(config)*
   - Event payloads are immutable records in the publisher's public API, named in the past tense with the `Event` suffix (`OrderPlacedEvent`), carrying IDs and essential values, never entities. *(auto: ArchUnit rule 10; naming: review)*
   - Every listener MUST be idempotent: delivery is at-least-once. *(review)*
 - No external message broker. *(review)*

@@ -3,6 +3,7 @@
 Rationale:
 - [ADR-0006](../adr/0006-jwt-with-rotating-refresh-tokens.md): tokens
 - [ADR-0011](../adr/0011-self-service-seller-registration.md): seller registration
+- [ADR-0026](../adr/0026-email-secrets-travel-in-events.md): verification codes and reset tokens in events
 
 ## Authentication
 
@@ -32,8 +33,12 @@ Rationale:
 
 ### Login and account
 - **Login methods:** email + password, and Google login (OAuth2 client). The Google callback issues our own tokens. *(review)*
-- **Email verification:** required before checkout. Verification tokens are valid for 5 minutes. *(auto: test)*
-- **Password reset tokens:** single-use, valid for 30 minutes, stored hashed. *(auto: test)*
+- **Email verification:** required before checkout and seller registration (403 `USER_EMAIL_NOT_VERIFIED`). *(auto: test)*
+  - A Verification code is 6 digits, valid for 5 minutes, and burned after 5 wrong attempts. *(auto: test)*
+  - It's stored as an HMAC-SHA256 with a server secret, never as a plain hash. *(review)*
+  - Only the newest code a User was sent is valid. *(auto: test)*
+- **Password reset tokens:** 256-bit random, single-use, valid for 30 minutes, stored as SHA-256. Only the newest one is valid. *(auto: test)*
+- **Secrets in events:** the plaintext code or token travels only in its `*RequestedEvent` to `notification`. Completed event publications are deleted, and a code or token is never logged. *(review)*
 - **Password hashing:** Argon2id behind `DelegatingPasswordEncoder`. *(review)*
 
 ## Authorization
@@ -64,10 +69,14 @@ Rationale:
   | register | 5 / hour | — |
   | refresh | 60 / minute | 10 / minute per Session |
   | password reset request | 10 / hour | 3 / hour per email |
+  | password reset submit | 20 / hour | — |
+  | send Verification code (including the one sent at register) | 20 / hour | 1 / minute and 5 / hour per User |
+
+  A wrong Verification code needs no separate limit: 5 wrong attempts burn the code, and a new one costs a send.
 
   Review creation and checkout values are still open.
 - **Client IP:** the per-IP limits key on `request.getRemoteAddr()`. Behind Caddy the TCP peer is the proxy, so Tomcat's `RemoteIpValve` (`server.tomcat.remoteip`) takes the client from `X-Forwarded-For` only when the peer is an internal proxy (loopback and private ranges, which covers the Docker network). From any other peer the header is ignored, so a client cannot choose its own IP. *(config)*
-- **Login lockout:** after 5 consecutive failed login attempts on one account, login is blocked for a fixed 15 minutes, even with the right password (423 `USER_LOGIN_LOCKED` with `Retry-After`). A success resets the count. A wrong current password on password change counts as a failed attempt, and a locked account can't change its password. An unknown email returns the same 401 as a wrong password, after a dummy hash so the timing matches. *(auto: test)*
+- **Login lockout:** after 5 consecutive failed login attempts on one account, login is blocked for a fixed 15 minutes, even with the right password (423 `USER_LOGIN_LOCKED` with `Retry-After`). A success resets the count. A wrong current password on password change counts as a failed attempt, and a locked account can't change its password. An unknown email returns the same 401 as a wrong password, after a dummy hash so the timing matches. A Password reset clears the lockout. *(auto: test)*
   - **Accepted risks:** the lockout is keyed only by account, so anyone who knows an email can keep that account locked out of login. Existing Sessions keep working and a Password reset lifts the lock. A 423 also tells the caller that the email has an account, as register's 409 already does. Both are accepted at this scale. *(review)*
 - **Request size:** maximum request size limits are configured. *(config)*
 
