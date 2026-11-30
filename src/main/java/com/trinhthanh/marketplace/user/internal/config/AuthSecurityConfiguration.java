@@ -30,7 +30,8 @@ class AuthSecurityConfiguration {
         api.common(http.securityMatcher("/api/v1/auth/**"))
                 .authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ERROR)
                         .permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login")
+                        .requestMatchers(
+                                HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh")
                         .permitAll()
                         .anyRequest()
                         .denyAll())

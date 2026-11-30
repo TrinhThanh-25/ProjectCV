@@ -7,11 +7,14 @@ import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.shared.security.Role;
 import com.trinhthanh.marketplace.user.internal.entity.RefreshToken;
 import com.trinhthanh.marketplace.user.internal.entity.Session;
+import com.trinhthanh.marketplace.user.internal.entity.User;
 import com.trinhthanh.marketplace.user.internal.repository.RefreshTokenRepository;
 import com.trinhthanh.marketplace.user.internal.repository.SessionRepository;
+import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -33,13 +36,19 @@ public class SessionService {
 
     private final SessionRepository sessions;
     private final RefreshTokenRepository tokens;
+    private final UserRepository users;
     private final AccessTokenApi accessTokens;
     private final Clock clock;
 
     public SessionService(
-            SessionRepository sessions, RefreshTokenRepository tokens, AccessTokenApi accessTokens, Clock clock) {
+            SessionRepository sessions,
+            RefreshTokenRepository tokens,
+            UserRepository users,
+            AccessTokenApi accessTokens,
+            Clock clock) {
         this.sessions = sessions;
         this.tokens = tokens;
+        this.users = users;
         this.accessTokens = accessTokens;
         this.clock = clock;
     }
@@ -50,6 +59,42 @@ public class SessionService {
         Instant now = clock.instant();
         Session session = sessions.save(Session.open(userId.value(), truncate(userAgent), now, now.plus(LIFETIME)));
         return issue(userId, roles, session.getId());
+    }
+
+    /**
+     * Swaps a refresh token for a new pair. Empty when the token is unknown, or its Session is revoked or expired, or
+     * the token was already used. A used token revokes the whole Session: there is no grace window.
+     */
+    @Transactional
+    public Optional<IssuedTokens> rotate(String rawToken) {
+        Instant now = clock.instant();
+        Optional<RefreshToken> found = tokens.findByTokenHash(RefreshTokens.hash(rawToken));
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        UUID tokenId = found.get().getId();
+        UUID sessionId = found.get().getSessionId();
+        Optional<Session> session = sessions.findById(sessionId);
+        if (session.isEmpty()
+                || session.get().getRevokedAt() != null
+                || !session.get().getExpiresAt().isAfter(now)) {
+            return Optional.empty();
+        }
+        UUID userId = session.get().getUserId();
+        // Of two requests with one token, exactly one gets a row here. The other is reuse.
+        if (tokens.markUsed(tokenId, now) == 0) {
+            sessions.revoke(sessionId, now);
+            return Optional.empty();
+        }
+        Optional<User> user = users.findWithRolesById(userId);
+        if (user.isEmpty()) {
+            return Optional.empty();
+        }
+        // Zero rows: a Suspension or a logout revoked the Session after the check above.
+        if (sessions.slide(sessionId, now, now.plus(LIFETIME)) == 0) {
+            return Optional.empty();
+        }
+        return Optional.of(issue(new UserId(userId), user.get().roles(), sessionId));
     }
 
     private IssuedTokens issue(UserId userId, Set<Role> roles, UUID sessionId) {

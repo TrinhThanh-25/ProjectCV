@@ -26,12 +26,15 @@ public class AuthService {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final AccountService accounts;
+    private final SessionService sessions;
     private final String dummyHash;
 
-    public AuthService(UserRepository users, PasswordEncoder passwordEncoder, AccountService accounts) {
+    public AuthService(
+            UserRepository users, PasswordEncoder passwordEncoder, AccountService accounts, SessionService sessions) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.accounts = accounts;
+        this.sessions = sessions;
         // A hash of nothing real, checked when the email is unknown so the answer takes as long as a wrong password.
         this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
@@ -66,7 +69,19 @@ public class AuthService {
         return accounts.signIn(new UserId(user.getId()), user.roles(), userAgent);
     }
 
+    /** Swaps a refresh token for new tokens. Any failure is 401 {@code USER_REFRESH_TOKEN_INVALID}. */
+    public IssuedTokens refresh(@Nullable String refreshToken, String clientIp) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw refreshTokenInvalid();
+        }
+        return sessions.rotate(refreshToken).orElseThrow(AuthService::refreshTokenInvalid);
+    }
+
     static DomainException invalidCredentials() {
         return new DomainException(UserErrorCode.USER_INVALID_CREDENTIALS);
+    }
+
+    static DomainException refreshTokenInvalid() {
+        return new DomainException(UserErrorCode.USER_REFRESH_TOKEN_INVALID);
     }
 }

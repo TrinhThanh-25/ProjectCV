@@ -1,6 +1,11 @@
 package com.trinhthanh.marketplace.testsupport;
 
+import com.nimbusds.jwt.SignedJWT;
+import java.sql.Timestamp;
+import java.text.ParseException;
+import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Reads and sets up rows of the {@code identity} schema, for tests that need to see or age what the API stored. */
@@ -12,8 +17,47 @@ public final class IdentityDb {
         this.jdbc = jdbc;
     }
 
+    public static String sessionIdOf(String accessToken) throws ParseException {
+        return (String) SignedJWT.parse(accessToken).getJWTClaimsSet().getClaim("sid");
+    }
+
     public String userId(String email) {
         return jdbc.queryForObject("select id::text from identity.users where email = ?", String.class, email);
+    }
+
+    public List<String> sessionIds(String email) {
+        return jdbc.query(
+                "select id::text from identity.sessions where user_id = ?::uuid order by created_at, id",
+                (rs, row) -> rs.getString(1),
+                userId(email));
+    }
+
+    public void setSessionExpiry(String sessionId, Instant expiresAt) {
+        jdbc.update(
+                "update identity.sessions set expires_at = ? where id = ?::uuid", Timestamp.from(expiresAt), sessionId);
+    }
+
+    public void setSessionRevoked(String sessionId, Instant revokedAt) {
+        jdbc.update(
+                "update identity.sessions set revoked_at = ? where id = ?::uuid", Timestamp.from(revokedAt), sessionId);
+    }
+
+    public Instant sessionExpiry(String sessionId) {
+        return instant("select expires_at from identity.sessions where id = ?::uuid", sessionId);
+    }
+
+    public Instant sessionLastUsed(String sessionId) {
+        return instant("select last_used_at from identity.sessions where id = ?::uuid", sessionId);
+    }
+
+    public @Nullable Instant sessionRevokedAt(String sessionId) {
+        return nullableInstant("select revoked_at from identity.sessions where id = ?::uuid", sessionId);
+    }
+
+    public int tokenCount(String sessionId) {
+        Integer count = jdbc.queryForObject(
+                "select count(*) from identity.refresh_tokens where session_id = ?::uuid", Integer.class, sessionId);
+        return count == null ? 0 : count;
     }
 
     /** The User's roles, in alphabetical order. */
@@ -33,5 +77,18 @@ public final class IdentityDb {
                 id,
                 email);
         return id;
+    }
+
+    private Instant instant(String sql, String arg) {
+        Instant value = nullableInstant(sql, arg);
+        if (value == null) {
+            throw new IllegalStateException("No value for " + sql);
+        }
+        return value;
+    }
+
+    private @Nullable Instant nullableInstant(String sql, String arg) {
+        Timestamp value = jdbc.queryForObject(sql, Timestamp.class, arg);
+        return value == null ? null : value.toInstant();
     }
 }

@@ -1,13 +1,17 @@
 package com.trinhthanh.marketplace.user.internal.web.buyer;
 
+import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.internal.service.auth.AuthService;
 import com.trinhthanh.marketplace.user.internal.service.session.IssuedTokens;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -44,6 +48,25 @@ class AuthController {
             @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) @Nullable String userAgent) {
         IssuedTokens tokens = auth.login(request.email(), request.password(), userAgent, http.getRemoteAddr());
         return deliver(HttpStatus.OK, tokens, RefreshCookies.isMobile(clientType));
+    }
+
+    @PostMapping("/refresh")
+    ResponseEntity<TokenResponse> refresh(
+            @RequestBody(required = false) @Nullable RefreshRequest body,
+            @CookieValue(value = RefreshCookies.NAME, required = false) @Nullable String cookie,
+            HttpServletRequest http,
+            @RequestHeader(value = RefreshCookies.CLIENT_TYPE_HEADER, required = false) @Nullable String clientType) {
+        boolean mobile = RefreshCookies.isMobile(clientType);
+        String presented = mobile ? (body == null ? null : body.refreshToken()) : cookie;
+        try {
+            return deliver(HttpStatus.OK, auth.refresh(presented, http.getRemoteAddr()), mobile);
+        } catch (DomainException e) {
+            if (e.code() == UserErrorCode.USER_REFRESH_TOKEN_INVALID) {
+                // A failed refresh also removes the cookie, so a browser stops sending a token that is dead.
+                throw new DomainException(e.code(), Map.of(HttpHeaders.SET_COOKIE, RefreshCookies.clear()));
+            }
+            throw e;
+        }
     }
 
     private static ResponseEntity<TokenResponse> deliver(HttpStatus status, IssuedTokens tokens, boolean mobile) {

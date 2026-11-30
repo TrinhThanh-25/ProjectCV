@@ -17,4 +17,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     /** The roles are fetched with the user, because they go into the access token. */
     @EntityGraph(attributePaths = "roles")
     Optional<User> findByEmail(String email);
+
+    @EntityGraph(attributePaths = "roles")
+    Optional<User> findWithRolesById(UUID id);
 }

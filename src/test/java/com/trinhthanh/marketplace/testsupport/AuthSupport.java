@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.testsupport;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.jayway.jsonpath.JsonPath;
+import jakarta.servlet.http.Cookie;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
@@ -59,6 +60,11 @@ public final class AuthSupport {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"refreshToken":"%s"}""".formatted(refreshToken));
+    }
+
+    /** A refresh as a browser: the token is in the cookie, and there is no body. */
+    public static MockHttpServletRequestBuilder browserRefresh(String refreshToken) {
+        return post("/api/v1/auth/refresh").cookie(new Cookie(COOKIE_NAME, refreshToken));
     }
 
     public static MockHttpServletRequestBuilder client(MockHttpServletRequestBuilder request, boolean mobile) {

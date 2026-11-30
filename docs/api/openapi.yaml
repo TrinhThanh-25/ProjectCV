@@ -39,6 +39,38 @@ paths:
           description: OK
       tags:
       - auth-controller
+  /api/v1/auth/refresh:
+    post:
+      operationId: refresh
+      parameters:
+      - in: cookie
+        name: refresh_token
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: header
+        name: X-Client-Type
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+          description: OK
+      tags:
+      - auth-controller
   /api/v1/auth/register:
     post:
       operationId: register
@@ -126,6 +158,7 @@ components:
           - UNSUPPORTED_MEDIA_TYPE
           - USER_EMAIL_TAKEN
           - USER_INVALID_CREDENTIALS
+          - USER_REFRESH_TOKEN_INVALID
           - VALIDATION_FAILED
         detail:
           type: string
@@ -158,6 +191,11 @@ components:
       - status
       - title
       - type
+    RefreshRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
     RegisterRequest:
       type: object
       properties:
