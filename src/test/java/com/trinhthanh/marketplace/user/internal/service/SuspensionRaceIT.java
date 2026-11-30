@@ -7,8 +7,10 @@ import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
+import com.trinhthanh.marketplace.testsupport.CapturedMail;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
 import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.internal.service.admin.AdminBootstrapService;
 import com.trinhthanh.marketplace.user.internal.service.admin.AdminUserService;
@@ -47,6 +49,7 @@ class SuspensionRaceIT {
     private static final long HOLD_SECONDS = 2;
 
     private final MockMvc mvc;
+    private final RecordingMailSender mail;
     private final AdminUserService adminUsers;
     private final AdminBootstrapService bootstrap;
     private final TransactionTemplate transaction;
@@ -55,11 +58,13 @@ class SuspensionRaceIT {
 
     SuspensionRaceIT(
             MockMvc mvc,
+            RecordingMailSender mail,
             AdminUserService adminUsers,
             AdminBootstrapService bootstrap,
             PlatformTransactionManager transactions,
             JdbcTemplate jdbc) {
         this.mvc = mvc;
+        this.mail = mail;
         this.adminUsers = adminUsers;
         this.bootstrap = bootstrap;
         this.transaction = new TransactionTemplate(transactions);
@@ -177,6 +182,33 @@ class SuspensionRaceIT {
     }
 
     @Test
+    @DisplayName("A Password reset that runs while a suspend is uncommitted is refused and changes nothing")
+    void resetWaitsForAnOpenSuspend() throws Exception {
+        // given a User with a Reset link
+        String email = AuthSupport.newEmail();
+        AuthSupport.register(mvc, email, true);
+        mvc.perform(AuthSupport.resetRequest(email));
+        String token = mail.awaitTo(
+                        email, (CapturedMail m) -> m.text() != null && m.text().contains("/reset-password?token="))
+                .resetToken();
+        UserId target = idOf(db, email);
+
+        // when the suspend is held open while the link is used
+        Future<Integer> reset = race(
+                () -> adminUsers.suspend(anAdmin(), target, REASON),
+                () -> mvc.perform(AuthSupport.resetSubmit(token, NEW_PASSWORD))
+                        .andReturn()
+                        .getResponse()
+                        .getStatus());
+
+        // then the reset was refused, and the password, the lockout and the email are as they were
+        assertThat(reset.get()).isEqualTo(403);
+        assertThat(db.emailVerified(email)).isFalse();
+        assertThat(loginStatus(email, NEW_PASSWORD)).isEqualTo(401);
+        assertThat(loginStatus(email, AuthSupport.PASSWORD)).isEqualTo(403);
+    }
+
+    @Test
     @DisplayName("A password change that runs while a suspend is uncommitted is refused and changes nothing")
     void changeWaitsForAnOpenSuspend() throws Exception {
         // given a signed-in User
@@ -224,5 +256,29 @@ class SuspensionRaceIT {
         // then the login was refused, and the Suspension left no live Session behind
         assertThat(login.get()).isEqualTo(403);
         assertNoLiveSession(email);
+    }
+
+    @Test
+    @DisplayName("A Reset link request that runs while a suspend is uncommitted stores no token and sends no email")
+    void resetRequestWaitsForAnOpenSuspend() throws Exception {
+        // given a User with no Reset link
+        String email = AuthSupport.newEmail();
+        AuthSupport.register(mvc, email, true);
+        UserId target = idOf(db, email);
+
+        // when the suspend is held open while a Reset link is requested for the email
+        Future<Integer> request = race(
+                () -> adminUsers.suspend(anAdmin(), target, REASON),
+                () -> mvc.perform(AuthSupport.resetRequest(email))
+                        .andReturn()
+                        .getResponse()
+                        .getStatus());
+
+        // then the answer is the same 202, but no token was stored and no Reset email went out
+        assertThat(request.get()).isEqualTo(202);
+        assertThat(db.resetTokenHash(email)).isNull();
+        Thread.sleep(500);
+        assertThat(mail.sentTo(email))
+                .noneMatch(m -> m.text() != null && m.text().contains("/reset-password?token="));
     }
 }
