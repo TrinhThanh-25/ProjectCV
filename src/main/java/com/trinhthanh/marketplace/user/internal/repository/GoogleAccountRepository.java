@@ -9,4 +9,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface GoogleAccountRepository extends JpaRepository<GoogleAccount, UUID> {
 
     Optional<GoogleAccount> findByGoogleSub(String googleSub);
+
+    Optional<GoogleAccount> findByUserId(UUID userId);
 }

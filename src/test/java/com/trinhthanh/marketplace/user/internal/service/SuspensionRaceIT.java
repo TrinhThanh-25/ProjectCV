@@ -287,6 +287,22 @@ class SuspensionRaceIT {
     }
 
     @Test
+    @DisplayName("A Google sign-in that links an existing User while a suspend is uncommitted is refused")
+    void googleLinkWaitsForAnOpenSuspend() throws Exception {
+        // given a User who registered with a password and has no Google account yet
+        TestGoogleIdToken.Builder token = TestGoogleIdToken.token();
+        AuthSupport.register(mvc, token.email(), true);
+        UserId target = idOf(db, token.email());
+
+        // when the suspend is held open while a Google sign-in for the same email links the account
+        Future<Integer> link = race(() -> adminUsers.suspend(anAdmin(), target, REASON), () -> googleStatus(token));
+
+        // then the sign-in was refused, nothing was linked, and no live Session survives
+        assertThat(link.get()).isEqualTo(403);
+        assertNoLiveSession(token.email());
+    }
+
+    @Test
     @DisplayName("A Reset link request that runs while a suspend is uncommitted stores no token and sends no email")
     void resetRequestWaitsForAnOpenSuspend() throws Exception {
         // given a User with no Reset link
