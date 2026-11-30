@@ -18,7 +18,7 @@ import org.springframework.data.repository.query.Param;
  * Users. The lockout counters and the password hash change by one UPDATE each, so a concurrent change cannot be
  * overwritten by a stale entity (concurrency.md). {@code versioned} keeps the row's version moving.
  */
-public interface UserRepository extends JpaRepository<User, UUID> {
+public interface UserRepository extends JpaRepository<User, UUID>, AdminUserListRepository {
 
     boolean existsByEmail(String email);
 
