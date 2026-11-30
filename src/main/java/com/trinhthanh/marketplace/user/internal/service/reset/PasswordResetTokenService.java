@@ -87,4 +87,10 @@ public class PasswordResetTokenService {
         UserId user = new UserId(userId);
         sessions.revokeAll(user);
     }
+
+    /** Deletes one batch of Reset links that expired before {@code cutoff}. Returns how many went. */
+    @Transactional
+    public int deleteExpiredBatch(Instant cutoff, int batchSize) {
+        return tokens.deleteExpiredBatch(cutoff, batchSize);
+    }
 }

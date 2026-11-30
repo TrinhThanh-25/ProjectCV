@@ -40,4 +40,20 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
             returning user_id
             """, nativeQuery = true)
     Optional<UUID> consume(@Param("hash") String hash, @Param("now") Instant now);
+
+    /**
+     * Deletes one batch of rows that expired before {@code cutoff}, skipping rows another instance holds
+     * (concurrency.md#scheduled-jobs). Returns how many went.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            delete from identity.password_reset_tokens
+            where id in (
+                select id from identity.password_reset_tokens
+                where expires_at < :cutoff
+                order by id
+                limit :batchSize
+                for update skip locked)
+            """, nativeQuery = true)
+    int deleteExpiredBatch(@Param("cutoff") Instant cutoff, @Param("batchSize") int batchSize);
 }

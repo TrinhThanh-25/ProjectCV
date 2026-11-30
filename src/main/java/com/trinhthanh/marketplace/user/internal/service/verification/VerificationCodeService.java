@@ -125,4 +125,10 @@ public class VerificationCodeService {
         users.markEmailVerified(userId.value(), now);
         return Check.VERIFIED;
     }
+
+    /** Deletes one batch of Verification codes that expired before {@code cutoff}. Returns how many went. */
+    @Transactional
+    public int deleteExpiredBatch(Instant cutoff, int batchSize) {
+        return codes.deleteExpiredBatch(cutoff, batchSize);
+    }
 }
