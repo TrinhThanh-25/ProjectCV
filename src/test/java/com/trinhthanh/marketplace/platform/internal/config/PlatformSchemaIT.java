@@ -3,8 +3,8 @@ package com.trinhthanh.marketplace.platform.internal.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -160,7 +160,7 @@ class PlatformSchemaIT {
                         .usingDbTime()
                         .build());
         LockConfiguration job =
-                new LockConfiguration(Instant.now(), "nightly-job", Duration.ofMinutes(5), Duration.ZERO);
+                new LockConfiguration(TestInfrastructure.NOW, "nightly-job", Duration.ofMinutes(5), Duration.ZERO);
 
         // when
         Optional<SimpleLock> first = provider.lock(job);
