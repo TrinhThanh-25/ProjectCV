@@ -220,6 +220,18 @@ class ProblemDetailsAdviceTest {
     }
 
     @Test
+    @DisplayName("A domain exception's response headers are written onto the problem response")
+    void domainExceptionHeaders() throws Exception {
+        // when
+        ResultActions result = mvc.perform(get("/api/v1/me/busy"));
+
+        // then
+        problem(result, 429, "PROBE_BUSY")
+                .andExpect(header().string("Retry-After", "30"))
+                .andExpect(header().string("X-Probe", "busy"));
+    }
+
+    @Test
     @DisplayName("A missing domain resource answers with its module's 404 code")
     void resourceNotFound() throws Exception {
         // when
