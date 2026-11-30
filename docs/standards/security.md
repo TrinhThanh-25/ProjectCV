@@ -10,7 +10,7 @@ Rationale:
 - A self-issued JWT, valid for 15 minutes. *(review)*
 - Signed with RS256 and verified by Spring `oauth2-resource-server`. *(review)*
 - Tokens carry a `kid` header so keys can be rotated. *(review)*
-- Claims: `sub` (User ID), `roles`, `sid` (the Session, i.e. the refresh-token family), `iss`, `iat`, `exp`. No email or other PII. *(API test)*
+- Claims: `sub` (User ID), `roles`, `sid` (the Session), `iss`, `iat`, `exp`. No email or other PII. *(API test)*
 - The current Session is read from `sid`. Logout, password change and the sessions list's `current` flag rely on it, because the refresh cookie never reaches those endpoints. *(review)*
 - Revocation is not checked per request: an access token stays valid until it expires, at most 15 minutes after its Session is revoked. *(review)*
 
@@ -19,8 +19,8 @@ Rationale:
 - Valid for 30 days, sliding: each rotation issues a token valid for another 30 days, so a Session idle for 30 days expires. *(auto: test)*
 - Stored hashed in the database. *(review)*
 - Rotated on every use. *(auto: test)*
-- Reuse detection: a refresh token presented a second time revokes its whole token family. There is no grace window: two concurrent refreshes with the same token count as reuse, so clients MUST run one refresh at a time. *(auto: test)*
-- Logout revokes the current token family. Password change revokes every family except the caller's current one. *(auto: test)*
+- Reuse detection: a refresh token presented a second time revokes its whole Session. There is no grace window: two concurrent refreshes with the same token count as reuse, so clients MUST run one refresh at a time. *(auto: test)*
+- Logout revokes the current Session. Password change revokes every Session except the caller's current one. *(auto: test)*
 
 ### Token delivery
 - The client type comes from the `X-Client-Type` request header: `mobile` means a mobile client; a missing header or any other value means a browser client. *(API test)*
@@ -68,6 +68,7 @@ Rationale:
   Review creation and checkout values are still open.
 - **Client IP:** the per-IP limits key on `request.getRemoteAddr()`. Behind Caddy the TCP peer is the proxy, so Tomcat's `RemoteIpValve` (`server.tomcat.remoteip`) takes the client from `X-Forwarded-For` only when the peer is an internal proxy (loopback and private ranges, which covers the Docker network). From any other peer the header is ignored, so a client cannot choose its own IP. *(config)*
 - **Login lockout:** after 5 consecutive failed login attempts on one account, login is blocked for a fixed 15 minutes, even with the right password (423 `USER_LOGIN_LOCKED` with `Retry-After`). A success resets the count. A wrong current password on password change counts as a failed attempt, and a locked account can't change its password. An unknown email returns the same 401 as a wrong password, after a dummy hash so the timing matches. *(auto: test)*
+  - **Accepted risks:** the lockout is keyed only by account, so anyone who knows an email can keep that account locked out of login. Existing Sessions keep working and a Password reset lifts the lock. A 423 also tells the caller that the email has an account, as register's 409 already does. Both are accepted at this scale. *(review)*
 - **Request size:** maximum request size limits are configured. *(config)*
 
 ## Secrets
