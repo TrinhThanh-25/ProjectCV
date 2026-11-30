@@ -61,6 +61,12 @@ public class SessionService {
         return issue(userId, roles, session.getId());
     }
 
+    /** The Session a refresh token belongs to, if the token is known. Lets the caller rate-limit per Session. */
+    @Transactional(readOnly = true)
+    public Optional<SessionId> sessionOfToken(String rawToken) {
+        return tokens.findByTokenHash(RefreshTokens.hash(rawToken)).map(token -> new SessionId(token.getSessionId()));
+    }
+
     /**
      * Swaps a refresh token for a new pair. Empty when the token is unknown, or its Session is revoked or expired, or
      * the token was already used. A used token revokes the whole Session: there is no grace window.

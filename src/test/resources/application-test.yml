@@ -6,3 +6,11 @@ spring:
   datasource:
     hikari:
       maximum-pool-size: 4
+marketplace:
+  rate-limit:
+    limits:
+      login-ip: {requests: 100000, per: 1m}
+      login-account: {requests: 100000, per: 1m}
+      register-ip: {requests: 100000, per: 1h}
+      refresh-ip: {requests: 100000, per: 1m}
+      refresh-session: {requests: 100000, per: 1m}

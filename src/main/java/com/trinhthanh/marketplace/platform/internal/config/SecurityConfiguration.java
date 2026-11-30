@@ -41,7 +41,12 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  */
 @Configuration(proxyBeanMethods = false)
 @EnableMethodSecurity
-@EnableConfigurationProperties({JwtProperties.class, CorsProperties.class, HttpLimitsProperties.class})
+@EnableConfigurationProperties({
+    JwtProperties.class,
+    CorsProperties.class,
+    HttpLimitsProperties.class,
+    RateLimitProperties.class
+})
 class SecurityConfiguration {
 
     private static final Duration CORS_MAX_AGE = Duration.ofHours(1);

@@ -51,6 +51,13 @@ server:
   max-http-request-header-size: 16KB
   tomcat:
     max-http-form-post-size: 64KB
+    remoteip:
+      # Client IP behind Caddy (security.md#abuse-protection). The TCP peer is the proxy, so Tomcat reads the client
+      # from X-Forwarded-For, and only when the peer is an internal proxy (loopback and private ranges, the Docker
+      # network). A request that reaches the app from anywhere else cannot choose its own IP: the header is ignored,
+      # and request.getRemoteAddr() is the real peer. The rate limits key on that address.
+      remote-ip-header: X-Forwarded-For
+      protocol-header: X-Forwarded-Proto
 
 springdoc:
   # ADR-0020: deterministic output for the committed spec. The docs are switched off in prod (application-prod.yml).
@@ -62,3 +69,13 @@ marketplace:
     allowed-origins: http://localhost:3000
   http:
     max-request-body-size: 1MB
+  rate-limit:
+    # security.md#abuse-protection. Bucket4j, in memory. "requests" per "per", refilled steadily, per key (an IP, a
+    # normalised email or a Session). Review creation and checkout are still open decisions.
+    limits:
+      login-ip: {requests: 20, per: 1m}
+      login-account: {requests: 10, per: 1m}
+      register-ip: {requests: 5, per: 1h}
+      refresh-ip: {requests: 60, per: 1m}
+      refresh-session: {requests: 10, per: 1m}
+
