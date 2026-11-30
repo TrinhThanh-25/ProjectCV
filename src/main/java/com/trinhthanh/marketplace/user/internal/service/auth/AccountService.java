@@ -9,6 +9,7 @@ import com.trinhthanh.marketplace.user.internal.entity.User;
 import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.user.internal.service.session.IssuedTokens;
 import com.trinhthanh.marketplace.user.internal.service.session.SessionService;
+import java.time.Clock;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -22,11 +23,14 @@ public class AccountService {
     private final UserRepository users;
     private final SessionService sessions;
     private final ApplicationEventPublisher events;
+    private final Clock clock;
 
-    public AccountService(UserRepository users, SessionService sessions, ApplicationEventPublisher events) {
+    public AccountService(
+            UserRepository users, SessionService sessions, ApplicationEventPublisher events, Clock clock) {
         this.users = users;
         this.sessions = sessions;
         this.events = events;
+        this.clock = clock;
     }
 
     /** Creates the account as a BUYER, opens its first Session, and publishes {@link UserRegisteredEvent}. */
@@ -45,6 +49,7 @@ public class AccountService {
     /** A correct password: opens a Session, and clears the failure count. */
     @Transactional
     public IssuedTokens signIn(UserId userId, Set<Role> roles, @Nullable String userAgent) {
+        users.resetFailedLogins(userId.value(), clock.instant());
         return sessions.open(userId, roles, userAgent);
     }
 

@@ -60,6 +60,23 @@ public final class IdentityDb {
         return count == null ? 0 : count;
     }
 
+    public int failedLogins(String email) {
+        Integer count = jdbc.queryForObject(
+                "select failed_login_count from identity.users where email = ?", Integer.class, email);
+        return count == null ? 0 : count;
+    }
+
+    public @Nullable Instant lockedUntil(String email) {
+        return nullableInstant("select locked_until from identity.users where email = ?", email);
+    }
+
+    public void lockUntil(String email, @Nullable Instant until) {
+        jdbc.update(
+                "update identity.users set locked_until = ? where email = ?",
+                until == null ? null : Timestamp.from(until),
+                email);
+    }
+
     /** The User's roles, in alphabetical order. */
     public List<String> roles(String email) {
         return jdbc.query(

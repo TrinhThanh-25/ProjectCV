@@ -6,6 +6,7 @@ import com.trinhthanh.marketplace.shared.error.ErrorCode;
 public enum UserErrorCode implements ErrorCode {
     USER_EMAIL_TAKEN(409, "An account with this email already exists."),
     USER_INVALID_CREDENTIALS(401, "The email or the password is wrong."),
+    USER_LOGIN_LOCKED(423, "Too many failed sign-in attempts. Try again later."),
     USER_REFRESH_TOKEN_INVALID(401, "The refresh token is missing, unknown, expired, revoked or already used."),
     USER_SESSION_NOT_FOUND(404, "The session does not exist.");
 

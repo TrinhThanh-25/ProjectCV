@@ -202,6 +202,7 @@ components:
           - UNSUPPORTED_MEDIA_TYPE
           - USER_EMAIL_TAKEN
           - USER_INVALID_CREDENTIALS
+          - USER_LOGIN_LOCKED
           - USER_REFRESH_TOKEN_INVALID
           - USER_SESSION_NOT_FOUND
           - VALIDATION_FAILED

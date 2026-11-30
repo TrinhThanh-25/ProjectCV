@@ -27,14 +27,20 @@ public class AuthService {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final AccountService accounts;
+    private final LoginAttemptService attempts;
     private final SessionService sessions;
     private final String dummyHash;
 
     public AuthService(
-            UserRepository users, PasswordEncoder passwordEncoder, AccountService accounts, SessionService sessions) {
+            UserRepository users,
+            PasswordEncoder passwordEncoder,
+            AccountService accounts,
+            LoginAttemptService attempts,
+            SessionService sessions) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.accounts = accounts;
+        this.attempts = attempts;
         this.sessions = sessions;
         // A hash of nothing real, checked when the email is unknown so the answer takes as long as a wrong password.
         this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
@@ -64,7 +70,9 @@ public class AuthService {
         }
         User user = found.get();
         String hash = user.getPasswordHash();
+        attempts.ensureNotLocked(user);
         if (!passwordEncoder.matches(password, hash)) {
+            attempts.recordFailure(user.getId());
             throw invalidCredentials();
         }
         return accounts.signIn(new UserId(user.getId()), user.roles(), userAgent);
