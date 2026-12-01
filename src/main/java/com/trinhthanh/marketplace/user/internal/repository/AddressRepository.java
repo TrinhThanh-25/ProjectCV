@@ -11,7 +11,7 @@ import org.springframework.data.repository.query.Param;
 /** Addresses. Every read is scoped to the owning User, so another User's Address is never found. */
 public interface AddressRepository extends JpaRepository<Address, UUID> {
 
-    boolean existsByUserId(UUID userId);
+    long countByUserId(UUID userId);
 
     /** The User's Addresses: the Default address first, then the newest created, the higher ID breaking a tie. */
     @Query("""

@@ -1,6 +1,8 @@
 package com.trinhthanh.marketplace.user.internal.service;
 
+import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.internal.entity.Address;
 import com.trinhthanh.marketplace.user.internal.repository.AddressRepository;
 import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
@@ -13,6 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AddressService {
 
+    /** The most Addresses one User keeps. */
+    static final int MAX_ADDRESSES = 10;
+
     private final AddressRepository addresses;
     private final UserRepository users;
 
@@ -21,14 +26,18 @@ public class AddressService {
         this.users = users;
     }
 
-    /** Saves an Address. The User's first Address becomes the Default address. */
+    /** Saves an Address, up to {@value #MAX_ADDRESSES} per User. The User's first Address becomes the Default address. */
     @Transactional
     public AddressView create(UserId userId, String recipientName, String phone, String line) {
         // Serialise this User's address writes, so two first creates cannot both become the default.
         users.lockById(userId.value());
-        boolean first = !addresses.existsByUserId(userId.value());
-        Address saved = addresses.save(Address.create(userId.value(), recipientName, phone, line, first));
-        return AddressQueryService.view(saved);
+        long saved = addresses.countByUserId(userId.value());
+        if (saved >= MAX_ADDRESSES) {
+            throw new DomainException(UserErrorCode.USER_ADDRESS_LIMIT_REACHED);
+        }
+        boolean first = saved == 0;
+        Address created = addresses.save(Address.create(userId.value(), recipientName, phone, line, first));
+        return AddressQueryService.view(created);
     }
 
     /** Replaces an Address's fields, last write wins. Empty when it is unknown or another User's. */
