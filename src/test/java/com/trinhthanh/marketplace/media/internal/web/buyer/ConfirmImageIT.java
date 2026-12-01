@@ -1,7 +1,6 @@
 package com.trinhthanh.marketplace.media.internal.web.buyer;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
@@ -13,13 +12,7 @@ import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.MinioClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
-import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 import javax.imageio.ImageIO;
@@ -29,8 +22,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -40,50 +31,29 @@ import org.springframework.test.web.servlet.MockMvc;
 @ExtendWith(OutputCaptureExtension.class)
 class ConfirmImageIT {
 
-    private static final HttpClient HTTP = HttpClient.newHttpClient();
-
     private final MockMvc mvc;
+    private final ImageUploads uploads;
     private final ImageUrls imageUrls;
 
     ConfirmImageIT(MockMvc mvc, ImageUrls imageUrls) {
         this.mvc = mvc;
+        this.uploads = new ImageUploads(mvc);
         this.imageUrls = imageUrls;
     }
 
-    /** Requests a slot, PUTs {@code file} to it and returns the Image ID. */
     private UUID upload(Tokens tokens, String contentType, byte[] file) throws Exception {
-        MockHttpServletResponse slot = mvc.perform(post("/api/v1/me/images")
-                        .header(HttpHeaders.AUTHORIZATION, tokens.bearer())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"contentType":"%s","sizeBytes":%d}""".formatted(contentType, file.length)))
-                .andExpect(status().isCreated())
-                .andReturn()
-                .getResponse();
-        String json = slot.getContentAsString();
-        HttpRequest.Builder put = HttpRequest.newBuilder(URI.create(JsonPath.read(json, "$.uploadUrl")))
-                .timeout(Duration.ofSeconds(30))
-                .PUT(BodyPublishers.ofByteArray(file));
-        Map<String, String> headers = JsonPath.read(json, "$.requiredHeaders");
-        headers.forEach((name, value) -> {
-            if (!name.equalsIgnoreCase("Content-Length")) {
-                put.header(name, value);
-            }
-        });
-        assertThat(HTTP.send(put.build(), BodyHandlers.ofString()).statusCode()).isEqualTo(200);
-        return UUID.fromString(JsonPath.read(json, "$.imageId"));
+        return uploads.upload(tokens, contentType, file);
     }
 
     private MockHttpServletResponse confirm(Tokens tokens, UUID id) throws Exception {
-        return mvc.perform(
-                        post("/api/v1/me/images/" + id + "/confirm").header(HttpHeaders.AUTHORIZATION, tokens.bearer()))
+        return uploads.confirm(tokens, id)
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse();
     }
 
     private static HttpResponse<byte[]> get(String url) throws Exception {
-        return HTTP.send(HttpRequest.newBuilder(URI.create(url)).GET().build(), BodyHandlers.ofByteArray());
+        return ImageUploads.get(url);
     }
 
     private static int[] sizeOfJpeg(byte[] jpeg) throws IOException {
