@@ -14,7 +14,7 @@ One deployable Spring Boot application in one Maven module. Every top-level pack
 
 | Module | Owns | MUST depend only on |
 |---|---|---|
-| `shared` | Money, ID types, base exceptions, paging types, `Clock`, `CurrentUser` interface. No business logic. | nothing |
+| `shared` | Money, ID types, base exceptions, paging types, `Clock`, `CurrentUser` interface, `ImageUrls` and the image response record (public Image URLs built from the ID and `media.public-base-url`, [ADR-0030](../adr/0030-public-images-through-cloudfront-with-urls-derived-in-shared.md)). No business logic. | nothing |
 | `platform` | Request pipeline and app-wide infrastructure: main `SecurityFilterChain`, `CurrentUser` implementation, rate limiting, idempotency store, global Problem Details advice, CORS, ShedLock and event publication tables | `shared` |
 | `user` | Accounts, credentials, roles, profile (avatar through `media`), addresses, email verification, password reset, authentication (login, refresh-token families and the sessions list, Google-linked identities, lockout) and its `/api/v1/auth/**` filter chain, admin user management and account status | `shared`, `media`, `platform` ([ADR-0025](../adr/0025-user-depends-on-platform.md)) |
 | `media` | Image upload/storage (S3), image metadata | `shared` |

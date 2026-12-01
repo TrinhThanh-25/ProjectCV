@@ -65,7 +65,7 @@ Rationale:
 ## Abuse protection
 
 - **Edge rate limits:** coarse per-IP limits at Caddy. *(config)*
-- **Application rate limits:** Bucket4j (in memory, single instance), per IP and per account, on login, register, password reset, refresh, review creation, and checkout. Values are configuration properties; a hit returns 429 `RATE_LIMITED` with `Retry-After`. *(config + API tests)*
+- **Application rate limits:** Bucket4j (in memory, single instance), per IP and per account, on login, register, password reset, refresh, Image upload slots, review creation, and checkout. Values are configuration properties; a hit returns 429 `RATE_LIMITED` with `Retry-After`. *(config + API tests)*
 
   | Endpoint | Per IP | Per account |
   |---|---|---|
@@ -75,6 +75,7 @@ Rationale:
   | password reset request | 10 / hour | 3 / hour per email |
   | password reset submit | 20 / hour | — |
   | send Verification code (including the one sent at register) | 20 / hour | 1 / minute and 5 / hour per User |
+  | request an Image upload slot | — | 30 / hour per User |
 
   A wrong Verification code needs no separate limit: 5 wrong attempts burn the code, and a new one costs a send.
 
@@ -95,15 +96,17 @@ Rationale:
 
 Images use presigned S3 uploads:
 1. The client requests an upload slot.
-2. The API returns a presigned PUT URL that enforces content type and size.
+2. The API returns a presigned PUT URL that enforces content type and size: the client declares the exact byte size, and the URL signs both `Content-Type` and `Content-Length`.
 3. The client uploads directly to S3.
-4. The client calls confirm.
-5. The server verifies the object (magic bytes, dimensions), re-encodes it to WebP, strips EXIF data, and generates thumbnails.
+4. The client Confirms.
+5. The server verifies the object (magic bytes, dimensions), applies the EXIF orientation, re-encodes it to WebP without any metadata, generates the fixed sizes, and deletes the raw upload.
 
 *(auto: test)*
 
-- Max 5 MB. JPEG, PNG and WebP only. *(auto: test)*
-- The bucket is private. How images are served publicly is still open. *(review)*
+- Max 5 MB. JPEG, PNG and WebP only. Each edge 100–10,000 px, and at most 50 megapixels, checked from the header before decoding. *(auto: test)*
+- At most 20 unconfirmed Images per User (a soft cap). *(auto: test)*
+- The bucket is private. In `prod`, CloudFront with Origin Access Control serves only the `images/` prefix. Uploads under `pending/` are never publicly readable. An Image URL is derived from its ID and configuration through `ImageUrls` in `shared`, never signed ([ADR-0030](../adr/0030-public-images-through-cloudfront-with-urls-derived-in-shared.md)). *(review)*
+- Presigned URLs are never logged. *(auto: test)*
 - A scheduled job removes uploads that were never confirmed. *(auto: test)*
 
 ## MoMo IPN webhook
