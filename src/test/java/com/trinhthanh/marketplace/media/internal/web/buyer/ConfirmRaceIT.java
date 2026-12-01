@@ -3,12 +3,16 @@ package com.trinhthanh.marketplace.media.internal.web.buyer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.jayway.jsonpath.JsonPath;
 import com.trinhthanh.marketplace.media.internal.integration.ImageFixtures;
 import com.trinhthanh.marketplace.media.internal.integration.ImageStorage;
+import com.trinhthanh.marketplace.media.internal.service.PendingImageCleanupService;
 import com.trinhthanh.marketplace.media.internal.service.ProcessingPermits;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.MinioClient;
+import com.trinhthanh.marketplace.testsupport.TestClock;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Objects;
@@ -38,13 +42,23 @@ class ConfirmRaceIT {
     private final ImageUploads uploads;
     private final ProcessingPermits permits;
     private final ImageStorage storage;
+    private final PendingImageCleanupService cleanup;
+    private final TestClock clock;
     private final JdbcTemplate jdbc;
 
-    ConfirmRaceIT(MockMvc mvc, ProcessingPermits permits, ImageStorage storage, JdbcTemplate jdbc) {
+    ConfirmRaceIT(
+            MockMvc mvc,
+            ProcessingPermits permits,
+            ImageStorage storage,
+            PendingImageCleanupService cleanup,
+            TestClock clock,
+            JdbcTemplate jdbc) {
         this.mvc = mvc;
         this.uploads = new ImageUploads(mvc);
         this.permits = permits;
         this.storage = storage;
+        this.cleanup = cleanup;
+        this.clock = clock;
         this.jdbc = jdbc;
     }
 
@@ -101,5 +115,33 @@ class ConfirmRaceIT {
         assertThat(response.getStatus()).isEqualTo(200);
         String repeat = uploads.confirm(tokens, id).andReturn().getResponse().getContentAsString();
         assertThat(response.getContentAsString()).isEqualTo(repeat);
+    }
+
+    @Test
+    @DisplayName("a Confirm that waited while the cleanup job discarded its Image returns 404")
+    void cleanupJobWonWhileWaiting() throws Exception {
+        // given
+        Tokens tokens = AuthSupport.registerMobile(mvc);
+        UUID id = uploads.upload(tokens, "image/png", ImageFixtures.png(300, 200));
+        UUID owner = ownerOf(id);
+
+        // when
+        FutureTask<MockHttpServletResponse> waiting;
+        permits.acquire();
+        try {
+            waiting = confirmParkedOnPermit(tokens, id);
+            clock.advance(Duration.ofHours(25));
+            assertThat(cleanup.discardStale()).isPositive();
+            assertThat(storage.sizeOf(rawKey(owner, id))).isEmpty();
+        } finally {
+            permits.release();
+        }
+
+        // then
+        MockHttpServletResponse response = waiting.get();
+        assertThat(response.getStatus()).isEqualTo(404);
+        assertThat((String) JsonPath.read(response.getContentAsString(), "$.code"))
+                .isEqualTo("MEDIA_IMAGE_NOT_FOUND");
+        assertThat(MinioClient.keys("images/" + id)).isEmpty();
     }
 }
