@@ -127,6 +127,39 @@ paths:
           description: OK
       tags:
       - admin-user-controller
+  /api/v1/auth/google:
+    post:
+      operationId: google
+      parameters:
+      - in: header
+        name: X-Client-Type
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: header
+        name: User-Agent
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleSignInRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+          description: OK
+      tags:
+      - auth-controller
   /api/v1/auth/login:
     post:
       operationId: login
@@ -433,6 +466,15 @@ components:
       required:
       - field
       - message
+    GoogleSignInRequest:
+      type: object
+      properties:
+        idToken:
+          type: string
+          maxLength: 8192
+          minLength: 0
+      required:
+      - idToken
     LoginRequest:
       type: object
       properties:
@@ -511,10 +553,15 @@ components:
           - USER_EMAIL_ALREADY_VERIFIED
           - USER_EMAIL_NOT_VERIFIED
           - USER_EMAIL_TAKEN
+          - USER_GOOGLE_ACCOUNT_CONFLICT
+          - USER_GOOGLE_EMAIL_NOT_VERIFIED
+          - USER_GOOGLE_TOKEN_INVALID
+          - USER_GOOGLE_UNAVAILABLE
           - USER_INVALID_CREDENTIALS
           - USER_LOGIN_LOCKED
           - USER_NOT_FOUND
           - USER_NOT_SUSPENDED
+          - USER_PASSWORD_NOT_SET
           - USER_REFRESH_TOKEN_INVALID
           - USER_RESET_TOKEN_INVALID
           - USER_SESSION_NOT_FOUND

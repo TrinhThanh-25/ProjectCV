@@ -11,6 +11,7 @@ import com.trinhthanh.marketplace.testsupport.CapturedMail;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
+import com.trinhthanh.marketplace.testsupport.TestGoogleIdToken;
 import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.internal.service.admin.AdminBootstrapService;
 import com.trinhthanh.marketplace.user.internal.service.admin.AdminUserService;
@@ -31,6 +32,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -234,6 +236,16 @@ class SuspensionRaceIT {
         assertThat(loginStatus(email, AuthSupport.PASSWORD)).isEqualTo(403);
     }
 
+    private int googleStatus(TestGoogleIdToken.Builder token) throws Exception {
+        return mvc.perform(MockMvcRequestBuilders.post("/api/v1/auth/google")
+                        .header("X-Client-Type", "mobile")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"" + token.build() + "\"}"))
+                .andReturn()
+                .getResponse()
+                .getStatus();
+    }
+
     /** Every Session the User has is revoked: a Suspension ends them all, and no later one may survive it. */
     private void assertNoLiveSession(String email) {
         List<String> ids = db.sessionIds(email);
@@ -256,6 +268,38 @@ class SuspensionRaceIT {
         // then the login was refused, and the Suspension left no live Session behind
         assertThat(login.get()).isEqualTo(403);
         assertNoLiveSession(email);
+    }
+
+    @Test
+    @DisplayName("A Google sign-in of a linked User that runs while a suspend is uncommitted is refused")
+    void googleSignInWaitsForAnOpenSuspend() throws Exception {
+        // given a User who signed in with Google before
+        TestGoogleIdToken.Builder token = TestGoogleIdToken.token();
+        assertThat(googleStatus(token)).isEqualTo(200);
+        UserId target = idOf(db, token.email());
+
+        // when the suspend is held open while the User signs in with Google again
+        Future<Integer> signIn = race(() -> adminUsers.suspend(anAdmin(), target, REASON), () -> googleStatus(token));
+
+        // then the sign-in was refused, and the Suspension left no live Session behind
+        assertThat(signIn.get()).isEqualTo(403);
+        assertNoLiveSession(token.email());
+    }
+
+    @Test
+    @DisplayName("A Google sign-in that links an existing User while a suspend is uncommitted is refused")
+    void googleLinkWaitsForAnOpenSuspend() throws Exception {
+        // given a User who registered with a password and has no Google account yet
+        TestGoogleIdToken.Builder token = TestGoogleIdToken.token();
+        AuthSupport.register(mvc, token.email(), true);
+        UserId target = idOf(db, token.email());
+
+        // when the suspend is held open while a Google sign-in for the same email links the account
+        Future<Integer> link = race(() -> adminUsers.suspend(anAdmin(), target, REASON), () -> googleStatus(token));
+
+        // then the sign-in was refused, nothing was linked, and no live Session survives
+        assertThat(link.get()).isEqualTo(403);
+        assertNoLiveSession(token.email());
     }
 
     @Test

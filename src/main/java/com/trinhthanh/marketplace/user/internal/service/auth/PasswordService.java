@@ -36,12 +36,15 @@ public class PasswordService {
     public void change(UserId userId, SessionId current, String currentPassword, String newPassword) {
         User user = users.findById(userId.value()).orElseThrow(AuthService::invalidCredentials);
         String hash = user.getPasswordHash();
+        if (hash == null) {
+            throw new DomainException(UserErrorCode.USER_PASSWORD_NOT_SET);
+        }
         attempts.ensureNotLocked(user);
         if (!passwordEncoder.matches(currentPassword, hash)) {
             attempts.recordFailure(user.getId());
             throw new DomainException(UserErrorCode.USER_CURRENT_PASSWORD_INCORRECT);
         }
         AuthService.ensureNotSuspended(user);
-        accounts.changePassword(userId, passwordEncoder.encode(newPassword), current);
+        accounts.changePassword(userId, hash, passwordEncoder.encode(newPassword), current);
     }
 }

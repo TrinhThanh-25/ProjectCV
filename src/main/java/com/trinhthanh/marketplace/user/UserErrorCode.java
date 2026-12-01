@@ -20,7 +20,13 @@ public enum UserErrorCode implements ErrorCode {
     USER_VERIFICATION_CODE_INVALID(422, "The verification code is wrong."),
     USER_VERIFICATION_CODE_EXPIRED(
             422, "The verification code has expired, was replaced, was used up by wrong tries or was never sent."),
-    USER_RESET_TOKEN_INVALID(422, "The reset link is unknown, expired, already used or replaced by a newer one.");
+    USER_RESET_TOKEN_INVALID(422, "The reset link is unknown, expired, already used or replaced by a newer one."),
+    USER_GOOGLE_TOKEN_INVALID(
+            401, "The Google ID token is malformed, wrongly signed, from another issuer, for another app or expired."),
+    USER_GOOGLE_EMAIL_NOT_VERIFIED(403, "Google has not verified the email address of this Google account."),
+    USER_GOOGLE_ACCOUNT_CONFLICT(409, "The account with this email is already linked to a different Google account."),
+    USER_GOOGLE_UNAVAILABLE(503, "Google sign-in is unavailable right now. Try again later or use your password."),
+    USER_PASSWORD_NOT_SET(422, "This account has no password. Use a password reset to set one.");
 
     private final int httpStatus;
     private final String description;
