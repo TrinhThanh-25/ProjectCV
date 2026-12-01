@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.media.internal.repository;
 
 import com.trinhthanh.marketplace.media.internal.entity.Image;
+import com.trinhthanh.marketplace.media.internal.entity.ImageStatus;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -13,6 +14,9 @@ import org.springframework.data.repository.query.Param;
 
 /** Images. */
 public interface ImageRepository extends JpaRepository<Image, UUID> {
+
+    /** How many Images of {@code ownerId} have this status: one indexed count over {@code (owner_id, status)}. */
+    long countByOwnerIdAndStatus(UUID ownerId, ImageStatus status);
 
     /** The Image, only if {@code ownerId} owns it: another User's Image is as good as missing. */
     Optional<Image> findByIdAndOwnerId(UUID id, UUID ownerId);
