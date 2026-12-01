@@ -23,6 +23,10 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Google sign-in** | A User signing in with their Google account instead of a password. It opens a Session like a login. It creates the User if none exists, and counts as Email verification. | Social login, OAuth login |
 | **Linked Google account** | The one Google account tied to a User. Google sign-in recognises it from then on, even if either side's email changes. | Social account, provider account |
 | **Reset link** | The single-use, short-lived link emailed for a Password reset. Only the newest one a User was sent is valid. | Reset token (in UI or docs), magic link |
+| **Profile** | What a User shows about themselves: their display name and Avatar. The email is not part of it, since it changes only through an Email change. | Account details, user info |
+| **Avatar** | The one confirmed Image a User picked to stand for them on their Profile. Replacing or removing it leaves the old Image in place. | Profile picture, photo |
+| **Email change** | A signed-in User moving their account to a new email address. They confirm it with their password, and it takes effect only once they prove they own the new address with a Verification code. Until then, the old address stays in use. Taking effect counts as Email verification, keeps every Session, and tells the old address. | Email update |
+| **Pending email** | The new address of an Email change that hasn't been proven yet. It can't be used to sign in, and it isn't the User's email until it is proven. A User has at most one: a new Email change replaces it, and it lapses with its Verification code or when a Password reset or Suspension clears it. | Unconfirmed email, new email |
 | **Recipient directory** | The platform's own list of who can be emailed, kept up to date as Users change. | Contacts, mailing list |
 | **Shop** | A seller's storefront on the platform. Owns Products. An Admin may put it under Shop suspension. There is no approval step. A Shop is visible to buyers only while it is active and has at least one active Product; visibility is not a status. | Store, vendor |
 | **Shop suspension** | An Admin hiding a Shop from Buyers and blocking its selling. It has no effect on the owner's account, and an Admin can lift it. | Suspension (alone, which is for a User), shop ban, shop closure |
@@ -56,3 +60,5 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Wishlist** | Products a user saved. | Favourites |
 | **Follow** | A user following a Shop. | |
 | **Followed-shops feed** | The newest Products from the Shops a Buyer follows. | Following timeline |
+| **Image** | A picture a User uploaded. It is `PENDING` until its uploader Confirms it, and `CONFIRMED` afterwards. Only a confirmed Image can be used elsewhere, and only by its uploader. A confirmed Image is never deleted. An Image has no purpose: an avatar, a product photo and a review photo are all just Images. | Upload, asset, media file, attachment |
+| **Confirm** | The uploader declaring their upload finished, after which the platform checks the picture and makes it a confirmed Image. A `PENDING` Image that is never confirmed is discarded. | Complete, finalize, commit; Confirm (for an Order: that is Order confirmation) |
