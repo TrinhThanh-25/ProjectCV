@@ -1,0 +1,17 @@
+package com.trinhthanh.marketplace.user.internal.config;
+
+import com.trinhthanh.marketplace.user.internal.service.AdminEmails;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/** Wires the configured Admin emails. */
+@Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(AdminBootstrapProperties.class)
+class AdminBootstrapConfiguration {
+
+    @Bean
+    AdminEmails adminEmails(AdminBootstrapProperties properties) {
+        return AdminEmails.of(properties.bootstrapEmails());
+    }
+}

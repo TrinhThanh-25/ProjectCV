@@ -25,3 +25,15 @@ marketplace:
     code-secret: test-only-verification-code-secret-not-for-real-use
   mail:
     from: no-reply@marketplace.test
+# Admin bootstrap (admin-user-management, ticket 02): fixed emails, one per test, because Users are never truncated. The
+# mixed case and padding check that an entry is normalised like a login email.
+user:
+  admin:
+    bootstrap-emails:
+      - "  Bootstrap-Verify@Example.com "
+      - bootstrap-unverified@example.com
+      - bootstrap-reset@example.com
+      - bootstrap-repeat@example.com
+      - bootstrap-parallel@example.com
+      - bootstrap-suspended-verify@example.com
+      - bootstrap-suspended@example.com

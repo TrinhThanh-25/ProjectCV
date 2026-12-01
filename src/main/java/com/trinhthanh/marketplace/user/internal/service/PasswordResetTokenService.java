@@ -27,6 +27,7 @@ public class PasswordResetTokenService {
     private final UserRepository users;
     private final SessionService sessions;
     private final ApplicationEventPublisher events;
+    private final AdminBootstrapService adminBootstrap;
     private final Clock clock;
 
     public PasswordResetTokenService(
@@ -34,11 +35,13 @@ public class PasswordResetTokenService {
             UserRepository users,
             SessionService sessions,
             ApplicationEventPublisher events,
+            AdminBootstrapService adminBootstrap,
             Clock clock) {
         this.tokens = tokens;
         this.users = users;
         this.sessions = sessions;
         this.events = events;
+        this.adminBootstrap = adminBootstrap;
         this.clock = clock;
     }
 
@@ -79,6 +82,7 @@ public class PasswordResetTokenService {
         users.updatePasswordHash(userId, newPasswordHash, now);
         users.resetFailedLogins(userId, now);
         users.markEmailVerified(userId, now);
+        adminBootstrap.grantIfListed(new UserId(userId));
         sessions.revokeAll(new UserId(userId));
     }
 }

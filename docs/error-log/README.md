@@ -35,3 +35,4 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0017](0017-bucket-provisioner-condition-ignored-dynamic-properties.md) | 2026-12-01 | The bucket provisioner never ran in tests: its condition ran before the dynamic properties existed | media | low | resolved |
 | [0018](0018-media-integration-and-service-depended-on-config.md) | 2026-12-01 | Media's storage adapter and slot service read `MediaProperties` from `config` and broke the layer rule | media | low | resolved |
 | [0019](0019-platform-flyway-history-gained-a-baseline-row.md) | 2026-12-01 | The platform Flyway history gained a baseline row once media had a migration | platform | low | resolved |
+| [0020](0020-admin-bootstrap-startup-grant-had-no-transaction.md) | 2026-12-01 | The Admin bootstrap failed context start: the listener called its own `@Transactional` method | user | medium | resolved |

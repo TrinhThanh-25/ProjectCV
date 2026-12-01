@@ -42,6 +42,7 @@ public class VerificationCodeService {
     private final UserRepository users;
     private final VerificationCodes verificationCodes;
     private final ApplicationEventPublisher events;
+    private final AdminBootstrapService adminBootstrap;
     private final Clock clock;
 
     public VerificationCodeService(
@@ -49,11 +50,13 @@ public class VerificationCodeService {
             UserRepository users,
             VerificationCodes verificationCodes,
             ApplicationEventPublisher events,
+            AdminBootstrapService adminBootstrap,
             Clock clock) {
         this.codes = codes;
         this.users = users;
         this.verificationCodes = verificationCodes;
         this.events = events;
+        this.adminBootstrap = adminBootstrap;
         this.clock = clock;
     }
 
@@ -113,6 +116,7 @@ public class VerificationCodeService {
         }
         codes.deleteByUserId(userId.value());
         users.markEmailVerified(userId.value(), now);
+        adminBootstrap.grantIfListed(userId);
         return Check.VERIFIED;
     }
 }

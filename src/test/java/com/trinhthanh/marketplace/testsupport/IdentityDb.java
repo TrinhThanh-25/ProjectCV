@@ -95,6 +95,27 @@ public final class IdentityDb {
                 role);
     }
 
+    /** The User's roles, in alphabetical order. */
+    public List<String> roles(String email) {
+        return jdbc.query(
+                "select role from identity.user_role where user_id = ?::uuid order by role",
+                (rs, row) -> rs.getString(1),
+                userId(email));
+    }
+
+    /** Marks the email verified without the code, to arrange a verified User. */
+    public void markEmailVerified(String email) {
+        jdbc.update("update identity.users set email_verified_at = now() where email = ?", email);
+    }
+
+    /** Suspends the User directly, to arrange one without an Admin. */
+    public void suspend(String email) {
+        jdbc.update(
+                "update identity.users set status = 'SUSPENDED', suspended_at = now(), suspension_reason = 'arranged'"
+                        + " where email = ?",
+                email);
+    }
+
     public boolean emailVerified(String email) {
         Boolean verified = jdbc.queryForObject(
                 "select email_verified_at is not null from identity.users where email = ?", Boolean.class, email);

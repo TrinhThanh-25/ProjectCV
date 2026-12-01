@@ -1,0 +1,13 @@
+package com.trinhthanh.marketplace.user.internal.config;
+
+import java.util.List;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/** {@code user.admin.bootstrap-emails}: the emails that become Admins once verified (security.md#authorization). */
+@ConfigurationProperties("user.admin")
+public record AdminBootstrapProperties(List<String> bootstrapEmails) {
+
+    public AdminBootstrapProperties {
+        bootstrapEmails = bootstrapEmails == null ? List.of() : List.copyOf(bootstrapEmails);
+    }
+}

@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.user.internal.repository;
 import com.trinhthanh.marketplace.user.internal.entity.User;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -105,4 +106,27 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             where u.id = :id and u.status = com.trinhthanh.marketplace.user.internal.entity.AccountStatus.SUSPENDED
             """)
     int reinstate(@Param("id") UUID id, @Param("now") Instant now);
+
+    /**
+     * Grants {@code ADMIN} to every ACTIVE User with a verified email in {@code emails}. A repeat, or a parallel run,
+     * inserts nothing more. {@code emails} must not be empty and must be normalised.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            insert into identity.user_role (user_id, role)
+            select u.id, 'ADMIN' from identity.users u
+            where u.email in (:emails) and u.status = 'ACTIVE' and u.email_verified_at is not null
+            on conflict do nothing
+            """, nativeQuery = true)
+    int grantAdminToVerified(@Param("emails") Collection<String> emails);
+
+    /** Like {@link #grantAdminToVerified} for one User. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            insert into identity.user_role (user_id, role)
+            select u.id, 'ADMIN' from identity.users u
+            where u.id = :id and u.email in (:emails) and u.status = 'ACTIVE' and u.email_verified_at is not null
+            on conflict do nothing
+            """, nativeQuery = true)
+    int grantAdminToVerifiedUser(@Param("id") UUID id, @Param("emails") Collection<String> emails);
 }

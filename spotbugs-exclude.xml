@@ -74,4 +74,12 @@
             <Field name="height"/>
         </Or>
     </Match>
+
+    <!-- The logged value is a User ID: a UUID, hex digits and hyphens only. FindSecBugs taints UserId.value(), though
+         nothing from a request reaches the log. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.user.internal.service.AdminBootstrapService"/>
+        <Method name="grantIfListed"/>
+    </Match>
 </FindBugsFilter>
