@@ -1,7 +1,9 @@
 package com.trinhthanh.marketplace.user.internal.service.address;
 
+import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.id.AddressId;
 import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.internal.entity.Address;
 import com.trinhthanh.marketplace.user.internal.repository.AddressRepository;
 import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
@@ -17,6 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AddressService {
 
+    /** The most Addresses one User keeps. */
+    static final int MAX_ADDRESSES = 10;
+
     private final AddressRepository addresses;
     private final UserRepository users;
 
@@ -30,6 +35,11 @@ public class AddressService {
     public AddressView create(UserId userId, AddressDetails details) {
         users.lockById(userId.value());
         long saved = addresses.countByUserId(userId.value());
+        if (saved >= MAX_ADDRESSES) {
+            throw new DomainException(
+                    UserErrorCode.USER_ADDRESS_LIMIT_REACHED,
+                    "You already have %d addresses. Delete one before saving another.".formatted(MAX_ADDRESSES));
+        }
         boolean asDefault = saved == 0;
         Address created = addresses.save(
                 Address.create(userId.value(), details.recipientName(), details.phone(), details.line(), asDefault));

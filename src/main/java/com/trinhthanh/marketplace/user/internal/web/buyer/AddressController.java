@@ -50,6 +50,7 @@ class AddressController {
     @ApiResponse(responseCode = "201", description = "The saved Address")
     @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
     @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "422", description = "USER_ADDRESS_LIMIT_REACHED", content = @Content)
     @PostMapping
     ResponseEntity<AddressResponse> create(@Valid @RequestBody AddressCreateRequest request) {
         AddressView created = addresses.create(currentUser.id(), request.details());

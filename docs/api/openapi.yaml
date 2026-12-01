@@ -329,6 +329,8 @@ paths:
           description: VALIDATION_FAILED
         "401":
           description: AUTHENTICATION_REQUIRED
+        "422":
+          description: USER_ADDRESS_LIMIT_REACHED
       tags:
       - address-controller
   /api/v1/me/addresses/{id}:
@@ -758,6 +760,7 @@ components:
           - RATE_LIMITED
           - UNSUPPORTED_MEDIA_TYPE
           - USER_ACCOUNT_SUSPENDED
+          - USER_ADDRESS_LIMIT_REACHED
           - USER_ADDRESS_NOT_FOUND
           - USER_ADMIN_NOT_SUSPENDABLE
           - USER_ALREADY_SUSPENDED
