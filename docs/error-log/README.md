@@ -52,3 +52,15 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0034](0034-misplaced-javadoc-on-image-records.md) | 2026-12-01 | Doc comment of markConfirmed sat on the new isConfirmed method | media | low | resolved |
 | [0035](0035-confirm-busy-outcome-not-logged.md) | 2026-12-01 | A Confirm turned away as busy logged no outcome | media | low | resolved |
 | [0036](0036-cleanup-batch-transaction-on-a-repository-method.md) | 2026-12-01 | The cleanup batch's `@Transactional` sat on a repository method, and the storage-failure path was untested | media | low | resolved |
+| [0037](0037-media-images-table-name-is-plural.md) | 2026-12-01 | The media table is named `images`, against the singular-table rule | media | medium | open |
+| [0038](0038-cleanup-unit-test-mocks-module-internals.md) | 2026-12-01 | PendingImageCleanupServiceTest mocks media internals with Mockito | media | low | open |
+| [0039](0039-image-usability-read-service-not-query-service.md) | 2026-12-01 | ImageUsabilityService is a read use case without the `*QueryService` suffix | media | low | open |
+| [0040](0040-cleanup-vs-confirm-race-untested.md) | 2026-12-01 | The cleanup-job-vs-Confirm race and Confirm's `gone` path have no test | media | low | open |
+| [0041](0041-cleanup-it-uses-raw-sql-fixtures.md) | 2026-12-01 | PendingImageCleanupIT builds Images with raw SQL instead of test-data builders | media | low | open |
+| [0042](0042-architecture-shared-subpackage-list-misses-image.md) | 2026-12-01 | architecture.md's list of `shared` sub-packages omits the new `shared.image` | media | low | open |
+| [0043](0043-media-spec-says-depends-only-on-shared.md) | 2026-12-01 | The media spec still says `media` depends only on `shared` after ADR-0033 | media | low | open |
+| [0044](0044-concurrent-confirm-500-when-raw-object-deleted.md) | 2026-12-01 | A Confirm returns 500 when the raw upload is deleted between its size check and its read | media | medium | open |
+| [0045](0045-pixel-bounds-not-tested-at-each-edge.md) | 2026-12-01 | The 50 MP limit and the accepted edge bounds have no test | media | low | open |
+| [0046](0046-confirm-endpoint-has-no-401-test.md) | 2026-12-01 | The Confirm endpoint has no unauthenticated (401) test | media | low | open |
+| [0047](0047-vips-processor-missing-srgb-and-first-frame-tests.md) | 2026-12-01 | VipsImageProcessorTest has no sRGB or animated-WebP first-frame test | media | low | open |
+| [0048](0048-media-tickets-04-to-08-not-closed.md) | 2026-12-01 | Media tickets 04-08 still say `ready-for-agent` with unchecked boxes | media | low | open |
