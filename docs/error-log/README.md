@@ -38,3 +38,4 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0020](0020-admin-bootstrap-startup-grant-had-no-transaction.md) | 2026-12-01 | The Admin bootstrap failed context start: the listener called its own `@Transactional` method | user | medium | resolved |
 | [0021](0021-admin-user-list-crossed-layers.md) | 2026-12-01 | The Admin user list query crossed the repository/service/web layer rules | user | low | resolved |
 | [0022](0022-google-link-concurrent-test-flaked-once-in-full-suite.md) | 2026-12-01 | `concurrentLinkingGivesOneLink` returned 409 once in a full run: a same-sub link was treated as a conflict | user | low | resolved |
+| [0023](0023-google-sign-in-its-hit-the-per-ip-rate-limit.md) | 2026-12-01 | Google sign-in ITs got 429 once the per-IP limit existed without a test-profile override | user | low | resolved |
