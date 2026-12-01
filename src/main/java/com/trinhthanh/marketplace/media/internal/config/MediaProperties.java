@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.media.internal.config;
 
+import jakarta.validation.constraints.NotBlank;
 import java.time.Duration;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -12,11 +13,13 @@ import org.springframework.validation.annotation.Validated;
  *
  * @param bucket the one bucket: raw uploads under {@code pending/}, the stored sizes under {@code images/}
  * @param presignTtl how long a presigned PUT URL stays valid
+ * @param publicBaseUrl where {@code images/} is served publicly: CloudFront in {@code prod}, MinIO elsewhere
  */
 @Validated
 @ConfigurationProperties("marketplace.media")
 public record MediaProperties(
         String bucket,
+        @NotBlank String publicBaseUrl,
         @DefaultValue("PT15M") Duration presignTtl,
         @DefaultValue S3 s3) {
 

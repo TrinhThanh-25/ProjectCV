@@ -1,0 +1,28 @@
+package com.trinhthanh.marketplace.media;
+
+import com.trinhthanh.marketplace.shared.error.ErrorCode;
+
+/** The {@code media} module's error codes (api.md#error-code-catalog). Never renamed or reused for another meaning. */
+public enum MediaErrorCode implements ErrorCode {
+    MEDIA_IMAGE_NOT_FOUND(404, "The image does not exist."),
+    MEDIA_IMAGE_NOT_UPLOADED(409, "The file has not been uploaded yet. Upload it, then confirm again."),
+    MEDIA_IMAGE_REJECTED(422, "The file is not an acceptable picture.");
+
+    private final int httpStatus;
+    private final String description;
+
+    MediaErrorCode(int httpStatus, String description) {
+        this.httpStatus = httpStatus;
+        this.description = description;
+    }
+
+    @Override
+    public int httpStatus() {
+        return httpStatus;
+    }
+
+    @Override
+    public String description() {
+        return description;
+    }
+}
