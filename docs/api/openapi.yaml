@@ -8,7 +8,7 @@ servers:
 paths:
   /api/v1/admin/users:
     get:
-      operationId: list_1
+      operationId: list_2
       parameters:
       - in: query
         name: q
@@ -294,6 +294,43 @@ paths:
           description: OK
       tags:
       - auth-controller
+  /api/v1/me/addresses:
+    get:
+      operationId: list
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AddressResponse"
+          description: "The caller's Addresses, the Default address first"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - address-controller
+    post:
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressCreateRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+          description: The saved Address
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - address-controller
   /api/v1/me/email-verification:
     post:
       operationId: verify
@@ -380,7 +417,7 @@ paths:
       tags:
       - session-controller
     get:
-      operationId: list
+      operationId: list_1
       responses:
         "200":
           content:
@@ -409,6 +446,38 @@ paths:
       - session-controller
 components:
   schemas:
+    AddressCreateRequest:
+      type: object
+      properties:
+        line:
+          type: string
+          maxLength: 255
+          minLength: 12
+        phone:
+          type: string
+          pattern: "^0[0-9]{9}$"
+        recipientName:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - line
+      - phone
+      - recipientName
+    AddressResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        isDefault:
+          type: boolean
+        line:
+          type: string
+        phone:
+          type: string
+        recipientName:
+          type: string
     AdminUserDetailResponse:
       type: object
       properties:

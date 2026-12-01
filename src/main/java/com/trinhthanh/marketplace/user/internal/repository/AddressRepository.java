@@ -1,0 +1,22 @@
+package com.trinhthanh.marketplace.user.internal.repository;
+
+import com.trinhthanh.marketplace.user.internal.entity.Address;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/** Addresses. Every read is scoped to the owning User, so another User's Address is never found. */
+public interface AddressRepository extends JpaRepository<Address, UUID> {
+
+    long countByUserId(UUID userId);
+
+    /** The User's Addresses: the Default address first, then the newest created, the higher ID breaking a tie. */
+    @Query("""
+            select a from Address a
+            where a.userId = :userId
+            order by a.isDefault desc, a.createdAt desc, a.id desc
+            """)
+    List<Address> findAllOf(@Param("userId") UUID userId);
+}
