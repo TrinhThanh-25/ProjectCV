@@ -5,9 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.TestClock;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
 import java.lang.reflect.Method;
+import java.sql.Timestamp;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,9 +24,13 @@ class SessionCleanupIT {
 
     private final SessionCleanupService cleanup;
     private final IdentityDb db;
+    private final JdbcTemplate jdbc;
+    private final TestClock clock;
 
-    SessionCleanupIT(SessionCleanupService cleanup, JdbcTemplate jdbc) {
+    SessionCleanupIT(SessionCleanupService cleanup, JdbcTemplate jdbc, TestClock clock) {
         this.cleanup = cleanup;
+        this.jdbc = jdbc;
+        this.clock = clock;
         this.db = new IdentityDb(jdbc);
     }
 
@@ -95,6 +103,89 @@ class SessionCleanupIT {
 
         // then
         assertThat(db.sessionExists(active)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A code and a token expired 25 hours ago are deleted")
+    void codesAndTokensExpiredADayAgoAreDeleted() {
+        // given
+        String user = db.insertUser(AuthSupport.newEmail());
+        insertCode(user, TestInfrastructure.NOW);
+        insertToken(user, TestInfrastructure.NOW);
+        clock.advance(Duration.ofHours(25));
+
+        // when
+        cleanup.deleteExpiredCodesAndTokens();
+
+        // then
+        assertThat(count("email_verification_code", user)).isZero();
+        assertThat(count("password_reset_token", user)).isZero();
+    }
+
+    @Test
+    @DisplayName("A code and a token expired an hour ago are kept")
+    void recentlyExpiredCodesAndTokensAreKept() {
+        // given
+        String user = db.insertUser(AuthSupport.newEmail());
+        insertCode(user, TestInfrastructure.NOW);
+        insertToken(user, TestInfrastructure.NOW);
+        clock.advance(Duration.ofHours(1));
+
+        // when
+        cleanup.deleteExpiredCodesAndTokens();
+
+        // then
+        assertThat(count("email_verification_code", user)).isEqualTo(1);
+        assertThat(count("password_reset_token", user)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A valid code and a valid token are kept")
+    void validCodesAndTokensAreKept() {
+        // given
+        String user = db.insertUser(AuthSupport.newEmail());
+        insertCode(user, TestInfrastructure.NOW.plus(Duration.ofMinutes(5)));
+        insertToken(user, TestInfrastructure.NOW.plus(Duration.ofMinutes(30)));
+
+        // when
+        cleanup.deleteExpiredCodesAndTokens();
+
+        // then
+        assertThat(count("email_verification_code", user)).isEqualTo(1);
+        assertThat(count("password_reset_token", user)).isEqualTo(1);
+    }
+
+    private void insertCode(String userId, Instant expiresAt) {
+        jdbc.update(
+                """
+                insert into identity.email_verification_code (id, user_id, code_hash, expires_at, created_at, updated_at)
+                values (?::uuid, ?::uuid, 'h', ?, ?, ?)
+                """,
+                UUID.randomUUID().toString(),
+                userId,
+                Timestamp.from(expiresAt),
+                Timestamp.from(TestInfrastructure.NOW),
+                Timestamp.from(TestInfrastructure.NOW));
+    }
+
+    private void insertToken(String userId, Instant expiresAt) {
+        jdbc.update(
+                """
+                insert into identity.password_reset_token (id, user_id, token_hash, expires_at, created_at, updated_at)
+                values (?::uuid, ?::uuid, ?, ?, ?, ?)
+                """,
+                UUID.randomUUID().toString(),
+                userId,
+                UUID.randomUUID().toString(),
+                Timestamp.from(expiresAt),
+                Timestamp.from(TestInfrastructure.NOW),
+                Timestamp.from(TestInfrastructure.NOW));
+    }
+
+    private int count(String table, String userId) {
+        Integer n = jdbc.queryForObject(
+                "select count(*) from identity." + table + " where user_id = ?::uuid", Integer.class, userId);
+        return n == null ? 0 : n;
     }
 
     @Test

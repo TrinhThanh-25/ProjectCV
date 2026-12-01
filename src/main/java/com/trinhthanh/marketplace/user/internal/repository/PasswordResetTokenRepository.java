@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 /** The Reset link each User was last sent. */
 public interface PasswordResetTokenRepository extends JpaRepository<PasswordResetToken, UUID> {
@@ -40,4 +41,21 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
             returning user_id
             """, nativeQuery = true)
     Optional<UUID> consume(@Param("hash") String hash, @Param("now") Instant now);
+
+    /**
+     * Deletes one batch of rows that expired before {@code cutoff}, skipping rows another instance holds
+     * (concurrency.md#scheduled-jobs). Returns how many went.
+     */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            delete from identity.password_reset_token
+            where id in (
+                select id from identity.password_reset_token
+                where expires_at < :cutoff
+                order by id
+                limit :batchSize
+                for update skip locked)
+            """, nativeQuery = true)
+    int deleteExpiredBatch(@Param("cutoff") Instant cutoff, @Param("batchSize") int batchSize);
 }

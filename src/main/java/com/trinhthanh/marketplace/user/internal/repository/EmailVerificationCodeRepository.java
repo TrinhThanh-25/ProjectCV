@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 /** The Verification code each User was last sent. */
 public interface EmailVerificationCodeRepository extends JpaRepository<EmailVerificationCode, UUID> {
@@ -46,4 +47,21 @@ public interface EmailVerificationCodeRepository extends JpaRepository<EmailVeri
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from EmailVerificationCode c where c.userId = :userId")
     int deleteByUserId(@Param("userId") UUID userId);
+
+    /**
+     * Deletes one batch of rows that expired before {@code cutoff}, skipping rows another instance holds
+     * (concurrency.md#scheduled-jobs). Returns how many went.
+     */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            delete from identity.email_verification_code
+            where id in (
+                select id from identity.email_verification_code
+                where expires_at < :cutoff
+                order by id
+                limit :batchSize
+                for update skip locked)
+            """, nativeQuery = true)
+    int deleteExpiredBatch(@Param("cutoff") Instant cutoff, @Param("batchSize") int batchSize);
 }
