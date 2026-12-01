@@ -6,6 +6,72 @@ servers:
 - description: The server that serves this document.
   url: /
 paths:
+  /api/v1/admin/users:
+    get:
+      operationId: list_2
+      parameters:
+      - in: query
+        name: q
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          maxLength: 100
+          minLength: 1
+      - in: query
+        name: role
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          enum:
+          - BUYER
+          - SELLER
+          - ADMIN
+      - in: query
+        name: status
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: ACTIVE|SUSPENDED
+      - in: query
+        name: emailVerified
+        required: false
+        schema:
+          type:
+          - boolean
+          - "null"
+      - in: query
+        name: sort
+        required: false
+        schema:
+          type: string
+          pattern: "createdAt,(asc|desc)|email,(asc|desc)"
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OffsetPageAdminUserResponse"
+          description: OK
+      tags:
+      - admin-user-controller
   /api/v1/admin/users/{id}/reinstate:
     post:
       operationId: reinstate
@@ -442,6 +508,31 @@ components:
           type: string
         recipientName:
           type: string
+    AdminUserResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        displayName:
+          type: string
+        email:
+          type: string
+        emailVerified:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - BUYER
+            - SELLER
+            - ADMIN
+        status:
+          type: string
     ChangePasswordRequest:
       type: object
       properties:
@@ -498,6 +589,30 @@ components:
       required:
       - email
       - password
+    OffsetPageAdminUserResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUserResponse"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    PageInfo:
+      type: object
+      properties:
+        number:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
     PasswordResetRequest:
       type: object
       properties:

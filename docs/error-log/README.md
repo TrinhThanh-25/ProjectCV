@@ -36,3 +36,4 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0018](0018-media-integration-and-service-depended-on-config.md) | 2026-12-01 | Media's storage adapter and slot service read `MediaProperties` from `config` and broke the layer rule | media | low | resolved |
 | [0019](0019-platform-flyway-history-gained-a-baseline-row.md) | 2026-12-01 | The platform Flyway history gained a baseline row once media had a migration | platform | low | resolved |
 | [0020](0020-admin-bootstrap-startup-grant-had-no-transaction.md) | 2026-12-01 | The Admin bootstrap failed context start: the listener called its own `@Transactional` method | user | medium | resolved |
+| [0021](0021-admin-user-list-crossed-layers.md) | 2026-12-01 | The Admin user list query crossed the repository/service/web layer rules | user | low | resolved |

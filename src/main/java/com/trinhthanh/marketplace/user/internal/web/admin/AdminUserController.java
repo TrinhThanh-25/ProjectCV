@@ -1,11 +1,18 @@
 package com.trinhthanh.marketplace.user.internal.web.admin;
 
 import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.shared.paging.OffsetPage;
+import com.trinhthanh.marketplace.shared.paging.OffsetPageRequest;
 import com.trinhthanh.marketplace.shared.security.CurrentUser;
+import com.trinhthanh.marketplace.user.internal.service.AdminUserQueryService;
+import com.trinhthanh.marketplace.user.internal.service.AdminUserSearch;
 import com.trinhthanh.marketplace.user.internal.service.AdminUserService;
+import com.trinhthanh.marketplace.user.internal.service.AdminUserSort;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,11 +25,23 @@ import org.springframework.web.bind.annotation.RestController;
 class AdminUserController {
 
     private final AdminUserService admin;
+    private final AdminUserQueryService queries;
     private final CurrentUser currentUser;
 
-    AdminUserController(AdminUserService admin, CurrentUser currentUser) {
+    AdminUserController(AdminUserService admin, AdminUserQueryService queries, CurrentUser currentUser) {
         this.admin = admin;
+        this.queries = queries;
         this.currentUser = currentUser;
+    }
+
+    @GetMapping
+    OffsetPage<AdminUserResponse> list(
+            @Valid @ParameterObject AdminUserListParams params, @ParameterObject OffsetPageRequest page) {
+        AdminUserSort order = AdminUserSort.parse(params.sort()).orElseThrow();
+        return queries.list(
+                        new AdminUserSearch(params.q(), params.role(), params.status(), params.emailVerified(), order),
+                        page)
+                .map(AdminUserResponse::of);
     }
 
     @PostMapping("/{id}/suspend")
