@@ -131,7 +131,7 @@ Vietnamese only, rendered by Thymeleaf with an HTML part and a plain-text part. 
 
 ### Schema
 All changes ship as new Flyway migrations.
-- `identity.users.email_verified_at timestamptz NULL`. Email change in step 5 sets it back to NULL.
+- `identity.users.email_verified_at timestamptz NULL`. Email change in step 5 sets it back to NULL. *Amended 2026-12-01 by [profile-and-avatar](../profile-and-avatar/spec.md): the email switches only once the new address is proven, which sets `email_verified_at` to now.*
 - `identity.email_verification_codes`: one row per User, with a code hash, `expires_at` and `attempts`.
 - `identity.password_reset_tokens`: one row per User, with a token hash and `expires_at`.
 - `notification`'s schema: the Recipient directory table.
@@ -207,7 +207,7 @@ Expiry is tested by moving time forward, not by backdating rows.
 ## Out of Scope
 
 - Applying the verification gate in checkout (step 11) and seller registration (step 6).
-- Email change resetting `email_verified_at`, and `UserEmailChangedEvent` (step 5).
+- Email change and `UserEmailChangedEvent` (step 5; it sets `email_verified_at` to now instead of resetting it, per the profile-and-avatar spec).
 - A suspended User and Password reset: decided in step 3, [admin-user-management](../admin-user-management/spec.md), decision 8.
 - Google sign-in counting as verified (step 19).
 - Production SMTP and the provider choice (open item 8, at the `production-deploy` milestone).
