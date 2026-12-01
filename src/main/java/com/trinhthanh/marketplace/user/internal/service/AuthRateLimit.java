@@ -10,6 +10,7 @@ enum AuthRateLimit {
     LOGIN_ACCOUNT("login-account"),
     REFRESH_IP("refresh-ip"),
     REFRESH_SESSION("refresh-session"),
+    GOOGLE_IP("google-ip"),
     VERIFICATION_SEND_IP("verification-send-ip"),
     VERIFICATION_SEND_USER_MINUTE("verification-send-user-minute"),
     VERIFICATION_SEND_USER_HOUR("verification-send-user-hour"),

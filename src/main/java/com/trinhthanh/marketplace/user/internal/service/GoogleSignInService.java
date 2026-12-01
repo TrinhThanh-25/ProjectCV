@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.user.internal.service;
 
+import com.trinhthanh.marketplace.platform.RateLimitApi;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.internal.integration.GoogleIdToken;
@@ -24,20 +25,28 @@ public class GoogleSignInService {
 
     private static final Logger LOG = LoggerFactory.getLogger(GoogleSignInService.class);
 
+    private final RateLimitApi rateLimits;
     private final GoogleIdTokenVerifier verifier;
     private final GoogleClientIds clientIds;
     private final GoogleAccountService accounts;
     private final Clock clock;
 
     public GoogleSignInService(
-            GoogleIdTokenVerifier verifier, GoogleClientIds clientIds, GoogleAccountService accounts, Clock clock) {
+            RateLimitApi rateLimits,
+            GoogleIdTokenVerifier verifier,
+            GoogleClientIds clientIds,
+            GoogleAccountService accounts,
+            Clock clock) {
+        this.rateLimits = rateLimits;
         this.verifier = verifier;
         this.clientIds = clientIds;
         this.accounts = accounts;
         this.clock = clock;
     }
 
-    public IssuedTokens signIn(String idToken, @Nullable String userAgent) {
+    /** The per-IP limit is taken before the token is read, so a rejected token uses up the allowance too. */
+    public IssuedTokens signIn(String idToken, @Nullable String userAgent, String clientIp) {
+        rateLimits.check(AuthRateLimit.GOOGLE_IP.configName(), clientIp);
         GoogleIdToken token = verify(idToken);
         GoogleIdentity who = GoogleIdTokenRules.identityOf(token, clientIds.allowed(), clock.instant());
         try {

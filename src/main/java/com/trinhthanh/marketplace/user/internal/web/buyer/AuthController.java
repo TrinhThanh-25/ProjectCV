@@ -61,9 +61,10 @@ class AuthController {
     @PostMapping("/google")
     ResponseEntity<TokenResponse> google(
             @Valid @RequestBody GoogleSignInRequest request,
+            HttpServletRequest http,
             @RequestHeader(value = RefreshCookies.CLIENT_TYPE_HEADER, required = false) @Nullable String clientType,
             @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) @Nullable String userAgent) {
-        IssuedTokens tokens = googleSignIn.signIn(request.idToken(), userAgent);
+        IssuedTokens tokens = googleSignIn.signIn(request.idToken(), userAgent, http.getRemoteAddr());
         return deliver(HttpStatus.OK, tokens, RefreshCookies.isMobile(clientType));
     }
 
