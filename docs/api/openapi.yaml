@@ -606,7 +606,7 @@ components:
           pattern: image/(jpeg|png|webp)
         sizeBytes:
           type: integer
-          format: int32
+          format: int64
           maximum: 5242880
           minimum: 1
       required:

@@ -204,12 +204,25 @@ class UploadSlotIT {
                 Arguments.of(json("image/png", MAX_BYTES + 1)),
                 Arguments.of(json("image/png", 0)),
                 Arguments.of(json("image/png", -5)),
+                Arguments.of(json("image/png", 3_000_000_000L)),
+                Arguments.of(json("image/png", Long.MAX_VALUE)),
                 Arguments.of(json("image/gif", 100)),
                 Arguments.of(json("text/plain", 100)),
                 Arguments.of("""
                         {"sizeBytes":100}"""),
                 Arguments.of("""
                         {"contentType":"image/png"}"""));
+    }
+
+    @Test
+    @DisplayName("a size that is not a number is 400 MALFORMED_REQUEST")
+    void nonNumericSizeIsMalformed() throws Exception {
+        Tokens tokens = AuthSupport.registerMobile(mvc);
+
+        mvc.perform(slot(tokens, """
+                        {"contentType":"image/png","sizeBytes":"abc"}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
     }
 
     @Test

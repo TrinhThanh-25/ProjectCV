@@ -28,7 +28,7 @@ class ImageController {
     @PostMapping
     @ApiResponse(responseCode = "201", description = "A PENDING Image and the presigned URL to PUT its file to")
     ResponseEntity<UploadSlotResponse> requestSlot(@Valid @RequestBody UploadSlotRequest request) {
-        UploadSlot slot = slots.issue(currentUser.id(), request.contentType(), request.sizeBytes());
+        UploadSlot slot = slots.issue(currentUser.id(), request.contentType(), Math.toIntExact(request.sizeBytes()));
         return ResponseEntity.created(URI.create("/api/v1/me/images/" + slot.imageId()))
                 .body(new UploadSlotResponse(
                         slot.imageId(), slot.uploadUrl(), slot.requiredHeaders(), slot.expiresAt()));
