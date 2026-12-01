@@ -27,6 +27,22 @@ public interface EmailVerificationCodeRepository extends JpaRepository<EmailVeri
             """)
     int claimAttempt(@Param("userId") UUID userId, @Param("max") int max, @Param("now") Instant now);
 
+    /**
+     * Replaces the User's code in place, with no guesses against it. One UPDATE, so two parallel requests cannot collide
+     * on the one-row-per-User key. Zero rows means the User has no code yet.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update EmailVerificationCode c
+            set c.codeHash = :hash, c.expiresAt = :expiresAt, c.attempts = 0, c.updatedAt = :now
+            where c.userId = :userId
+            """)
+    int replaceCode(
+            @Param("userId") UUID userId,
+            @Param("hash") String hash,
+            @Param("expiresAt") Instant expiresAt,
+            @Param("now") Instant now);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from EmailVerificationCode c where c.userId = :userId")
     int deleteByUserId(@Param("userId") UUID userId);

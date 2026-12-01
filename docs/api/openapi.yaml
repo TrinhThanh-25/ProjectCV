@@ -250,6 +250,18 @@ paths:
           description: OK
       tags:
       - email-verification-controller
+  /api/v1/me/email-verification/code:
+    post:
+      operationId: requestCode
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CodeRequestedResponse"
+          description: OK
+      tags:
+      - email-verification-controller
   /api/v1/me/password:
     post:
       operationId: change
@@ -348,6 +360,12 @@ components:
       required:
       - currentPassword
       - newPassword
+    CodeRequestedResponse:
+      type: object
+      properties:
+        expiresAt:
+          type: string
+          format: date-time
     FieldViolation:
       type: object
       description: One rejected field.
@@ -403,6 +421,7 @@ components:
           - USER_ADMIN_NOT_SUSPENDABLE
           - USER_ALREADY_SUSPENDED
           - USER_CURRENT_PASSWORD_INCORRECT
+          - USER_EMAIL_ALREADY_VERIFIED
           - USER_EMAIL_NOT_VERIFIED
           - USER_EMAIL_TAKEN
           - USER_INVALID_CREDENTIALS

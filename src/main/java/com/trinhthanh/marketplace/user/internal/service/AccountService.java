@@ -23,6 +23,7 @@ public class AccountService {
     private final UserRepository users;
     private final SessionService sessions;
     private final VerificationCodeService verificationCodes;
+    private final VerificationSendLimits sendLimits;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
@@ -30,11 +31,13 @@ public class AccountService {
             UserRepository users,
             SessionService sessions,
             VerificationCodeService verificationCodes,
+            VerificationSendLimits sendLimits,
             ApplicationEventPublisher events,
             Clock clock) {
         this.users = users;
         this.sessions = sessions;
         this.verificationCodes = verificationCodes;
+        this.sendLimits = sendLimits;
         this.events = events;
         this.clock = clock;
     }
@@ -52,6 +55,7 @@ public class AccountService {
         UserId userId = new UserId(user.getId());
         IssuedTokens tokens = sessions.open(userId, user.roles(), userAgent);
         events.publishEvent(new UserRegisteredEvent(userId, email, displayName, user.getCreatedAt()));
+        sendLimits.checkUser(userId);
         VerificationCodeService.IssuedCode code = verificationCodes.issue(userId);
         events.publishEvent(new EmailVerificationRequestedEvent(userId, email, code.code(), code.expiresAt()));
         return tokens;

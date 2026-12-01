@@ -1,0 +1,31 @@
+package com.trinhthanh.marketplace.user.internal.service;
+
+import com.trinhthanh.marketplace.platform.RateLimitApi;
+import com.trinhthanh.marketplace.shared.id.UserId;
+import org.springframework.stereotype.Component;
+
+/**
+ * The limits on sending Verification codes (security.md#abuse-protection). The code sent at register counts toward the
+ * per-User limits, so a new User cannot ask for another one straight away.
+ */
+@Component
+class VerificationSendLimits {
+
+    private final RateLimitApi rateLimits;
+
+    VerificationSendLimits(RateLimitApi rateLimits) {
+        this.rateLimits = rateLimits;
+    }
+
+    /** Counts one send for the client address. */
+    void checkIp(String clientIp) {
+        rateLimits.check(AuthRateLimit.VERIFICATION_SEND_IP.configName(), clientIp);
+    }
+
+    /** Counts one send for the User, against both the per-minute and the per-hour limit. */
+    void checkUser(UserId userId) {
+        String key = userId.value().toString();
+        rateLimits.check(AuthRateLimit.VERIFICATION_SEND_USER_MINUTE.configName(), key);
+        rateLimits.check(AuthRateLimit.VERIFICATION_SEND_USER_HOUR.configName(), key);
+    }
+}

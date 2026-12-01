@@ -17,6 +17,7 @@ public enum UserErrorCode implements ErrorCode {
     USER_ADMIN_NOT_SUSPENDABLE(422, "An admin cannot be suspended."),
     USER_ADDRESS_NOT_FOUND(404, "The address does not exist."),
     USER_EMAIL_NOT_VERIFIED(403, "The email address is not verified yet."),
+    USER_EMAIL_ALREADY_VERIFIED(409, "The email address is already verified."),
     USER_VERIFICATION_CODE_INVALID(422, "The verification code is wrong."),
     USER_VERIFICATION_CODE_EXPIRED(
             422, "The verification code has expired, was replaced, was used up by wrong tries or was never sent.");
