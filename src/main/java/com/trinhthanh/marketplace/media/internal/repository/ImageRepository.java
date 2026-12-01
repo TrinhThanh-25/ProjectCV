@@ -2,6 +2,7 @@ package com.trinhthanh.marketplace.media.internal.repository;
 
 import com.trinhthanh.marketplace.media.internal.entity.Image;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -42,4 +43,12 @@ public interface ImageRepository extends JpaRepository<Image, UUID> {
             where i.id = :id and i.status = com.trinhthanh.marketplace.media.internal.entity.ImageStatus.PENDING
             """)
     int deletePending(@Param("id") UUID id);
+
+    /** How many of {@code ids} are CONFIRMED Images of {@code ownerId}: one query over {@code (owner_id, status)}. */
+    @Query("""
+            select count(i) from Image i
+            where i.id in :ids and i.ownerId = :ownerId
+              and i.status = com.trinhthanh.marketplace.media.internal.entity.ImageStatus.CONFIRMED
+            """)
+    long countConfirmedOwnedBy(@Param("ids") Collection<UUID> ids, @Param("ownerId") UUID ownerId);
 }

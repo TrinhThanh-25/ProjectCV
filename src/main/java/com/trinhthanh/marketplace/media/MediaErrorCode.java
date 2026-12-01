@@ -6,7 +6,8 @@ import com.trinhthanh.marketplace.shared.error.ErrorCode;
 public enum MediaErrorCode implements ErrorCode {
     MEDIA_IMAGE_NOT_FOUND(404, "The image does not exist."),
     MEDIA_IMAGE_NOT_UPLOADED(409, "The file has not been uploaded yet. Upload it, then confirm again."),
-    MEDIA_IMAGE_REJECTED(422, "The file is not an acceptable picture.");
+    MEDIA_IMAGE_REJECTED(422, "The file is not an acceptable picture."),
+    MEDIA_IMAGE_NOT_USABLE(422, "One or more images cannot be used.");
 
     private final int httpStatus;
     private final String description;
