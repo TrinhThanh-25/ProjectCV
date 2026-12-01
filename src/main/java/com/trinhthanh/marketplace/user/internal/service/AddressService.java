@@ -26,18 +26,49 @@ public class AddressService {
         this.users = users;
     }
 
-    /** Saves an Address, up to {@value #MAX_ADDRESSES} per User. The User's first Address becomes the Default address. */
+    /**
+     * Saves an Address, up to {@value #MAX_ADDRESSES} per User. The User's first Address becomes the Default address,
+     * and so does a later one saved with {@code makeDefault}.
+     */
     @Transactional
-    public AddressView create(UserId userId, String recipientName, String phone, String line) {
+    public AddressView create(UserId userId, String recipientName, String phone, String line, boolean makeDefault) {
         // Serialise this User's address writes, so two first creates cannot both become the default.
         users.lockById(userId.value());
         long saved = addresses.countByUserId(userId.value());
         if (saved >= MAX_ADDRESSES) {
             throw new DomainException(UserErrorCode.USER_ADDRESS_LIMIT_REACHED);
         }
-        boolean first = saved == 0;
-        Address created = addresses.save(Address.create(userId.value(), recipientName, phone, line, first));
+        boolean asDefault = saved == 0 || makeDefault;
+        if (asDefault && saved > 0) {
+            clearDefault(userId);
+        }
+        Address created = addresses.save(Address.create(userId.value(), recipientName, phone, line, asDefault));
         return AddressQueryService.view(created);
+    }
+
+    /**
+     * Makes an Address the Default address. Doing it to the current default changes nothing.
+     *
+     * @return false when it is unknown or another User's
+     */
+    @Transactional
+    public boolean makeDefault(UserId userId, UUID addressId) {
+        users.lockById(userId.value());
+        Optional<Address> found = addresses.findByIdAndUserId(addressId, userId.value());
+        if (found.isEmpty()) {
+            return false;
+        }
+        if (!found.get().isDefault()) {
+            clearDefault(userId);
+            found.get().makeDefault();
+        }
+        return true;
+    }
+
+    /** Takes the role from the current default, flushing so the one-default index never sees two. */
+    private void clearDefault(UserId userId) {
+        addresses.findByUserIdAndIsDefaultTrue(userId.value()).ifPresent(Address::clearDefault);
+        addresses.flush();
     }
 
     /** Replaces an Address's fields, last write wins. Empty when it is unknown or another User's. */

@@ -10,6 +10,7 @@ import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.MessageSourceResolvable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -58,6 +59,19 @@ public final class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     @ExceptionHandler(OptimisticLockingFailureException.class)
     ResponseEntity<Object> handleOptimisticLock(OptimisticLockingFailureException ex, HttpServletRequest request) {
         log.debug("Optimistic lock conflict", ex);
+        return respond(PlatformErrorCode.CONCURRENT_MODIFICATION, 409, null, request, List.of());
+    }
+
+    /**
+     * The one-default index on Addresses is the backstop behind the User-row lock, so a violation is a lost race.
+     * Any other integrity violation is not answered here.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<Object> handleIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
+        if (ex.getMessage() == null || !ex.getMessage().contains("uk_addresses_user_id_default")) {
+            throw ex;
+        }
+        log.debug("One-default index violated", ex);
         return respond(PlatformErrorCode.CONCURRENT_MODIFICATION, 409, null, request, List.of());
     }
 

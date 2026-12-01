@@ -6,6 +6,7 @@ import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.internal.service.AddressQueryService;
 import com.trinhthanh.marketplace.user.internal.service.AddressService;
 import com.trinhthanh.marketplace.user.internal.service.AddressView;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -44,8 +45,12 @@ class AddressController {
 
     @PostMapping
     ResponseEntity<AddressResponse> create(@Valid @RequestBody AddressRequest request) {
-        AddressView created =
-                addresses.create(currentUser.id(), request.recipientName(), request.phone(), request.line());
+        AddressView created = addresses.create(
+                currentUser.id(),
+                request.recipientName(),
+                request.phone(),
+                request.line(),
+                Boolean.TRUE.equals(request.isDefault()));
         return ResponseEntity.created(URI.create("/api/v1/me/addresses/" + created.id()))
                 .body(response(created));
     }
@@ -68,6 +73,15 @@ class AddressController {
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(@PathVariable UUID id) {
         if (!addresses.delete(currentUser.id(), id)) {
+            throw notFound();
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    @ApiResponse(responseCode = "204", description = "The Address is the Default address now, or already was")
+    @PutMapping("/{id}/default")
+    ResponseEntity<Void> makeDefault(@PathVariable UUID id) {
+        if (!addresses.makeDefault(currentUser.id(), id)) {
             throw notFound();
         }
         return ResponseEntity.noContent().build();

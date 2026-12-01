@@ -1,0 +1,150 @@
+package com.trinhthanh.marketplace.user.internal.web.buyer;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import com.trinhthanh.marketplace.testsupport.AuthSupport;
+import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
+import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/** Choosing the Default address (addresses issue 04). */
+@IntegrationTest
+@AutoConfigureMockMvc
+class AddressDefaultIT {
+
+    private static final String BASE = "/api/v1/me/addresses";
+    private static final String LINE = "12 Nguyen Hue, Ben Nghe, District 1, Ho Chi Minh City";
+
+    private final MockMvc mvc;
+
+    AddressDefaultIT(MockMvc mvc) {
+        this.mvc = mvc;
+    }
+
+    private static MockHttpServletRequestBuilder auth(MockHttpServletRequestBuilder request, Tokens tokens) {
+        return request.header(HttpHeaders.AUTHORIZATION, tokens.bearer());
+    }
+
+    private String created(Tokens tokens, String extra) throws Exception {
+        String body = mvc.perform(auth(post(BASE), tokens)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"recipientName\":\"An\",\"phone\":\"0901234567\",\"line\":\"" + LINE + "\"" + extra
+                                + "}"))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return JsonPath.read(body, "$.id");
+    }
+
+    private int makeDefault(Tokens tokens, String id) throws Exception {
+        return mvc.perform(auth(put(BASE + "/" + id + "/default"), tokens))
+                .andReturn()
+                .getResponse()
+                .getStatus();
+    }
+
+    private List<String> defaultIds(Tokens tokens) throws Exception {
+        String json = mvc.perform(auth(get(BASE), tokens))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return JsonPath.read(json, "$[?(@.isDefault == true)].id");
+    }
+
+    @Test
+    @DisplayName("Making the second Address the default, twice, leaves exactly one default and answers 204 both times")
+    void makesDefaultIdempotently() throws Exception {
+        Tokens tokens = AuthSupport.registerMobile(mvc);
+        created(tokens, "");
+        String second = created(tokens, "");
+
+        assertThat(makeDefault(tokens, second)).isEqualTo(204);
+        assertThat(makeDefault(tokens, second)).isEqualTo(204);
+
+        assertThat(defaultIds(tokens)).containsExactly(second);
+    }
+
+    @Test
+    @DisplayName("Creating with isDefault true takes the default over, and false or absent leaves it")
+    void createTakesDefaultOver() throws Exception {
+        Tokens tokens = AuthSupport.registerMobile(mvc);
+        String first = created(tokens, "");
+        assertThat(defaultIds(tokens)).containsExactly(first);
+
+        created(tokens, ",\"isDefault\":false");
+        assertThat(defaultIds(tokens)).containsExactly(first);
+
+        String third = created(tokens, ",\"isDefault\":true");
+        assertThat(defaultIds(tokens)).containsExactly(third);
+    }
+
+    @Test
+    @DisplayName("The first Address is the default even when isDefault is false")
+    void firstIsDefaultRegardless() throws Exception {
+        Tokens tokens = AuthSupport.registerMobile(mvc);
+        String first = created(tokens, ",\"isDefault\":false");
+        assertThat(defaultIds(tokens)).containsExactly(first);
+    }
+
+    @Test
+    @DisplayName("Two make-default calls on different Addresses, released together, leave exactly one default")
+    void racingMakeDefaultLeavesOne() throws Exception {
+        Tokens tokens = AuthSupport.registerMobile(mvc);
+        created(tokens, "");
+        String second = created(tokens, "");
+        String third = created(tokens, "");
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Integer>> results = new ArrayList<>();
+        for (String id : List.of(second, third)) {
+            results.add(pool.submit(() -> {
+                start.await();
+                return makeDefault(tokens, id);
+            }));
+        }
+
+        start.countDown();
+        for (Future<Integer> result : results) {
+            assertThat(result.get()).isEqualTo(204);
+        }
+        pool.shutdown();
+
+        assertThat(defaultIds(tokens)).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Another User's or an unknown Address answers 404 USER_ADDRESS_NOT_FOUND on make-default")
+    void otherUsersAddressIsNotFound() throws Exception {
+        Tokens owner = AuthSupport.registerMobile(mvc);
+        Tokens other = AuthSupport.registerMobile(mvc);
+        String id = created(owner, "");
+
+        mvc.perform(auth(put(BASE + "/" + id + "/default"), other))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("USER_ADDRESS_NOT_FOUND"));
+        mvc.perform(auth(put(BASE + "/" + UUID.randomUUID() + "/default"), owner))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("USER_ADDRESS_NOT_FOUND"));
+    }
+}
