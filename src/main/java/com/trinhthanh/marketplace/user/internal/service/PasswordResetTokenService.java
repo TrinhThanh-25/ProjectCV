@@ -61,6 +61,11 @@ public class PasswordResetTokenService {
         if (user.isEmpty()) {
             return;
         }
+        if (user.get().isSuspended()) {
+            // A suspended User is treated like an unknown email: nothing is stored or sent, so a reset can't
+            // be used to get back in, and a link issued earlier is left as it was (ticket 05).
+            return;
+        }
         UUID userId = user.get().getId();
         tokens.upsert(UUID.randomUUID(), userId, hash, expiresAt, now);
         events.publishEvent(
@@ -69,16 +74,21 @@ public class PasswordResetTokenService {
 
     /**
      * Uses the token up and sets the User's password. Signs every Session out, lifts the Login lockout, and counts as
-     * Email verification. Nothing changes unless the token is valid, because one transaction covers all of it.
+     * Email verification. Nothing changes unless the token is valid and the User is not suspended, because one transaction covers all of it.
      *
      * @throws DomainException {@code USER_RESET_TOKEN_INVALID} (422) for a token that is unknown, expired, used or
      *     replaced
+     * @throws DomainException {@code USER_ACCOUNT_SUSPENDED} (403) for a suspended User; the link stays unused
      */
     @Transactional
     public void complete(String token, String newPasswordHash) {
         Instant now = clock.instant();
         UUID userId = tokens.consume(ResetTokens.hash(token), now)
                 .orElseThrow(() -> new DomainException(UserErrorCode.USER_RESET_TOKEN_INVALID));
+        // The refusal rolls this transaction back, so the consumed link is unused again and works after Reinstatement.
+        if (users.findById(userId).orElseThrow().isSuspended()) {
+            throw new DomainException(UserErrorCode.USER_ACCOUNT_SUSPENDED);
+        }
         users.updatePasswordHash(userId, newPasswordHash, now);
         users.resetFailedLogins(userId, now);
         users.markEmailVerified(userId, now);
