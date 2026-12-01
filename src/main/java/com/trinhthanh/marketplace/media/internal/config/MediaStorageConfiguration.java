@@ -4,6 +4,7 @@ import com.trinhthanh.marketplace.media.internal.integration.BucketProvisioner;
 import com.trinhthanh.marketplace.media.internal.integration.ImageStorage;
 import com.trinhthanh.marketplace.media.internal.integration.S3ImageStorage;
 import com.trinhthanh.marketplace.media.internal.service.UploadSlotSettings;
+import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import java.net.URI;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -59,8 +60,13 @@ class MediaStorageConfiguration {
     }
 
     @Bean
-    ImageStorage imageStorage(S3Presigner presigner, MediaProperties properties) {
-        return new S3ImageStorage(presigner, properties.bucket());
+    ImageStorage imageStorage(S3Presigner presigner, S3Client s3, MediaProperties properties) {
+        return new S3ImageStorage(presigner, s3, properties.bucket());
+    }
+
+    @Bean
+    ImageUrls imageUrls(MediaProperties properties) {
+        return new ImageUrls(properties.publicBaseUrl());
     }
 
     @Bean

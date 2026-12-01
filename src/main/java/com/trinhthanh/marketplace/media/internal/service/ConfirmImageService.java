@@ -1,0 +1,128 @@
+package com.trinhthanh.marketplace.media.internal.service;
+
+import com.trinhthanh.marketplace.media.MediaErrorCode;
+import com.trinhthanh.marketplace.media.internal.entity.ImageStatus;
+import com.trinhthanh.marketplace.media.internal.integration.ImageDimensions;
+import com.trinhthanh.marketplace.media.internal.integration.ImageProcessor;
+import com.trinhthanh.marketplace.media.internal.integration.ImageRejectedException;
+import com.trinhthanh.marketplace.media.internal.integration.ImageSize;
+import com.trinhthanh.marketplace.media.internal.integration.ImageStorage;
+import com.trinhthanh.marketplace.media.internal.integration.ProcessedImage;
+import com.trinhthanh.marketplace.media.internal.service.ImageRecords.Snapshot;
+import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
+import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.shared.image.ImageResponse;
+import com.trinhthanh.marketplace.shared.image.ImageUrls;
+import java.time.Duration;
+import java.util.Objects;
+import java.util.OptionalLong;
+import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+/**
+ * Confirms an uploaded Image (media-upload spec, Confirm rules): checks the object, writes the three WebP sizes, flips
+ * the row and deletes the raw upload. Not transactional: every S3 call and the processing run outside any transaction,
+ * and the database steps are short transactions of their own ({@link ImageRecords}). It logs the Image ID, the
+ * outcome and the processing time, and never a presigned URL.
+ */
+@Slf4j
+@Service
+public class ConfirmImageService {
+
+    private static final int MIN_EDGE = 100;
+    private static final int MAX_EDGE = 10_000;
+    private static final long MAX_PIXELS = 50_000_000L;
+    private static final String WEBP = "image/webp";
+
+    private final ImageRecords records;
+    private final ImageStorage storage;
+    private final ImageProcessor processor;
+    private final ImageUrls imageUrls;
+
+    public ConfirmImageService(
+            ImageRecords records, ImageStorage storage, ImageProcessor processor, ImageUrls imageUrls) {
+        this.records = records;
+        this.storage = storage;
+        this.processor = processor;
+        this.imageUrls = imageUrls;
+    }
+
+    /** Confirms the caller's own Image. Another User's Image is a 404, the same as a missing one. */
+    public ImageResponse confirm(UserId owner, UUID imageId) {
+        long started = System.nanoTime();
+        Snapshot image = records.findOwned(imageId, owner.value())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        MediaErrorCode.MEDIA_IMAGE_NOT_FOUND, MediaErrorCode.MEDIA_IMAGE_NOT_FOUND.description()));
+        if (image.status() == ImageStatus.CONFIRMED) {
+            log.info("Confirm image={} outcome=already-confirmed processingMs={}", imageId, elapsedMs(started));
+            return imageUrls.of(imageId);
+        }
+
+        String rawKey = ImageKeys.pending(owner.value(), imageId);
+        OptionalLong stored = storage.sizeOf(rawKey);
+        if (stored.isEmpty()) {
+            log.info("Confirm image={} outcome=not-uploaded processingMs={}", imageId, elapsedMs(started));
+            throw new DomainException(MediaErrorCode.MEDIA_IMAGE_NOT_UPLOADED);
+        }
+
+        ImageDimensions dimensions;
+        ProcessedImage processed;
+        try {
+            if (stored.getAsLong() != image.sizeBytes()) {
+                throw new ImageRejectedException("The file is not the size that was declared");
+            }
+            byte[] raw = storage.read(rawKey);
+            dimensions = processor.readDimensions(raw, image.contentType());
+            requireWithinLimits(dimensions);
+            processed = processor.process(raw, image.contentType());
+        } catch (ImageRejectedException e) {
+            records.discardPending(imageId);
+            deleteRawUpload(imageId, rawKey);
+            String reason =
+                    Objects.requireNonNullElse(e.getMessage(), MediaErrorCode.MEDIA_IMAGE_REJECTED.description());
+            log.info(
+                    "Confirm image={} outcome=rejected reason=\"{}\" processingMs={}",
+                    imageId,
+                    reason,
+                    elapsedMs(started));
+            throw new DomainException(MediaErrorCode.MEDIA_IMAGE_REJECTED, reason);
+        }
+
+        // The keys are deterministic, so a concurrent duplicate Confirm writes the same bytes to the same places.
+        for (ImageSize size : ImageSize.values()) {
+            storage.write(ImageKeys.image(imageId, size), WEBP, processed.bytes(size));
+        }
+        // A concurrent Confirm may have flipped the row first. Either way the Image is confirmed and the body is the
+        // same. The race with the cleanup job is handled by issue 06 and 07.
+        records.markConfirmed(imageId, dimensions.width(), dimensions.height());
+        deleteRawUpload(imageId, rawKey);
+        log.info("Confirm image={} outcome=confirmed processingMs={}", imageId, elapsedMs(started));
+        return imageUrls.of(imageId);
+    }
+
+    private static long elapsedMs(long startedNanos) {
+        return Duration.ofNanos(System.nanoTime() - startedNanos).toMillis();
+    }
+
+    private static void requireWithinLimits(ImageDimensions dimensions) {
+        int shortEdge = Math.min(dimensions.width(), dimensions.height());
+        int longEdge = Math.max(dimensions.width(), dimensions.height());
+        if (shortEdge < MIN_EDGE || longEdge > MAX_EDGE) {
+            throw new ImageRejectedException("Each side must be between " + MIN_EDGE + " and " + MAX_EDGE + " pixels");
+        }
+        if (dimensions.pixels() > MAX_PIXELS) {
+            throw new ImageRejectedException("The picture must not exceed " + MAX_PIXELS / 1_000_000 + " megapixels");
+        }
+    }
+
+    /** Best effort: the bucket's lifecycle rule removes a raw upload this misses. */
+    private void deleteRawUpload(UUID imageId, String rawKey) {
+        try {
+            storage.delete(rawKey);
+        } catch (RuntimeException e) {
+            log.warn("Confirm image={} could not delete its raw upload", imageId, e);
+        }
+    }
+}

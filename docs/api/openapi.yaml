@@ -72,6 +72,25 @@ paths:
           description: OK
       tags:
       - admin-user-controller
+  /api/v1/admin/users/{id}:
+    get:
+      operationId: detail
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AdminUserDetailResponse"
+          description: OK
+      tags:
+      - admin-user-controller
   /api/v1/admin/users/{id}/reinstate:
     post:
       operationId: reinstate
@@ -422,6 +441,25 @@ paths:
           description: A PENDING Image and the presigned URL to PUT its file to
       tags:
       - image-controller
+  /api/v1/me/images/{id}/confirm:
+    post:
+      operationId: confirm
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ImageResponse"
+          description: The Image is confirmed; its three public URLs
+      tags:
+      - image-controller
   /api/v1/me/password:
     post:
       operationId: change
@@ -508,6 +546,42 @@ components:
           type: string
         recipientName:
           type: string
+    AdminUserDetailResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        displayName:
+          type: string
+        email:
+          type: string
+        emailVerified:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        lastActiveAt:
+          type: string
+          format: date-time
+        loginLockedUntil:
+          type: string
+          format: date-time
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - BUYER
+            - SELLER
+            - ADMIN
+        status:
+          type: string
+        suspendedAt:
+          type: string
+          format: date-time
+        suspensionReason:
+          type: string
     AdminUserResponse:
       type: object
       properties:
@@ -575,6 +649,14 @@ components:
           minLength: 0
       required:
       - idToken
+    ImageResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        urls:
+          $ref: "#/components/schemas/Urls"
     LoginRequest:
       type: object
       properties:
@@ -640,6 +722,9 @@ components:
           - IDEMPOTENCY_REQUEST_IN_PROGRESS
           - INTERNAL_ERROR
           - MALFORMED_REQUEST
+          - MEDIA_IMAGE_NOT_FOUND
+          - MEDIA_IMAGE_NOT_UPLOADED
+          - MEDIA_IMAGE_REJECTED
           - METHOD_NOT_ALLOWED
           - NOT_ACCEPTABLE
           - NOT_FOUND
@@ -805,6 +890,15 @@ components:
           additionalProperties:
             type: string
         uploadUrl:
+          type: string
+    Urls:
+      type: object
+      properties:
+        full:
+          type: string
+        md:
+          type: string
+        sm:
           type: string
     VerifyEmailRequest:
       type: object

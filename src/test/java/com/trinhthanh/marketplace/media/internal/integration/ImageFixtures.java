@@ -12,20 +12,20 @@ import java.nio.charset.StandardCharsets;
 import javax.imageio.ImageIO;
 
 /** Generated test pictures, and a small WebP reader that does not depend on the code under test. */
-final class ImageFixtures {
+public final class ImageFixtures {
 
     private ImageFixtures() {}
 
-    static byte[] jpeg(int width, int height) {
+    public static byte[] jpeg(int width, int height) {
         return encode(opaque(width, height), "jpg");
     }
 
-    static byte[] png(int width, int height) {
+    public static byte[] png(int width, int height) {
         return encode(opaque(width, height), "png");
     }
 
     /** A PNG whose left half is fully transparent. */
-    static byte[] pngWithAlpha(int width, int height) {
+    public static byte[] pngWithAlpha(int width, int height) {
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
         g.setColor(new Color(200, 30, 30, 255));
@@ -35,7 +35,7 @@ final class ImageFixtures {
     }
 
     /** A JPEG with an EXIF segment holding Orientation = {@code orientation} and a GPS latitude reference. */
-    static byte[] jpegWithExif(int width, int height, int orientation) {
+    public static byte[] jpegWithExif(int width, int height, int orientation) {
         byte[] jpeg = jpeg(width, height);
         ByteBuffer tiff = ByteBuffer.allocate(8 + 30 + 18).order(ByteOrder.BIG_ENDIAN);
         tiff.put((byte) 'M').put((byte) 'M').putShort((short) 42).putInt(8);
@@ -67,7 +67,7 @@ final class ImageFixtures {
         return out.array();
     }
 
-    static byte[] text() {
+    public static byte[] text() {
         return "this is not a picture".getBytes(StandardCharsets.UTF_8);
     }
 
@@ -92,9 +92,9 @@ final class ImageFixtures {
     }
 
     /** What the RIFF container of a WebP file says. */
-    record Webp(int width, int height, boolean hasAlpha, java.util.List<String> chunks) {
+    public record Webp(int width, int height, boolean hasAlpha, java.util.List<String> chunks) {
 
-        static Webp read(byte[] bytes) {
+        public static Webp read(byte[] bytes) {
             ByteBuffer b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
             if (!"RIFF".equals(fourcc(b, 0)) || !"WEBP".equals(fourcc(b, 8))) {
                 throw new IllegalArgumentException("not a WebP file");
@@ -136,11 +136,11 @@ final class ImageFixtures {
             return new Webp(width, height, alpha, chunks);
         }
 
-        boolean carriesMetadata() {
+        public boolean carriesMetadata() {
             return chunks.contains("EXIF") || chunks.contains("XMP ") || chunks.contains("ICCP");
         }
 
-        int longEdge() {
+        public int longEdge() {
             return Math.max(width, height);
         }
 

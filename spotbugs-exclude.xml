@@ -73,7 +73,8 @@
         <Method name="invalid"/>
     </Match>
 
-    <!-- Image.width and Image.height are filled in by Confirm (media-upload issue 03). Until then only JPA reads them. -->
+    <!-- Image.width and Image.height are written by the conditional UPDATE in ImageRepository.confirm, never through the
+         entity, so SpotBugs sees no writer. -->
     <Match>
         <Bug pattern="UWF_UNWRITTEN_FIELD"/>
         <Class name="com.trinhthanh.marketplace.media.internal.entity.Image"/>
@@ -89,5 +90,14 @@
         <Bug pattern="CRLF_INJECTION_LOGS"/>
         <Class name="com.trinhthanh.marketplace.user.internal.service.AdminBootstrapService"/>
         <Method name="grantIfListed"/>
+    </Match>
+
+    <!-- The logged values are Image IDs (UUIDs: hex digits and hyphens only) and, for a rejection, the reason of an
+         ImageRejectedException, which is always one of our own fixed sentences. No text from the upload, the request or
+         the file's metadata reaches the log, and a presigned URL never does. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.media.internal.service.ConfirmImageService"/>
+        <Method name="~confirm|deleteRawUpload"/>
     </Match>
 </FindBugsFilter>

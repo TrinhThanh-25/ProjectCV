@@ -107,6 +107,8 @@ media:
   # The one bucket: raw uploads under pending/, the stored sizes under images/. In prod the instance role supplies the
   # credentials and no endpoint is set; local (.env) and tests point at MinIO.
   bucket: marketplace-media
+  # public-base-url (required, no default) is where images/ is served publicly: CloudFront in prod (set by the deploy),
+  # MinIO's bucket URL locally (MEDIA_PUBLICBASEURL in .env). An Image URL is that plus /images/{id}/{size}.webp (ADR-0030).
   # How long a presigned PUT URL stays valid.
   presign-ttl: 15m
   s3:
