@@ -309,6 +309,46 @@ class GoogleLinkExistingUserIT {
     }
 
     @Test
+    @DisplayName("Many rounds of concurrent first sign-ins with one sub for an existing email never answer 409")
+    void staggeredLinkingNeverConflictsWithItself() throws Exception {
+        // given many Users, each signed in by a burst of callers that carry the same token
+        int callers = 8;
+        ExecutorService pool = Executors.newFixedThreadPool(callers);
+        try {
+            for (int round = 0; round < 25; round++) {
+                String email = AuthSupport.newEmail();
+                AuthSupport.register(mvc, email, true);
+                db.markEmailVerified(email);
+                TestGoogleIdToken.Builder token = TestGoogleIdToken.token().email(email);
+                String idToken = token.build();
+                CountDownLatch start = new CountDownLatch(1);
+                List<Future<Integer>> results = new ArrayList<>();
+                for (int i = 0; i < callers; i++) {
+                    Callable<Integer> call = () -> {
+                        start.await();
+                        return mvc.perform(google(idToken))
+                                .andReturn()
+                                .getResponse()
+                                .getStatus();
+                    };
+                    results.add(pool.submit(call));
+                }
+
+                // when
+                start.countDown();
+
+                // then every caller is signed in: the link of the same sub is never a conflict with itself
+                for (Future<Integer> result : results) {
+                    assertThat(result.get()).as("round %d", round).isEqualTo(200);
+                }
+                assertThat(linkedAccounts(token.subject())).isEqualTo(1);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
     @DisplayName("Concurrent first sign-ins of two Google accounts with one email link one, and the other is 409")
     void concurrentDifferentSubsLinkOnlyOne() throws Exception {
         // given

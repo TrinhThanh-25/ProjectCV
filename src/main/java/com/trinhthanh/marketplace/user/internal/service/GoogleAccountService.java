@@ -74,12 +74,18 @@ public class GoogleAccountService {
      */
     private IssuedTokens linkExisting(User user, String googleSub, @Nullable String userAgent) {
         AuthService.ensureNotSuspended(user);
-        if (googleAccounts.existsByUserId(user.getId())) {
-            throw accountConflict();
-        }
         UUID id = user.getId();
         UserId userId = new UserId(id);
         Set<Role> roles = user.roles();
+        Optional<GoogleAccount> existing = googleAccounts.findByUserId(id);
+        if (existing.isPresent()) {
+            if (existing.get().getGoogleSub().equals(googleSub)) {
+                // A parallel sign-in with this same Google account linked it after our lookup by sub: we are a
+                // returning User, not a conflict.
+                return sessions.open(userId, roles, userAgent);
+            }
+            throw accountConflict();
+        }
         if (!user.isEmailVerified()) {
             Instant now = clock.instant();
             users.clearPasswordHash(id, now);

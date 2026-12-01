@@ -10,5 +10,5 @@ public interface GoogleAccountRepository extends JpaRepository<GoogleAccount, UU
 
     Optional<GoogleAccount> findByGoogleSub(String googleSub);
 
-    boolean existsByUserId(UUID userId);
+    Optional<GoogleAccount> findByUserId(UUID userId);
 }
