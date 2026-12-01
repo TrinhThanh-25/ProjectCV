@@ -1,8 +1,10 @@
 package com.trinhthanh.marketplace.user.internal.service.address;
 
+import com.trinhthanh.marketplace.shared.id.AddressId;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.user.internal.repository.AddressRepository;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,5 +24,10 @@ public class AddressQueryService {
         return addresses.findAllOf(userId.value()).stream()
                 .map(AddressView::from)
                 .toList();
+    }
+
+    /** One of the caller's Addresses, empty when it is unknown or another User's. */
+    public Optional<AddressView> find(UserId userId, AddressId addressId) {
+        return addresses.findByIdAndUserId(addressId.value(), userId.value()).map(AddressView::from);
     }
 }

@@ -2,6 +2,7 @@ package com.trinhthanh.marketplace.user.internal.repository;
 
 import com.trinhthanh.marketplace.user.internal.entity.Address;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -19,4 +20,7 @@ public interface AddressRepository extends JpaRepository<Address, UUID> {
             order by a.isDefault desc, a.createdAt desc, a.id desc
             """)
     List<Address> findAllOf(@Param("userId") UUID userId);
+
+    /** One Address of this User. Another User's Address is never found. */
+    Optional<Address> findByIdAndUserId(UUID id, UUID userId);
 }

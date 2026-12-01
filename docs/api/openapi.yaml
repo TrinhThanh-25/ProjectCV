@@ -331,6 +331,79 @@ paths:
           description: AUTHENTICATION_REQUIRED
       tags:
       - address-controller
+  /api/v1/me/addresses/{id}:
+    delete:
+      operationId: delete
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: Deleted; a deleted default passes to the newest remaining one
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: USER_ADDRESS_NOT_FOUND
+        "409":
+          description: USER_ADDRESS_DEFAULT_CONFLICT
+      tags:
+      - address-controller
+    get:
+      operationId: get
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+          description: The Address
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: USER_ADDRESS_NOT_FOUND
+      tags:
+      - address-controller
+    put:
+      operationId: edit
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressEditRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+          description: The edited Address
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: USER_ADDRESS_NOT_FOUND
+      tags:
+      - address-controller
   /api/v1/me/email-verification:
     post:
       operationId: verify
@@ -447,6 +520,24 @@ paths:
 components:
   schemas:
     AddressCreateRequest:
+      type: object
+      properties:
+        line:
+          type: string
+          maxLength: 255
+          minLength: 12
+        phone:
+          type: string
+          pattern: "^0[0-9]{9}$"
+        recipientName:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - line
+      - phone
+      - recipientName
+    AddressEditRequest:
       type: object
       properties:
         line:
@@ -667,6 +758,7 @@ components:
           - RATE_LIMITED
           - UNSUPPORTED_MEDIA_TYPE
           - USER_ACCOUNT_SUSPENDED
+          - USER_ADDRESS_NOT_FOUND
           - USER_ADMIN_NOT_SUSPENDABLE
           - USER_ALREADY_SUSPENDED
           - USER_CURRENT_PASSWORD_INCORRECT
