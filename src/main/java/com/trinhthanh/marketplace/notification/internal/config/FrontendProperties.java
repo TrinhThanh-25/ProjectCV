@@ -3,7 +3,7 @@ package com.trinhthanh.marketplace.notification.internal.config;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
-/** The address of the frontend, which the links in our emails point to (the Reset link, in a later ticket). */
+/** The address of the frontend, which the links in our emails point to (the Reset link). */
 @ConfigurationProperties("marketplace.frontend")
 public record FrontendProperties(
         @DefaultValue("http://localhost:3000") String baseUrl) {

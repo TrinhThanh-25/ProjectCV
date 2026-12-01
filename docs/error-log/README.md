@@ -30,3 +30,5 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0012](0012-two-migrations-with-one-version.md) | 2026-12-01 | Two sessions created a Flyway migration with the same version | user | low | resolved |
 | [0013](0013-mail-health-indicator-marks-app-down.md) | 2026-12-01 | Adding the mail starter made `/actuator/health` answer 503 | notification | medium | resolved |
 | [0014](0014-new-verification-code-violates-one-row-per-user.md) | 2026-12-01 | Asking for a new Verification code failed with a duplicate key (500) | user | medium | resolved |
+| [0015](0015-notification-service-depends-on-config.md) | 2026-12-01 | A notification service read `FrontendProperties` from `config` and broke the layer rule | notification | low | resolved |
+| [0016](0016-test-contexts-exhaust-postgres-connections.md) | 2026-12-01 | Another cached test context exhausted Postgres connections and failed 78 tests | platform | medium | resolved |

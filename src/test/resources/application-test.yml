@@ -1,5 +1,11 @@
 # Test profile. Many tests sign in from the same address (MockMvc is always 127.0.0.1), so the auth limits are far above
 # what they use. A test that exercises a limit overrides the one it needs with @TestPropertySource.
+# Every distinct @TestPropertySource makes another cached context with its own pool, all on one Postgres (max 100
+# connections). A small pool keeps the total under it (docs/error-log/0016).
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 4
 marketplace:
   rate-limit:
     limits:
@@ -11,6 +17,9 @@ marketplace:
       verification-send-ip: {requests: 100000, per: 1h}
       verification-send-user-minute: {requests: 100000, per: 1m}
       verification-send-user-hour: {requests: 100000, per: 1h}
+      password-reset-ip: {requests: 100000, per: 1h}
+      password-reset-account: {requests: 100000, per: 1h}
+      password-reset-submit-ip: {requests: 100000, per: 1h}
   # Fake values for the email features: a test secret, and the sender every captured mail is checked against.
   verification:
     code-secret: test-only-verification-code-secret-not-for-real-use

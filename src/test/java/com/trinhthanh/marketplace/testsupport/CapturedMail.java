@@ -18,6 +18,7 @@ public record CapturedMail(
         @Nullable String html) {
 
     private static final Pattern CODE = Pattern.compile("(?<!\\d)\\d{6}(?!\\d)");
+    private static final Pattern RESET_LINK = Pattern.compile("https?://\\S+/reset-password\\?token=([A-Za-z0-9_-]+)");
 
     /** Reads a MIME message the way a mail client would: the plain-text and HTML parts are found at any depth. */
     static CapturedMail of(MimeMessage message) {
@@ -70,5 +71,31 @@ public record CapturedMail(
     /** The 6-digit code in the HTML part. */
     public String verificationCodeInHtml() {
         return firstCodeIn(html);
+    }
+
+    /** The Reset link in the plain-text part. */
+    public String resetLink() {
+        return resetLinkMatcher(text).group();
+    }
+
+    /** The token in the Reset link of the plain-text part, as the frontend would read it from the address bar. */
+    public String resetToken() {
+        return resetLinkMatcher(text).group(1);
+    }
+
+    /** The token in the Reset link of the HTML part. */
+    public String resetTokenInHtml() {
+        return resetLinkMatcher(html).group(1);
+    }
+
+    private static Matcher resetLinkMatcher(@Nullable String body) {
+        if (body == null) {
+            throw new IllegalStateException("The mail has no such part");
+        }
+        Matcher matcher = RESET_LINK.matcher(body);
+        if (!matcher.find()) {
+            throw new IllegalStateException("No Reset link in the mail");
+        }
+        return matcher;
     }
 }

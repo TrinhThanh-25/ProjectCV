@@ -1,0 +1,84 @@
+package com.trinhthanh.marketplace.user.internal.service;
+
+import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.user.PasswordResetRequestedEvent;
+import com.trinhthanh.marketplace.user.UserErrorCode;
+import com.trinhthanh.marketplace.user.internal.entity.User;
+import com.trinhthanh.marketplace.user.internal.repository.PasswordResetTokenRepository;
+import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** The writes of Password reset, each one transaction: issue a Reset link, and use one up (see {@link PasswordResetService}). */
+@Service
+public class PasswordResetTokenService {
+
+    /** A Reset link is valid for 30 minutes (security.md#login-and-account). */
+    static final Duration LIFETIME = Duration.ofMinutes(30);
+
+    private final PasswordResetTokenRepository tokens;
+    private final UserRepository users;
+    private final SessionService sessions;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    public PasswordResetTokenService(
+            PasswordResetTokenRepository tokens,
+            UserRepository users,
+            SessionService sessions,
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.tokens = tokens;
+        this.users = users;
+        this.sessions = sessions;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    /**
+     * Gives a registered email a new Reset link, replacing the last one, and publishes it for sending. An unknown email
+     * gets the same lookup and token generation, and nothing is stored or published. The response is identical, but
+     * a known email also writes a row, so response time is not equalised; that is accepted, as the mail goes out
+     * asynchronously and the standards ask for no timing parity here (unlike login's dummy hash).
+     */
+    @Transactional
+    public void issueFor(String email) {
+        String token = ResetTokens.generate();
+        String hash = ResetTokens.hash(token);
+        Instant now = clock.instant();
+        Instant expiresAt = now.plus(LIFETIME);
+        Optional<User> user = users.findByEmail(email);
+        if (user.isEmpty()) {
+            return;
+        }
+        UUID userId = user.get().getId();
+        tokens.upsert(UUID.randomUUID(), userId, hash, expiresAt, now);
+        events.publishEvent(
+                new PasswordResetRequestedEvent(new UserId(userId), user.get().getEmail(), token, expiresAt));
+    }
+
+    /**
+     * Uses the token up and sets the User's password. Signs every Session out, lifts the Login lockout, and counts as
+     * Email verification. Nothing changes unless the token is valid, because one transaction covers all of it.
+     *
+     * @throws DomainException {@code USER_RESET_TOKEN_INVALID} (422) for a token that is unknown, expired, used or
+     *     replaced
+     */
+    @Transactional
+    public void complete(String token, String newPasswordHash) {
+        Instant now = clock.instant();
+        UUID userId = tokens.consume(ResetTokens.hash(token), now)
+                .orElseThrow(() -> new DomainException(UserErrorCode.USER_RESET_TOKEN_INVALID));
+        users.updatePasswordHash(userId, newPasswordHash, now);
+        users.resetFailedLogins(userId, now);
+        users.markEmailVerified(userId, now);
+        sessions.revokeAll(new UserId(userId));
+    }
+}

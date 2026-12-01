@@ -94,6 +94,7 @@ marketplace:
       verification-send-ip: {requests: 20, per: 1h}
       verification-send-user-minute: {requests: 1, per: 1m}
       verification-send-user-hour: {requests: 5, per: 1h}
-      # Applied by the password reset request endpoint (email-verification-and-reset), which is not built yet.
+      # Password reset: a request is limited per IP and per email, whether or not the email exists; a submit per IP.
       password-reset-ip: {requests: 10, per: 1h}
       password-reset-account: {requests: 3, per: 1h}
+      password-reset-submit-ip: {requests: 20, per: 1h}

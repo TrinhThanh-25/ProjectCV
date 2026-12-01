@@ -122,6 +122,18 @@ public final class IdentityDb {
         return attempts == null ? 0 : attempts;
     }
 
+    /** The stored SHA-256 of the User's reset token, or null when they have none. */
+    public @Nullable String resetTokenHash(String email) {
+        return jdbc
+                .query(
+                        "select token_hash from identity.password_reset_token where user_id = ?::uuid",
+                        (rs, row) -> rs.getString(1),
+                        userId(email))
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
     public String accountStatus(String email) {
         return jdbc.queryForObject("select status from identity.users where email = ?", String.class, email);
     }

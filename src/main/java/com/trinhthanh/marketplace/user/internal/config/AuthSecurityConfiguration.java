@@ -12,7 +12,7 @@ import org.springframework.security.oauth2.server.resource.web.DefaultBearerToke
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * The filter chain of {@code /api/v1/auth/**} (ADR-0013): register, login and refresh are public, and logout needs an
+ * The filter chain of {@code /api/v1/auth/**} (ADR-0013): register, login, refresh and Password reset are public, and logout needs an
  * access token. Anything else under the path is denied.
  *
  * <p>Refresh authenticates by its cookie, which is the one ambient credential in the API. It is
@@ -31,7 +31,12 @@ class AuthSecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ERROR)
                         .permitAll()
                         .requestMatchers(
-                                HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh")
+                                HttpMethod.POST,
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/refresh",
+                                "/api/v1/auth/password-reset/request",
+                                "/api/v1/auth/password-reset")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, LOGOUT)
                         .authenticated()
