@@ -84,7 +84,7 @@ class MediaStorageConfiguration {
 
     @Bean
     UploadSlotSettings uploadSlotSettings(MediaProperties properties) {
-        return new UploadSlotSettings(properties.presignTtl());
+        return new UploadSlotSettings(properties.presignTtl(), properties.maxPending());
     }
 
     @Bean

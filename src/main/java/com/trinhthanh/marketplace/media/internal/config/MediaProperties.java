@@ -14,6 +14,7 @@ import org.springframework.validation.annotation.Validated;
  * @param bucket the one bucket: raw uploads under {@code pending/}, the stored sizes under {@code images/}
  * @param presignTtl how long a presigned PUT URL stays valid
  * @param pendingTtl how long a PENDING Image may live before the job discards it
+ * @param maxPending how many PENDING Images one User may hold before a slot request is refused (a soft cap)
  * @param processing the cap on concurrent Confirms
  * @param publicBaseUrl where {@code images/} is served publicly: CloudFront in {@code prod}, MinIO elsewhere
  */
@@ -24,6 +25,7 @@ public record MediaProperties(
         @NotBlank String publicBaseUrl,
         @DefaultValue("PT15M") Duration presignTtl,
         @DefaultValue("PT24H") Duration pendingTtl,
+        @DefaultValue("20") int maxPending,
         @DefaultValue S3 s3,
         @DefaultValue Processing processing) {
 
@@ -70,6 +72,9 @@ public record MediaProperties(
         }
         if (pendingTtl.isNegative() || pendingTtl.isZero()) {
             throw new IllegalArgumentException("media.pending-ttl must be positive");
+        }
+        if (maxPending < 1) {
+            throw new IllegalArgumentException("media.max-pending must be at least 1");
         }
     }
 }

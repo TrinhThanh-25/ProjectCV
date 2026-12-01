@@ -7,6 +7,7 @@ Rationale:
 - [ADR-0013](../adr/0013-platform-module-for-cross-cutting-infrastructure.md), [ADR-0014](../adr/0014-storefront-read-model.md), [ADR-0015](../adr/0015-demo-seeder-module.md): `platform`, `storefront` and `demo` modules
 - [ADR-0022](../adr/0022-edges-from-the-module-table-recheck.md): edges added and removed by the module table re-check
 - [ADR-0025](../adr/0025-user-depends-on-platform.md): `user → platform`
+- [ADR-0033](../adr/0033-media-depends-on-platform-for-rate-limits.md): `media → platform`
 
 ## Modules
 
@@ -17,7 +18,7 @@ One deployable Spring Boot application in one Maven module. Every top-level pack
 | `shared` | Money, ID types, base exceptions, paging types, `Clock`, `CurrentUser` interface, `ImageUrls` and the image response record (public Image URLs built from the ID and `media.public-base-url`, [ADR-0030](../adr/0030-public-images-through-cloudfront-with-urls-derived-in-shared.md)). No business logic. | nothing |
 | `platform` | Request pipeline and app-wide infrastructure: main `SecurityFilterChain`, `CurrentUser` implementation, rate limiting, idempotency store, global Problem Details advice, CORS, ShedLock and event publication tables | `shared` |
 | `user` | Accounts, credentials, roles, profile (avatar through `media`), addresses, email verification, password reset, authentication (login, refresh-token families and the sessions list, Google-linked identities, lockout) and its `/api/v1/auth/**` filter chain, admin user management and account status | `shared`, `media`, `platform` ([ADR-0025](../adr/0025-user-depends-on-platform.md)) |
-| `media` | Image upload/storage (S3), image metadata | `shared` |
+| `media` | Image upload/storage (S3), image metadata | `shared`, `platform` ([ADR-0033](../adr/0033-media-depends-on-platform-for-rate-limits.md)) |
 | `shop` | Seller shops: profile, owner (the sole member), status including admin suspend and reinstate, logo/banner | `shared`, `media` |
 | `catalog` | Categories (including the public read-only category tree), products, product status and first publication time, variants, options, prices. Every product belongs to a shop. Product events carry the category's ancestor path. Seller stock edits go through it ([ADR-0016](../adr/0016-catalog-calls-inventory-for-seller-stock.md)). | `shared`, `media`, `shop`, `inventory` |
 | `inventory` | Stock per variant, reservations. Publishes an availability-changed event per Variant. Serves no endpoint ([ADR-0016](../adr/0016-catalog-calls-inventory-for-seller-stock.md)). | `shared` |

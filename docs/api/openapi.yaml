@@ -727,6 +727,7 @@ components:
           - MEDIA_IMAGE_NOT_USABLE
           - MEDIA_IMAGE_REJECTED
           - MEDIA_PROCESSING_BUSY
+          - MEDIA_TOO_MANY_PENDING
           - METHOD_NOT_ALLOWED
           - NOT_ACCEPTABLE
           - NOT_FOUND
