@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (List and search Users)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Admin user management](../spec.md), story 24, decision 13.
 

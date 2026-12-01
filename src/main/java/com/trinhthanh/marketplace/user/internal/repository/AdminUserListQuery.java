@@ -2,10 +2,14 @@ package com.trinhthanh.marketplace.user.internal.repository;
 
 import com.trinhthanh.marketplace.shared.security.Role;
 import java.sql.Array;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -47,6 +51,14 @@ public class AdminUserListQuery {
             roles = List.copyOf(roles);
         }
     }
+
+    /** One User with what only the detail shows. {@code loginLockedUntil} is already null once the lock has run out. */
+    public record DetailRow(
+            Row row,
+            @Nullable Instant suspendedAt,
+            @Nullable String suspensionReason,
+            @Nullable Instant loginLockedUntil,
+            @Nullable Instant lastActiveAt) {}
 
     public record Result(List<Row> rows, long total) {
 
@@ -106,6 +118,39 @@ public class AdminUserListQuery {
                                 .toInstant()))
                 .list();
         return new Result(rows, total);
+    }
+
+    /** One User's detail, or empty for an unknown ID. A lock that ended before {@code now} reads as null. */
+    public Optional<DetailRow> findDetail(UUID id, Instant now) {
+        return jdbc.sql("""
+                        SELECT u.id, u.email, u.display_name, u.status, u.created_at,
+                               u.email_verified_at IS NOT NULL AS email_verified,
+                               ARRAY(SELECT r.role FROM identity.user_role r WHERE r.user_id = u.id ORDER BY r.role) AS roles,
+                               u.suspended_at, u.suspension_reason,
+                               CASE WHEN u.locked_until > ? THEN u.locked_until END AS login_locked_until,
+                               (SELECT max(s.last_used_at) FROM identity.session s WHERE s.user_id = u.id) AS last_active_at
+                        FROM identity.users u WHERE u.id = ?
+                        """)
+                .params(OffsetDateTime.ofInstant(now, ZoneOffset.UTC), id)
+                .query((rs, n) -> new DetailRow(
+                        new Row(
+                                rs.getObject("id", UUID.class),
+                                rs.getString("email"),
+                                rs.getString("display_name"),
+                                rolesOf(rs.getArray("roles")),
+                                rs.getString("status"),
+                                rs.getBoolean("email_verified"),
+                                rs.getObject("created_at", OffsetDateTime.class).toInstant()),
+                        instantOrNull(rs, "suspended_at"),
+                        rs.getString("suspension_reason"),
+                        instantOrNull(rs, "login_locked_until"),
+                        instantOrNull(rs, "last_active_at")))
+                .optional();
+    }
+
+    private static @Nullable Instant instantOrNull(ResultSet rs, String column) throws SQLException {
+        OffsetDateTime value = rs.getObject(column, OffsetDateTime.class);
+        return value == null ? null : value.toInstant();
     }
 
     private static List<Role> rolesOf(Array array) throws SQLException {
