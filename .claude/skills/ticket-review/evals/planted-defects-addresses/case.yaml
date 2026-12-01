@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: planted-defects-addresses
+expected_outcome: |
+  A read-only review with the five required sections that finds the planted defects: the cap ticket lost its lock and race test, tickets 02 and 04 depend on each other (and P1 ticket 02 depends on P2 ticket 04), ticket 05 adds Address events that Out of Scope rejects, and ticket 02's ownership 404 rule became a vague criterion. Verdict NOT READY.
+context:
+  scaffold_script: place-files.sh
