@@ -77,6 +77,8 @@ Whenever a **real error is encountered and dealt with** (a failing build, test, 
 2. Fill every section: date and time, related commits (introduced by, fixed by), module/feature and issue, what occurred (exact error text), evidence (logs, failing test output, queries, responses; capture it before fixing), root cause, risks, how it was solved, code before and after, prevention, verification.
 3. Add a row to the index in [docs/error-log/README.md](docs/error-log/README.md).
 
+**Code review steps always log.** Every code review step (the `code-review` skill, its Standards and Spec sub-agent reviews, `/code-review`, `/security-review`, `/simplify`, and any review of a branch, PR or commit range) must write an error-log entry for each error it discovers: a standards violation, a spec gap, a concurrency or security defect, a test-integrity breach, or a documentation drift that is a real defect. One entry per distinct error, created in the same turn as the review, before the findings are reported. Log it with `Status: open` if the review does not fix it, and update it when it is fixed. Style nits and non-blocking code smells are not errors: report them, do not log them.
+
 Do not log trivial typos fixed within seconds, and never include secrets or personal data. If the fix is not done yet, log it with `Status: open` and update it when solved. Commit the entry with the fix, or as `docs(<module>): log error NNNN`.
 
 ## Agent skills

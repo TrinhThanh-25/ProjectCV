@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: real-admin-user-management
+expected_outcome: |
+  A read-only review of .scratch/admin-user-management with the five required sections, a coverage matrix over all user stories, a dependency review comparing each ticket's Blocked by line with the spec's Issues table, and a verdict.
