@@ -21,6 +21,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -34,9 +35,11 @@ class AddressDetailIT {
     private static final String BASE = "/api/v1/me/addresses/";
 
     private final MockMvc mvc;
+    private final JdbcTemplate jdbc;
 
-    AddressDetailIT(MockMvc mvc) {
+    AddressDetailIT(MockMvc mvc, JdbcTemplate jdbc) {
         this.mvc = mvc;
+        this.jdbc = jdbc;
     }
 
     private static String json(String recipientName, String phone, String line) {
@@ -96,6 +99,32 @@ class AddressDetailIT {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         mvc.perform(auth(get(BASE + id), tokens)).andExpect(jsonPath("$.phone").value("0912345678"));
+    }
+
+    @Test
+    @DisplayName("Deleting the default promotes the newest remaining Address")
+    void deletingDefaultPromotesNewest() throws Exception {
+        // given three Addresses, the first being the default
+        Tokens tokens = AuthSupport.registerMobile(mvc);
+        String first = created(tokens, "First", LINE + " 1");
+        String second = created(tokens, "Second", LINE + " 2");
+        String third = created(tokens, "Third", LINE + " 3");
+
+        // when the default is deleted
+        mvc.perform(auth(delete(BASE + first), tokens)).andExpect(status().isNoContent());
+
+        // then it is gone and the newest remaining one is the default
+        mvc.perform(auth(get(BASE + first), tokens)).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from identity.addresses where id = ?::uuid", Integer.class, first))
+                .as("a hard delete: the row is gone")
+                .isZero();
+        mvc.perform(auth(get("/api/v1/me/addresses"), tokens))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(third))
+                .andExpect(jsonPath("$[0].isDefault").value(true))
+                .andExpect(jsonPath("$[1].id").value(second))
+                .andExpect(jsonPath("$[1].isDefault").value(false));
     }
 
     @Test

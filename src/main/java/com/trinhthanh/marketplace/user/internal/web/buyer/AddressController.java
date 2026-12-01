@@ -50,10 +50,11 @@ class AddressController {
     @ApiResponse(responseCode = "201", description = "The saved Address")
     @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
     @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "409", description = "USER_ADDRESS_DEFAULT_CONFLICT", content = @Content)
     @ApiResponse(responseCode = "422", description = "USER_ADDRESS_LIMIT_REACHED", content = @Content)
     @PostMapping
     ResponseEntity<AddressResponse> create(@Valid @RequestBody AddressCreateRequest request) {
-        AddressView created = addresses.create(currentUser.id(), request.details());
+        AddressView created = addresses.create(currentUser.id(), request.details(), request.makeDefault());
         return ResponseEntity.status(HttpStatus.CREATED).body(AddressResponse.from(created));
     }
 
@@ -86,6 +87,18 @@ class AddressController {
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(@PathVariable UUID id) {
         if (!addresses.delete(currentUser.id(), new AddressId(id))) {
+            throw notFound();
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    @ApiResponse(responseCode = "204", description = "The Address is the Default address now, or already was")
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "404", description = "USER_ADDRESS_NOT_FOUND", content = @Content)
+    @ApiResponse(responseCode = "409", description = "USER_ADDRESS_DEFAULT_CONFLICT", content = @Content)
+    @PostMapping("/{id}/make-default")
+    ResponseEntity<Void> makeDefault(@PathVariable UUID id) {
+        if (!addresses.makeDefault(currentUser.id(), new AddressId(id))) {
             throw notFound();
         }
         return ResponseEntity.noContent().build();

@@ -92,6 +92,16 @@ public class Address {
         this.line = line;
     }
 
+    /** Gives this Address the Default address role. */
+    public void makeDefault() {
+        this.isDefault = true;
+    }
+
+    /** Takes the Default address role away. */
+    public void clearDefault() {
+        this.isDefault = false;
+    }
+
     @Override
     public boolean equals(Object other) {
         return this == other || (other instanceof Address that && id != null && id.equals(that.id));
