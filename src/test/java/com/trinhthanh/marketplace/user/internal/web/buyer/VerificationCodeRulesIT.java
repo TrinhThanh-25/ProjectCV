@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -27,8 +28,10 @@ class VerificationCodeRulesIT {
     private final MockMvc mvc;
     private final RecordingMailSender mail;
     private final TestClock clock;
+    private final JdbcTemplate jdbc;
 
-    VerificationCodeRulesIT(MockMvc mvc, RecordingMailSender mail, TestClock clock) {
+    VerificationCodeRulesIT(MockMvc mvc, RecordingMailSender mail, TestClock clock, JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.mvc = mvc;
         this.mail = mail;
         this.clock = clock;
@@ -159,6 +162,23 @@ class VerificationCodeRulesIT {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("USER_EMAIL_ALREADY_VERIFIED"));
         mvc.perform(verify(caller, "123456")).andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("When no code was ever sent, a guess is USER_VERIFICATION_CODE_EXPIRED")
+    void neverSentCodeIsExpired() throws Exception {
+        // given a User whose code row is gone
+        String email = AuthSupport.newEmail();
+        Tokens caller = AuthSupport.register(mvc, email, true);
+        mail.awaitTo(email);
+        jdbc.update(
+                "delete from identity.email_verification_code where user_id = (select id from identity.users where email = ?)",
+                email);
+
+        // when / then
+        mvc.perform(verify(caller, "123456"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("USER_VERIFICATION_CODE_EXPIRED"));
     }
 
     @Test

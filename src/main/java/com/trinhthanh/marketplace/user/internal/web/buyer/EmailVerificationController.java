@@ -2,6 +2,7 @@ package com.trinhthanh.marketplace.user.internal.web.buyer;
 
 import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import com.trinhthanh.marketplace.user.internal.service.EmailVerificationService;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,7 @@ class EmailVerificationController {
     }
 
     @PostMapping
+    @ApiResponse(responseCode = "204", description = "Verified, or already verified")
     ResponseEntity<Void> verify(@Valid @RequestBody VerifyEmailRequest request) {
         verification.verify(currentUser.id(), request.code());
         return ResponseEntity.noContent().build();
@@ -32,6 +34,7 @@ class EmailVerificationController {
 
     /** Sends a new code. Only the newest code works. */
     @PostMapping("/code")
+    @ApiResponse(responseCode = "202", description = "A new code was sent; it expires at expiresAt")
     ResponseEntity<CodeRequestedResponse> requestCode(HttpServletRequest http) {
         var expiresAt = verification.requestCode(currentUser.id(), http.getRemoteAddr());
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(new CodeRequestedResponse(expiresAt));

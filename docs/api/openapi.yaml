@@ -246,20 +246,20 @@ paths:
               $ref: "#/components/schemas/VerifyEmailRequest"
         required: true
       responses:
-        "200":
-          description: OK
+        "204":
+          description: "Verified, or already verified"
       tags:
       - email-verification-controller
   /api/v1/me/email-verification/code:
     post:
       operationId: requestCode
       responses:
-        "200":
+        "202":
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CodeRequestedResponse"
-          description: OK
+          description: A new code was sent; it expires at expiresAt
       tags:
       - email-verification-controller
   /api/v1/me/password:
