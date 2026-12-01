@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.media.internal.config;
 import com.trinhthanh.marketplace.media.internal.integration.BucketProvisioner;
 import com.trinhthanh.marketplace.media.internal.integration.ImageStorage;
 import com.trinhthanh.marketplace.media.internal.integration.S3ImageStorage;
+import com.trinhthanh.marketplace.media.internal.service.PendingImageSettings;
 import com.trinhthanh.marketplace.media.internal.service.ProcessingPermits;
 import com.trinhthanh.marketplace.media.internal.service.UploadSlotSettings;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
@@ -84,5 +85,10 @@ class MediaStorageConfiguration {
     @Bean
     UploadSlotSettings uploadSlotSettings(MediaProperties properties) {
         return new UploadSlotSettings(properties.presignTtl());
+    }
+
+    @Bean
+    PendingImageSettings pendingImageSettings(MediaProperties properties) {
+        return new PendingImageSettings(properties.pendingTtl());
     }
 }

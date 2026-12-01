@@ -113,6 +113,9 @@ media:
   # MinIO's bucket URL locally (MEDIA_PUBLICBASEURL in .env). An Image URL is that plus /images/{id}/{size}.webp (ADR-0030).
   # How long a presigned PUT URL stays valid.
   presign-ttl: 15m
+  # A PENDING Image never confirmed is discarded by the hourly job after this long (an S3 lifecycle rule on pending/ is the
+  # 2-day backstop, set up by production-deploy).
+  pending-ttl: 24h
   # At most max-concurrent Confirms decode and encode at once; one waits up to permit-wait for a permit, then gets 503.
   processing:
     max-concurrent: 2

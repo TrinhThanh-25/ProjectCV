@@ -51,3 +51,4 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0033](0033-admin-suspension-it-reads-revoked-at-and-skips-lockout.md) | 2026-12-01 | AdminSuspensionIT proves revocation by reading `revoked_at` and never checks that reinstating leaves the lockout alone | user | low | open |
 | [0034](0034-misplaced-javadoc-on-image-records.md) | 2026-12-01 | Doc comment of markConfirmed sat on the new isConfirmed method | media | low | resolved |
 | [0035](0035-confirm-busy-outcome-not-logged.md) | 2026-12-01 | A Confirm turned away as busy logged no outcome | media | low | resolved |
+| [0036](0036-cleanup-batch-transaction-on-a-repository-method.md) | 2026-12-01 | The cleanup batch's `@Transactional` sat on a repository method, and the storage-failure path was untested | media | low | resolved |

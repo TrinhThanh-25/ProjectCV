@@ -100,4 +100,12 @@
         <Class name="com.trinhthanh.marketplace.media.internal.service.ConfirmImageService"/>
         <Method name="~confirm|deleteRawUpload"/>
     </Match>
+
+    <!-- The logged value is an Image ID: a UUID, hex digits and hyphens only. FindSecBugs taints database values, though
+         nothing from a request or an upload reaches the log. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.media.internal.service.PendingImageCleanupService"/>
+        <Method name="deleteRawObject"/>
+    </Match>
 </FindBugsFilter>
