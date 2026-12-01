@@ -68,6 +68,15 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             """)
     int updatePasswordHash(@Param("id") UUID id, @Param("hash") String hash, @Param("now") Instant now);
 
+    /** Removes the password, so only a Password reset or Google can sign the User in. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.passwordHash = null, u.updatedAt = :now
+            where u.id = :id
+            """)
+    int clearPasswordHash(@Param("id") UUID id, @Param("now") Instant now);
+
     boolean existsByIdAndEmailVerifiedAtIsNotNull(UUID id);
 
     /** Marks the email as verified, once: a User who already is keeps the time they were first verified. */

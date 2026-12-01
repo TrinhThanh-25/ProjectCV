@@ -2,6 +2,7 @@ package com.trinhthanh.marketplace.user.internal.service;
 
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.shared.security.Role;
 import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.UserRegisteredEvent;
 import com.trinhthanh.marketplace.user.internal.entity.GoogleAccount;
@@ -9,13 +10,16 @@ import com.trinhthanh.marketplace.user.internal.entity.User;
 import com.trinhthanh.marketplace.user.internal.repository.GoogleAccountRepository;
 import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The writes of Google sign-in, each one transaction: recognise a Linked Google account, or create a User with one. */
+/** The writes of Google sign-in, each one transaction: recognise a Linked Google account, link one to the User of the same email, or create a User with one. */
 @Service
 public class GoogleAccountService {
 
@@ -51,8 +55,9 @@ public class GoogleAccountService {
             AuthService.ensureNotSuspended(user);
             return sessions.open(new UserId(user.getId()), user.roles(), userAgent);
         }
-        if (users.existsByEmail(email)) {
-            throw accountConflict();
+        Optional<User> sameEmail = users.findByEmail(email);
+        if (sameEmail.isPresent()) {
+            return linkExisting(sameEmail.get(), googleSub, userAgent);
         }
         User user = users.saveAndFlush(User.registerWithGoogle(email, displayName, clock.instant()));
         googleAccounts.saveAndFlush(GoogleAccount.link(user.getId(), googleSub));
@@ -60,6 +65,30 @@ public class GoogleAccountService {
         IssuedTokens tokens = sessions.open(userId, user.roles(), userAgent);
         events.publishEvent(new UserRegisteredEvent(userId, email, displayName, user.getCreatedAt()));
         return tokens;
+    }
+
+    /**
+     * Links the Google account to the User who owns the email, and signs them in. If the User never verified that
+     * email, the Google sign-in proves who owns the inbox, so whatever the first registrant set up is removed first:
+     * the password, the Login lockout and every Session. All of it commits with the link, or none of it does.
+     */
+    private IssuedTokens linkExisting(User user, String googleSub, @Nullable String userAgent) {
+        AuthService.ensureNotSuspended(user);
+        if (googleAccounts.existsByUserId(user.getId())) {
+            throw accountConflict();
+        }
+        UUID id = user.getId();
+        UserId userId = new UserId(id);
+        Set<Role> roles = user.roles();
+        if (!user.isEmailVerified()) {
+            Instant now = clock.instant();
+            users.clearPasswordHash(id, now);
+            users.resetFailedLogins(id, now);
+            users.markEmailVerified(id, now);
+            sessions.revokeAll(userId);
+        }
+        googleAccounts.saveAndFlush(GoogleAccount.link(id, googleSub));
+        return sessions.open(userId, roles, userAgent);
     }
 
     static DomainException accountConflict() {

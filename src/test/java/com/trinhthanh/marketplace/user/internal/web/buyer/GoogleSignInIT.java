@@ -414,21 +414,6 @@ class GoogleSignInIT {
     }
 
     @Test
-    @DisplayName("An unknown sub whose email already belongs to a User is 409 USER_GOOGLE_ACCOUNT_CONFLICT for now")
-    void emailOfAnExistingUserIsAConflictUntilLinkingExists() throws Exception {
-        // given
-        String email = AuthSupport.newEmail();
-        AuthSupport.register(mvc, email, true);
-        TestGoogleIdToken.Builder token = TestGoogleIdToken.token().email(email);
-
-        // when / then
-        mvc.perform(google(token.build(), true))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("USER_GOOGLE_ACCOUNT_CONFLICT"));
-        assertThat(linkedAccounts(token.subject())).isZero();
-    }
-
-    @Test
     @DisplayName("A suspended Google User is refused as at login: 403 USER_ACCOUNT_SUSPENDED, and no Session is opened")
     void suspendedUserIsRefused() throws Exception {
         // given
