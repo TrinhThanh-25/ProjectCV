@@ -20,6 +20,11 @@ marketplace:
       password-reset-ip: {requests: 100000, per: 1h}
       password-reset-account: {requests: 100000, per: 1h}
       password-reset-submit-ip: {requests: 100000, per: 1h}
+  # The Google client IDs of the test apps (TestGoogleIdToken). The key source is the test server (GoogleKeysTestServer).
+  google:
+    client-ids:
+      - web-client.apps.googleusercontent.com
+      - android-client.apps.googleusercontent.com
   # Fake values for the email features: a test secret, and the sender every captured mail is checked against.
   verification:
     code-secret: test-only-verification-code-secret-not-for-real-use

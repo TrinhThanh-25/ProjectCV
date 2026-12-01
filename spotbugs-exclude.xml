@@ -65,6 +65,14 @@
         <Method name="~suspend|reinstate"/>
     </Match>
 
+    <!-- The logged reason is one of our own fixed words (signature, issuer, audience, expiry, subject, email). Nothing
+         from the ID token, which a caller controls, reaches the log. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.user.internal.service.GoogleIdTokenRules"/>
+        <Method name="invalid"/>
+    </Match>
+
     <!-- Image.width and Image.height are filled in by Confirm (media-upload issue 03). Until then only JPA reads them. -->
     <Match>
         <Bug pattern="UWF_UNWRITTEN_FIELD"/>

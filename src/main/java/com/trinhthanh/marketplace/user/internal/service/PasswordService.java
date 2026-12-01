@@ -35,8 +35,12 @@ public class PasswordService {
     /** Needs the current password. Signs every other Session out and keeps {@code current}. */
     public void change(UserId userId, SessionId current, String currentPassword, String newPassword) {
         User user = users.findById(userId.value()).orElseThrow(AuthService::invalidCredentials);
+        String hash = user.getPasswordHash();
+        if (hash == null) {
+            throw new DomainException(UserErrorCode.USER_PASSWORD_NOT_SET);
+        }
         attempts.ensureNotLocked(user);
-        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+        if (!passwordEncoder.matches(currentPassword, hash)) {
             attempts.recordFailure(user.getId());
             throw new DomainException(UserErrorCode.USER_CURRENT_PASSWORD_INCORRECT);
         }

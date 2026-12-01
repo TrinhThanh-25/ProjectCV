@@ -71,8 +71,14 @@ public class AuthService {
             throw invalidCredentials();
         }
         User user = found.get();
+        String hash = user.getPasswordHash();
+        if (hash == null) {
+            // A Google-only User: answered exactly like an unknown email, so nobody learns how the account signs in.
+            passwordEncoder.matches(password, dummyHash);
+            throw invalidCredentials();
+        }
         attempts.ensureNotLocked(user);
-        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+        if (!passwordEncoder.matches(password, hash)) {
             attempts.recordFailure(user.getId());
             throw invalidCredentials();
         }

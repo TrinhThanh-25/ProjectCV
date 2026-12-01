@@ -4,6 +4,7 @@ import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.internal.service.AuthService;
+import com.trinhthanh.marketplace.user.internal.service.GoogleSignInService;
 import com.trinhthanh.marketplace.user.internal.service.IssuedTokens;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -19,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Register, login, refresh and logout. A browser gets its refresh token as a cookie, a mobile client in the body. */
+/** Register, login, Google sign-in, refresh and logout. A browser gets its refresh token as a cookie, a mobile client in the body. */
 @RestController
 @RequestMapping("/api/v1/auth")
 class AuthController {
@@ -27,10 +28,12 @@ class AuthController {
     private static final String BEARER = "Bearer";
 
     private final AuthService auth;
+    private final GoogleSignInService googleSignIn;
     private final CurrentUser currentUser;
 
-    AuthController(AuthService auth, CurrentUser currentUser) {
+    AuthController(AuthService auth, GoogleSignInService googleSignIn, CurrentUser currentUser) {
         this.auth = auth;
+        this.googleSignIn = googleSignIn;
         this.currentUser = currentUser;
     }
 
@@ -52,6 +55,15 @@ class AuthController {
             @RequestHeader(value = RefreshCookies.CLIENT_TYPE_HEADER, required = false) @Nullable String clientType,
             @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) @Nullable String userAgent) {
         IssuedTokens tokens = auth.login(request.email(), request.password(), userAgent, http.getRemoteAddr());
+        return deliver(HttpStatus.OK, tokens, RefreshCookies.isMobile(clientType));
+    }
+
+    @PostMapping("/google")
+    ResponseEntity<TokenResponse> google(
+            @Valid @RequestBody GoogleSignInRequest request,
+            @RequestHeader(value = RefreshCookies.CLIENT_TYPE_HEADER, required = false) @Nullable String clientType,
+            @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) @Nullable String userAgent) {
+        IssuedTokens tokens = googleSignIn.signIn(request.idToken(), userAgent);
         return deliver(HttpStatus.OK, tokens, RefreshCookies.isMobile(clientType));
     }
 

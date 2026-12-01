@@ -50,8 +50,9 @@ public class User {
     @Column(nullable = false, updatable = false)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
-    private String passwordHash;
+    /** Null for a User who signed up with Google and has not set a password (CONTEXT.md: Google sign-in). */
+    @Column(name = "password_hash")
+    private @Nullable String passwordHash;
 
     @Column(name = "display_name", nullable = false)
     private String displayName;
@@ -102,7 +103,7 @@ public class User {
     @Version
     private long version;
 
-    private User(String email, String passwordHash, String displayName, Set<Role> roles) {
+    private User(String email, @Nullable String passwordHash, String displayName, Set<Role> roles) {
         this.email = email;
         this.passwordHash = passwordHash;
         this.displayName = displayName;
@@ -112,6 +113,20 @@ public class User {
     /** A new account. The email must already be normalised, and the password already hashed. */
     public static User register(String email, String passwordHash, String displayName) {
         return new User(email, passwordHash, displayName, EnumSet.of(Role.BUYER));
+    }
+
+    /**
+     * A new account from Google sign-in: no password, and an email Google has already verified. The email must already
+     * be normalised.
+     */
+    public static User registerWithGoogle(String email, String displayName, Instant verifiedAt) {
+        User user = new User(email, null, displayName, EnumSet.of(Role.BUYER));
+        user.emailVerifiedAt = verifiedAt;
+        return user;
+    }
+
+    public boolean hasPassword() {
+        return passwordHash != null;
     }
 
     public boolean isEmailVerified() {

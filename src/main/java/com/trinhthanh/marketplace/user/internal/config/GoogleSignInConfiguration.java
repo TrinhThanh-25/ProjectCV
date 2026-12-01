@@ -1,0 +1,25 @@
+package com.trinhthanh.marketplace.user.internal.config;
+
+import com.trinhthanh.marketplace.user.internal.integration.GoogleIdTokenVerifier;
+import com.trinhthanh.marketplace.user.internal.integration.JwksGoogleIdTokenVerifier;
+import com.trinhthanh.marketplace.user.internal.service.GoogleClientIds;
+import java.util.Set;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/** Wires the Google ID-token check: Google's key source and the allowlist of our client IDs. */
+@Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(GoogleProperties.class)
+class GoogleSignInConfiguration {
+
+    @Bean
+    GoogleIdTokenVerifier googleIdTokenVerifier(GoogleProperties properties) {
+        return new JwksGoogleIdTokenVerifier(properties.jwksUri());
+    }
+
+    @Bean
+    GoogleClientIds googleClientIds(GoogleProperties properties) {
+        return new GoogleClientIds(Set.copyOf(properties.clientIds()));
+    }
+}
