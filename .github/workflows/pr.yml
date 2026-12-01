@@ -36,6 +36,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-java@v6.3.0
         with: { distribution: temurin, java-version: '25', cache: maven }
+      # libvips for the image processor (media). Ubuntu 24.04 ships libvips 8.15, which vips-ffm supports.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips42t64
       - run: ./mvnw test
 
   integration-tests:
@@ -45,6 +47,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-java@v6.3.0
         with: { distribution: temurin, java-version: '25', cache: maven }
+      # libvips for the image processor (media). Ubuntu 24.04 ships libvips 8.15, which vips-ffm supports.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips42t64
       - run: ./mvnw -DskipUTs -Djacoco.skip=true -Dspotbugs.skip=true verify
 
   coverage:
@@ -57,6 +61,8 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-java@v6.3.0
         with: { distribution: temurin, java-version: '25', cache: maven }
+      # libvips for the image processor (media). Ubuntu 24.04 ships libvips 8.15, which vips-ffm supports.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips42t64
       - run: ./mvnw -Dspotbugs.skip=true verify
       # SonarQube Cloud joins at bootstrap step 4 (ADR-0021 step 6): set the SONAR_TOKEN secret and the
       # SONAR_ORGANIZATION / SONAR_PROJECT_KEY repository variables, and this step starts running.
@@ -77,6 +83,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-java@v6.3.0
         with: { distribution: temurin, java-version: '25', cache: maven }
+      # libvips for the image processor (media). Ubuntu 24.04 ships libvips 8.15, which vips-ffm supports.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips42t64
       # Vacuous until skeleton PR 3 adds OpenApiDriftIT; then drop -Dfailsafe.failIfNoSpecifiedTests=false
       # so a renamed test can never make this check pass while running nothing.
       - run: ./mvnw -DskipUTs -Djacoco.skip=true -Dspotbugs.skip=true -Dit.test=OpenApiDriftIT -Dfailsafe.failIfNoSpecifiedTests=false verify
@@ -88,6 +96,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-java@v6.3.0
         with: { distribution: temurin, java-version: '25', cache: maven }
+      # libvips for the image processor (media). Ubuntu 24.04 ships libvips 8.15, which vips-ffm supports.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips42t64
       # Starting the context on a fresh Testcontainers PostgreSQL runs and validates every module's
       # migrations (Modulith module-aware Flyway).
       # Until platform's first migrations land (skeleton PR 3) there is nothing to migrate yet.

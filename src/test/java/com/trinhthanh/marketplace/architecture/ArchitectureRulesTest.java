@@ -208,6 +208,7 @@ class ArchitectureRulesTest {
             .should()
             .dependOnClassesThat(resideInAnyPackage(
                             "software.amazon.awssdk..",
+                            "app.photofox.vipsffm..",
                             "java.net.http..",
                             "org.springframework.web.client..",
                             "org.springframework.mail..",

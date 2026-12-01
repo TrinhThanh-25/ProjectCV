@@ -78,7 +78,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
   - The response record is `{ "id": "…", "urls": { "full": "…", "md": "…", "sm": "…" } }`. Every module embeds Images in this shape.
 - `media.integration` holds two ports and their adapters:
   - `ImageStorage`: AWS SDK v2 `S3Client` and `S3Presigner`. It presigns the PUT, reads the object's head and bytes, writes the sizes and deletes objects.
-  - `ImageProcessor`: reads dimensions from the header, decodes, applies the EXIF orientation, converts to sRGB, resizes and encodes WebP. Proposed library: libvips through `vips-ffm`, confirmed by the spike (issue 01). The fallback is ImageIO with TwelveMonkeys and a `webp-imageio` fork that bundles libwebp.
+  - `ImageProcessor`: reads dimensions from the header, decodes, applies the EXIF orientation, converts to sRGB, resizes and encodes WebP. Libvips through `vips-ffm`, confirmed by the spike (issue 01, [ADR-0031](../../docs/adr/0031-libvips-through-vips-ffm-for-image-processing.md)). The fallback, unused, is ImageIO with TwelveMonkeys and a `webp-imageio` fork that bundles libwebp.
 
 ### Image rules
 - **States:** `PENDING` (slot issued) and `CONFIRMED`. There is no `EXPIRED` or `REJECTED` state: a rejected or stale `PENDING` Image is deleted, row and object.

@@ -85,7 +85,7 @@ Each rule is an ArchUnit test unless marked otherwise. Layers are identified by 
 15. Field injection is prohibited. Use constructor injection.
 16. Services MUST NOT return `ResponseEntity`.
 17. Only designated repository components under `internal.repository` MAY directly use low-level database APIs for data access: `EntityManager`, `JdbcClient`, `JdbcTemplate`, `DataSource`, `java.sql`.
-18. Only designated integration components under `internal.integration` MAY directly use external SDKs and external-system clients, e.g. the AWS SDK, or an HTTP client calling MoMo or the mail provider.
+18. Only designated integration components under `internal.integration` MAY directly use external SDKs and external-system clients, e.g. the AWS SDK, libvips (vips-ffm), or an HTTP client calling MoMo or the mail provider.
     - Configuration components (`internal.config`) MAY construct and configure these clients. They MUST NOT perform business operations.
     - Services reach databases and external systems only through the corresponding `repository` or `integration` abstractions.
     - Any exception to rules 17 and 18 MUST be explicitly approved by the user and documented in an ADR before it lands.

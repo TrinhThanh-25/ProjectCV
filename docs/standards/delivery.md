@@ -29,7 +29,7 @@ Nightly: PIT mutation testing ([testing.md](testing.md#gates)).
 
 ## Image
 
-- **Dockerfile:** multi-stage, built on an Eclipse Temurin 25 JRE base. Layered jar, non-root user, `-XX:MaxRAMPercentage=75`.
+- **Dockerfile:** multi-stage, built on an Eclipse Temurin 25 JRE base. Layered jar, non-root user, `-XX:MaxRAMPercentage=75`, `--enable-native-access=ALL-UNNAMED`. The runtime stage installs `libvips42t64` for image processing ([ADR-0031](../adr/0031-libvips-through-vips-ffm-for-image-processing.md)).
 - **Scan:** Trivy scans the image before push.
 - **Registry:** images are pushed to Amazon ECR.
 - **Tags:**
