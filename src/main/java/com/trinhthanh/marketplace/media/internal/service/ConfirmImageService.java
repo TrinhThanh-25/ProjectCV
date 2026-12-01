@@ -40,9 +40,15 @@ public class ConfirmImageService {
     private final ImageStorage storage;
     private final ImageProcessor processor;
     private final ImageUrls imageUrls;
+    private final ProcessingPermits permits;
 
     public ConfirmImageService(
-            ImageRecords records, ImageStorage storage, ImageProcessor processor, ImageUrls imageUrls) {
+            ImageRecords records,
+            ImageStorage storage,
+            ImageProcessor processor,
+            ImageUrls imageUrls,
+            ProcessingPermits permits) {
+        this.permits = permits;
         this.records = records;
         this.storage = storage;
         this.processor = processor;
@@ -63,10 +69,21 @@ public class ConfirmImageService {
         String rawKey = ImageKeys.pending(owner.value(), imageId);
         OptionalLong stored = storage.sizeOf(rawKey);
         if (stored.isEmpty()) {
+            // A concurrent Confirm may have finished and deleted the raw upload since the row was read.
+            if (records.isConfirmed(imageId)) {
+                log.info("Confirm image={} outcome=already-confirmed processingMs={}", imageId, elapsedMs(started));
+                return imageUrls.of(imageId);
+            }
             log.info("Confirm image={} outcome=not-uploaded processingMs={}", imageId, elapsedMs(started));
             throw new DomainException(MediaErrorCode.MEDIA_IMAGE_NOT_UPLOADED);
         }
 
+        try {
+            permits.acquire();
+        } catch (DomainException e) {
+            log.info("Confirm image={} outcome=busy processingMs={}", imageId, elapsedMs(started));
+            throw e;
+        }
         ImageDimensions dimensions;
         ProcessedImage processed;
         try {
@@ -88,15 +105,23 @@ public class ConfirmImageService {
                     reason,
                     elapsedMs(started));
             throw new DomainException(MediaErrorCode.MEDIA_IMAGE_REJECTED, reason);
+        } finally {
+            permits.release();
         }
 
         // The keys are deterministic, so a concurrent duplicate Confirm writes the same bytes to the same places.
         for (ImageSize size : ImageSize.values()) {
             storage.write(ImageKeys.image(imageId, size), WEBP, processed.bytes(size));
         }
-        // A concurrent Confirm may have flipped the row first. Either way the Image is confirmed and the body is the
-        // same. The race with the cleanup job is handled by issue 06 and 07.
-        records.markConfirmed(imageId, dimensions.width(), dimensions.height());
+        if (!records.markConfirmed(imageId, dimensions.width(), dimensions.height()) && !records.isConfirmed(imageId)) {
+            // The cleanup job deleted the row first: the sizes just written belong to no Image.
+            for (ImageSize size : ImageSize.values()) {
+                storage.delete(ImageKeys.image(imageId, size));
+            }
+            log.info("Confirm image={} outcome=gone processingMs={}", imageId, elapsedMs(started));
+            throw new ResourceNotFoundException(
+                    MediaErrorCode.MEDIA_IMAGE_NOT_FOUND, MediaErrorCode.MEDIA_IMAGE_NOT_FOUND.description());
+        }
         deleteRawUpload(imageId, rawKey);
         log.info("Confirm image={} outcome=confirmed processingMs={}", imageId, elapsedMs(started));
         return imageUrls.of(imageId);

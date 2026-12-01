@@ -32,6 +32,14 @@ class ImageRecords {
         return images.findByIdAndOwnerId(imageId, ownerId).map(ImageRecords::snapshot);
     }
 
+    /** Whether the Image exists and is CONFIRMED. A deleted Image is not. */
+    @Transactional(readOnly = true)
+    boolean isConfirmed(UUID imageId) {
+        return images.findById(imageId)
+                .map(i -> i.getStatus() == ImageStatus.CONFIRMED)
+                .orElse(false);
+    }
+
     /** Flips PENDING to CONFIRMED. False if the Image was not PENDING any more. */
     @Transactional
     boolean markConfirmed(UUID imageId, int width, int height) {

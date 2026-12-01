@@ -13,6 +13,7 @@ import org.springframework.validation.annotation.Validated;
  *
  * @param bucket the one bucket: raw uploads under {@code pending/}, the stored sizes under {@code images/}
  * @param presignTtl how long a presigned PUT URL stays valid
+ * @param processing the cap on concurrent Confirms
  * @param publicBaseUrl where {@code images/} is served publicly: CloudFront in {@code prod}, MinIO elsewhere
  */
 @Validated
@@ -21,7 +22,27 @@ public record MediaProperties(
         String bucket,
         @NotBlank String publicBaseUrl,
         @DefaultValue("PT15M") Duration presignTtl,
-        @DefaultValue S3 s3) {
+        @DefaultValue S3 s3,
+        @DefaultValue Processing processing) {
+
+    /**
+     * How many Confirms process at once.
+     *
+     * @param maxConcurrent how many Confirms may decode and encode at the same time
+     * @param permitWait how long a Confirm waits for a free permit before it is told to retry
+     */
+    public record Processing(
+            @DefaultValue("2") int maxConcurrent,
+            @DefaultValue("PT10S") Duration permitWait) {
+        public Processing {
+            if (maxConcurrent < 1) {
+                throw new IllegalArgumentException("media.processing.max-concurrent must be at least 1");
+            }
+            if (permitWait.isNegative()) {
+                throw new IllegalArgumentException("media.processing.permit-wait must not be negative");
+            }
+        }
+    }
 
     /**
      * The S3 connection.

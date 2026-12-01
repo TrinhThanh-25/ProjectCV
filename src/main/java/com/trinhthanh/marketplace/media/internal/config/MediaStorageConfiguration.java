@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.media.internal.config;
 import com.trinhthanh.marketplace.media.internal.integration.BucketProvisioner;
 import com.trinhthanh.marketplace.media.internal.integration.ImageStorage;
 import com.trinhthanh.marketplace.media.internal.integration.S3ImageStorage;
+import com.trinhthanh.marketplace.media.internal.service.ProcessingPermits;
 import com.trinhthanh.marketplace.media.internal.service.UploadSlotSettings;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import java.net.URI;
@@ -57,6 +58,12 @@ class MediaStorageConfiguration {
             return StaticCredentialsProvider.create(AwsBasicCredentials.create(s3.accessKey(), s3.secretKey()));
         }
         return DefaultCredentialsProvider.builder().build();
+    }
+
+    @Bean
+    ProcessingPermits processingPermits(MediaProperties properties) {
+        return new ProcessingPermits(
+                properties.processing().maxConcurrent(), properties.processing().permitWait());
     }
 
     @Bean

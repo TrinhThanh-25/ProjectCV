@@ -113,5 +113,9 @@ media:
   # MinIO's bucket URL locally (MEDIA_PUBLICBASEURL in .env). An Image URL is that plus /images/{id}/{size}.webp (ADR-0030).
   # How long a presigned PUT URL stays valid.
   presign-ttl: 15m
+  # At most max-concurrent Confirms decode and encode at once; one waits up to permit-wait for a permit, then gets 503.
+  processing:
+    max-concurrent: 2
+    permit-wait: 10s
   s3:
     region: ap-southeast-1
