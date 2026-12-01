@@ -41,9 +41,15 @@ public class ConfirmImageService {
     private final ImageStorage storage;
     private final ImageProcessor processor;
     private final ImageUrls imageUrls;
+    private final ProcessingPermits permits;
 
     public ConfirmImageService(
-            ImageRecords records, ImageStorage storage, ImageProcessor processor, ImageUrls imageUrls) {
+            ImageRecords records,
+            ImageStorage storage,
+            ImageProcessor processor,
+            ImageUrls imageUrls,
+            ProcessingPermits permits) {
+        this.permits = permits;
         this.records = records;
         this.storage = storage;
         this.processor = processor;
@@ -67,6 +73,9 @@ public class ConfirmImageService {
             return rawUploadMissing(owner, imageId, started);
         }
 
+        // A busy server throws MEDIA_PROCESSING_BUSY with a Retry-After. The client sees it, and this method does not
+        // log it as well (code-quality.md#logging).
+        permits.acquire();
         ImageDimensions dimensions;
         ProcessedImage processed;
         try {
@@ -93,6 +102,8 @@ public class ConfirmImageService {
                     reason,
                     elapsedMs(started));
             throw new DomainException(MediaErrorCode.MEDIA_IMAGE_REJECTED, reason);
+        } finally {
+            permits.release();
         }
 
         // The keys are deterministic, so a concurrent duplicate Confirm writes the same bytes to the same places.
