@@ -724,6 +724,7 @@ components:
           - MALFORMED_REQUEST
           - MEDIA_IMAGE_NOT_FOUND
           - MEDIA_IMAGE_NOT_UPLOADED
+          - MEDIA_IMAGE_NOT_USABLE
           - MEDIA_IMAGE_REJECTED
           - METHOD_NOT_ALLOWED
           - NOT_ACCEPTABLE
