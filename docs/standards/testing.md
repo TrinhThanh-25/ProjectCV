@@ -54,7 +54,7 @@ Decision: [ADR-0027](../adr/0027-spec-structure-and-test-integrity.md). *(review
 
 ## Infrastructure
 
-- **Containers:** singleton Testcontainers, one Postgres per JVM, wired with `@ServiceConnection`.
+- **Containers:** singleton Testcontainers, one Postgres per JVM, wired with `@ServiceConnection`, and one MinIO per JVM, wired with a `DynamicPropertyRegistrar` ([ADR-0032](../adr/0032-minio-from-chainguard-pinned-by-digest.md)).
 - **Database state:** tables are truncated between tests. Tests are never wrapped in `@Transactional`, because rollback hides commit-time behaviour such as after-commit events, constraint checks, and flush errors.
 - **Test data:** builders in a `testFixtures` package (e.g. `aProduct().withVariants(3).build()`). No SQL dump fixtures (the demo seeder is separate, see [delivery.md](delivery.md#environments)).
 - **Time:** a fixed `Clock` bean makes time-dependent logic deterministic.

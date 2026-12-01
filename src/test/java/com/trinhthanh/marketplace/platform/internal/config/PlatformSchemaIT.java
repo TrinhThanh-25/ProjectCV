@@ -121,8 +121,11 @@ class PlatformSchemaIT {
             "Platform migrations are recorded in the platform module's own Flyway history as applied and successful")
     void migrationsAreApplied() {
         // when
+        // A module that migrates before platform leaves its own history table in public, so Flyway baselines the
+        // platform history on a non-empty schema. That marker row is not a migration, so it is left out (error 0019).
         var descriptions = jdbc.queryForList(
-                "select description from public.flyway_schema_history_platform where success order by installed_rank",
+                "select description from public.flyway_schema_history_platform"
+                        + " where success and description <> '<< Flyway Baseline >>' order by installed_rank",
                 String.class);
 
         // then

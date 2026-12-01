@@ -32,3 +32,6 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0014](0014-new-verification-code-violates-one-row-per-user.md) | 2026-12-01 | Asking for a new Verification code failed with a duplicate key (500) | user | medium | resolved |
 | [0015](0015-notification-service-depends-on-config.md) | 2026-12-01 | A notification service read `FrontendProperties` from `config` and broke the layer rule | notification | low | resolved |
 | [0016](0016-test-contexts-exhaust-postgres-connections.md) | 2026-12-01 | Another cached test context exhausted Postgres connections and failed 78 tests | platform | medium | resolved |
+| [0017](0017-bucket-provisioner-condition-ignored-dynamic-properties.md) | 2026-12-01 | The bucket provisioner never ran in tests: its condition ran before the dynamic properties existed | media | low | resolved |
+| [0018](0018-media-integration-and-service-depended-on-config.md) | 2026-12-01 | Media's storage adapter and slot service read `MediaProperties` from `config` and broke the layer rule | media | low | resolved |
+| [0019](0019-platform-flyway-history-gained-a-baseline-row.md) | 2026-12-01 | The platform Flyway history gained a baseline row once media had a migration | platform | low | resolved |

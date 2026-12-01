@@ -1,0 +1,44 @@
+package com.trinhthanh.marketplace.media.internal.config;
+
+import java.time.Duration;
+import org.jspecify.annotations.Nullable;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+
+/**
+ * Configuration of the media module (media-upload spec, Configuration): the bucket, the S3 connection and how long an
+ * upload slot lives. Credentials are absent in {@code prod}, where the instance role supplies them.
+ *
+ * @param bucket the one bucket: raw uploads under {@code pending/}, the stored sizes under {@code images/}
+ * @param presignTtl how long a presigned PUT URL stays valid
+ */
+@ConfigurationProperties("media")
+public record MediaProperties(
+        String bucket,
+        @DefaultValue("PT15M") Duration presignTtl,
+        @DefaultValue S3 s3) {
+
+    /**
+     * The S3 connection.
+     *
+     * @param endpoint the S3 endpoint, set for MinIO and unset for AWS
+     * @param region the AWS region
+     * @param accessKey a static access key, set for MinIO and unset for AWS (the default provider chain applies)
+     * @param secretKey the secret of {@code accessKey}
+     * @param pathStyleAccess path-style addressing, which MinIO needs
+     * @param provisionBucket create the bucket and its {@code images/} read policy at startup, for MinIO only
+     */
+    public record S3(
+            @Nullable String endpoint,
+            @DefaultValue("ap-southeast-1") String region,
+            @Nullable String accessKey,
+            @Nullable String secretKey,
+            boolean pathStyleAccess,
+            boolean provisionBucket) {}
+
+    public MediaProperties {
+        if (presignTtl.isNegative() || presignTtl.isZero()) {
+            throw new IllegalArgumentException("media.presign-ttl must be positive");
+        }
+    }
+}

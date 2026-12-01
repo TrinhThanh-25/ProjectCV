@@ -98,3 +98,12 @@ marketplace:
       password-reset-ip: {requests: 10, per: 1h}
       password-reset-account: {requests: 3, per: 1h}
       password-reset-submit-ip: {requests: 20, per: 1h}
+
+media:
+  # The one bucket: raw uploads under pending/, the stored sizes under images/. In prod the instance role supplies the
+  # credentials and no endpoint is set; local (.env) and tests point at MinIO.
+  bucket: marketplace-media
+  # How long a presigned PUT URL stays valid.
+  presign-ttl: 15m
+  s3:
+    region: ap-southeast-1

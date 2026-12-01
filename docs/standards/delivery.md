@@ -59,7 +59,7 @@ Nightly: PIT mutation testing ([testing.md](testing.md#gates)).
 
 | Profile | Purpose |
 |---|---|
-| `local` | Docker Compose with Postgres, MinIO, Mailpit, and the MoMo sandbox |
+| `local` | Docker Compose with Postgres, MinIO (Chainguard image pinned by digest, [ADR-0032](../adr/0032-minio-from-chainguard-pinned-by-digest.md)), Mailpit, and the MoMo sandbox |
 | `test` | Testcontainers |
 | `prod` | The AWS VM |
 
