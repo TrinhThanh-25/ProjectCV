@@ -10,13 +10,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 
 /**
- * The shared test infrastructure of every integration test: the singleton PostgreSQL container, and a fixed clock in
+ * The shared test infrastructure of every integration test: the singleton PostgreSQL and MinIO containers, and a fixed clock in
  * place of the application clock, so time-dependent logic is deterministic (testing.md#infrastructure). The clock is a
  * {@link TestClock}: it starts at {@link #NOW} and a test may advance it. {@link #FIXED} stays a fixed clock at
  * {@link #NOW}, for unit tests.
  */
 @TestConfiguration(proxyBeanMethods = false)
-@Import({PostgresTestcontainer.class, GoogleKeysTestServer.class})
+@Import({PostgresTestcontainer.class, MinioTestcontainer.class, GoogleKeysTestServer.class})
 public class TestInfrastructure {
 
     public static final Instant NOW = Instant.parse("2026-11-29T10:15:30Z");

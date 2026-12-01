@@ -30,6 +30,7 @@
         <bucket4j.version>8.23.0</bucket4j.version>
         <bouncycastle.version>1.87</bouncycastle.version>
         <vips-ffm.version>1.11.1</vips-ffm.version>
+        <awssdk.version>2.59.13</awssdk.version>
         <spotless.version>3.12.0</spotless.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <spotbugs-plugin.version>4.10.5.0</spotbugs-plugin.version>
@@ -57,6 +58,13 @@
                 <groupId>org.springframework.modulith</groupId>
                 <artifactId>spring-modulith-bom</artifactId>
                 <version>${spring-modulith.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${awssdk.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -104,6 +112,12 @@
             <groupId>com.lopcode.vips-ffm</groupId>
             <artifactId>vips-ffm-core</artifactId>
             <version>${vips-ffm.version}</version>
+        </dependency>
+
+        <!-- Object storage: the AWS SDK v2 S3 client and presigner (ImageStorage) -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
         </dependency>
 
         <!-- Operations -->
@@ -207,6 +221,11 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-minio</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

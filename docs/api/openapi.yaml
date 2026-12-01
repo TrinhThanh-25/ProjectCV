@@ -320,6 +320,24 @@ paths:
           description: A new code was sent; it expires at expiresAt
       tags:
       - email-verification-controller
+  /api/v1/me/images:
+    post:
+      operationId: requestSlot
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadSlotRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UploadSlotResponse"
+          description: A PENDING Image and the presigned URL to PUT its file to
+      tags:
+      - image-controller
   /api/v1/me/password:
     post:
       operationId: change
@@ -674,6 +692,35 @@ components:
         refreshToken:
           type: string
         tokenType:
+          type: string
+    UploadSlotRequest:
+      type: object
+      properties:
+        contentType:
+          type: string
+          pattern: image/(jpeg|png|webp)
+        sizeBytes:
+          type: integer
+          format: int64
+          maximum: 5242880
+          minimum: 1
+      required:
+      - contentType
+      - sizeBytes
+    UploadSlotResponse:
+      type: object
+      properties:
+        expiresAt:
+          type: string
+          format: date-time
+        imageId:
+          type: string
+          format: uuid
+        requiredHeaders:
+          type: object
+          additionalProperties:
+            type: string
+        uploadUrl:
           type: string
     VerifyEmailRequest:
       type: object

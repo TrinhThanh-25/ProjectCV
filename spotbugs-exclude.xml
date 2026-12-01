@@ -73,6 +73,16 @@
         <Method name="invalid"/>
     </Match>
 
+    <!-- Image.width and Image.height are written by the conditional UPDATE in ImageRepository.confirm, never through the
+         entity, so SpotBugs sees no writer. -->
+    <Match>
+        <Bug pattern="UWF_UNWRITTEN_FIELD"/>
+        <Class name="com.trinhthanh.marketplace.media.internal.entity.Image"/>
+        <Or>
+            <Field name="width"/>
+            <Field name="height"/>
+        </Or>
+    </Match>
 
     <!-- The logged value is a User ID: a UUID, hex digits and hyphens only. FindSecBugs taints UserId.value(), though
          nothing from a request reaches the log. -->
