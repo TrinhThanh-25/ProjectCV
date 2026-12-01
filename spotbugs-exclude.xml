@@ -35,11 +35,11 @@
     </Match>
 
     <!-- Services and the API security helper keep a reference to Spring-managed singletons (other services,
-         repositories, the Clock, the encoder) that the container injects. They never hand them out, and copying a
+         repositories, the Clock, the encoder) and, in media, the S3 clients, that the container injects. They never hand them out, and copying a
          repository or a clock is not possible. -->
     <Match>
         <Bug pattern="EI_EXPOSE_REP2"/>
-        <Class name="~com\.trinhthanh\.marketplace\.(user\.internal\.service\..*|platform\.internal\.security\.StatelessApiSecurity)"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(user\.internal\.service\..*|media\.internal\.(service|integration)\..*|platform\.internal\.security\.StatelessApiSecurity)"/>
     </Match>
 
     <!-- A controller is a Spring endpoint by definition; this informational finding says nothing about a defect. The
