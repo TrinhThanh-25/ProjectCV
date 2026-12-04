@@ -4,36 +4,36 @@ Rationale: [ADR-0007](../adr/0007-single-local-transaction-for-checkout.md).
 
 ## Boundaries
 
-- `@Transactional` goes on application service methods only (`internal.service`, and `platform`), one transaction per use case. Never on controllers, repositories, integration classes, or private methods. *(review; controllers and the web layer: `ArchitectureRulesTest` rules 13, 14)*
-- `*QueryService` classes are annotated `@Transactional(readOnly = true)` at class level. Command methods override it per method. *(review)*
-- A class never calls its own `@Transactional` method: self-invocation bypasses the proxy. *(review)*
+- `@Transactional` goes on application service methods only (`internal.service`, and `platform`), one transaction per use case. *(review; the web layer: `ArchitectureRulesTest` rules 13, 14)*
+- Never on controllers, repositories, integration classes or private methods. *(review)*
+- A `*QueryService` is annotated `@Transactional(readOnly = true)` at class level and is read-only throughout. *(review)*
+- A class never calls its own `@Transactional` method, because self-invocation bypasses the proxy. *(review)*
 
-## No I/O inside a transaction
+## No slow work inside a transaction
 
-- A DB transaction performs no network I/O: no MoMo HTTP calls, no S3 calls, no emails. *(review)*
-- Pattern for external calls:
-  1. Commit local state first (e.g. `PaymentAttempt` with status `PENDING`).
-  2. Call the provider outside the transaction.
-  3. Record the result in a second short transaction, or let the provider's callback (MoMo IPN) finish it.
-- **Orchestrator and writer.** A use case with slow or external work (password hashing, a Google token check, an S3 call) is split into two services: an orchestrator with no `@Transactional` that does the slow work, and a writer whose short `@Transactional` methods do the database work. The split is needed because a class can't call its own transactional method (see [Boundaries](#boundaries)). Examples: `AuthService` and `AccountService`, `ConfirmImageService` and `ImageRecords`. Existing names stay as they are. *(review)*
-- A write that relies on a check made before the external call follows [concurrency.md](concurrency.md#conditional-updates).
+- A transaction performs no network I/O (MoMo, S3, Google, email) and no slow CPU work (password hashing, image processing). *(review)*
+- An external call follows commit, call, record: commit local state first, call the provider outside any transaction, then record the result in a second short transaction or let the provider's callback finish it. *(review)*
+- A use case with slow work is split into an orchestrator, with no `@Transactional`, that does the slow work, and a writer whose short `@Transactional` methods do the database work. Naming: [architecture.md](architecture.md#naming). *(review)*
+- A write that relies on a check made before the slow work follows [concurrency.md](concurrency.md#conditional-updates). *(review)*
+- **Exception: email listeners.** An `@ApplicationModuleListener` whose only database work is the event registry's own bookkeeping MAY send email inside its transaction. It holds no row locks, and sending inside the transaction is what marks the publication complete only after the send, which gives at-least-once delivery. *(review)*
+- A listener that writes business rows follows the orchestrator/writer split like any other use case. *(review)*
 
 ## Propagation and isolation
 
 - Default propagation `REQUIRED`, default isolation `READ_COMMITTED`. *(review)*
-- `REQUIRES_NEW` or a non-default isolation level needs a code comment stating why (e.g. recording a failed attempt that must survive rollback). *(review)*
+- `REQUIRES_NEW` or a non-default isolation level carries a code comment stating why. *(review)*
 - `SERIALIZABLE` is not used for contention. Contention is handled as described in [concurrency.md](concurrency.md). *(review)*
 
 ## Rollback
 
 - Domain exceptions extend `RuntimeException`. Services declare no checked exceptions. *(review)*
-- A transactional method never catches and swallows an exception. Let it propagate. *(review)*
+- A transactional method never catches and swallows an exception. *(review)*
 
 ## Tests
 
-Integration tests are not wrapped in `@Transactional`. See [testing.md](testing.md#infrastructure).
+Integration tests are not wrapped in `@Transactional`: see [testing.md](testing.md#infrastructure).
 
 ## Planned
 
-- **Checkout** (the `order` module is not built yet). One local transaction covers checkout's critical section, across modules through their `*Api` calls: validate the cart, reserve stock, redeem the voucher, create the checkout and its per-shop orders. Everything after commit runs through events: clearing the cart, initiating MoMo payment, notifications. If payment never arrives, a scheduled expiry job releases reservations and voucher usage after the MoMo payment timeout of 15 minutes. COD orders confirm immediately.
+- **Checkout** (the `order` module is not built yet). One local transaction covers checkout's critical section, across modules through their `*Api` calls: validate the cart, reserve stock, redeem the voucher, create the checkout and its per-shop orders. Everything after commit runs through events: clearing the cart, initiating MoMo payment, notifications. If payment never arrives, a scheduled expiry job releases reservations and voucher usage after the MoMo payment timeout of 15 minutes. A COD Order gets its Order confirmation at once.
 - `ArchitectureRulesTest` checks the `@Transactional` placement in [Boundaries](#boundaries) (engineering-foundation Phase 4, [architecture.md](architecture.md#planned)).
