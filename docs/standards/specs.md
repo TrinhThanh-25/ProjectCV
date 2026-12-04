@@ -2,6 +2,11 @@
 
 Decision: [ADR-0027](../adr/0027-spec-structure-and-test-integrity.md). A feature's spec is `.scratch/<feature>/spec.md` (see [issue-tracker.md](../agents/issue-tracker.md)).
 
+## Lifecycle
+
+- A spec is living until its last ticket closes. Until then, a change to the feature updates the spec and the ticket in the same commit. *(review)*
+- After the last ticket closes, the spec is frozen as a record. A later behaviour change updates the standards and `CONTEXT.md`, and gets a new spec if it is a feature of its own. *(review)*
+
 ## Required sections
 
 A spec has these sections, in this order. *(review)*
@@ -22,7 +27,8 @@ A spec has these sections, in this order. *(review)*
   - **P1:** the feature is not usable without it. A P1 story alone is a viable slice.
   - **P2:** needed for a complete feature, but the feature works without it for a while.
   - **P3:** nice to have. It may ship later or never.
-- **Independent test:** one sentence saying how this story is checked alone, without any story of lower priority built. If it can't be tested alone, split the story or merge it with the one it depends on.
+- **Independent test:** one sentence saying how this story is checked alone, without any story of lower priority built. *(review)*
+- A story that can't be tested alone is split, or merged with the one it depends on. *(review)*
 - Format for a new spec:
 
 ```markdown
@@ -34,18 +40,19 @@ A spec has these sections, in this order. *(review)*
 
 ## Non-functional requirements
 
-A spec has a "Non-Functional Requirements" section. Each item is measurable or checkable and says how it is tested. It covers, where relevant:
+Each item in "Non-Functional Requirements" is measurable or checkable and says how it is tested. *(review)* The section covers, where relevant:
 
 - security (what a token or response must not reveal, what is hashed)
 - limits (rate limits, sizes, attempts) and timing (expiry, lockout durations)
 - performance, concurrency and retention
 - observability (what is logged, and what must never be)
 
-An area with no requirement is stated as "none", not left out.
+An area with no requirement is stated as "none", not left out. *(review)*
 
 ## Out of scope
 
-The "Out of Scope" section lists what the feature does not do, with the step or feature that owns it, or "rejected" with the reason. A thing considered and rejected is listed so it isn't reopened by accident.
+- "Out of Scope" lists what the feature does not do, with the step or feature that owns it, or "rejected" with the reason. *(review)*
+- A thing considered and rejected is listed, so it isn't reopened by accident. *(review)*
 
 ## Tickets
 
