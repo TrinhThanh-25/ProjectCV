@@ -1,67 +1,80 @@
 # REST API standards
 
+Rationale: [ADR-0019](../adr/0019-error-code-is-the-problem-identity.md), [ADR-0020](../adr/0020-committed-openapi-spec-and-drift-test.md).
+
 ## URL space
 
-- Each audience has its own path prefix. MUST. *(auto: security path rules + API tests)*
-  - `/api/v1/...` for public and buyer endpoints. The buyer's own resources go under `/api/v1/me/...`.
+- Each audience has its own path prefix. *(review; the prefixes' access rules: `SecurityFilterChainIT`)*
+  - `/api/v1/auth/...` for signed-out authentication flows (register, login, refresh, Password reset, Google sign-in).
+  - `/api/v1/...` for public and buyer endpoints. The caller's own resources go under `/api/v1/me/...`.
   - `/api/v1/seller/...` for sellers.
   - `/api/v1/admin/...` for admins.
 - Versioning goes in the URI (`/api/v1`). No header versioning. *(review)*
-- Resources are plural kebab-case nouns (`/product-variants`). *(review)*
-- Nesting is limited to one level, for owned sub-resources (`/products/{id}/variants`). *(review)*
-- State transitions are `POST` sub-resources named after the action (`POST /orders/{id}/cancel`). *(review)*
-- Public product and shop pages are addressed by slug (`/products/{slug}`). Everything else is addressed by UUID. *(review)*
+- A collection is a plural kebab-case noun (`/product-variants`). *(review)*
+- A singleton the caller has exactly one of is singular (`/me/password`, `/me/profile`). *(review)*
+- Nesting is one level deep, for owned sub-resources (`/products/{id}/variants`). *(review)*
+- A state transition is a `POST` sub-resource named after the action (`POST /orders/{id}/cancel`). *(review)*
+- Resources are addressed by UUID. *(review)*
 - Each audience gets its own controllers and its own DTOs. An admin-only field never appears in a buyer DTO. *(review)*
+
+## Methods and status codes
+
+- A create returns 201 with the created resource in the body, and no `Location` header. *(review)*
+- An update returns 200 with the updated resource in the body. *(review)*
+- A delete, or an action with no result, returns 204 with no body. *(review)*
+- An action whose work finishes after the response, or whose answer must not reveal what the server did, returns 202 with no body (the Reset link request, [the ADR on 202 actions](../adr/draft-accepted-actions-return-202.md)). *(review)*
+- `PUT` replaces the whole editable resource. `PATCH` is not used until a real partial-update need appears. *(review)*
 
 ## Payloads
 
-- Request and response DTOs are Java records, separate per audience, and never JPA entities. *(auto: ArchUnit rules 2, 7)*
-- Responses carry the resource or list directly, without an envelope. HTTP status codes carry the outcome. *(review)*
+- Request and response DTOs are Java records, separate per audience, and never JPA entities. *(auto: `ArchitectureRulesTest` rules 2, 7)*
+- A response carries the resource or list directly, without an envelope. *(review)*
 - JSON field names are camelCase. *(review)*
 - Timestamps are ISO-8601 UTC `Instant` (`2026-11-29T10:15:30Z`). *(review)*
-- Money is `{ "amount": "125000", "currency": "VND" }`, with `amount` as a decimal string. `platform` owns the Jackson serializer and deserializer, and tests pin this shape. `shared` `Money` carries no Jackson annotations. *(API tests)*
+- Money is `{ "amount": "125000", "currency": "VND" }`, with `amount` as a decimal string. *(auto: `MoneyJacksonModuleTest`)*
+- `platform` owns the Money Jackson serializer and deserializer. `shared` `Money` carries no Jackson annotations. *(review)*
 - Enums are `UPPER_SNAKE` strings. *(review)*
-- Null fields are serialised as `null`, never omitted. *(config + review)*
+- Null fields are serialised as `null`, never omitted. *(config: `spring.jackson.default-property-inclusion: always`)*
+- Unknown properties in a request body are ignored (the Spring default). *(review)*
 
 ## Errors
 
-- Every error response is RFC 9457 Problem Details (`application/problem+json`, Spring `ProblemDetail`). *(API tests)*
+- Every error response is RFC 9457 Problem Details (`application/problem+json`, Spring `ProblemDetail`). *(auto: `ProblemDetailsAdviceTest`, `SecurityFilterChainIT`)*
   - Standard fields: `type`, `title`, `status`, `detail`, `instance`.
-  - `type` is always `about:blank`, and `title` is the HTTP status phrase. `detail` is the English message. See [ADR-0019](../adr/0019-error-code-is-the-problem-identity.md). *(API tests)*
-  - `code` is a stable, machine-readable error code (e.g. `INVENTORY_INSUFFICIENT_STOCK`) and the only problem identity. Every error response carries one, including framework and `platform` errors. *(API tests)*
+  - `type` is always `about:blank`, `title` is the HTTP status phrase, and `detail` is the English message ([ADR-0019](../adr/0019-error-code-is-the-problem-identity.md)). *(auto: `ProblemDetailsAdviceTest`)*
+  - `code` is a stable, machine-readable error code and the only problem identity. Every error response carries one, including framework and `platform` errors. *(auto: `ProblemDetailsAdviceTest`, `SecurityFilterChainIT`)*
   - `errors[]` lists field validation failures.
-  - `traceId` is the current trace ID.
+  - `traceId` is the current trace ID, when the request has one. It is present on every response once tracing is built ([delivery.md](delivery.md#planned)).
 - Messages are in English. Clients localise by `code`. *(review)*
+- One global `@RestControllerAdvice` maps exceptions to Problem Details. *(review)*
 
 ### Error code catalog
 
-- **Source:** each module declares its codes in its own enum, which implements the `ErrorCode` interface in `shared`. Each code carries its HTTP status and a one-line English description. The advice takes the status from the code, and `detail` defaults to the description. *(review)*
-- **Published form:** the catalog is the enum of the `code` property on the Problem Details schema in the committed OpenAPI spec (see [OpenAPI contract](#openapi-contract)). There is no other catalog file and no per-endpoint code list. *(auto: OpenAPI drift test)*
-- **Naming:** domain codes are `<MODULE>_<REASON>` in `UPPER_SNAKE`, prefixed with the owning module's name (`ORDER_NOT_FOUND`). Cross-cutting codes have no prefix and are declared only in `platform`. *(auto: convention test asserting unique names, module prefixes, and that only `platform` declares unprefixed codes)*
-- **Stability:** adding a code is free. A code is never renamed or reused for a different meaning, and it is deleted only when nothing can throw it any more. *(review)*
-- **Missing resources:** a domain resource that doesn't exist, or that belongs to someone else, returns its module's 404 code (`ORDER_NOT_FOUND`), the same code in both cases. `NOT_FOUND` means no route matched. *(API tests)*
-- **Cross-cutting codes** (`platform`, 14 in all):
+- Each module declares its codes in its own enum implementing `ErrorCode` from `shared`, each with its HTTP status and a one-line English description. *(review)*
+- The advice takes the status from the code, and `detail` defaults to the description. *(review)*
+- The published catalog is the enum of the `code` property on the Problem Details schema in the committed OpenAPI spec. There is no other catalog file and no per-endpoint code list. *(auto: `OpenApiDriftIT`)*
+- A domain code is `<MODULE>_<REASON>` in `UPPER_SNAKE` (`ORDER_NOT_FOUND`). A cross-cutting code has no prefix and is declared only in `platform`. *(auto: `ErrorCodeConventionTest`)*
+- Adding a code is free. A code is never renamed or reused for a different meaning, and is deleted only when nothing can throw it. *(review)*
+- A domain resource that doesn't exist, or belongs to someone else, returns its module's 404 code, the same code in both cases. `NOT_FOUND` means no route matched. *(review: each endpoint has the test, e.g. `AddressDetailIT`)*
 
-  | Code | Status | When |
-  |---|---|---|
-  | `VALIDATION_FAILED` | 400 | Bean Validation failed. `errors[]` lists the fields. |
-  | `MALFORMED_REQUEST` | 400 | Unreadable JSON, a type mismatch, or a missing parameter. |
-  | `AUTHENTICATION_REQUIRED` | 401 | No valid access token. |
-  | `ACCESS_DENIED` | 403 | Authenticated, but the role isn't allowed. |
-  | `NOT_FOUND` | 404 | No route matched. |
-  | `METHOD_NOT_ALLOWED` | 405 | The route doesn't support the method. |
-  | `NOT_ACCEPTABLE` | 406 | The `Accept` header allows no format the endpoint can produce. See [ADR-0024](../adr/0024-add-payload-too-large-and-not-acceptable-codes.md). |
-  | `PAYLOAD_TOO_LARGE` | 413 | The request body is over the size limit (1 MB for JSON). See [ADR-0024](../adr/0024-add-payload-too-large-and-not-acceptable-codes.md). |
-  | `UNSUPPORTED_MEDIA_TYPE` | 415 | The request content type isn't accepted. |
-  | `RATE_LIMITED` | 429 | A rate limit was hit. |
-  | `CONCURRENT_MODIFICATION` | 409 | Optimistic-lock conflict, see [concurrency.md](concurrency.md). |
-  | `IDEMPOTENCY_KEY_REUSED` | 422 | Same idempotency key, different body, see [concurrency.md](concurrency.md#idempotent-requests). |
-  | `IDEMPOTENCY_REQUEST_IN_PROGRESS` | 409 | Same idempotency key, still in progress. |
-  | `INTERNAL_ERROR` | 500 | Any unexpected failure. |
-- One global `@RestControllerAdvice` maps exceptions to Problem Details. *(review)*
-- Status codes owned by other standards:
-  - 404 for resources owned by someone else: see [security.md](security.md#authorization).
-  - 409 and 422 for concurrency and idempotency: see [concurrency.md](concurrency.md).
+Cross-cutting codes (`platform`):
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION_FAILED` | 400 | Bean Validation failed. `errors[]` lists the fields. |
+| `MALFORMED_REQUEST` | 400 | Unreadable JSON, a type mismatch, or a missing parameter. |
+| `AUTHENTICATION_REQUIRED` | 401 | No valid access token. |
+| `ACCESS_DENIED` | 403 | Authenticated, but the role isn't allowed. |
+| `NOT_FOUND` | 404 | No route matched. |
+| `METHOD_NOT_ALLOWED` | 405 | The route doesn't support the method. |
+| `NOT_ACCEPTABLE` | 406 | The `Accept` header allows no format the endpoint can produce ([ADR-0024](../adr/0024-add-payload-too-large-and-not-acceptable-codes.md)). |
+| `PAYLOAD_TOO_LARGE` | 413 | The request body is over the size limit ([security.md](security.md#abuse-protection)). |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | The request content type isn't accepted. |
+| `RATE_LIMITED` | 429 | A rate limit was hit. |
+| `CONCURRENT_MODIFICATION` | 409 | Optimistic-lock conflict ([concurrency.md](concurrency.md#optimistic-locking)). |
+| `IDEMPOTENCY_KEY_REUSED` | 422 | Same idempotency key, different body ([concurrency.md](concurrency.md#idempotent-requests)). |
+| `IDEMPOTENCY_REQUEST_IN_PROGRESS` | 409 | Same idempotency key, still in progress. |
+| `INTERNAL_ERROR` | 500 | Any unexpected failure. |
 
 ## Validation
 
@@ -71,20 +84,20 @@
 
 ## Pagination
 
-- **Offset** pagination for seller and admin back-office lists. *(review)*
-  - Query: `?page=0&size=20`.
-  - Response: `content` plus `page { number, size, totalElements, totalPages }`.
-- **Keyset** pagination for buyer-facing feeds (catalog browsing, a shop's products, reviews). *(review)*
-  - Query: `?cursor=...&size=20`.
-  - Response: `content` plus `nextCursor`.
-- `size` defaults to 20, with a maximum of 100. A page parameter out of range returns 400 `VALIDATION_FAILED` or `MALFORMED_REQUEST` with Problem Details. The `shared` request records also throw `IllegalArgumentException` as a backstop, and the advice does not map `IllegalArgumentException` globally. *(API tests)*
+- Back-office lists (seller and admin) use offset pagination: `?page=0&size=20`, answered with `content` plus `page { number, size, totalElements, totalPages }`. *(review)*
+- `size` defaults to 20, with a maximum of 100. *(auto: `PagingArgumentResolverTest`, `AdminUserListIT`)*
+- A page parameter out of range returns 400 `VALIDATION_FAILED` or `MALFORMED_REQUEST`. *(auto: `PagingArgumentResolverTest`, `AdminUserListIT`)*
 - Sorting is allowed only on whitelisted fields. *(review)*
 
 ## OpenAPI contract
 
-- The spec is generated by springdoc-openapi and committed to the repo as one YAML file covering every audience: `docs/api/openapi.yaml`. See [ADR-0020](../adr/0020-committed-openapi-spec-and-drift-test.md). *(auto: OpenAPI drift test fails when the generated spec differs from the committed one)*
-- An API change MUST include the regenerated spec in the same change. *(auto: drift test)*
-- **Drift test:** `OpenApiDriftIT` fetches `/v3/api-docs.yaml` in a test profile and compares it with the committed file as parsed YAML. *(auto)*
-- **Regenerating:** `./mvnw -Dit.test=OpenApiDriftIT -Dopenapi.update=true verify` rewrites the committed file. *(auto)*
-- **Deterministic output:** keys are sorted (`springdoc.writer-with-order-by-keys=true`), the `servers` entry is fixed, and `info.version` is the URI API version (`v1`), not the release version. *(config)*
-- **Runtime exposure:** `/v3/api-docs` and Swagger UI are on in `local` and test profiles, and off in `prod`. See [security.md](security.md#transport-and-exposure). *(config)*
+- springdoc-openapi generates the spec, committed as one YAML file covering every audience: `docs/api/openapi.yaml` ([ADR-0020](../adr/0020-committed-openapi-spec-and-drift-test.md)). *(auto: `OpenApiDriftIT`)*
+- An API change includes the regenerated spec in the same change. *(auto: `OpenApiDriftIT`)*
+- `OpenApiDriftIT` compares `/v3/api-docs.yaml` with the committed file as parsed YAML. `./mvnw -Dit.test=OpenApiDriftIT -Dopenapi.update=true verify` rewrites the file.
+- The output is deterministic: keys sorted, the `servers` entry fixed, and `info.version` is the URI API version (`v1`). *(config: `springdoc` in `application.yml`, and `OpenApiConfiguration`)*
+- `/v3/api-docs` and Swagger UI are on in `local` and test profiles, and off in `prod` ([security.md](security.md#transport-and-exposure)). *(auto: `ApiDocsDisabledInProdIT`)*
+
+## Planned
+
+- **Slug addressing:** public product and shop pages are addressed by slug (`/products/{slug}`), once `catalog` and `shop` exist.
+- **Keyset pagination** for buyer-facing feeds (catalog browsing, a shop's products, reviews): `?cursor=...&size=20`, answered with `content` plus `nextCursor`.

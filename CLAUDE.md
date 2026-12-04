@@ -1,41 +1,50 @@
 # Multi-vendor marketplace backend
 
-This repository is a Spring Boot 4.x / Java 25 / Maven modular monolith (Spring Modulith) for a multi-vendor e-commerce marketplace. It runs on PostgreSQL and S3, deployed with Docker Compose on one AWS VM.
+This repository is a Spring Boot 4.x / Java 25 / Maven modular monolith (Spring Modulith) for a multi-vendor e-commerce marketplace. It runs on PostgreSQL and S3, and is built to deploy with Docker Compose on one AWS VM (not deployed yet).
 
 ## Where conventions come from
 
-The rules for this repository are in `docs/standards/` and `docs/adr/`. The existing code in `src/`, and the other docs in `docs/` (everything outside `docs/standards/`, `docs/adr/` and `docs/agents/`), predate those standards and are **legacy**: they are not a source of conventions. Where they conflict with the standards, the standards win. Migrating legacy code to the standards is deferred until the user asks for it. Until then, change legacy code only as far as the task needs.
+- The rules are in `docs/standards/` and `docs/adr/`. Domain terms are in [CONTEXT.md](CONTEXT.md).
+- Code is not a source of conventions. Where code and a standard disagree, the standard wins and that code is legacy. Change legacy code only as far as the task needs. Migrating it waits until the user asks.
+- `docs/api/openapi.yaml` is generated, `docs/error-log/` is a history record, and `docs/runbooks/` holds operator procedures. None of them sets conventions.
 
 How to read the standards:
-- **MUST / MUST NOT** and unmarked rules are mandatory.
-- **SHOULD** is a recommendation. A deviation is stated in the PR description.
-- Enforcement tags:
-  - *(auto: …)*: an automated check
-  - *(config)*: set once in configuration
-  - *(review)*: checked in review
-- None of the automated checks are configured yet. Until each tool is set up, follow the rule and treat it as *(review)*.
+- Every rule is mandatory unless it says **SHOULD** (a recommendation: state a deviation in the PR description) or **MAY** (allowed, not required).
+- Enforcement tags state what is true today:
+  - *(auto: <check>)*: the named test, rule or plugin fails the build
+  - *(config: <where>)*: set in the named configuration
+  - *(review)*: no check exists, so a human checks it. These are the rules most often missed: check them yourself.
+- A `## Planned` section is design intent for something not built yet. It binds nothing until the commit that builds it moves the rule up.
 
 ## Read before you act
 
 | Read | Before you… |
 |---|---|
-| [docs/standards/open-decisions.md](docs/standards/open-decisions.md) | implement anything touching a listed item. Stop and ask instead of choosing. |
-| [docs/standards/architecture.md](docs/standards/architecture.md) | create or move a class or package, add a module or a dependency between modules, publish or handle an event, add a cache |
-| [docs/standards/api.md](docs/standards/api.md) | add or change an endpoint, DTO, error response, or pagination |
-| [docs/standards/persistence.md](docs/standards/persistence.md) | write a migration, entity, repository, or query |
-| [docs/standards/security.md](docs/standards/security.md) | touch authentication, roles or ownership checks, uploads, the MoMo webhook, secrets, or logging of user data |
-| [docs/standards/transactions.md](docs/standards/transactions.md) | place `@Transactional`, call an external service, or change checkout |
-| [docs/standards/concurrency.md](docs/standards/concurrency.md) | write to stock, vouchers, order status, or payments; add a scheduled job or an idempotent endpoint |
-| [docs/standards/testing.md](docs/standards/testing.md) | write any test. Every change needs one. |
-| [docs/standards/code-quality.md](docs/standards/code-quality.md) | use Lombok, MapStruct, or nullness annotations, or fix a formatting or analyser failure |
-| [docs/standards/git.md](docs/standards/git.md) | branch, commit, or open a PR |
-| [docs/standards/delivery.md](docs/standards/delivery.md) | change CI workflows, the Dockerfile, Compose, profiles, configuration, or deployment |
+| [CONTEXT.md](CONTEXT.md) | name a class, endpoint, table, event or error code, or write a spec |
+| [open-decisions.md](docs/standards/open-decisions.md) | implement anything touching an open `OD-NN` item. Stop and ask instead of choosing. |
+| [architecture.md](docs/standards/architecture.md) | create or move a class or package, add a module or a dependency between modules, publish or handle an event, add a cache |
+| [api.md](docs/standards/api.md) | add or change an endpoint, DTO, status code, error response, or pagination |
+| [persistence.md](docs/standards/persistence.md) | write a migration, entity, repository, or query |
+| [security.md](docs/standards/security.md) | touch authentication, passwords, roles or ownership checks, uploads, the MoMo webhook, secrets, or logging of user data |
+| [transactions.md](docs/standards/transactions.md) | place `@Transactional`, call an external service, write an event listener, or change checkout |
+| [concurrency.md](docs/standards/concurrency.md) | write to stock, vouchers, order status, or payments; add a scheduled job or an idempotent endpoint |
+| [testing.md](docs/standards/testing.md) | write any test. Every change needs one. Never make a test pass by deleting, skipping or weakening it. |
+| [specs.md](docs/standards/specs.md) | write or change a feature spec or ticket in `.scratch/` |
+| [code-quality.md](docs/standards/code-quality.md) | use Lombok, map to a DTO, use `Optional` or nullness annotations, log, write Javadoc, or fix a formatting or analyser failure |
+| [git.md](docs/standards/git.md) | branch, commit, open a PR, or start parallel work |
+| [delivery.md](docs/standards/delivery.md) | change CI workflows, the Dockerfile, Compose, profiles, configuration properties, or deployment |
+| [standards README](docs/standards/README.md) | change a standard or write an ADR |
+| [error-log README](docs/error-log/README.md) | write an error-log entry |
 
-Changing any standard requires a new ADR in `docs/adr/` that supersedes the old decision. Update the standard in the same change.
+## Agent rules
+
+- Ask before adding a Maven dependency or plugin.
+- When a spec or ticket contradicts a standard, stop and ask. Don't pick one.
+- Read the time from the injected `Clock`. Never call a no-argument `now()`.
 
 ## Commands
 
-Run from the repository root. Use `./mvnw` in bash and `.\mvnw.cmd` in PowerShell.
+Run from the repository root. Use `./mvnw` in bash and `.\mvnw.cmd` in PowerShell. `./mvnw` needs JDK 25: set `JAVA_HOME` to it if `java -version` shows another version.
 
 | Command | Purpose |
 |---|---|
@@ -46,7 +55,7 @@ Run from the repository root. Use `./mvnw` in bash and `.\mvnw.cmd` in PowerShel
 | `./mvnw verify` | the full gate: compile with analysers, all `*Test` and `*IT` classes, coverage, OpenAPI drift |
 | `./mvnw -Dit.test=OpenApiDriftIT -Dopenapi.update=true verify` | regenerate the committed spec `docs/api/openapi.yaml` after an API change |
 
-Which suffix a test gets is defined in [testing.md](docs/standards/testing.md#unit-vs-integration-split).
+Which suffix a test gets: [testing.md](docs/standards/testing.md#unit-vs-integration-split).
 
 ## Feedback loop
 
@@ -56,24 +65,31 @@ Which suffix a test gets is defined in [testing.md](docs/standards/testing.md#un
 
 ## Done means
 
+This is the PR checklist. `.github/pull_request_template.md` copies it: change both together.
+
 - [ ] `./mvnw verify` is green.
-- [ ] New behaviour has the tests [testing.md](docs/standards/testing.md#required-tests) requires.
-- [ ] Schema changes ship as a new expand/contract Flyway migration. Merged migrations are untouched.
-- [ ] API changes include the regenerated committed OpenAPI spec.
+- [ ] New behaviour has the tests [testing.md](docs/standards/testing.md#required-tests) requires, each named in the ticket's requirements → tests table ([specs.md](docs/standards/specs.md#tickets)).
+- [ ] No test was deleted, disabled or weakened to get green ([testing.md](docs/standards/testing.md#test-integrity)).
+- [ ] A feature spec and its tickets follow [specs.md](docs/standards/specs.md).
+- [ ] Schema changes ship as a new Flyway migration, and no migration on a shared branch was edited ([persistence.md](docs/standards/persistence.md#migrations)).
+- [ ] API changes include the regenerated committed OpenAPI spec ([api.md](docs/standards/api.md#openapi-contract)).
 - [ ] Domain terms match [CONTEXT.md](CONTEXT.md).
-- [ ] Architectural decisions have an ADR.
-- [ ] Commit and PR titles are Conventional Commits with the module as scope.
+- [ ] Every document the change invalidates is updated in the same commit, and a decision that passes the ADR test has an ADR ([standards README](docs/standards/README.md)).
+- [ ] Commit and PR titles follow [git.md](docs/standards/git.md#commits-and-pr-titles).
+
+## Error log rule
+
+The user keeps a permanent record of development errors in [docs/error-log/](docs/error-log/README.md). Naming, templates and the index: [the error-log README](docs/error-log/README.md).
+
+Create an entry in the same turn whenever:
+- **a real failure is dealt with:** a failing build, test or migration, a runtime exception, a bug that reached a merged branch, or a wrong design that had to be reverted.
+- **a review finds a verified error:** a standards violation, a spec gap, a concurrency or security defect, a test-integrity breach, or documentation drift that is a real defect, confirmed by a second look or a failing test. This applies to every review step (the `code-review` skill and its sub-agents, `/code-review`, `/security-review`, `/simplify`, any review of a branch, PR or commit range): one entry per distinct error, before the findings are reported. Unverified findings are reported, not logged.
+- **the user asks** to record one.
+
+Style nits, non-blocking smells and typos fixed within seconds are not logged. Never include secrets or personal data. Commit the entry with its fix, or as `docs(<module>): log error <name>`.
 
 ## Agent skills
 
-### Issue tracker
-
-Issues and specs live as local markdown under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default five-role vocabulary (needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix). See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+- **Issue tracker:** issues and specs are local markdown under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+- **Triage labels:** the default five roles (needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix). See `docs/agents/triage-labels.md`.
+- **Domain docs:** single context, one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
