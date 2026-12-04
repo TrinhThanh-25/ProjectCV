@@ -67,3 +67,4 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0049](0049-spotbugs-crlf-on-new-confirm-helper.md) | 2026-12-04 | SpotBugs failed the build on the log lines of the new Confirm helper `rawUploadMissing` | media | low | resolved |
 | [0050](0050-shared-checkout-test-compile-broken-by-other-session.md) | 2026-12-04 | Test compilation broken in the shared checkout by another session's unfinished `SuspensionRaceIT` | user / workflow | low | workaround |
 | [0056](0056-s3-image-storage-missing-optional-import.md) | 2026-12-04 | `S3ImageStorage` failed to compile after `read` began returning `Optional` | media | low | resolved |
+| [0051](0051-google-takeover-races-password-login-and-change.md) | 2026-12-01 | The unverified Google takeover can be raced by the first registrant's password login or change | user | high | resolved |

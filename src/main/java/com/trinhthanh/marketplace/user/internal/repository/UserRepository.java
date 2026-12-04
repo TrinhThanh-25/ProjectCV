@@ -96,6 +96,16 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("select u.id from User u where u.id = :id")
     Optional<UUID> lockById(@Param("id") UUID id);
 
+    /**
+     * Locks the User's row until the transaction ends, but only while its password hash is still {@code hash}. Empty
+     * means the password was removed or replaced after the caller checked it, for example by the unverified takeover of
+     * a Google sign-in. Postgres re-checks the condition after waiting for a concurrent writer, so the answer reflects
+     * that writer's commit (concurrency.md#conditional-updates). Call inside a transaction.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u.id from User u where u.id = :id and u.passwordHash = :hash")
+    Optional<UUID> lockIfPasswordHashIs(@Param("id") UUID id, @Param("hash") String hash);
+
     /** Suspends an active User. Zero rows means the User is unknown or already suspended. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""

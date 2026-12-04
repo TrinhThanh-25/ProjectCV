@@ -61,16 +61,31 @@ public class AccountService {
         return tokens;
     }
 
-    /** A correct password: clears the failure count and opens a Session. */
+    /**
+     * A correct password: clears the failure count and opens a Session. {@code checkedHash} is the hash the password
+     * was checked against; if it is no longer the User's, the password was removed or replaced since, and the login is
+     * refused as invalid credentials. The row lock keeps an unverified takeover from committing between the check and
+     * the new Session, which its revocation would then miss.
+     */
     @Transactional
-    public IssuedTokens signIn(UserId userId, Set<Role> roles, @Nullable String userAgent) {
+    public IssuedTokens signIn(UserId userId, String checkedHash, Set<Role> roles, @Nullable String userAgent) {
+        if (users.lockIfPasswordHashIs(userId.value(), checkedHash).isEmpty()) {
+            throw AuthService.invalidCredentials();
+        }
         users.resetFailedLogins(userId.value(), clock.instant());
         return sessions.open(userId, roles, userAgent);
     }
 
-    /** Sets the new password, clears the failure count and signs every other Session out. */
+    /**
+     * Sets the new password, clears the failure count and signs every other Session out. {@code checkedHash} is the
+     * hash the current password was checked against; if it is no longer the User's, the current password the caller
+     * gave is not current any more, and nothing is written.
+     */
     @Transactional
-    public void changePassword(UserId userId, String newPasswordHash, SessionId keep) {
+    public void changePassword(UserId userId, String checkedHash, String newPasswordHash, SessionId keep) {
+        if (users.lockIfPasswordHashIs(userId.value(), checkedHash).isEmpty()) {
+            throw new DomainException(UserErrorCode.USER_CURRENT_PASSWORD_INCORRECT);
+        }
         users.updatePasswordHash(userId.value(), newPasswordHash, clock.instant());
         users.resetFailedLogins(userId.value(), clock.instant());
         sessions.revokeAllExcept(userId, keep);
