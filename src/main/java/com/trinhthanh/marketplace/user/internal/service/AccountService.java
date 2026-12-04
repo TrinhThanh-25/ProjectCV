@@ -56,8 +56,7 @@ public class AccountService {
         IssuedTokens tokens = sessions.open(userId, user.roles(), userAgent);
         events.publishEvent(new UserRegisteredEvent(userId, email, displayName, user.getCreatedAt()));
         sendLimits.checkUser(userId);
-        VerificationCodeService.IssuedCode code = verificationCodes.issue(userId);
-        events.publishEvent(new EmailVerificationRequestedEvent(userId, email, code.code(), code.expiresAt()));
+        verificationCodes.send(userId, email);
         return tokens;
     }
 

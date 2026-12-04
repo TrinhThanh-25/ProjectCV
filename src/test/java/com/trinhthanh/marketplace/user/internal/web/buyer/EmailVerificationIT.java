@@ -176,7 +176,8 @@ class EmailVerificationIT {
     }
 
     @Test
-    @DisplayName("The 5th wrong attempt burns the code, so even the right one is then expired")
+    @DisplayName(
+            "The 5th wrong attempt burns the code: it answers EXPIRED, since no attempt remains, and so does the right one")
     void fiveWrongAttemptsBurnTheCode() throws Exception {
         // given
         String email = AuthSupport.newEmail();
@@ -184,11 +185,14 @@ class EmailVerificationIT {
         String code = mail.awaitTo(email).verificationCode();
 
         // when
-        for (int attempt = 0; attempt < 5; attempt++) {
+        for (int attempt = 0; attempt < 4; attempt++) {
             mvc.perform(verify(caller, wrongCodeFor(code)))
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.code").value("USER_VERIFICATION_CODE_INVALID"));
         }
+        mvc.perform(verify(caller, wrongCodeFor(code)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("USER_VERIFICATION_CODE_EXPIRED"));
 
         // then
         mvc.perform(verify(caller, code))

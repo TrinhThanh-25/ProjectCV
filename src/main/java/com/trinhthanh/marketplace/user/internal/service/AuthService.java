@@ -29,6 +29,7 @@ public class AuthService {
     private final AccountService accounts;
     private final LoginAttemptService attempts;
     private final SessionService sessions;
+    private final VerificationSendLimits sendLimits;
     private final String dummyHash;
 
     public AuthService(
@@ -37,21 +38,27 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             AccountService accounts,
             LoginAttemptService attempts,
-            SessionService sessions) {
+            SessionService sessions,
+            VerificationSendLimits sendLimits) {
         this.rateLimits = rateLimits;
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.accounts = accounts;
         this.attempts = attempts;
         this.sessions = sessions;
+        this.sendLimits = sendLimits;
         // A hash of nothing real, checked when the email is unknown so the answer takes as long as a wrong password.
         this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
-    /** {@code email} must already be normalised (trimmed and in lower case). */
+    /**
+     * {@code email} must already be normalised (trimmed and in lower case). The Verification code sent at register
+     * counts toward the per-IP send limit, checked before the account exists.
+     */
     public IssuedTokens register(
             String email, String password, String displayName, @Nullable String userAgent, String clientIp) {
         rateLimits.check(AuthRateLimit.REGISTER_IP.configName(), clientIp);
+        sendLimits.checkIp(clientIp);
         String hash = passwordEncoder.encode(password);
         try {
             return accounts.register(email, hash, displayName, userAgent);

@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * The limits on sending Verification codes (security.md#abuse-protection). The code sent at register counts toward the
- * per-User limits, so a new User cannot ask for another one straight away.
+ * per-IP limit and the per-User limits, so a new User cannot ask for another one straight away.
  */
 @Component
 class VerificationSendLimits {

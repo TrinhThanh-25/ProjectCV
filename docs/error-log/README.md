@@ -64,3 +64,16 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0046](0046-confirm-endpoint-has-no-401-test.md) | 2026-12-01 | The Confirm endpoint has no unauthenticated (401) test | media | low | open |
 | [0047](0047-vips-processor-missing-srgb-and-first-frame-tests.md) | 2026-12-01 | VipsImageProcessorTest has no sRGB or animated-WebP first-frame test | media | low | open |
 | [0048](0048-media-tickets-04-to-08-not-closed.md) | 2026-12-01 | Media tickets 04-08 still say `ready-for-agent` with unchecked boxes | media | low | open |
+| [0060](0060-fifth-wrong-verification-attempt-answered-invalid.md) | 2026-12-01 | The 5th wrong Verification code answered INVALID although no attempt remained | user | medium | resolved |
+| [0061](0061-register-send-skipped-per-ip-limit.md) | 2026-12-01 | The Verification code sent at register did not count toward the per-IP send limit | user | low | resolved |
+| [0062](0062-smtp-failure-cause-chain-logged-the-address.md) | 2026-12-01 | A failed SMTP send logged the recipient's address through the exception's cause | notification | medium | resolved |
+| [0063](0063-no-log-capture-test-for-codes-and-tokens.md) | 2026-12-01 | No log-capture test proved that codes and tokens stay out of the logs | user | low | resolved |
+| [0064](0064-code-and-token-cleanup-transaction-on-repositories.md) | 2026-12-01 | The code and token cleanup batches had @Transactional on repository methods | user | low | resolved |
+| [0065](0065-verification-request-called-own-transactional-method.md) | 2026-12-01 | VerificationCodeService.request called its own @Transactional issue method | user | low | resolved |
+| [0066](0066-reset-token-primary-key-was-uuid-v4.md) | 2026-12-01 | The Reset link row got a UUIDv4 primary key | user | low | resolved |
+| [0067](0067-reset-email-listener-had-no-duplicate-delivery-test.md) | 2026-12-01 | The Reset link email listener had no test that delivers one event twice | notification | low | resolved |
+| [0068](0068-publication-deletion-untested-for-user-events.md) | 2026-12-01 | Deleting a handled publication was untested for the verification and reset events | user | low | resolved |
+| [0069](0069-recipient-primary-key-is-user-id.md) | 2026-12-01 | notification.recipient uses user_id as its primary key and has no id column | notification | low | open |
+| [0070](0070-code-token-recipient-entities-lack-root-or-child-shape.md) | 2026-12-01 | Verification code, Reset link and Recipient have their own repositories but no aggregate-root columns | user, notification | low | open |
+| [0071](0071-unknown-email-reset-request-timing-not-comparable.md) | 2026-12-01 | A Reset request for an unknown email returns early instead of doing comparable work | user | low | open |
+| [0072](0072-movable-clock-commit-scoped-to-platform.md) | 2026-12-01 | The movable test clock commit used the platform scope for test-support code | repository | low | open |

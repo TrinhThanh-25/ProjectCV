@@ -318,4 +318,18 @@ class PasswordResetIT {
                         .formatHex(java.security.MessageDigest.getInstance("SHA-256")
                                 .digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8))));
     }
+
+    @Test
+    @DisplayName("The stored Reset link's primary key is a UUIDv7 (persistence.md)")
+    void tokenIdIsUuidV7() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        AuthSupport.register(mvc, email, true);
+
+        // when
+        requestToken(email);
+
+        // then
+        assertThat(db.resetTokenId(email).version()).isEqualTo(7);
+    }
 }

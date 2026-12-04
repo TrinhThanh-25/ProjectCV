@@ -35,13 +35,27 @@ class VerificationSendRateLimitIT {
         this.mvc = mvc;
     }
 
+    /** Registers from its own address, so the code sent at register counts against that address only. */
+    private Tokens registerFrom(String address) throws Exception {
+        return AuthSupport.tokensOf(
+                mvc.perform(fromAddress(
+                                AuthSupport.registerRequest(AuthSupport.newEmail(), AuthSupport.PASSWORD, true),
+                                address))
+                        .andReturn()
+                        .getResponse(),
+                true);
+    }
+
+    private static MockHttpServletRequestBuilder fromAddress(MockHttpServletRequestBuilder request, String address) {
+        return request.with(sent -> {
+            sent.setRemoteAddr(address);
+            return sent;
+        });
+    }
+
     private static MockHttpServletRequestBuilder requestCode(Tokens caller, String address) {
-        return post("/api/v1/me/email-verification/code")
-                .header(HttpHeaders.AUTHORIZATION, caller.bearer())
-                .with(request -> {
-                    request.setRemoteAddr(address);
-                    return request;
-                });
+        return fromAddress(
+                post("/api/v1/me/email-verification/code").header(HttpHeaders.AUTHORIZATION, caller.bearer()), address);
     }
 
     @Test
@@ -49,7 +63,7 @@ class VerificationSendRateLimitIT {
             "The code sent at register counts: past the hourly limit a request is 429 RATE_LIMITED with Retry-After")
     void perUserHourly() throws Exception {
         // given register used 1 of 2
-        Tokens caller = AuthSupport.register(mvc, AuthSupport.newEmail(), true);
+        Tokens caller = registerFrom("203.0.113.9");
 
         // when / then
         mvc.perform(requestCode(caller, "203.0.113.10")).andExpect(status().isAccepted());
@@ -64,14 +78,31 @@ class VerificationSendRateLimitIT {
     void perIp() throws Exception {
         // given
         String address = "203.0.113.20";
-        Tokens first = AuthSupport.register(mvc, AuthSupport.newEmail(), true);
-        Tokens second = AuthSupport.register(mvc, AuthSupport.newEmail(), true);
-        Tokens third = AuthSupport.register(mvc, AuthSupport.newEmail(), true);
+        Tokens first = registerFrom("203.0.113.21");
+        Tokens second = registerFrom("203.0.113.22");
+        Tokens third = registerFrom("203.0.113.23");
 
         // when / then
         mvc.perform(requestCode(first, address)).andExpect(status().isAccepted());
         mvc.perform(requestCode(second, address)).andExpect(status().isAccepted());
         mvc.perform(requestCode(third, address))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
+                .andExpect(header().exists("Retry-After"));
+    }
+
+    @Test
+    @DisplayName("The code sent at register counts toward the per-IP limit too")
+    void registerCountsPerIp() throws Exception {
+        // given register used 1 of the 2 sends for the address
+        String address = "203.0.113.30";
+        registerFrom(address);
+        Tokens other = registerFrom("203.0.113.31");
+
+        // when / then
+        mvc.perform(requestCode(other, address)).andExpect(status().isAccepted());
+        mvc.perform(fromAddress(
+                        AuthSupport.registerRequest(AuthSupport.newEmail(), AuthSupport.PASSWORD, true), address))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
                 .andExpect(header().exists("Retry-After"));

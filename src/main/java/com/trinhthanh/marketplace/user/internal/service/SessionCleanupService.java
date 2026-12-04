@@ -1,7 +1,5 @@
 package com.trinhthanh.marketplace.user.internal.service;
 
-import com.trinhthanh.marketplace.user.internal.repository.EmailVerificationCodeRepository;
-import com.trinhthanh.marketplace.user.internal.repository.PasswordResetTokenRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.function.IntUnaryOperator;
@@ -25,14 +23,14 @@ public class SessionCleanupService {
     private static final int BATCH_SIZE = 500;
 
     private final SessionService sessions;
-    private final EmailVerificationCodeRepository codes;
-    private final PasswordResetTokenRepository resetTokens;
+    private final VerificationCodeService codes;
+    private final PasswordResetTokenService resetTokens;
     private final Clock clock;
 
     public SessionCleanupService(
             SessionService sessions,
-            EmailVerificationCodeRepository codes,
-            PasswordResetTokenRepository resetTokens,
+            VerificationCodeService codes,
+            PasswordResetTokenService resetTokens,
             Clock clock) {
         this.sessions = sessions;
         this.codes = codes;
@@ -54,6 +52,7 @@ public class SessionCleanupService {
                 + deleteInBatches(size -> resetTokens.deleteExpiredBatch(cutoff, size));
     }
 
+    /** Runs one batch at a time, each its own transaction, until a batch comes back short. */
     private static int deleteInBatches(IntUnaryOperator batch) {
         int total = 0;
         int deleted;
@@ -66,12 +65,7 @@ public class SessionCleanupService {
 
     /** Deletes every Session that can no longer be used, a batch at a time. Returns how many went. */
     public int deleteUnusableSessions() {
-        int total = 0;
-        int deleted;
-        do {
-            deleted = sessions.deleteUnusableBatch(clock.instant().minus(REVOKED_RETENTION), BATCH_SIZE);
-            total += deleted;
-        } while (deleted == BATCH_SIZE);
-        return total;
+        var revokedBefore = clock.instant().minus(REVOKED_RETENTION);
+        return deleteInBatches(size -> sessions.deleteUnusableBatch(revokedBefore, size));
     }
 }

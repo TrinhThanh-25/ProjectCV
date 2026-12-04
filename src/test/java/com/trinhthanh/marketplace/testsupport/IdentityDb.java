@@ -5,6 +5,7 @@ import java.sql.Timestamp;
 import java.text.ParseException;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -161,6 +162,12 @@ public final class IdentityDb {
                 .stream()
                 .findFirst()
                 .orElse(null);
+    }
+
+    /** The primary key of the User's stored Reset link. */
+    public UUID resetTokenId(String email) {
+        return jdbc.queryForObject(
+                "select id from identity.password_reset_token where user_id = ?::uuid", UUID.class, userId(email));
     }
 
     public String accountStatus(String email) {

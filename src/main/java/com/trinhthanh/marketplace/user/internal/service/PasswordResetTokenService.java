@@ -67,7 +67,7 @@ public class PasswordResetTokenService {
             return;
         }
         UUID userId = user.get().getId();
-        tokens.upsert(UUID.randomUUID(), userId, hash, expiresAt, now);
+        tokens.upsert(UuidV7.at(now), userId, hash, expiresAt, now);
         events.publishEvent(
                 new PasswordResetRequestedEvent(new UserId(userId), user.get().getEmail(), token, expiresAt));
     }
@@ -92,7 +92,14 @@ public class PasswordResetTokenService {
         users.updatePasswordHash(userId, newPasswordHash, now);
         users.resetFailedLogins(userId, now);
         users.markEmailVerified(userId, now);
-        adminBootstrap.grantIfListed(new UserId(userId));
-        sessions.revokeAll(new UserId(userId));
+        UserId user = new UserId(userId);
+        adminBootstrap.grantIfListed(user);
+        sessions.revokeAll(user);
+    }
+
+    /** Deletes one batch of Reset links that expired before {@code cutoff}. Returns how many went. */
+    @Transactional
+    public int deleteExpiredBatch(Instant cutoff, int batchSize) {
+        return tokens.deleteExpiredBatch(cutoff, batchSize);
     }
 }

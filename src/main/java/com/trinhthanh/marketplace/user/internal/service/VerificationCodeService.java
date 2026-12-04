@@ -60,15 +60,23 @@ public class VerificationCodeService {
         this.clock = clock;
     }
 
-    /** Stores a fresh code for the User, replacing the last one, and returns it. Joins the caller's transaction. */
+    /**
+     * Stores a fresh code for the User, replacing the last one, and publishes it for sending to {@code email}. Joins
+     * the caller's transaction, so the code sent at register commits with the account.
+     */
     @Transactional
-    public IssuedCode issue(UserId userId) {
+    public IssuedCode send(UserId userId, String email) {
+        return storeAndPublish(userId, email);
+    }
+
+    private IssuedCode storeAndPublish(UserId userId, String email) {
         String code = verificationCodes.generate();
         Instant expiresAt = clock.instant().plus(LIFETIME);
         String hash = verificationCodes.hash(code);
         if (codes.replaceCode(userId.value(), hash, expiresAt, clock.instant()) == 0) {
             codes.save(EmailVerificationCode.issue(userId.value(), hash, expiresAt));
         }
+        events.publishEvent(new EmailVerificationRequestedEvent(userId, email, code, expiresAt));
         return new IssuedCode(code, expiresAt);
     }
 
@@ -90,16 +98,14 @@ public class VerificationCodeService {
         if (user.isEmailVerified()) {
             throw new DomainException(UserErrorCode.USER_EMAIL_ALREADY_VERIFIED);
         }
-        IssuedCode code = issue(userId);
-        events.publishEvent(
-                new EmailVerificationRequestedEvent(userId, user.getEmail(), code.code(), code.expiresAt()));
-        return code;
+        return storeAndPublish(userId, user.getEmail());
     }
 
     /**
      * Checks the code a User typed. An email that is already verified needs no proof, so anything passes. Otherwise a
-     * guess is counted first, atomically; when none is left the code is {@code EXPIRED}. A right guess verifies the
-     * email and deletes the code.
+     * guess is counted first, atomically; when none is left the code is {@code EXPIRED}. A wrong guess that used the
+     * last attempt is {@code EXPIRED} too, since no attempt remains. A right guess verifies the email and deletes the
+     * code.
      */
     @Transactional
     public Check check(UserId userId, String typed) {
@@ -111,12 +117,22 @@ public class VerificationCodeService {
             return Check.EXPIRED;
         }
         Optional<EmailVerificationCode> stored = codes.findByUserId(userId.value());
-        if (stored.isEmpty() || !verificationCodes.matches(typed, stored.get().getCodeHash())) {
-            return Check.WRONG;
+        if (stored.isEmpty()) {
+            return Check.EXPIRED;
+        }
+        if (!verificationCodes.matches(typed, stored.get().getCodeHash())) {
+            // The guess that used the last attempt burned the code, so no attempt remains to answer WRONG with.
+            return stored.get().getAttempts() >= MAX_ATTEMPTS ? Check.EXPIRED : Check.WRONG;
         }
         codes.deleteByUserId(userId.value());
         users.markEmailVerified(userId.value(), now);
         adminBootstrap.grantIfListed(userId);
         return Check.VERIFIED;
+    }
+
+    /** Deletes one batch of Verification codes that expired before {@code cutoff}. Returns how many went. */
+    @Transactional
+    public int deleteExpiredBatch(Instant cutoff, int batchSize) {
+        return codes.deleteExpiredBatch(cutoff, batchSize);
     }
 }
