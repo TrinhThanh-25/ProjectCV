@@ -118,8 +118,8 @@ class SessionCleanupIT {
         cleanup.deleteExpiredCodesAndTokens();
 
         // then
-        assertThat(count("email_verification_code", user)).isZero();
-        assertThat(count("password_reset_token", user)).isZero();
+        assertThat(count("email_verification_codes", user)).isZero();
+        assertThat(count("password_reset_tokens", user)).isZero();
     }
 
     @Test
@@ -135,8 +135,8 @@ class SessionCleanupIT {
         cleanup.deleteExpiredCodesAndTokens();
 
         // then
-        assertThat(count("email_verification_code", user)).isEqualTo(1);
-        assertThat(count("password_reset_token", user)).isEqualTo(1);
+        assertThat(count("email_verification_codes", user)).isEqualTo(1);
+        assertThat(count("password_reset_tokens", user)).isEqualTo(1);
     }
 
     @Test
@@ -151,14 +151,14 @@ class SessionCleanupIT {
         cleanup.deleteExpiredCodesAndTokens();
 
         // then
-        assertThat(count("email_verification_code", user)).isEqualTo(1);
-        assertThat(count("password_reset_token", user)).isEqualTo(1);
+        assertThat(count("email_verification_codes", user)).isEqualTo(1);
+        assertThat(count("password_reset_tokens", user)).isEqualTo(1);
     }
 
     private void insertCode(String userId, Instant expiresAt) {
         jdbc.update(
                 """
-                insert into identity.email_verification_code (id, user_id, code_hash, expires_at, created_at, updated_at)
+                insert into identity.email_verification_codes (id, user_id, code_hash, expires_at, created_at, updated_at)
                 values (?::uuid, ?::uuid, 'h', ?, ?, ?)
                 """,
                 UUID.randomUUID().toString(),
@@ -171,7 +171,7 @@ class SessionCleanupIT {
     private void insertToken(String userId, Instant expiresAt) {
         jdbc.update(
                 """
-                insert into identity.password_reset_token (id, user_id, token_hash, expires_at, created_at, updated_at)
+                insert into identity.password_reset_tokens (id, user_id, token_hash, expires_at, created_at, updated_at)
                 values (?::uuid, ?::uuid, ?, ?, ?, ?)
                 """,
                 UUID.randomUUID().toString(),

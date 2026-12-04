@@ -8,7 +8,7 @@
 
 Spec: [Addresses](../spec.md)
 
-- [ ] `user`'s public API gains `AddressApi.find(userId, addressId)`, returning an optional copy record with `recipientName`, `phone` and `line`.
+- [ ] `user`'s public API gains `AddressApi.find(UserId, AddressId)`, returning an optional copy record with `recipientName`, `phone` and `line`.
 - [ ] An unknown ID or an Address owned by another User comes back empty.
 - [ ] The Modulith architecture tests stay green. No new dependency edge.
 - [ ] Tests (`AddressApi` seam, called directly from an integration test):

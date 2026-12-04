@@ -8,7 +8,7 @@
 
 Spec: [Profile and avatar](../spec.md) (Email change rules)
 
-- [ ] A Password reset deletes the User's `email_change_code` row in the same transaction as its own update.
+- [ ] A Password reset deletes the User's `email_change_codes` row in the same transaction as its own update.
 - [ ] A Suspension does the same, in the same transaction as its own conditional update (ADR-0029).
 - [ ] Reinstatement brings back nothing.
 - [ ] Tests (HTTP seam):

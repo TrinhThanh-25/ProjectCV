@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
  * Rows are written by the upsert of the repository, so this entity is only read.
  */
 @Entity
-@Table(schema = "notification", name = "recipient")
+@Table(schema = "notification", name = "recipients")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @SuppressWarnings("NullAway.Init") // JPA fills the fields after the protected constructor, where NullAway cannot see

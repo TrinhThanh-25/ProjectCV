@@ -124,7 +124,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 ### Schema
 New `user` migrations, expand only:
 - `identity.users.avatar_image_id uuid NULL`. It is a plain UUID with no cross-schema foreign key (persistence.md).
-- `identity.email_change_code`. It mirrors `identity.email_verification_code`: `id`, `user_id` (unique, with a foreign key to `identity.users` that cascades on delete), `pending_email varchar(254) NOT NULL`, `code_hash`, `expires_at`, `attempts` (CHECK ≥ 0), `created_at` and `updated_at`.
+- `identity.email_change_codes`. It mirrors `identity.email_verification_codes`: `id`, `user_id` (unique, with a foreign key to `identity.users` that cascades on delete), `pending_email varchar(254) NOT NULL`, `code_hash`, `expires_at`, `attempts` (CHECK ≥ 0), `created_at` and `updated_at`.
 - There are no phone, gender or date-of-birth columns. They were never created in the rebuild, so nothing is dropped.
 
 ### API contract

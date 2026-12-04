@@ -77,7 +77,7 @@ class GoogleSignInIT {
 
     private int linkedAccounts(String sub) {
         Integer count = jdbc.queryForObject(
-                "select count(*) from identity.google_account where google_sub = ?", Integer.class, sub);
+                "select count(*) from identity.google_accounts where google_sub = ?", Integer.class, sub);
         return count == null ? 0 : count;
     }
 

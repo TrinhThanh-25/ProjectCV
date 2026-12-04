@@ -85,3 +85,13 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0070](0070-code-token-recipient-entities-lack-root-or-child-shape.md) | 2026-12-01 | Verification code, Reset link and Recipient have their own repositories but no aggregate-root columns | user, notification | low | open |
 | [0071](0071-unknown-email-reset-request-timing-not-comparable.md) | 2026-12-01 | A Reset request for an unknown email returns early instead of doing comparable work | user | low | open |
 | [0072](0072-movable-clock-commit-scoped-to-platform.md) | 2026-12-01 | The movable test clock commit used the platform scope for test-support code | repository | low | open |
+| [0073](0073-make-default-is-put-not-post-action.md) | 2026-12-01 | Make-default was `PUT …/{id}/default`, not a `POST` action | user | medium | resolved |
+| [0074](0074-address-openapi-statuses-not-regenerated.md) | 2026-12-01 | The committed OpenAPI spec showed 200 for address create and delete, and lagged the controller | user | medium | resolved |
+| [0075](0075-address-edit-body-publishes-isdefault.md) | 2026-12-01 | The address edit body published an `isDefault` field the spec forbids | user | low | resolved |
+| [0076](0076-one-default-violation-mapped-in-platform.md) | 2026-12-01 | `platform` mapped the address one-default index violation to `CONCURRENT_MODIFICATION` by matching its name | user | medium | resolved |
+| [0077](0077-address-mapping-written-by-hand.md) | 2026-12-01 | Address entity-to-DTO mapping was written by hand instead of with MapStruct | user | low | resolved |
+| [0078](0078-addresses-table-name-against-convention.md) | 2026-12-01 | `identity.addresses` was plural while persistence.md required singular table names | user | low | resolved |
+| [0079](0079-address-cap-race-test-below-threshold.md) | 2026-12-01 | The address cap's concurrency test sent only 2 parallel creates | user | low | resolved |
+| [0080](0080-address-hard-delete-not-checked-in-db.md) | 2026-12-01 | No test checked that a deleted Address's row is gone | user | low | resolved |
+| [0081](0081-address-create-and-make-default-no-401-test.md) | 2026-12-01 | Address create and make-default had no unauthenticated (401) test | user | low | resolved |
+| [0082](0082-plural-rename-missed-dynamic-sql.md) | 2026-12-04 | The plural table rename missed two table names built at run time | user | low | resolved |

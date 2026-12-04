@@ -1,11 +1,12 @@
 package com.trinhthanh.marketplace.user.internal.service;
 
+import com.trinhthanh.marketplace.shared.id.AddressId;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.user.AddressApi;
 import com.trinhthanh.marketplace.user.AddressCopy;
+import com.trinhthanh.marketplace.user.internal.mapper.AddressMapper;
 import com.trinhthanh.marketplace.user.internal.repository.AddressRepository;
 import java.util.Optional;
-import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,15 +16,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class AddressLookupService implements AddressApi {
 
     private final AddressRepository addresses;
+    private final AddressMapper mapper;
 
-    public AddressLookupService(AddressRepository addresses) {
+    public AddressLookupService(AddressRepository addresses, AddressMapper mapper) {
         this.addresses = addresses;
+        this.mapper = mapper;
     }
 
     @Override
-    public Optional<AddressCopy> find(UserId userId, UUID addressId) {
-        return addresses
-                .findByIdAndUserId(addressId, userId.value())
-                .map(a -> new AddressCopy(a.getRecipientName(), a.getPhone(), a.getLine()));
+    public Optional<AddressCopy> find(UserId userId, AddressId addressId) {
+        return addresses.findByIdAndUserId(addressId.value(), userId.value()).map(mapper::toCopy);
     }
 }

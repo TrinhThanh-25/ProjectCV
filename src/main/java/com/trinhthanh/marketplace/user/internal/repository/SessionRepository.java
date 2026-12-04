@@ -75,7 +75,7 @@ public interface SessionRepository extends JpaRepository<Session, UUID> {
      * Call inside a transaction.
      */
     @Query(value = """
-            select id from identity.session
+            select id from identity.sessions
             where (revoked_at is null and expires_at < :now) or revoked_at < :revokedBefore
             order by id
             limit :batch

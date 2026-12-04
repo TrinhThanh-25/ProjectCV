@@ -109,7 +109,7 @@ class RegisterAndLoginIT {
         assertThat(jdbc.queryForObject("select display_name from identity.users where email = ?", String.class, email))
                 .isEqualTo("Test User");
         assertThat(jdbc.query(
-                        "select role from identity.user_role where user_id = ?::uuid",
+                        "select role from identity.user_roles where user_id = ?::uuid",
                         (rs, row) -> rs.getString(1),
                         id))
                 .containsExactly("BUYER");
@@ -195,7 +195,7 @@ class RegisterAndLoginIT {
                 .andExpect(jsonPath("$.refreshToken").isString())
                 .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
         assertThat(jdbc.queryForObject(
-                        "select count(*) from identity.session where user_id = (select id from identity.users where email = ?)",
+                        "select count(*) from identity.sessions where user_id = (select id from identity.users where email = ?)",
                         Integer.class,
                         email))
                 .isEqualTo(3);
@@ -246,7 +246,7 @@ class RegisterAndLoginIT {
                         "select id::text from identity.users where email = ?", String.class, email));
         assertThat(claims.get("sid"))
                 .isEqualTo(jdbc.queryForObject(
-                        "select id::text from identity.session where user_id = ?::uuid",
+                        "select id::text from identity.sessions where user_id = ?::uuid",
                         String.class,
                         claims.get("sub")));
         assertThat(tokens.accessToken()).doesNotContain(email);
@@ -279,11 +279,11 @@ class RegisterAndLoginIT {
 
         // then
         List<String> columns = jdbc.query(
-                "select column_name from information_schema.columns where table_schema = 'identity' and table_name = 'session'",
+                "select column_name from information_schema.columns where table_schema = 'identity' and table_name = 'sessions'",
                 (rs, row) -> rs.getString(1));
         assertThat(columns).contains("user_agent", "created_at", "last_used_at").noneMatch(name -> name.contains("ip"));
         assertThat(jdbc.queryForObject(
-                        "select count(*) from identity.session where user_agent = 'TestAgent/1.0'", Integer.class))
+                        "select count(*) from identity.sessions where user_agent = 'TestAgent/1.0'", Integer.class))
                 .isPositive();
     }
 
@@ -301,7 +301,7 @@ class RegisterAndLoginIT {
 
         // then
         assertThat(jdbc.queryForObject(
-                        "select count(*) from identity.session where user_agent = 'LoginAgent/2.0'"
+                        "select count(*) from identity.sessions where user_agent = 'LoginAgent/2.0'"
                                 + " and created_at is not null and last_used_at is not null"
                                 + " and user_id = (select id from identity.users where email = ?)",
                         Integer.class,
@@ -412,7 +412,7 @@ class RegisterAndLoginIT {
 
         // then
         assertThat(jdbc.queryForObject(
-                        "select length(user_agent) from identity.session where user_id = (select id from identity.users where email = ?)",
+                        "select length(user_agent) from identity.sessions where user_id = (select id from identity.users where email = ?)",
                         Integer.class,
                         email))
                 .isEqualTo(512);

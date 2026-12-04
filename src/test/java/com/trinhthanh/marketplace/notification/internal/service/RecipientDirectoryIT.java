@@ -40,7 +40,7 @@ class RecipientDirectoryIT {
         // then
         Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
             List<Map<String, @Nullable Object>> rows =
-                    jdbc.queryForList("select email, display_name from notification.recipient where email = ?", email);
+                    jdbc.queryForList("select email, display_name from notification.recipients where email = ?", email);
             assertThat(rows).hasSize(1);
             assertThat(rows.get(0)).containsEntry("display_name", "Test User");
         });

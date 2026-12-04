@@ -75,15 +75,15 @@ class AddressCapIT {
     }
 
     @Test
-    @DisplayName("Two creates released together at 9 Addresses leave exactly 10, and one of them gets 422")
-    void racingCreatesAtNineLeaveTen() throws Exception {
-        // given
+    @DisplayName("Twelve creates released together save exactly 10, refuse 2 with 422, and leave one default")
+    void racingCreatesStopAtTen() throws Exception {
+        // given a User with no Address, and more parallel creates than the cap (concurrency.md#conditional-updates)
         Tokens tokens = AuthSupport.registerMobile(mvc);
-        createMany(tokens, 9);
-        ExecutorService pool = Executors.newFixedThreadPool(2);
+        int attempts = 12;
+        ExecutorService pool = Executors.newFixedThreadPool(attempts);
         CountDownLatch start = new CountDownLatch(1);
         List<Future<Integer>> results = new ArrayList<>();
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < attempts; i++) {
             results.add(pool.submit(() -> {
                 start.await();
                 return mvc.perform(create(tokens)).andReturn().getResponse().getStatus();
@@ -99,7 +99,19 @@ class AddressCapIT {
         pool.shutdown();
 
         // then
-        assertThat(statuses).containsExactlyInAnyOrder(201, 422);
+        assertThat(statuses).filteredOn(s -> s == 201).hasSize(10);
+        assertThat(statuses).filteredOn(s -> s == 422).hasSize(2);
         assertThat(count(tokens)).isEqualTo(10);
+        assertThat(defaults(tokens)).isEqualTo(1);
+    }
+
+    private int defaults(Tokens tokens) throws Exception {
+        String json = mvc.perform(get("/api/v1/me/addresses").header(HttpHeaders.AUTHORIZATION, tokens.bearer()))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        List<Object> defaults = JsonPath.read(json, "$[?(@.isDefault == true)]");
+        return defaults.size();
     }
 }

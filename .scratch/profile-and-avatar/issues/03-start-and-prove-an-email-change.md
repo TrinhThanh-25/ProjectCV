@@ -8,7 +8,7 @@
 
 Spec: [Profile and avatar](../spec.md) (Email change rules, Schema, API contract)
 
-- [ ] A new `user` migration (expand only) creates `identity.email_change_code`, mirroring `identity.email_verification_code`. It has a unique `user_id` with a foreign key that cascades on delete, `pending_email varchar(254)`, `code_hash`, `expires_at`, `attempts` (CHECK ≥ 0), `created_at` and `updated_at`.
+- [ ] A new `user` migration (expand only) creates `identity.email_change_codes`, mirroring `identity.email_verification_codes`. It has a unique `user_id` with a foreign key that cascades on delete, `pending_email varchar(254)`, `code_hash`, `expires_at`, `attempts` (CHECK ≥ 0), `created_at` and `updated_at`.
 - [ ] `PUT /api/v1/me/email { newEmail, currentPassword }`:
   - the password check runs outside any transaction, as in change password;
   - the address is trimmed and lower-cased;

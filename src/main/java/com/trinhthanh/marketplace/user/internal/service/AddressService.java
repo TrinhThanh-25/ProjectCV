@@ -1,17 +1,24 @@
 package com.trinhthanh.marketplace.user.internal.service;
 
 import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.shared.id.AddressId;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.user.UserErrorCode;
 import com.trinhthanh.marketplace.user.internal.entity.Address;
+import com.trinhthanh.marketplace.user.internal.mapper.AddressMapper;
+import com.trinhthanh.marketplace.user.internal.mapper.AddressView;
 import com.trinhthanh.marketplace.user.internal.repository.AddressRepository;
 import com.trinhthanh.marketplace.user.internal.repository.UserRepository;
 import java.util.Optional;
-import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Changes to a User's Addresses. Nothing here logs a field of an Address (security.md#sensitive-data-in-logs). */
+/**
+ * Changes to a User's Addresses. Every write locks the owning User's row first, which keeps the cap and the single
+ * Default address correct under concurrency. Nothing here logs a field of an Address
+ * (security.md#sensitive-data-in-logs).
+ */
 @Service
 public class AddressService {
 
@@ -20,10 +27,12 @@ public class AddressService {
 
     private final AddressRepository addresses;
     private final UserRepository users;
+    private final AddressMapper mapper;
 
-    public AddressService(AddressRepository addresses, UserRepository users) {
+    public AddressService(AddressRepository addresses, UserRepository users, AddressMapper mapper) {
         this.addresses = addresses;
         this.users = users;
+        this.mapper = mapper;
     }
 
     /**
@@ -31,19 +40,22 @@ public class AddressService {
      * and so does a later one saved with {@code makeDefault}.
      */
     @Transactional
-    public AddressView create(UserId userId, String recipientName, String phone, String line, boolean makeDefault) {
-        // Serialise this User's address writes, so two first creates cannot both become the default.
+    public AddressView create(UserId userId, AddressDetails details, boolean makeDefault) {
         users.lockById(userId.value());
         long saved = addresses.countByUserId(userId.value());
         if (saved >= MAX_ADDRESSES) {
-            throw new DomainException(UserErrorCode.USER_ADDRESS_LIMIT_REACHED);
+            throw new DomainException(
+                    UserErrorCode.USER_ADDRESS_LIMIT_REACHED,
+                    "You already have %d addresses. Delete one before saving another.".formatted(MAX_ADDRESSES));
         }
         boolean asDefault = saved == 0 || makeDefault;
         if (asDefault && saved > 0) {
             clearDefault(userId);
         }
-        Address created = addresses.save(Address.create(userId.value(), recipientName, phone, line, asDefault));
-        return AddressQueryService.view(created);
+        Address created = addresses.save(
+                Address.create(userId.value(), details.recipientName(), details.phone(), details.line(), asDefault));
+        flushOrConflict();
+        return mapper.toView(created);
     }
 
     /**
@@ -52,33 +64,30 @@ public class AddressService {
      * @return false when it is unknown or another User's
      */
     @Transactional
-    public boolean makeDefault(UserId userId, UUID addressId) {
+    public boolean makeDefault(UserId userId, AddressId addressId) {
         users.lockById(userId.value());
-        Optional<Address> found = addresses.findByIdAndUserId(addressId, userId.value());
+        Optional<Address> found = addresses.findByIdAndUserId(addressId.value(), userId.value());
         if (found.isEmpty()) {
             return false;
         }
         if (!found.get().isDefault()) {
             clearDefault(userId);
             found.get().makeDefault();
+            flushOrConflict();
         }
         return true;
     }
 
-    /** Takes the role from the current default, flushing so the one-default index never sees two. */
-    private void clearDefault(UserId userId) {
-        addresses.findByUserIdAndIsDefaultTrue(userId.value()).ifPresent(Address::clearDefault);
-        addresses.flush();
-    }
-
-    /** Replaces an Address's fields, last write wins. Empty when it is unknown or another User's. */
+    /**
+     * Replaces an Address's fields, last write wins. Empty when it is unknown or another User's. It takes the User-row
+     * lock too, so that it never meets a make-default on the same row and fails the {@code @Version} check.
+     */
     @Transactional
-    public Optional<AddressView> edit(UserId userId, UUID addressId, String recipientName, String phone, String line) {
-        // Serialise with this User's other address writes, so the @Version check never turns an edit into a failure.
+    public Optional<AddressView> edit(UserId userId, AddressId addressId, AddressDetails details) {
         users.lockById(userId.value());
-        return addresses.findByIdAndUserId(addressId, userId.value()).map(address -> {
-            address.replaceDetails(recipientName, phone, line);
-            return AddressQueryService.view(address);
+        return addresses.findByIdAndUserId(addressId.value(), userId.value()).map(address -> {
+            address.replaceDetails(details.recipientName(), details.phone(), details.line());
+            return mapper.toView(address);
         });
     }
 
@@ -88,9 +97,9 @@ public class AddressService {
      * @return false when it is unknown or another User's
      */
     @Transactional
-    public boolean delete(UserId userId, UUID addressId) {
+    public boolean delete(UserId userId, AddressId addressId) {
         users.lockById(userId.value());
-        Optional<Address> found = addresses.findByIdAndUserId(addressId, userId.value());
+        Optional<Address> found = addresses.findByIdAndUserId(addressId.value(), userId.value());
         if (found.isEmpty()) {
             return false;
         }
@@ -99,10 +108,28 @@ public class AddressService {
         // The old default must be gone before the new one is set, or the one-default index would refuse it.
         addresses.flush();
         if (wasDefault) {
-            addresses
-                    .findFirstByUserIdOrderByCreatedAtDescIdDesc(userId.value())
-                    .ifPresent(Address::makeDefault);
+            addresses.findNewestOf(userId.value()).ifPresent(Address::makeDefault);
+            flushOrConflict();
         }
         return true;
+    }
+
+    /** Takes the role from the current default, flushing so the one-default index never sees two. */
+    private void clearDefault(UserId userId) {
+        addresses.findByUserIdAndIsDefaultTrue(userId.value()).ifPresent(Address::clearDefault);
+        flushOrConflict();
+    }
+
+    /**
+     * Flushes the pending Address writes. The one-default index is the backstop behind the User-row lock, so a
+     * violation means a writer that skipped the lock won a race: it is answered as a conflict, not a 500. The
+     * exception is not logged, because the database's message names the User's ID.
+     */
+    private void flushOrConflict() {
+        try {
+            addresses.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new DomainException(UserErrorCode.USER_ADDRESS_DEFAULT_CONFLICT);
+        }
     }
 }

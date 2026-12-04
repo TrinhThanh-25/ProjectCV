@@ -21,7 +21,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
  * The attempt count changes by an atomic UPDATE in the repository, never by a setter, so concurrent guesses all count.
  */
 @Entity
-@Table(schema = "identity", name = "email_verification_code")
+@Table(schema = "identity", name = "email_verification_codes")
 @EntityListeners(AuditingEntityListener.class)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

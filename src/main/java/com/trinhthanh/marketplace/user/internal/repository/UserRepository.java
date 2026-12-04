@@ -139,7 +139,7 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
-            insert into identity.user_role (user_id, role)
+            insert into identity.user_roles (user_id, role)
             select u.id, 'ADMIN' from identity.users u
             where u.email in (:emails) and u.status = 'ACTIVE' and u.email_verified_at is not null
             for share of u
@@ -150,7 +150,7 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
     /** Like {@link #grantAdminToVerified} for one User. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
-            insert into identity.user_role (user_id, role)
+            insert into identity.user_roles (user_id, role)
             select u.id, 'ADMIN' from identity.users u
             where u.id = :id and u.email in (:emails) and u.status = 'ACTIVE' and u.email_verified_at is not null
             for share of u

@@ -48,7 +48,7 @@ Rationale:
 - **Roles:** `BUYER`, `SELLER`, `ADMIN`.
   - One `User` account holds roles. There is no separate seller account type.
   - An authenticated user is granted `SELLER` by calling the seller registration API, owned by the `user` module. No admin approval is involved.
-  - One shop per user (`shop.owner_id` unique). Membership is stored in `shop_member(shop_id, user_id, shop_role)`, with `OWNER` as the only shop role for now.
+  - One shop per user (`shops.owner_id` unique). Membership is stored in `shop_members(shop_id, user_id, shop_role)`, with `OWNER` as the only shop role for now.
   - No API grants or removes `ADMIN`. The property `user.admin.bootstrap-emails` lists Admin emails. An `ACTIVE` User on the list with a verified email is granted `ADMIN` at startup, and when they complete Email verification or a Password reset. Removing an email from the list keeps the role. An operator removes an Admin with `DELETE FROM identity.user_role WHERE user_id = ? AND role = 'ADMIN'`, then suspends them if needed. *(auto: test)*
   - An Admin can't be suspended, including by themselves (422 `USER_ADMIN_NOT_SUSPENDABLE`). *(auto: test)*
 - **Coarse checks:** URL rules in `SecurityFilterChain`. Anything not matched is denied by default. *(API tests)*
