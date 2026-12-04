@@ -55,7 +55,7 @@ Rationale:
   - `/api/v1/me/**` → authenticated
   - public catalog reads → `permitAll`
 - **Method level:** `@PreAuthorize` is used for role checks only. *(review)*
-- **Ownership:** enforced by query scoping, e.g. `findByIdAndShopId`. A resource that exists but belongs to someone else returns **404**, never 403. *(auto: per endpoint, e.g. `AddressDetailIT`)*
+- **Ownership:** enforced by query scoping, e.g. `findByIdAndShopId`. A resource that exists but belongs to someone else returns **404**, never 403. *(review: each endpoint has the test, e.g. `AddressDetailIT`)*
 - **Seller shop ID:** always resolved from the authenticated principal, never from a path, query or body parameter. *(review)*
 - **`CurrentUser`:** business code reads the caller through the `shared` interface `CurrentUser`, implemented in `platform`. *(auto: `ArchitectureRulesTest` rule 19)*
 - **Negative tests:** every ownership rule has a test proving that another user gets 404 (e.g. seller A reading seller B's order). *(review: the test must exist)*
