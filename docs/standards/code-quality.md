@@ -2,26 +2,25 @@
 
 ## Formatting
 
-- **Java:** formatted with Spotless + Palantir Java Format, which also orders and prunes imports. *(auto: `spotless:check` in CI; `spotless:apply` in pre-commit)*
-- **Other files** (YAML, SQL, Markdown): formatted according to `.editorconfig`. *(config)*
+- **Java:** formatted with Spotless + Palantir Java Format, which also orders and prunes imports. *(auto: `spotless:check` in CI check 1; `spotless:apply` in the lefthook pre-commit hook)*
+- **Other files** (YAML, SQL, Markdown): formatted according to `.editorconfig`. *(review)*
 
 ## Compiler and analysers
 
-All of these fail the build. *(auto)*
+Rationale: [ADR-0038](../adr/0038-quality-gate-stack.md).
 
-- **Compiler:** `-Xlint:all -Werror`, excluding only `processing` and `serial` where needed.
-- **Error Prone:** compile-time bug patterns.
-- **NullAway** (an Error Prone plugin, level ERROR):
+- **Compiler:** `-Xlint:all -Werror`, excluding only `processing` and `serial`. *(auto: `maven-compiler-plugin`)*
+- **Error Prone:** compile-time bug patterns. *(auto: `maven-compiler-plugin`)*
+- **NullAway** (an Error Prone plugin, level ERROR): *(auto: `maven-compiler-plugin`)*
   - Every package is annotated `@NullMarked` (JSpecify), so non-null is the default.
   - Nullable values are marked `@Nullable`.
-- **SpotBugs + FindSecBugs:** bytecode and security patterns.
-- **SonarQube Cloud quality gate** on new code: 0 new bugs, 0 new vulnerabilities, coverage ≥ 80%, duplication < 3%. A required PR check.
+- **SpotBugs + FindSecBugs:** bytecode and security patterns. *(auto: `spotbugs:check` in CI check 1)*
 
-PMD and Checkstyle are not used.
+PMD, Checkstyle and SonarQube are not used.
 
 ## Suppressions
 
-Every `@SuppressWarnings`, `// NOSONAR` or analyser exclusion carries a comment explaining why. *(review)*
+Every `@SuppressWarnings` or analyser exclusion carries a comment explaining why. *(review)*
 
 ## Lombok
 
@@ -34,8 +33,8 @@ Every `@SuppressWarnings`, `// NOSONAR` or analyser exclusion carries a comment 
 
 ## Mapping
 
-Entity ↔ DTO mapping uses MapStruct with `unmappedTargetPolicy = ERROR`. *(auto: compile fails on an unmapped field)*
+A response record maps from its source with a static factory on the record: `AddressResponse.from(view)`. No mapping library. Rationale: [ADR-0039](../adr/0039-dto-mapping-by-record-factories.md). *(review)*
 
 ## Dependency injection
 
-Constructor injection only. *(auto: ArchUnit rule 15)*
+Constructor injection only: [architecture.md](architecture.md#layering-rules) rule 15.
