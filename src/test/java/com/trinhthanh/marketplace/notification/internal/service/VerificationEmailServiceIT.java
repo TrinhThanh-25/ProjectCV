@@ -70,6 +70,15 @@ class VerificationEmailServiceIT {
         return count == null ? 0 : count;
     }
 
+    /** Publications of any state whose event carries the address. */
+    private int publicationsFor(String email) {
+        Integer count = jdbc.queryForObject(
+                "select count(*) from platform.event_publication where serialized_event like ?",
+                Integer.class,
+                "%" + email + "%");
+        return count == null ? 0 : count;
+    }
+
     @Test
     @DisplayName("The same event delivered twice sends two emails holding the same code")
     void duplicateDeliveryRepeatsTheSameCode() {
@@ -87,6 +96,20 @@ class VerificationEmailServiceIT {
                 .until(() -> mail.sentTo(email).size() == 2);
         List<CapturedMail> sent = mail.sentTo(email);
         assertThat(sent).extracting(CapturedMail::verificationCode).containsOnly("424242");
+    }
+
+    @Test
+    @DisplayName("Once the email is sent, the publication holding the code is deleted")
+    void handledPublicationIsDeleted() {
+        // given
+        String email = AuthSupport.newEmail();
+
+        // when
+        publish(eventFor(email));
+
+        // then
+        assertThat(mail.awaitTo(email).verificationCode()).isEqualTo("424242");
+        Awaitility.await().atMost(Duration.ofSeconds(10)).until(() -> publicationsFor(email) == 0);
     }
 
     @Test

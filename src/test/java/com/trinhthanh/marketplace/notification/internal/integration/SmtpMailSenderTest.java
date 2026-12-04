@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import jakarta.mail.internet.MimeMessage;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,6 +35,21 @@ class SmtpMailSenderTest {
         assertThatThrownBy(() -> sender.send(MAIL))
                 .isInstanceOf(MailDeliveryException.class)
                 .satisfies(e -> assertThat(e.getMessage()).doesNotContain("someone@example.com", "123456"));
+    }
+
+    @Test
+    @DisplayName(
+            "The exception's causes hold neither the address nor the code either, since a failed listener logs the chain")
+    void failedSendChainHasNoSecrets() {
+        // given
+        SmtpMailSender sender = new SmtpMailSender(new FailingSender(), "no-reply@marketplace.test");
+
+        // when / then
+        assertThatThrownBy(() -> sender.send(MAIL)).satisfies(e -> {
+            StringWriter trace = new StringWriter();
+            e.printStackTrace(new PrintWriter(trace));
+            assertThat(trace.toString()).doesNotContain("someone@example.com", "123456");
+        });
     }
 
     @Test

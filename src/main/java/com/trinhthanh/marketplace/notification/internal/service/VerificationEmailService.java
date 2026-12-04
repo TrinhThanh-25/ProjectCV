@@ -4,7 +4,6 @@ import com.trinhthanh.marketplace.notification.internal.integration.MailSender;
 import com.trinhthanh.marketplace.notification.internal.integration.OutgoingMail;
 import com.trinhthanh.marketplace.user.EmailVerificationRequestedEvent;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -31,16 +30,12 @@ public class VerificationEmailService {
 
     @ApplicationModuleListener
     void on(EmailVerificationRequestedEvent event) {
-        long minutes = Math.max(1, ceilMinutes(Duration.between(clock.instant(), event.expiresAt())));
+        long minutes = ExpiryMinutes.until(event.expiresAt(), clock);
         MailTemplates.Rendered body =
                 templates.render("verification-code", Map.of("code", event.code(), "minutes", minutes));
         sender.send(new OutgoingMail(event.email(), "Mã xác minh email của bạn", body.text(), body.html()));
         // Nothing from the event goes in the log: not the code, not the address, and the analyser treats an event as
         // tainted.
         log.info("Verification code email sent");
-    }
-
-    private static long ceilMinutes(Duration duration) {
-        return (duration.toSeconds() + 59) / 60;
     }
 }

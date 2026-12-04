@@ -4,7 +4,6 @@ import com.trinhthanh.marketplace.notification.internal.integration.MailSender;
 import com.trinhthanh.marketplace.notification.internal.integration.OutgoingMail;
 import com.trinhthanh.marketplace.user.PasswordResetRequestedEvent;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -33,8 +32,7 @@ public class PasswordResetEmailService {
 
     @ApplicationModuleListener
     void on(PasswordResetRequestedEvent event) {
-        long minutes = Math.max(
-                1, (Duration.between(clock.instant(), event.expiresAt()).toSeconds() + 59) / 60);
+        long minutes = ExpiryMinutes.until(event.expiresAt(), clock);
         String link = links.linkFor(event.token());
         MailTemplates.Rendered body = templates.render("password-reset", Map.of("link", link, "minutes", minutes));
         sender.send(new OutgoingMail(event.email(), "Đặt lại mật khẩu của bạn", body.text(), body.html()));

@@ -22,7 +22,10 @@ public final class RecordingMailSender extends JavaMailSenderImpl {
     private final List<CapturedMail> sent = new CopyOnWriteArrayList<>();
     private volatile boolean failing;
 
-    /** While true, every send fails the way an unreachable mail server would. A test must switch it off again. */
+    /**
+     * While true, every send fails the way a mail server that rejects the recipient would: the exception names the
+     * address, as a real SMTP error often does. A test must switch it off again.
+     */
     public void failSends(boolean failing) {
         this.failing = failing;
     }
@@ -30,7 +33,7 @@ public final class RecordingMailSender extends JavaMailSenderImpl {
     @Override
     protected void doSend(MimeMessage[] mimeMessages, Object @Nullable [] originalMessages) {
         if (failing) {
-            throw new MailSendException("The mail server is unreachable");
+            throw new MailSendException("The mail server rejected " + recipientsOf(mimeMessages));
         }
         for (MimeMessage message : mimeMessages) {
             sent.add(CapturedMail.of(message));
@@ -54,5 +57,13 @@ public final class RecordingMailSender extends JavaMailSenderImpl {
     /** Waits for the first mail to {@code email}. */
     public CapturedMail awaitTo(String email) {
         return awaitTo(email, mail -> true);
+    }
+
+    private static String recipientsOf(MimeMessage[] messages) {
+        StringBuilder recipients = new StringBuilder();
+        for (MimeMessage message : messages) {
+            recipients.append(CapturedMail.of(message).to()).append(' ');
+        }
+        return recipients.toString().strip();
     }
 }

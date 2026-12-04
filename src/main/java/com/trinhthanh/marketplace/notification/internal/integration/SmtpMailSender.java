@@ -30,9 +30,11 @@ public class SmtpMailSender implements MailSender {
             helper.setText(mail.text(), mail.html());
             mailSender.send(message);
         } catch (MessagingException | MailException e) {
-            // Neither the address nor the body is in the message: a code must not reach the logs (ADR-0026).
+            // Only the failure's type goes on. The cause is dropped, because an SMTP error often names the rejected
+            // address, and a failed listener logs the whole cause chain: no address or code may reach the logs
+            // (ADR-0026).
             throw new MailDeliveryException(
-                    "The email could not be sent: " + e.getClass().getSimpleName(), e);
+                    "The email could not be sent: " + e.getClass().getName());
         }
     }
 }
