@@ -104,3 +104,10 @@ Decision: [ADR-0036](../adr/0036-documentation-governance.md). When to log an en
 | [0080](0080-address-hard-delete-not-checked-in-db.md) | 2026-12-01 | No test checked that a deleted Address's row is gone | user | low | resolved |
 | [0081](0081-address-create-and-make-default-no-401-test.md) | 2026-12-01 | Address create and make-default had no unauthenticated (401) test | user | low | resolved |
 | [0082](0082-plural-rename-missed-dynamic-sql.md) | 2026-12-04 | The plural table rename missed two table names built at run time | user | low | resolved |
+| [20261204-2129-adr-draft-naming-missing](20261204-2129-adr-draft-naming-missing.md) | 2026-12-04 | ADR draft naming left out of git.md and ADR-0036 | docs | low | resolved |
+| [20261204-2129-rule-6-described-as-removed](20261204-2129-rule-6-described-as-removed.md) | 2026-12-04 | architecture.md described rule 6 as removed while its check still runs | docs | medium | resolved |
+| [20261204-2129-accepted-adrs-edited-inline](20261204-2129-accepted-adrs-edited-inline.md) | 2026-12-04 | Accepted ADRs 0019, 0020 and 0022 were edited inline | docs | low | resolved |
+| [20261204-2129-adr-0006-note-without-amended-line](20261204-2129-adr-0006-note-without-amended-line.md) | 2026-12-04 | ADR-0006 got a note without the `Amended` line | docs | low | resolved |
+| [20261204-2129-github-settings-tagged-config](20261204-2129-github-settings-tagged-config.md) | 2026-12-04 | GitHub-only settings were tagged `(config)` | docs | low | resolved |
+| [20261204-2129-error-log-template-rule-duplicated](20261204-2129-error-log-template-rule-duplicated.md) | 2026-12-04 | The error-log template choice was stated twice and disagreed | docs | medium | resolved |
+| [20261204-2129-security-md-broken-nested-list](20261204-2129-security-md-broken-nested-list.md) | 2026-12-04 | A tag rewrite left a broken nested list in security.md | docs | low | resolved |
