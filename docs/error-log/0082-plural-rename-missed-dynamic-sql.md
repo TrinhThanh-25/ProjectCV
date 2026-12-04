@@ -5,7 +5,7 @@
 - **Status:** resolved
 - **Severity:** low
 - **Module / feature:** user / tests for the table rename
-- **Related issue / spec:** [ADR-0034](../adr/0034-plural-table-names.md)
+- **Related issue / spec:** [ADR-0035](../adr/0035-plural-table-names.md)
 - **Related commits:**
   - Introduced by: uncommitted (the rename script, before `50ce3aa`)
   - Fixed by: `50ce3aa` refactor: name tables in the plural (ADR-0034)

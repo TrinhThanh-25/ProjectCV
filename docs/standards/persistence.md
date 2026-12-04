@@ -20,7 +20,7 @@ Covers PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005
 
 ## Tables and columns
 
-- **Names:** `snake_case`, plural table names (`product_variants`, `identity.users`). The primary key is `id`. A reference column is `<entity>_id`. ([ADR-0034](../adr/0034-plural-table-names.md)) *(review)*
+- **Names:** `snake_case`, plural table names (`product_variants`, `identity.users`). The primary key is `id`. A reference column is `<entity>_id`. ([ADR-0035](../adr/0035-plural-table-names.md)) *(review)*
   - Exceptions: a table whose name a library fixes keeps it (`platform.event_publication`, `platform.shedlock`).
 - **Constraint names:** `pk_`, `fk_`, `uk_`, `ix_`, `ck_` + table + columns. *(review)*
 - **Primary keys:** UUIDv7, generated in the application (Hibernate 7 native support). *(review)*
@@ -43,7 +43,7 @@ Covers PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005
 
 ## Deletion
 
-- Use a business status where the domain has one: product `ACTIVE`/`HIDDEN`/`ARCHIVED`, shop `SUSPENDED`, user `DISABLED`. *(review)*
+- Use a business status where the domain has one: product `ACTIVE`/`HIDDEN`/`ARCHIVED`, shop `SUSPENDED`, user `SUSPENDED` ([ADR-0034](../adr/0034-user-business-status-is-suspended.md)). *(review)*
 - Purely technical rows (cart items, expired reservations) are hard-deleted. *(review)*
 - Orders, payments, and reviews are never deleted. *(review)*
 - No generic soft-delete column. *(review)*

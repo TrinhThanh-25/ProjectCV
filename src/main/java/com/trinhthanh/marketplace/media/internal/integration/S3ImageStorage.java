@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.media.internal.integration;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalLong;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -52,8 +53,14 @@ public class S3ImageStorage implements ImageStorage {
     }
 
     @Override
-    public byte[] read(String key) {
-        return s3.getObjectAsBytes(request -> request.bucket(bucket).key(key)).asByteArray();
+    public Optional<byte[]> read(String key) {
+        try {
+            return Optional.of(
+                    s3.getObjectAsBytes(request -> request.bucket(bucket).key(key))
+                            .asByteArray());
+        } catch (NoSuchKeyException e) {
+            return Optional.empty();
+        }
     }
 
     @Override

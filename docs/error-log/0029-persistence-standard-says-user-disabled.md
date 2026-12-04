@@ -1,14 +1,14 @@
 # 0029 — persistence.md still names the user status `DISABLED`; the domain term is `SUSPENDED`
 
 - **Date/time found:** 2026-12-01 17:52 (+07:00)
-- **Date/time resolved:** —
-- **Status:** open
+- **Date/time resolved:** 2026-12-04 15:50 (+07:00)
+- **Status:** resolved
 - **Severity:** low
 - **Module / feature:** user / account status (standards)
 - **Related issue / spec:** `.scratch/admin-user-management/issues/01-suspend-and-reinstate.md`
 - **Related commits:**
   - Introduced by: `149c0be` feat(user): suspend and reinstate a User (made the drift live)
-  - Fixed by: —
+  - Fixed by: not committed yet (fix on feat/accounts-and-auth, 2026-12-04)
 - **Related branch / PR:** feat/accounts-and-auth
 
 ## What occurred
@@ -37,7 +37,7 @@ The standard predates the admin-user-management spec, which settled the term. Ch
 Low. A future agent that follows the standard (the standards win over code) could add a `DISABLED` value or name, and the domain vocabulary would split.
 
 ## How we solved it
-Not fixed yet. Proposed: write an ADR that supersedes the wording and change persistence.md:46 to `user SUSPENDED` in the same change.
+Wrote [ADR-0034](../adr/0034-user-business-status-is-suspended.md), which settles the term, and changed persistence.md:46 to `user SUSPENDED` in the same change, as CLAUDE.md requires for a change to a standard.
 
 ## Code before
 ```java
@@ -46,12 +46,11 @@ Not fixed yet. Proposed: write an ADR that supersedes the wording and change per
 ```
 
 ## Code after
-```java
-// not fixed yet
-```
+// file: docs/standards/persistence.md:46
+- ... shop `SUSPENDED`, user `SUSPENDED` ([ADR-0034](../adr/0034-user-business-status-is-suspended.md)). *(review)*
 
 ## Prevention / lessons
 When a spec settles a domain term that a standard already names, update the standard (with its ADR) in the same feature.
 
 ## Verification
-Pending the fix. Found by reading the code at HEAD `3e7753f`; no test fails today.
+Read back: persistence.md:46 and CONTEXT.md agree on `SUSPENDED`. Full gate: `./mvnw verify` BUILD SUCCESS (222 unit, 316 integration, 0 failures), run in a clean worktree of HEAD `10c276a` plus only this fix, because other sessions were writing to the shared `target/` at the time.

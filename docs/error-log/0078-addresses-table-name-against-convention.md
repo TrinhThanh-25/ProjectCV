@@ -37,7 +37,7 @@ The spec named the table in the plural and was not checked against the conventio
 Low. Mixed naming makes SQL harder to write and review.
 
 ## How we solved it
-The user chose to change the convention to plural rather than rename `addresses`. [ADR-0034](../adr/0034-plural-table-names.md) supersedes the rule, and persistence.md and the standards' table examples were updated. The seven singular tables and their constraints and indexes were renamed in their CREATE migrations, which is allowed because none is merged. The library-owned `platform.event_publication` and `platform.shedlock` keep their names. Every SQL string in `src/` and the in-flight profile-and-avatar spec were updated.
+The user chose to change the convention to plural rather than rename `addresses`. [ADR-0035](../adr/0035-plural-table-names.md) supersedes the rule, and persistence.md and the standards' table examples were updated. The seven singular tables and their constraints and indexes were renamed in their CREATE migrations, which is allowed because none is merged. The library-owned `platform.event_publication` and `platform.shedlock` keep their names. Every SQL string in `src/` and the in-flight profile-and-avatar spec were updated.
 
 ## Code before
 ```java
@@ -52,7 +52,7 @@ CREATE TABLE identity.sessions ( ... CONSTRAINT pk_sessions_id PRIMARY KEY (id),
 ```
 
 ## Prevention / lessons
-New tables are plural (ADR-0034). Uncommitted work on other branches that names an old table must be updated when it merges. A local database that already applied the edited migrations needs a reset.
+New tables are plural (ADR-0035). Uncommitted work on other branches that names an old table must be updated when it merges. A local database that already applied the edited migrations needs a reset.
 
 ## Verification
 `./mvnw -Dit.test='Address*IT' verify`: 222 unit and architecture tests and 39 address ITs green. Full `./mvnw verify` green: 308 integration tests, BUILD SUCCESS.

@@ -1,14 +1,14 @@
 # 0032 — PasswordResetSuspendedIT arranges suspension through SQL and never captures the event of story 18
 
 - **Date/time found:** 2026-12-01 17:52 (+07:00)
-- **Date/time resolved:** —
-- **Status:** open
+- **Date/time resolved:** 2026-12-04 15:50 (+07:00)
+- **Status:** resolved
 - **Severity:** low
 - **Module / feature:** user / password reset while suspended (tests)
 - **Related issue / spec:** `.scratch/admin-user-management/issues/05-password-reset-while-suspended.md, spec.md testing decisions`
 - **Related commits:**
   - Introduced by: `65c8954` feat(user): refuse Password reset for a suspended User
-  - Fixed by: —
+  - Fixed by: not committed yet (fix on feat/accounts-and-auth, 2026-12-04)
 - **Related branch / PR:** feat/accounts-and-auth
 
 ## What occurred
@@ -40,7 +40,7 @@ SQL helpers were quicker to write than signing in an Admin. The mailbox check wa
 Low. The suspend and reinstate flow the User actually goes through is not exercised end to end in these tests. A publish that the mail listener drops would go unnoticed.
 
 ## How we solved it
-Not fixed yet. Proposed: suspend and reinstate through `POST /api/v1/admin/users/{id}/suspend|reinstate` with a bootstrapped Admin token; add `AssertablePublishedEvents` and assert that no `PasswordResetRequestedEvent` exists; remove the now-unused `IdentityDb.suspend/reinstate` helpers.
+`PasswordResetSuspendedIT` now suspends and reinstates through `POST /api/v1/admin/users/{id}/suspend|reinstate` with an Admin's token (new `suspend`, `reinstate` and `newAdmin` helpers), and records events with `@RecordApplicationEvents`. `requestSendsNothing` asserts that no `PasswordResetRequestedEvent` was published for the suspended User while one was for the active control User. `IdentityDb.suspend/reinstate` stay, because other tests (Google sign-in, the Bootstrap ITs) still use them to arrange state.
 
 ## Code before
 ```java
@@ -49,12 +49,15 @@ db.suspend(suspended);
 ```
 
 ## Code after
-```java
-// not fixed yet
-```
+// file: src/test/java/com/trinhthanh/marketplace/user/internal/web/buyer/PasswordResetSuspendedIT.java
+suspend(admin, suspended);   // POST /api/v1/admin/users/{id}/suspend
+...
+assertThat(events.stream(PasswordResetRequestedEvent.class))
+        .noneMatch(e -> e.userId().value().toString().equals(db.userId(suspended)))
+        .anyMatch(e -> e.userId().value().toString().equals(db.userId(control)));
 
 ## Prevention / lessons
 Before adding a DB helper to arrange state, check the spec's testing decisions for whether HTTP is required.
 
 ## Verification
-Pending the fix. Found by reading the code at HEAD `3e7753f`; no test fails today.
+`./mvnw -Dit.test=AdminSuspensionIT,PasswordResetSuspendedIT verify`: 17 tests green. Full gate: `./mvnw verify` BUILD SUCCESS (222 unit, 316 integration, 0 failures), run in a clean worktree of HEAD `10c276a` plus only this fix, because other sessions were writing to the shared `target/` at the time.

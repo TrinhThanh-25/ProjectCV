@@ -1,4 +1,4 @@
-# ADR-0034: Plural table names
+# ADR-0035: Plural table names
 
 - Status: Accepted
 - Date: 2026-12-04

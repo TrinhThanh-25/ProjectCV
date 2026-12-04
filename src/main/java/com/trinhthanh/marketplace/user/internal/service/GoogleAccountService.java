@@ -71,6 +71,11 @@ public class GoogleAccountService {
      * Links the Google account to the User who owns the email, and signs them in. If the User never verified that
      * email, the Google sign-in proves who owns the inbox, so whatever the first registrant set up is removed first:
      * the password, the Login lockout and every Session. All of it commits with the link, or none of it does.
+     *
+     * <p>The User's row is locked first, so a password login, password change, Email verification or Password reset
+     * of the same User runs entirely before or after this. Whether the email was unverified is decided by the row
+     * count of {@code markEmailVerified}, not by the User loaded earlier: an Email verification that committed in
+     * between keeps the password (concurrency.md#conditional-updates).
      */
     private IssuedTokens linkExisting(User user, String googleSub, @Nullable String userAgent) {
         AuthService.ensureNotSuspended(user);
@@ -86,11 +91,11 @@ public class GoogleAccountService {
             }
             throw accountConflict();
         }
-        if (!user.isEmailVerified()) {
-            Instant now = clock.instant();
+        users.lockById(id);
+        Instant now = clock.instant();
+        if (users.markEmailVerified(id, now) == 1) {
             users.clearPasswordHash(id, now);
             users.resetFailedLogins(id, now);
-            users.markEmailVerified(id, now);
             sessions.revokeAll(userId);
         }
         googleAccounts.saveAndFlush(GoogleAccount.link(id, googleSub));
