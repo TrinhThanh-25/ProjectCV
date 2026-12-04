@@ -59,8 +59,11 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0041](0041-cleanup-it-uses-raw-sql-fixtures.md) | 2026-12-01 | PendingImageCleanupIT builds Images with raw SQL instead of test-data builders | media | low | open |
 | [0042](0042-architecture-shared-subpackage-list-misses-image.md) | 2026-12-01 | architecture.md's list of `shared` sub-packages omits the new `shared.image` | media | low | open |
 | [0043](0043-media-spec-says-depends-only-on-shared.md) | 2026-12-01 | The media spec still says `media` depends only on `shared` after ADR-0033 | media | low | open |
-| [0044](0044-concurrent-confirm-500-when-raw-object-deleted.md) | 2026-12-01 | A Confirm returns 500 when the raw upload is deleted between its size check and its read | media | medium | open |
+| [0044](0044-concurrent-confirm-500-when-raw-object-deleted.md) | 2026-12-01 | A Confirm returns 500 when the raw upload is deleted between its size check and its read | media | medium | resolved |
 | [0045](0045-pixel-bounds-not-tested-at-each-edge.md) | 2026-12-01 | The 50 MP limit and the accepted edge bounds have no test | media | low | open |
 | [0046](0046-confirm-endpoint-has-no-401-test.md) | 2026-12-01 | The Confirm endpoint has no unauthenticated (401) test | media | low | open |
 | [0047](0047-vips-processor-missing-srgb-and-first-frame-tests.md) | 2026-12-01 | VipsImageProcessorTest has no sRGB or animated-WebP first-frame test | media | low | open |
 | [0048](0048-media-tickets-04-to-08-not-closed.md) | 2026-12-01 | Media tickets 04-08 still say `ready-for-agent` with unchecked boxes | media | low | open |
+| [0049](0049-spotbugs-crlf-on-new-confirm-helper.md) | 2026-12-04 | SpotBugs failed the build on the log lines of the new Confirm helper `rawUploadMissing` | media | low | resolved |
+| [0050](0050-shared-checkout-test-compile-broken-by-other-session.md) | 2026-12-04 | Test compilation broken in the shared checkout by another session's unfinished `SuspensionRaceIT` | user / workflow | low | workaround |
+| [0056](0056-s3-image-storage-missing-optional-import.md) | 2026-12-04 | `S3ImageStorage` failed to compile after `read` began returning `Optional` | media | low | resolved |

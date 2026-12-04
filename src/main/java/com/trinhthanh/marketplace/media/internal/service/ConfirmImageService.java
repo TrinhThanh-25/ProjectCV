@@ -16,6 +16,7 @@ import com.trinhthanh.marketplace.shared.image.ImageResponse;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import java.time.Duration;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
@@ -69,13 +70,7 @@ public class ConfirmImageService {
         String rawKey = ImageKeys.pending(owner.value(), imageId);
         OptionalLong stored = storage.sizeOf(rawKey);
         if (stored.isEmpty()) {
-            // A concurrent Confirm may have finished and deleted the raw upload since the row was read.
-            if (records.isConfirmed(imageId)) {
-                log.info("Confirm image={} outcome=already-confirmed processingMs={}", imageId, elapsedMs(started));
-                return imageUrls.of(imageId);
-            }
-            log.info("Confirm image={} outcome=not-uploaded processingMs={}", imageId, elapsedMs(started));
-            throw new DomainException(MediaErrorCode.MEDIA_IMAGE_NOT_UPLOADED);
+            return rawUploadMissing(owner, imageId, started);
         }
 
         try {
@@ -90,7 +85,12 @@ public class ConfirmImageService {
             if (stored.getAsLong() != image.sizeBytes()) {
                 throw new ImageRejectedException("The file is not the size that was declared");
             }
-            byte[] raw = storage.read(rawKey);
+            Optional<byte[]> read = storage.read(rawKey);
+            if (read.isEmpty()) {
+                // Deleted while this Confirm waited for a permit (error 0044).
+                return rawUploadMissing(owner, imageId, started);
+            }
+            byte[] raw = read.get();
             dimensions = processor.readDimensions(raw, image.contentType());
             requireWithinLimits(dimensions);
             processed = processor.process(raw, image.contentType());
@@ -125,6 +125,26 @@ public class ConfirmImageService {
         deleteRawUpload(imageId, rawKey);
         log.info("Confirm image={} outcome=confirmed processingMs={}", imageId, elapsedMs(started));
         return imageUrls.of(imageId);
+    }
+
+    /**
+     * Answers a Confirm whose raw upload is not in storage. Either it was never PUT, or something deleted it after the
+     * row was read: a concurrent Confirm that finished (the Image is CONFIRMED, so 200 with the same body) or the
+     * cleanup job (the row is gone, so 404).
+     */
+    private ImageResponse rawUploadMissing(UserId owner, UUID imageId, long started) {
+        Optional<Snapshot> now = records.findOwned(imageId, owner.value());
+        if (now.isEmpty()) {
+            log.info("Confirm image={} outcome=gone processingMs={}", imageId, elapsedMs(started));
+            throw new ResourceNotFoundException(
+                    MediaErrorCode.MEDIA_IMAGE_NOT_FOUND, MediaErrorCode.MEDIA_IMAGE_NOT_FOUND.description());
+        }
+        if (now.get().status() == ImageStatus.CONFIRMED) {
+            log.info("Confirm image={} outcome=already-confirmed processingMs={}", imageId, elapsedMs(started));
+            return imageUrls.of(imageId);
+        }
+        log.info("Confirm image={} outcome=not-uploaded processingMs={}", imageId, elapsedMs(started));
+        throw new DomainException(MediaErrorCode.MEDIA_IMAGE_NOT_UPLOADED);
     }
 
     private static long elapsedMs(long startedNanos) {
