@@ -6,13 +6,14 @@ Rationale: [ADR-0010](../adr/0010-single-vm-docker-compose-deployment.md).
 
 Rationale: [ADR-0021](../adr/0021-public-repository-with-private-legacy-refs.md), [ADR-0038](../adr/0038-quality-gate-stack.md).
 
-- The GitHub repository is public. This is a GitHub setting the repository can't show. *(review)*
+- The GitHub repository is public, a GitHub setting the repository can't show. *(review)*
 - The legacy snapshot (`legacy/reference`, tag `legacy-snapshot`) lives in a separate private repository, never on this one's `origin`. *(review)*
-- Never push with `--mirror`. Commits use a GitHub `noreply` email. *(review)*
+- Never push with `--mirror`. *(review)*
+- Commits use a GitHub `noreply` email. *(review)*
 
 ## PR pipeline (GitHub Actions)
 
-`.github/workflows/pr.yml` runs these checks on every PR. Branch protection should require all eight ([git.md](git.md#branching)).
+`.github/workflows/pr.yml` runs these checks on every PR. The intended branch protection requires all eight ([git.md](git.md#branching)).
 
 | # | Check | Defined in |
 |---|---|---|
@@ -29,8 +30,9 @@ Nightly: PIT mutation testing, for information (`nightly-pit.yml`, [testing.md](
 
 ## Runtime
 
-- **Database:** PostgreSQL 18 runs in Docker Compose, not RDS. Local Compose and Testcontainers use the same pinned `postgres:18.x` image. *(auto: `PostgresImagePinTest`)*
-- **Tracing:** every Problem Details response carries `traceId`. *(auto: `ProblemDetailsAdviceTest`)*
+- PostgreSQL 18 runs in Docker Compose, not RDS. *(review)*
+- Local Compose and Testcontainers use the same pinned `postgres:18.x` image. *(auto: `PostgresImagePinTest`)*
+- Every Problem Details response carries `traceId`. *(auto: `ProblemDetailsAdviceTest`)*
 
 ## Environments
 
@@ -40,8 +42,9 @@ Nightly: PIT mutation testing, for information (`nightly-pit.yml`, [testing.md](
 | `test` | Testcontainers |
 | `prod` | The AWS VM (`application-prod.yml`) |
 
-- **Configuration:** `application.yml` plus environment variables. No committed profile file holds secrets. *(auto: gitleaks)*
-- **Time zone:** data is stored in UTC. Clients display `Asia/Ho_Chi_Minh`. *(review)*
+- Configuration is `application.yml` plus environment variables. *(review)*
+- No committed profile file holds secrets. *(auto: gitleaks)*
+- Every custom configuration property sits under `marketplace.`, bound by a `*Properties` class in the owning module's `config` package. *(review)*
 
 ## Planned
 
@@ -57,11 +60,12 @@ None of this is built yet. Each rule moves up in the commit that builds it.
   - It runs the deploy through SSM Run Command, so there is no SSH and port 22 stays closed.
   - On the VM: pull the image tag, render `.env` from SSM Parameter Store, run `docker compose up -d`.
 - **Health gate:** the deploy verifies `/actuator/health` (liveness and readiness, on the management port) and rolls back to the previous tag automatically on failure.
-- **Migrations in production:** Flyway runs on application startup (safe, because there is a single instance). Migrations follow expand/contract, see [persistence.md](persistence.md#migrations).
+- **Migrations in production:** Flyway runs on application startup, which is safe with a single instance. From the first production deploy, migrations follow expand/contract ([persistence.md](persistence.md#planned)).
 - **Reverse proxy:** Caddy handles TLS and edge rate limits, see [security.md](security.md#planned).
 - **Backups:** a nightly `pg_dump` to S3, kept for 14 days. The restore procedure is documented in a runbook and tested.
 - **Logs:** structured JSON (`logging.structured.format.console=ecs`), shipped to CloudWatch Logs through the Docker `awslogs` driver.
 - **Tracing:** Micrometer Tracing (OpenTelemetry), so every log line carries `traceId`.
 - **Metrics:** Prometheus metrics are exposed on the management port. No metrics backend for now.
 - **Local MoMo sandbox** in the `local` profile.
-- **Demo data seeder:** fills the planning dataset (1,500 products, 4,500 variants, 1,000 users, 5,000 orders). It never runs in `prod`. Which profile activates it is open ([OD-10](open-decisions.md)).
+- **Demo data seeder:** fills the planning dataset (1,500 products, 4,500 variants, 1,000 users, 5,000 orders) under a separate `demo` profile, run as `local,demo`, so a plain `local` start seeds nothing. It never runs in `prod` ([ADR-0015](../adr/0015-demo-seeder-module.md)).
+- **Production email:** Amazon SES over SMTP, through the existing `spring-mail` setup, since it is in the same AWS account. Mailpit stays the `local` sender.
