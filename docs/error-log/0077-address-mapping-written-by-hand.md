@@ -64,3 +64,6 @@ Service-to-web views live in the module's `mapper` package next to their mapper.
 
 ## Verification
 `./mvnw -Dit.test='Address*IT' verify`: 222 unit and architecture tests and 39 address ITs green. Full `./mvnw verify` green: 308 integration tests, BUILD SUCCESS.
+
+## Update 2026-12-04
+[ADR-0039](../adr/0039-dto-mapping-by-record-factories.md) reverses the rule this entry enforced: response records now map with a static `from(...)` factory, and MapStruct, the `mapper` package and `AddressMapper` are removed (engineering-foundation Phase 4). Hand-written mapping is no longer an error.
