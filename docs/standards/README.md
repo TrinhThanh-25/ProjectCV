@@ -14,5 +14,5 @@ The rules for this repository. How to read them (MUST, SHOULD, enforcement tags,
 
 - **Format:** `docs/adr/NNNN-<slug>.md` with a title line `# ADR-NNNN: <decision>`, then `Status`, `Date`, and the sections Context, Decision, Rejected alternatives, and Consequences when there are any. *(review)*
 - **Status:** `Accepted`, or `Superseded by ADR-NNNN` when a later ADR replaces it. An ADR that a later one changes in part stays `Accepted` and gets an `Amended by: ADR-NNNN (<what>)` line. The new ADR names what it supersedes or amends. *(review)*
-- **History:** an accepted ADR's decision is not rewritten. A correction that changes no decision (a broken link, a renamed term) is added as a dated note. *(review)*
+- **History:** an accepted ADR's text is not rewritten. A small amendment or a correction (a broken link, a renamed term) is a dated `## Note` at the end, announced by an `Amended: <date>` line under the status. *(review)*
 - **Numbering:** see [git.md](git.md#parallel-work).

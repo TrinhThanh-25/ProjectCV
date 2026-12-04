@@ -4,7 +4,7 @@
 - Date: 2026-11-29
 
 ## Context
-`api.md` requires RFC 9457 Problem Details with a stable, machine-readable `code`, and clients localise by `code`. It left two things open (open decision 2): the URI scheme for `type`, and where the error code catalog lives. RFC 9457 makes `type` the problem identifier, so carrying both `type` and `code` means two identifiers that must always agree. The project owns no domain where problem-type pages could be served. The OpenAPI spec is already committed and checked by a drift test in `./mvnw verify`.
+`api.md` requires RFC 9457 Problem Details with a stable, machine-readable `code`, and clients localise by `code`. It left two things open (open decision 2, decided by this ADR; see [OD-02](../standards/open-decisions.md)): the URI scheme for `type`, and where the error code catalog lives. RFC 9457 makes `type` the problem identifier, so carrying both `type` and `code` means two identifiers that must always agree. The project owns no domain where problem-type pages could be served. The OpenAPI spec is already committed and checked by a drift test in `./mvnw verify`.
 
 ## Decision
 - `type` is always `about:blank`, and `title` is the HTTP status phrase. `code` is the only problem identity. `detail` holds the English message.

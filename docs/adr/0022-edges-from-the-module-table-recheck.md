@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-29
+- Amended by: [ADR-0037](0037-module-edges-declared-in-code.md) (edges are declared in code; this ADR stays as the record of the edges it added)
 
 ## Context
 After the feature dispositions (backend-rebuild tickets 07–12), the module table was checked against every retained feature. Several features need data or checks that their owning module couldn't reach. Modulith doesn't let a module reach another module's API through a third one, and it counts an event listener as a dependency.
@@ -18,7 +19,7 @@ After the feature dispositions (backend-rebuild tickets 07–12), the module tab
 
 Related constraints recorded without new edges:
 - `payment` can't listen to `order` (cycle), so `order` calls `PaymentApi` to refund on cancellation and to collect COD on completion.
-- `storefront` and `notification` can't call `media`, so image URLs must be derivable from the image ID and configuration (open decision 6; signed URLs ruled out for public images).
+- `storefront` and `notification` can't call `media`, so image URLs must be derivable from the image ID and configuration (open decision 6, since decided by [ADR-0030](0030-public-images-through-cloudfront-with-urls-derived-in-shared.md); signed URLs ruled out for public images).
 - `recommendation` returns product IDs, and `storefront` serves the cards by ID, so no module depends on `storefront` (ADR-0014 unchanged).
 
 ## Rejected alternatives

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-01
+- Amended by: [ADR-0037](0037-module-edges-declared-in-code.md) (edges are declared in code)
 
 ## Context
 Media upload story 14 limits upload-slot requests to 30 per User per hour (security.md#abuse-protection), and issue 08 says to reuse the existing `platform` rate-limit plumbing. `RateLimitApi` is owned by `platform` (ADR-0013, ADR-0025). The module table said `media` depends only on `shared`, so this is a new edge.

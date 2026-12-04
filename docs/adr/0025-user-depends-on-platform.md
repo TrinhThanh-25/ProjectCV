@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-30
+- Amended by: [ADR-0037](0037-module-edges-declared-in-code.md) (edges are declared in code)
 
 ## Context
 The accounts-and-auth feature (`.scratch/accounts-and-auth/`) gives the `user` module three jobs that need pieces `platform` owns (ADR-0013):

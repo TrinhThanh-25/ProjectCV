@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-29
+- Amended by: [ADR-0039](0039-dto-mapping-by-record-factories.md) (no `mapper` package)
 
 ## Context
 ADR-0001 fixed each module's public API vs `internal` split, but not the structure inside `internal`. Layering rules 17 and 18 needed concrete homes for database and external-system access.
