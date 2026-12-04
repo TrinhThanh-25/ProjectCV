@@ -33,7 +33,7 @@ Every `@SuppressWarnings` or analyser exclusion carries a comment explaining why
 
 ## Mapping
 
-A response record maps from its source with a static factory on the record: `AddressResponse.from(view)`. No mapping library. Rationale: [ADR-0039](../adr/0039-dto-mapping-by-record-factories.md). *(review)*
+A response record maps from its source with a static factory on the record named `from`: `AddressResponse.from(view)`. Existing `of(...)` factories (`AdminUserResponse::of`) are legacy. No mapping library. Rationale: [ADR-0039](../adr/0039-dto-mapping-by-record-factories.md). *(review)*
 
 ## Dependency injection
 

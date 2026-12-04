@@ -6,7 +6,7 @@ The rules for this repository. How to read them (MUST, SHOULD, enforcement tags,
 
 - **ADR or amendment.** Write an ADR in `docs/adr/` when the decision has a real rejected alternative or a lasting trade-off. A small amendment (a renamed code, a value, a module edge with its one-line rationale) edits the standard directly, and the commit message gives the reason. *(review)*
 - **One commit per decision.** The commit that makes a decision updates every document it invalidates: the standard, the ADR it changes, `CONTEXT.md`, the spec and the ticket. *(review)*
-- **Tags.** A new or changed rule gets the tag that is true at that commit: `(auto: <check>)` names a check that exists, `(config)` a setting that exists, otherwise `(review)`. *(review)*
+- **Tags.** A new or changed rule gets the tag that is true at that commit: `(auto: <check>)` names a check that exists, `(config: <where>)` a setting that exists, otherwise `(review)`. *(review)*
 - **Planned rules.** A rule about something not built yet goes under the standard's `## Planned` heading. The commit that builds the thing moves the rule up and gives it its real tag. *(review)*
 
 ## ADRs

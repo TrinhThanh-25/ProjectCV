@@ -9,12 +9,12 @@ Decision: [ADR-0036](../adr/0036-documentation-governance.md). When to log an en
 - **One error per file.** New entries are named `docs/error-log/YYYYMMDD-HHMM-<slug>.md`, from the time the error was found, so parallel branches never collide. Entries `0001`–`0082` keep their numbered names.
 - **Which template:**
   - [TEMPLATE.md](TEMPLATE.md), the full template, for a real failure: a failing build, test or migration, a runtime error, a bug that reached a merged branch, or a reverted design. Fill every section, writing "n/a" rather than deleting one.
-  - [TEMPLATE-REVIEW.md](TEMPLATE-REVIEW.md), the short template, for an error a review found before it was merged.
+  - [TEMPLATE-REVIEW.md](TEMPLATE-REVIEW.md), the short template, for an error a review found that has not reached a merged branch.
 - Get the date and time from the system clock (`date '+%Y-%m-%d %H:%M'`, or `Get-Date -Format "yyyy-MM-dd HH:mm"` in PowerShell), and the commits from `git log` (use the real short SHAs; if the fix is not committed yet, write `uncommitted` and fill the SHA in once it is).
 - For a real failure, capture the evidence (logs, failing test output, queries, responses) before fixing, while it can still be reproduced. Store bulky files in `docs/error-log/evidence/<entry name>/`.
 - Keep the exact error text and the real before/after code. Never paste secrets, tokens, or personal data.
 - Add one row to the index below in the same change.
-- Entries are history: do not rewrite an old entry. If the situation changes, append a `## Update <date>` section.
+- Entries are history: do not rewrite an old entry. When the situation changes (including a fix), update the `Status` line and append a `## Update <date>` section.
 - Numbers `0057`–`0059` were never committed. They are gaps, not lost entries.
 
 ## Planned

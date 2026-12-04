@@ -11,7 +11,7 @@ Covers PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005
 
 ## Migrations
 
-- Flyway SQL migrations, one location per module: `db/migration/<module>/V<yyyy_MM_dd_HHmm>__<description>.sql` (e.g. `V2026_11_29_1015__create_product.sql`). *(review)*
+- Flyway SQL migrations, one location per module: `db/migration/<module>/V<yyyy_MM_dd_HHmm>__<description>.sql` (e.g. `V2026_11_29_1015__create_products.sql`). *(review)*
 - Modulith runs a module's Flyway migrations on the default schema, with history table `flyway_schema_history_<module>`. A module's first migration creates its schema and qualifies every object. *(review)*
 - A migration is never edited after it is merged into `main`. A change is a new migration. Before that merge, a migration on a feature branch may be edited, and a local database that applied it is reset. *(review; Flyway's checksum validation rejects an edited migration at startup on any database that already applied it)*
 - Migrations follow expand/contract: each one stays compatible with the previous application version, so rolling back to the previous image is safe. *(review)*

@@ -74,11 +74,11 @@ This is the PR checklist. `.github/pull_request_template.md` copies it: change b
 The user keeps a permanent record of development errors in [docs/error-log/](docs/error-log/README.md), to re-read later. How to name, fill and index an entry: [the error-log README](docs/error-log/README.md).
 
 Create an entry in the same turn whenever:
-- **a real failure is dealt with:** a failing build, test or migration, a runtime exception, a bug that reached a merged branch, or a wrong design that had to be reverted. Use the full template.
-- **a review finds an error:** a standards violation, a spec gap, a concurrency or security defect, a test-integrity breach, or documentation drift that is a real defect. Every review step logs (the `code-review` skill and its sub-agents, `/code-review`, `/security-review`, `/simplify`, any review of a branch, PR or commit range), one entry per distinct error, before the findings are reported. Use the short template.
+- **a real failure is dealt with:** a failing build, test or migration, a runtime exception, a bug that reached a merged branch, or a wrong design that had to be reverted.
+- **a review finds an error:** a standards violation, a spec gap, a concurrency or security defect, a test-integrity breach, or documentation drift that is a real defect. Every review step logs (the `code-review` skill and its sub-agents, `/code-review`, `/security-review`, `/simplify`, any review of a branch, PR or commit range), one entry per distinct error, before the findings are reported.
 - **the user asks** to record one.
 
-Style nits, non-blocking code smells and typos fixed within seconds are reported, not logged. An entry whose fix is not done yet has `Status: open` and is updated when it is fixed. Never include secrets or personal data. Commit the entry with the fix, or as `docs(<module>): log error <name>`.
+Which template an entry uses is in the README. Style nits, non-blocking code smells and typos fixed within seconds are reported, not logged. An entry whose fix is not done yet has `Status: open`; when it is fixed, set the Status line and append an `## Update <date>` section. Never include secrets or personal data. Commit the entry with the fix, or as `docs(<module>): log error <name>`.
 
 ## Agent skills
 

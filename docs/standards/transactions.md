@@ -16,7 +16,7 @@ Rationale: [ADR-0007](../adr/0007-single-local-transaction-for-checkout.md).
   2. Call the provider outside the transaction.
   3. Record the result in a second short transaction, or let the provider's callback (MoMo IPN) finish it.
 - **Orchestrator and writer.** A use case with slow or external work (password hashing, a Google token check, an S3 call) is split into two services: an orchestrator with no `@Transactional` that does the slow work, and a writer whose short `@Transactional` methods do the database work. The split is needed because a class can't call its own transactional method (see [Boundaries](#boundaries)). Examples: `AuthService` and `AccountService`, `ConfirmImageService` and `ImageRecords`. Existing names stay as they are. *(review)*
-- A write that relies on a check made before the external call asserts that check again in its own `WHERE` clause ([concurrency.md](concurrency.md#conditional-updates)). *(review)*
+- A write that relies on a check made before the external call follows [concurrency.md](concurrency.md#conditional-updates).
 
 ## Propagation and isolation
 

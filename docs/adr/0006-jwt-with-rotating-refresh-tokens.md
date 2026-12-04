@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-29
+- Amended: 2026-12-04, see the note below
 - Amended by: [ADR-0028](0028-google-sign-in-by-id-token-exchange.md) (Google sign-in by ID-token exchange)
 
 ## Context

@@ -28,7 +28,7 @@ Rationale:
 - **Browser clients:**
   - The refresh token goes in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth/refresh`. The body's `refreshToken` is `null`.
   - The access token goes in the response body, and the client keeps it in memory.
-  -   - *(auto: `RegisterAndLoginIT`, `RefreshIT`)*
+  - *(auto: `RegisterAndLoginIT`, `RefreshIT`)*
 - **Mobile clients:** receive both tokens in the response body. *(auto: `RegisterAndLoginIT`)*
 
 ### Login and account

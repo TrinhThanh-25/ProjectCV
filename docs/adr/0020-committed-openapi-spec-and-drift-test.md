@@ -2,9 +2,10 @@
 
 - Status: Accepted
 - Date: 2026-11-29
+- Amended: 2026-12-04, see the note below
 
 ## Context
-`api.md` requires the springdoc-generated spec to be committed, with a drift test in `./mvnw verify` (PR check 5) from day one. Since ADR-0019, the spec is also the published error code catalog. Open decision 3 ([OD-03](../standards/open-decisions.md), decided by this ADR) left the spec's path open. Nothing said how drift is checked, how the spec is regenerated, or whether the live spec endpoints are exposed in `prod`.
+`api.md` requires the springdoc-generated spec to be committed, with a drift test in `./mvnw verify` (PR check 5) from day one. Since ADR-0019, the spec is also the published error code catalog. Open decision 3 left the spec's path open. Nothing said how drift is checked, how the spec is regenerated, or whether the live spec endpoints are exposed in `prod`.
 
 ## Decision
 - The spec is one YAML file at `docs/api/openapi.yaml`, covering every audience.
@@ -19,3 +20,6 @@
 - **`springdoc-openapi-maven-plugin`:** has to start the app and a database inside the Maven lifecycle, separately from the existing Testcontainers setup.
 - **Release version in `info.version`:** every release bump would fail drift with no API change.
 - **Live spec endpoints in `prod`:** the committed file is already the published contract, and the endpoints map the attack surface.
+
+## Note (2026-12-04)
+"Open decision 3" is [OD-03](../standards/open-decisions.md) in the renumbered list. This ADR decided it.

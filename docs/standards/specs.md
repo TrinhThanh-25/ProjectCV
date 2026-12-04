@@ -61,4 +61,4 @@ A spec's "Issues" section lists its tickets. Where ticket files live: [issue-tra
   | NFR 3: <the limit> | `<TestClass>` |
   | Required test: secured endpoint, 401 | `<TestClass>.<method>` |
   ```
-- Every ticket has a **Guarded writes** line listing its contended write paths ([testing.md](testing.md#required-tests)), or "none". Each one has a row in the table. *(review)*
+- Every ticket has a **Contended writes** line listing its contended write paths ([testing.md](testing.md#required-tests)), or "none". Each one has a row in the table. *(review)*

@@ -12,7 +12,7 @@ Rationale:
 
 One deployable Spring Boot application in one Maven module. Every top-level package under the root package `com.trinhthanh.marketplace` is a Spring Modulith application module.
 
-A **planned** module is not built yet. Its row is design intent, not a rule ([ADR-0036](../adr/0036-documentation-governance.md)). Its schema and edges are settled in the commit that creates it.
+A **planned** module is not built yet. Its row, including schema and edges, is provisional design intent, not a rule ([ADR-0036](../adr/0036-documentation-governance.md)). The commit that creates the module confirms or changes it.
 
 | Module | Status | Schema | Owns | MUST depend only on |
 |---|---|---|---|---|
@@ -69,14 +69,14 @@ A **planned** module is not built yet. Its row is design intent, not a rule ([AD
 
 ## Layering rules
 
-Rule N is checked by `ArchitectureRulesTest.ruleNN_…`, unless marked otherwise. Rules 1–5, 7, 13 and 16 find controllers, services and DTOs by their class-name suffix ([Naming](#naming)), so a class without the suffix is checked only by the package rule in [Module structure](#module-structure).
+Rule N is checked by `ArchitectureRulesTest.ruleNN_…`, unless marked otherwise. Until Phase 4 the same test also checks the legacy `mapper` package as a layer and the `*Mapper` naming rules. Rules 1–5, 7, 13 and 16 find controllers, services and DTOs by their class-name suffix ([Naming](#naming)), so a class without the suffix is checked only by the package rule in [Module structure](#module-structure).
 
 1. Controllers MUST NOT access repositories directly.
 2. Controllers MUST NOT depend on JPA entities.
 3. Services MUST NOT depend on controllers.
 4. Repositories MUST NOT depend on services or controllers.
 5. Entities MUST NOT depend on services, controllers, or repositories.
-6. Removed: there is no mapper layer ([ADR-0039](../adr/0039-dto-mapping-by-record-factories.md)). The number is not reused.
+6. Mappers MUST NOT access repositories or services. Legacy: [ADR-0039](../adr/0039-dto-mapping-by-record-factories.md) removes the mapper layer, and this rule goes with it in Phase 4 ([Planned](#planned)). The number is not reused.
 7. DTOs MUST NOT depend on JPA entities.
 8. JPA entities MUST remain internal to their owning module.
 9. Repositories MUST remain internal to their owning module.

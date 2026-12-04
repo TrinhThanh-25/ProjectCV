@@ -6,13 +6,13 @@ Rationale: [ADR-0010](../adr/0010-single-vm-docker-compose-deployment.md).
 
 Rationale: [ADR-0021](../adr/0021-public-repository-with-private-legacy-refs.md), [ADR-0038](../adr/0038-quality-gate-stack.md).
 
-- The GitHub repository is public. *(config: GitHub settings, not visible in the repository)*
+- The GitHub repository is public. This is a GitHub setting the repository can't show. *(review)*
 - The legacy snapshot (`legacy/reference`, tag `legacy-snapshot`) lives in a separate private repository, never on this one's `origin`. *(review)*
 - Never push with `--mirror`. Commits use a GitHub `noreply` email. *(review)*
 
 ## PR pipeline (GitHub Actions)
 
-`.github/workflows/pr.yml` runs these checks on every PR. Which of them branch protection requires is a GitHub setting that the repository can't show ([git.md](git.md#branching)).
+`.github/workflows/pr.yml` runs these checks on every PR. Branch protection should require all eight ([git.md](git.md#branching)).
 
 | # | Check | Defined in |
 |---|---|---|

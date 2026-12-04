@@ -2,9 +2,10 @@
 
 - Status: Accepted
 - Date: 2026-11-29
+- Amended: 2026-12-04, see the note below
 
 ## Context
-`api.md` requires RFC 9457 Problem Details with a stable, machine-readable `code`, and clients localise by `code`. It left two things open (open decision 2, decided by this ADR; see [OD-02](../standards/open-decisions.md)): the URI scheme for `type`, and where the error code catalog lives. RFC 9457 makes `type` the problem identifier, so carrying both `type` and `code` means two identifiers that must always agree. The project owns no domain where problem-type pages could be served. The OpenAPI spec is already committed and checked by a drift test in `./mvnw verify`.
+`api.md` requires RFC 9457 Problem Details with a stable, machine-readable `code`, and clients localise by `code`. It left two things open (open decision 2): the URI scheme for `type`, and where the error code catalog lives. RFC 9457 makes `type` the problem identifier, so carrying both `type` and `code` means two identifiers that must always agree. The project owns no domain where problem-type pages could be served. The OpenAPI spec is already committed and checked by a drift test in `./mvnw verify`.
 
 ## Decision
 - `type` is always `about:blank`, and `title` is the HTTP status phrase. `code` is the only problem identity. `detail` holds the English message.
@@ -18,3 +19,6 @@
 - **`type` as a URN derived from the code:** stable, but just a second copy of `code`.
 - **A hand-written markdown catalog:** only checked in review, so it drifts.
 - **Per-endpoint code lists in OpenAPI:** maintained by hand or by annotations, and no test can prove them complete.
+
+## Note (2026-12-04)
+"Open decision 2" is [OD-02](../standards/open-decisions.md) in the renumbered list. This ADR decided it.
