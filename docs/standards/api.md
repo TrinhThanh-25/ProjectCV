@@ -51,7 +51,7 @@
   | `NOT_FOUND` | 404 | No route matched. |
   | `METHOD_NOT_ALLOWED` | 405 | The route doesn't support the method. |
   | `NOT_ACCEPTABLE` | 406 | The `Accept` header allows no format the endpoint can produce. See [ADR-0024](../adr/0024-add-payload-too-large-and-not-acceptable-codes.md). |
-  | `PAYLOAD_TOO_LARGE` | 413 | The request body is over the size limit (1 MB for JSON). See [ADR-0024](../adr/0024-add-payload-too-large-and-not-acceptable-codes.md). |
+  | `PAYLOAD_TOO_LARGE` | 413 | The request body is over the size limit ([security.md](security.md#abuse-protection)). See [ADR-0024](../adr/0024-add-payload-too-large-and-not-acceptable-codes.md). |
   | `UNSUPPORTED_MEDIA_TYPE` | 415 | The request content type isn't accepted. |
   | `RATE_LIMITED` | 429 | A rate limit was hit. |
   | `CONCURRENT_MODIFICATION` | 409 | Optimistic-lock conflict, see [concurrency.md](concurrency.md). |
