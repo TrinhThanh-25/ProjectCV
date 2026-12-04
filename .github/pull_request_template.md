@@ -4,10 +4,17 @@
 
 ## Checklist
 
-- [ ] Tests added or updated (see [testing.md](../docs/standards/testing.md#required-tests)).
-- [ ] Schema change shipped as a new Flyway migration (see [persistence.md](../docs/standards/persistence.md#migrations)).
-- [ ] OpenAPI spec regenerated if the API changed.
-- [ ] ADR added for any architectural decision.
+<!-- Copied from CLAUDE.md "Done means". Change both together. -->
+
+- [ ] `./mvnw verify` is green.
+- [ ] New behaviour has the tests [testing.md](../docs/standards/testing.md#required-tests) requires, each named in the ticket's requirements → tests table ([specs.md](../docs/standards/specs.md#tickets)).
+- [ ] No test was deleted, disabled or weakened to get green ([testing.md](../docs/standards/testing.md#test-integrity)).
+- [ ] A feature spec and its tickets follow [specs.md](../docs/standards/specs.md).
+- [ ] Schema changes ship as a new expand/contract Flyway migration ([persistence.md](../docs/standards/persistence.md#migrations)).
+- [ ] API changes include the regenerated committed OpenAPI spec ([api.md](../docs/standards/api.md#openapi-contract)).
+- [ ] Domain terms match [CONTEXT.md](../CONTEXT.md).
+- [ ] Every document the change invalidates is updated in the same commit; decisions with a real rejected alternative have an ADR ([standards README](../docs/standards/README.md)).
+- [ ] Commit and PR titles follow [git.md](../docs/standards/git.md#commits-and-pr-titles).
 
 ## Deviations from SHOULD rules
 

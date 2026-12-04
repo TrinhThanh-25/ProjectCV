@@ -9,17 +9,18 @@ The rules for this repository are in `docs/standards/` and `docs/adr/`. The exis
 How to read the standards:
 - **MUST / MUST NOT** and unmarked rules are mandatory.
 - **SHOULD** is a recommendation. A deviation is stated in the PR description.
-- Enforcement tags:
-  - *(auto: …)*: an automated check
-  - *(config)*: set once in configuration
-  - *(review)*: checked in review
-- None of the automated checks are configured yet. Until each tool is set up, follow the rule and treat it as *(review)*.
+- Enforcement tags state what is true today:
+  - *(auto: <check>)*: the named test, rule or plugin fails the build
+  - *(config: <where>)*: set in the named configuration
+  - *(review)*: no check exists; a human checks it in review
+- The checks that exist are binding. *(review)* rules are the ones most often missed: check them yourself.
+- A `## Planned` section is design intent for something not built yet. It binds nothing until the commit that builds it moves the rule up.
 
 ## Read before you act
 
 | Read | Before you… |
 |---|---|
-| [docs/standards/open-decisions.md](docs/standards/open-decisions.md) | implement anything touching a listed item. Stop and ask instead of choosing. |
+| [docs/standards/open-decisions.md](docs/standards/open-decisions.md) | implement anything touching an open `OD-NN` item. Stop and ask instead of choosing. |
 | [docs/standards/architecture.md](docs/standards/architecture.md) | create or move a class or package, add a module or a dependency between modules, publish or handle an event, add a cache |
 | [docs/standards/api.md](docs/standards/api.md) | add or change an endpoint, DTO, error response, or pagination |
 | [docs/standards/persistence.md](docs/standards/persistence.md) | write a migration, entity, repository, or query |
@@ -27,12 +28,11 @@ How to read the standards:
 | [docs/standards/transactions.md](docs/standards/transactions.md) | place `@Transactional`, call an external service, or change checkout |
 | [docs/standards/concurrency.md](docs/standards/concurrency.md) | write to stock, vouchers, order status, or payments; add a scheduled job or an idempotent endpoint |
 | [docs/standards/testing.md](docs/standards/testing.md) | write any test. Every change needs one. Never make a test pass by deleting, skipping or weakening it. |
-| [docs/standards/specs.md](docs/standards/specs.md) | write or change a feature spec in `.scratch/`: story priorities (P1–P3), independent tests, non-functional requirements, out of scope |
-| [docs/standards/code-quality.md](docs/standards/code-quality.md) | use Lombok, MapStruct, or nullness annotations, or fix a formatting or analyser failure |
-| [docs/standards/git.md](docs/standards/git.md) | branch, commit, or open a PR |
+| [docs/standards/specs.md](docs/standards/specs.md) | write or change a feature spec or ticket in `.scratch/` |
+| [docs/standards/code-quality.md](docs/standards/code-quality.md) | use Lombok, map to a DTO, use nullness annotations, or fix a formatting or analyser failure |
+| [docs/standards/git.md](docs/standards/git.md) | branch, commit, open a PR, or start parallel work |
+| [docs/standards/README.md](docs/standards/README.md) | change a standard or write an ADR |
 | [docs/standards/delivery.md](docs/standards/delivery.md) | change CI workflows, the Dockerfile, Compose, profiles, configuration, or deployment |
-
-Changing any standard requires a new ADR in `docs/adr/` that supersedes the old decision. Update the standard in the same change.
 
 ## Commands
 
@@ -57,29 +57,28 @@ Which suffix a test gets is defined in [testing.md](docs/standards/testing.md#un
 
 ## Done means
 
+This is the PR checklist. `.github/pull_request_template.md` copies it: change both together.
+
 - [ ] `./mvnw verify` is green.
-- [ ] New behaviour has the tests [testing.md](docs/standards/testing.md#required-tests) requires.
+- [ ] New behaviour has the tests [testing.md](docs/standards/testing.md#required-tests) requires, each named in the ticket's requirements → tests table ([specs.md](docs/standards/specs.md#tickets)).
 - [ ] No test was deleted, disabled or weakened to get green ([testing.md](docs/standards/testing.md#test-integrity)).
-- [ ] A feature spec follows [specs.md](docs/standards/specs.md).
-- [ ] Schema changes ship as a new expand/contract Flyway migration. Merged migrations are untouched.
-- [ ] API changes include the regenerated committed OpenAPI spec.
+- [ ] A feature spec and its tickets follow [specs.md](docs/standards/specs.md).
+- [ ] Schema changes ship as a new expand/contract Flyway migration ([persistence.md](docs/standards/persistence.md#migrations)).
+- [ ] API changes include the regenerated committed OpenAPI spec ([api.md](docs/standards/api.md#openapi-contract)).
 - [ ] Domain terms match [CONTEXT.md](CONTEXT.md).
-- [ ] Architectural decisions have an ADR.
-- [ ] Commit and PR titles are Conventional Commits with the module as scope.
+- [ ] Every document the change invalidates is updated in the same commit; decisions with a real rejected alternative have an ADR ([docs/standards/README.md](docs/standards/README.md)).
+- [ ] Commit and PR titles follow [git.md](docs/standards/git.md#commits-and-pr-titles).
 
 ## Error log rule
 
-The user keeps a permanent record of development errors in [docs/error-log/](docs/error-log/README.md), to re-read in detail later.
+The user keeps a permanent record of development errors in [docs/error-log/](docs/error-log/README.md), to re-read later. How to name, fill and index an entry: [the error-log README](docs/error-log/README.md).
 
-Whenever a **real error is encountered and dealt with** (a failing build, test, migration, or runtime exception; a bug found in review; a wrong design that had to be reverted), or the user asks to record one, create an entry in the same turn:
+Create an entry in the same turn whenever:
+- **a real failure is dealt with:** a failing build, test or migration, a runtime exception, a bug that reached a merged branch, or a wrong design that had to be reverted. Use the full template.
+- **a review finds an error:** a standards violation, a spec gap, a concurrency or security defect, a test-integrity breach, or documentation drift that is a real defect. Every review step logs (the `code-review` skill and its sub-agents, `/code-review`, `/security-review`, `/simplify`, any review of a branch, PR or commit range), one entry per distinct error, before the findings are reported. Use the short template.
+- **the user asks** to record one.
 
-1. Copy [docs/error-log/TEMPLATE.md](docs/error-log/TEMPLATE.md) to `docs/error-log/NNNN-<slug>.md` (next free number).
-2. Fill every section: date and time, related commits (introduced by, fixed by), module/feature and issue, what occurred (exact error text), evidence (logs, failing test output, queries, responses; capture it before fixing), root cause, risks, how it was solved, code before and after, prevention, verification.
-3. Add a row to the index in [docs/error-log/README.md](docs/error-log/README.md).
-
-**Code review steps always log.** Every code review step (the `code-review` skill, its Standards and Spec sub-agent reviews, `/code-review`, `/security-review`, `/simplify`, and any review of a branch, PR or commit range) must write an error-log entry for each error it discovers: a standards violation, a spec gap, a concurrency or security defect, a test-integrity breach, or a documentation drift that is a real defect. One entry per distinct error, created in the same turn as the review, before the findings are reported. Log it with `Status: open` if the review does not fix it, and update it when it is fixed. Style nits and non-blocking code smells are not errors: report them, do not log them.
-
-Do not log trivial typos fixed within seconds, and never include secrets or personal data. If the fix is not done yet, log it with `Status: open` and update it when solved. Commit the entry with the fix, or as `docs(<module>): log error NNNN`.
+Style nits, non-blocking code smells and typos fixed within seconds are reported, not logged. An entry whose fix is not done yet has `Status: open` and is updated when it is fixed. Never include secrets or personal data. Commit the entry with the fix, or as `docs(<module>): log error <name>`.
 
 ## Agent skills
 
