@@ -3,6 +3,11 @@
 Status: approved by the user (2026-11-29)
 Map: [Backend rebuild](map.md)
 
+> **Superseded in part (2026-12-05).** This roadmap is a frozen record, so its text below is left as written. Later decisions changed three things in it:
+> - SonarQube Cloud is dropped ([ADR-0038](../../docs/adr/0038-quality-gate-stack.md)): §3 (the public repository for SonarQube) and step 5 of §5 no longer apply to the quality gate.
+> - MapStruct is dropped ([ADR-0039](../../docs/adr/0039-dto-mapping-by-record-factories.md)): the MapStruct spike in §3 is not needed.
+> - Open items are now tracked as `OD-NN` in [open-decisions.md](../../docs/standards/open-decisions.md). Step 6, `seller-shop`, still has to settle OD-04 (the seller registration endpoint). The other open item it lists, OD-09 (role changes and live tokens), is resolved.
+
 This roadmap takes the marketplace backend from the frozen legacy code to a greenfield rebuild on the approved stack and standards. It is the hand-off point for feature work. Each feature below is planned with grill-with-docs in its own `.scratch/<feature>/`, one step ahead of building it.
 
 The roadmap is an index. Each decision lives in its ticket or ADR, and this file gives the gist and links to it. Where this file and a ticket disagree, the ticket wins. The standards in `docs/standards/` and `docs/adr/` are the source of truth for every convention.
