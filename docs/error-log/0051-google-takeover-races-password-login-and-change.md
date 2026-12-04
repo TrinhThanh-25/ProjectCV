@@ -8,7 +8,7 @@
 - **Related issue / spec:** `.scratch/google-sign-in/issues/02-link-existing-user.md` (story 17)
 - **Related commits:**
   - Introduced by: `a1d5f5e` feat(user): link a Google sign-in to the User with the same email
-  - Fixed by: fix(user): lock the User so the Google takeover cannot be raced
+  - Fixed by: `fc89c35` fix(user): lock the User so the Google takeover cannot be raced
 - **Related branch / PR:** `feat/accounts-and-auth`
 
 ## What occurred

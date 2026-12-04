@@ -68,3 +68,7 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0050](0050-shared-checkout-test-compile-broken-by-other-session.md) | 2026-12-04 | Test compilation broken in the shared checkout by another session's unfinished `SuspensionRaceIT` | user / workflow | low | workaround |
 | [0056](0056-s3-image-storage-missing-optional-import.md) | 2026-12-04 | `S3ImageStorage` failed to compile after `read` began returning `Optional` | media | low | resolved |
 | [0051](0051-google-takeover-races-password-login-and-change.md) | 2026-12-01 | The unverified Google takeover can be raced by the first registrant's password login or change | user | high | resolved |
+| [0052](0052-google-linking-fix-without-a-failing-test.md) | 2026-12-01 | The parallel-linking fix `7166071` shipped without a test that failed first | user | low | open |
+| [0053](0053-google-rate-limit-missing-from-security-standard.md) | 2026-12-01 | security.md and ADR-0028 do not describe Google sign-in's per-IP-only rate limit | user | low | open |
+| [0054](0054-google-story-9-deferral-not-recorded.md) | 2026-12-01 | Story 9 of Google sign-in has no test, and its deferral is not recorded | user | low | open |
+| [0055](0055-google-key-outage-503-mapping-unconfirmed.md) | 2026-12-01 | The 503 for a Google key outage may cover too much and too little (unconfirmed) | user | low | open |
