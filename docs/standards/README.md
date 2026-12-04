@@ -8,7 +8,6 @@ The rules for this repository. How to read them (MUST, SHOULD, enforcement tags,
 - **One commit per decision.** The commit that makes a decision updates every document it invalidates: the standard, the ADR it changes, `CONTEXT.md`, the spec and the ticket. *(review)*
 - **Tags.** A new or changed rule gets the tag that is true at that commit: `(auto: <check>)` names a check that exists, `(config)` a setting that exists, otherwise `(review)`. *(review)*
 - **Planned rules.** A rule about something not built yet goes under the standard's `## Planned` heading. The commit that builds the thing moves the rule up and gives it its real tag. *(review)*
-- **Open decisions.** Before deciding anything listed in [open-decisions.md](open-decisions.md), ask the user. *(review)*
 
 ## ADRs
 
