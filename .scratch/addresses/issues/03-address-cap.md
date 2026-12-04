@@ -13,4 +13,4 @@ Spec: [Addresses](../spec.md)
 - [ ] OpenAPI spec regenerated.
 - [ ] Tests (HTTP seam):
   - the tenth create succeeds and the eleventh returns 422;
-  - with 9 Addresses, two creates released together leave exactly 10, and one of them gets 422.
+  - twelve creates released together from none (more than the cap, concurrency.md#conditional-updates) save exactly 10, two get 422, and one default remains.

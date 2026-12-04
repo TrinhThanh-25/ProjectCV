@@ -1,10 +1,11 @@
-package com.trinhthanh.marketplace.user.internal.web.buyer;
+package com.trinhthanh.marketplace.user.internal.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.trinhthanh.marketplace.shared.id.AddressId;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
@@ -60,7 +61,7 @@ class AddressApiIT {
         String email = AuthSupport.newEmail();
         String id = create(AuthSupport.register(mvc, email, true));
 
-        assertThat(addressApi.find(idOf(email), UUID.fromString(id)))
+        assertThat(addressApi.find(idOf(email), new AddressId(UUID.fromString(id))))
                 .contains(new AddressCopy("An", "0901234567", LINE));
     }
 
@@ -71,7 +72,8 @@ class AddressApiIT {
         String otherEmail = AuthSupport.newEmail();
         AuthSupport.register(mvc, otherEmail, true);
 
-        assertThat(addressApi.find(idOf(otherEmail), UUID.fromString(id))).isEmpty();
+        assertThat(addressApi.find(idOf(otherEmail), new AddressId(UUID.fromString(id))))
+                .isEmpty();
     }
 
     @Test
@@ -80,6 +82,7 @@ class AddressApiIT {
         String email = AuthSupport.newEmail();
         AuthSupport.register(mvc, email, true);
 
-        assertThat(addressApi.find(idOf(email), UUID.randomUUID())).isEmpty();
+        assertThat(addressApi.find(idOf(email), new AddressId(UUID.randomUUID())))
+                .isEmpty();
     }
 }

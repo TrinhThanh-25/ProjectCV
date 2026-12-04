@@ -305,7 +305,9 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/AddressResponse"
-          description: OK
+          description: "The caller's Addresses, the Default address first"
+        "401":
+          description: AUTHENTICATION_REQUIRED
       tags:
       - address-controller
     post:
@@ -314,15 +316,23 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AddressRequest"
+              $ref: "#/components/schemas/AddressCreateRequest"
         required: true
       responses:
-        "200":
+        "201":
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/AddressResponse"
-          description: OK
+          description: The saved Address; Location names it
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "409":
+          description: USER_ADDRESS_DEFAULT_CONFLICT
+        "422":
+          description: USER_ADDRESS_LIMIT_REACHED
       tags:
       - address-controller
   /api/v1/me/addresses/{id}:
@@ -336,8 +346,14 @@ paths:
           type: string
           format: uuid
       responses:
-        "200":
-          description: OK
+        "204":
+          description: Deleted; a deleted default passes to the newest remaining one
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: USER_ADDRESS_NOT_FOUND
+        "409":
+          description: USER_ADDRESS_DEFAULT_CONFLICT
       tags:
       - address-controller
     get:
@@ -355,7 +371,11 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/AddressResponse"
-          description: OK
+          description: The Address
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: USER_ADDRESS_NOT_FOUND
       tags:
       - address-controller
     put:
@@ -371,7 +391,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AddressRequest"
+              $ref: "#/components/schemas/AddressEditRequest"
         required: true
       responses:
         "200":
@@ -379,11 +399,17 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/AddressResponse"
-          description: OK
+          description: The edited Address
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: USER_ADDRESS_NOT_FOUND
       tags:
       - address-controller
-  /api/v1/me/addresses/{id}/default:
-    put:
+  /api/v1/me/addresses/{id}/make-default:
+    post:
       operationId: makeDefault
       parameters:
       - in: path
@@ -395,6 +421,12 @@ paths:
       responses:
         "204":
           description: "The Address is the Default address now, or already was"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: USER_ADDRESS_NOT_FOUND
+        "409":
+          description: USER_ADDRESS_DEFAULT_CONFLICT
       tags:
       - address-controller
   /api/v1/me/email-verification:
@@ -512,11 +544,29 @@ paths:
       - session-controller
 components:
   schemas:
-    AddressRequest:
+    AddressCreateRequest:
       type: object
       properties:
         isDefault:
           type: boolean
+        line:
+          type: string
+          maxLength: 255
+          minLength: 12
+        phone:
+          type: string
+          pattern: "^0[0-9]{9}$"
+        recipientName:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - line
+      - phone
+      - recipientName
+    AddressEditRequest:
+      type: object
+      properties:
         line:
           type: string
           maxLength: 255
@@ -735,6 +785,7 @@ components:
           - RATE_LIMITED
           - UNSUPPORTED_MEDIA_TYPE
           - USER_ACCOUNT_SUSPENDED
+          - USER_ADDRESS_DEFAULT_CONFLICT
           - USER_ADDRESS_LIMIT_REACHED
           - USER_ADDRESS_NOT_FOUND
           - USER_ADMIN_NOT_SUSPENDABLE

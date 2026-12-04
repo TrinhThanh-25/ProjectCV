@@ -42,7 +42,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 | 7 | P1 | Create three Addresses, delete the default, and check that the newest remaining one is now the default. |
 | 8, 9 | P1 | Send each invalid field and an eleventh create, then check 400 `VALIDATION_FAILED` and 422 `USER_ADDRESS_LIMIT_REACHED`. |
 | 10, 15 | P1 | User B gets, edits, deletes and makes default User A's Address, and every call returns 404. A log capture of a create and an edit holds no address line and no full phone number. |
-| 11–13 | P2 | Create two Addresses, `PUT …/{id}/default` on the second (twice), and check that exactly one default remains. Then create with `isDefault: true` and check it took over. |
+| 11–13 | P2 | Create two Addresses, `POST …/{id}/make-default` on the second (twice), and check that exactly one default remains. Then create with `isDefault: true` and check it took over. |
 | 14 | P2 | Call `AddressApi.find` for the owner (present), another User (empty) and an unknown ID (empty). |
 
 ## Non-Functional Requirements
@@ -51,7 +51,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 |---|---|---|
 | Security | Every endpoint needs authentication. Another User's Address returns 404, never 403, on every method. | API tests, one negative test per endpoint (story 10). |
 | Security | Responses never include another User's data, timestamps or the owner's user ID. | Response-shape assertions in the API tests. |
-| Limits | At most 10 Addresses per User. The eleventh create returns 422 `USER_ADDRESS_LIMIT_REACHED`, including when two creates race at 9. | API test, plus a concurrency IT with two parallel creates at 9 Addresses. |
+| Limits | At most 10 Addresses per User. The eleventh create returns 422 `USER_ADDRESS_LIMIT_REACHED`, including when creates race. | API test, plus a concurrency IT with twelve parallel creates at 9 Addresses. |
 | Limits | Recipient name 1–100, phone `^0[0-9]{9}$`, line 12–255 characters, all after trimming. | API tests on each boundary. |
 | Limits | No rate limit beyond the cap. | none |
 | Concurrency | A User with any Address has exactly one Default address, even under concurrent writes. The database enforces at most one (partial unique index), and the service enforces at least one. | Concurrency IT: two parallel make-default calls leave one default. A DB test shows a second default row is rejected. |
@@ -63,22 +63,22 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 ## Implementation Decisions
 
 ### Modules
-- Only `user` changes. No new module, no new dependency edge, no events. `order → user` already exists for checkout's lookup.
-- `user` gains a public `AddressApi` with `find(userId, addressId)`, which returns an optional copy record (`recipientName`, `phone`, `line`). An unknown ID or another User's Address comes back empty. Checkout (step 11) decides what an empty result means for it.
+- Only `user` changes, plus the `AddressId` type in `shared.id`. No new module, no new dependency edge, no events. `order → user` already exists for checkout's lookup.
+- `user` gains a public `AddressApi` with `find(UserId, AddressId)` (`AddressId` in `shared.id`, beside `UserId`), which returns an optional copy record (`recipientName`, `phone`, `line`). An unknown ID or another User's Address comes back empty. Checkout (step 11) decides what an empty result means for it.
 
 ### Address rules
 - Fields: `recipientName`, `phone`, `line`, each trimmed before it's checked and stored. The phone is stored exactly as validated. The server doesn't strip spaces.
 - **Default address:**
   - The first Address a User creates is the default, whatever `isDefault` says.
   - `isDefault: true` on create makes the new Address the default and clears the old one. `false` or absent leaves the default where it is, except for the first Address.
-  - `PUT /api/v1/me/addresses/{id}/default` makes that Address the default. It's idempotent and returns 204.
+  - `POST /api/v1/me/addresses/{id}/make-default` makes that Address the default. It's idempotent and returns 204. It is a `POST` sub-resource named after the action (api.md#url-space).
   - The default can't be unset directly. The edit body has no `isDefault`.
   - Deleting the default promotes the remaining Address with the latest `created_at`, ties broken by the higher ID (UUIDv7). Deleting the last Address leaves the User with none.
-- **Serialising writes:** create, make-default and delete lock the owning User's row (`SELECT … FOR UPDATE` on `identity.users`) before counting or moving the default. That keeps the cap of 10 and the single default correct under concurrency. The partial unique index is the backstop: a violation maps to 409 `CONCURRENT_MODIFICATION`.
+- **Serialising writes:** create, make-default, edit and delete lock the owning User's row (`SELECT … FOR UPDATE` on `identity.users`) before counting or moving the default. That keeps the cap of 10 and the single default correct under concurrency. Edit takes the lock only so that it never meets a make-default on the same row and fails the `@Version` check. The partial unique index is the backstop: `AddressService` maps a violation to 409 `USER_ADDRESS_DEFAULT_CONFLICT` (concurrency.md: a unique violation maps to a domain error), without logging the database's message.
 
 ### Schema
 - A new `user` migration creates table `identity.addresses`.
-  - Columns: `id uuid` PK, `user_id uuid NOT NULL` FK to `identity.users`, `recipient_name varchar(100)`, `phone varchar(10)`, `line varchar(255)`, `is_default boolean NOT NULL`, and the aggregate-root auditing columns and `version` (persistence.md).
+  - Columns: `id uuid` PK, `user_id uuid NOT NULL` FK to `identity.users` with `ON DELETE CASCADE`, as every other child table of `users`, `recipient_name varchar(100)`, `phone varchar(10)`, `line varchar(255)`, `is_default boolean NOT NULL`, and the aggregate-root auditing columns and `version` (persistence.md).
   - CHECK constraints mirror the length and phone rules.
   - A partial unique index on `(user_id) WHERE is_default`.
   - An index on `user_id` for the list.
@@ -93,10 +93,10 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 | `GET /api/v1/me/addresses/{id}` | — | 200, the Address | 404 `USER_ADDRESS_NOT_FOUND` |
 | `PUT /api/v1/me/addresses/{id}` | `recipientName`, `phone`, `line` (full replace) | 200, the Address | 400, 404 |
 | `DELETE /api/v1/me/addresses/{id}` | — | 204 | 404 |
-| `PUT /api/v1/me/addresses/{id}/default` | — | 204 | 404 |
+| `POST /api/v1/me/addresses/{id}/make-default` | — | 204 | 404, 409 `USER_ADDRESS_DEFAULT_CONFLICT` |
 
 - An Address in a response is `id`, `recipientName`, `phone`, `line`, `isDefault`.
-- New codes in `UserErrorCode`: `USER_ADDRESS_NOT_FOUND` (404) and `USER_ADDRESS_LIMIT_REACHED` (422).
+- New codes in `UserErrorCode`: `USER_ADDRESS_NOT_FOUND` (404), `USER_ADDRESS_LIMIT_REACHED` (422) and `USER_ADDRESS_DEFAULT_CONFLICT` (409).
 - No idempotency key (create was dropped from the idempotent set by roadmap ticket 12).
 - The committed OpenAPI spec is regenerated.
 
@@ -111,7 +111,8 @@ Agreed with the user. There's one main seam, plus two narrow ones.
 1. **HTTP API (existing, main seam).** `@IntegrationTest` classes sign a User in with `AuthSupport` and call `/api/v1/me/addresses` through MockMvc, as `SessionsIT` does. They isolate with unique data, as the existing tests do. This seam covers:
    - every endpoint, list order, validation, the cap, and default promotion;
    - the 404 when another User touches an Address;
-   - concurrency: two parallel creates at 9 Addresses, and two parallel make-default calls, both released together;
+   - concurrency: twelve parallel creates from none (more than the cap, concurrency.md#conditional-updates), and two parallel make-default calls, both released together;
+   - the 409 when a writer that skipped the User-row lock already moved the default;
    - log masking: Spring Boot's `OutputCaptureExtension`, which is new to this repo but ships with Boot.
 2. **`AddressApi.find` (new, at the module's public boundary).** No caller exists until checkout (step 11), so an integration test calls it directly.
 3. **Database (existing, through `IdentityDb`).** One test inserts a second default row and expects the partial unique index to reject it. The concurrency test can't prove the index exists, because it can pass by luck.

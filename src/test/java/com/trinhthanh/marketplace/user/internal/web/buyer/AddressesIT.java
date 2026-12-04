@@ -164,6 +164,11 @@ class AddressesIT {
         mvc.perform(get("/api/v1/me/addresses"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+        mvc.perform(post("/api/v1/me/addresses")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("An Nguyen", "0901234567", LINE)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }
 
     @Test

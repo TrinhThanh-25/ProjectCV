@@ -25,7 +25,13 @@ public interface AddressRepository extends JpaRepository<Address, UUID> {
     Optional<Address> findByIdAndUserId(UUID id, UUID userId);
 
     /** The User's newest Address, the higher ID breaking a tie in creation time: the next default. */
-    Optional<Address> findFirstByUserIdOrderByCreatedAtDescIdDesc(UUID userId);
+    @Query("""
+            select a from Address a
+            where a.userId = :userId
+            order by a.createdAt desc, a.id desc
+            limit 1
+            """)
+    Optional<Address> findNewestOf(@Param("userId") UUID userId);
 
     /** The User's Default address, if they have any Address. */
     Optional<Address> findByUserIdAndIsDefaultTrue(UUID userId);
