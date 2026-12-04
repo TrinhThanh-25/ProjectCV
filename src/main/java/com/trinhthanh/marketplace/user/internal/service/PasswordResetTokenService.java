@@ -86,10 +86,10 @@ public class PasswordResetTokenService {
         UUID userId = tokens.consume(ResetTokens.hash(token), now)
                 .orElseThrow(() -> new DomainException(UserErrorCode.USER_RESET_TOKEN_INVALID));
         // The refusal rolls this transaction back, so the consumed link is unused again and works after Reinstatement.
-        if (users.findById(userId).orElseThrow().isSuspended()) {
+        // The guard is in the UPDATE, and the row it touches stays locked, so the writes after it are safe too.
+        if (users.updatePasswordHashIfActive(userId, newPasswordHash, now) == 0) {
             throw new DomainException(UserErrorCode.USER_ACCOUNT_SUSPENDED);
         }
-        users.updatePasswordHash(userId, newPasswordHash, now);
         users.resetFailedLogins(userId, now);
         users.markEmailVerified(userId, now);
         adminBootstrap.grantIfListed(new UserId(userId));

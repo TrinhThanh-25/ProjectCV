@@ -43,7 +43,7 @@ Covers PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005
 
 ## Deletion
 
-- Use a business status where the domain has one: product `ACTIVE`/`HIDDEN`/`ARCHIVED`, shop `SUSPENDED`, user `DISABLED`. *(review)*
+- Use a business status where the domain has one: product `ACTIVE`/`HIDDEN`/`ARCHIVED`, shop `SUSPENDED`, user `SUSPENDED` ([ADR-0034](../adr/0034-user-business-status-is-suspended.md)). *(review)*
 - Purely technical rows (cart items, expired reservations) are hard-deleted. *(review)*
 - Orders, payments, and reviews are never deleted. *(review)*
 - No generic soft-delete column. *(review)*

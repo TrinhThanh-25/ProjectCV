@@ -39,16 +39,16 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0021](0021-admin-user-list-crossed-layers.md) | 2026-12-01 | The Admin user list query crossed the repository/service/web layer rules | user | low | resolved |
 | [0022](0022-google-link-concurrent-test-flaked-once-in-full-suite.md) | 2026-12-01 | `concurrentLinkingGivesOneLink` returned 409 once in a full run: a same-sub link was treated as a conflict | user | low | resolved |
 | [0023](0023-google-sign-in-its-hit-the-per-ip-rate-limit.md) | 2026-12-01 | Google sign-in ITs got 429 once the per-IP limit existed without a test-profile override | user | low | resolved |
-| [0024](0024-suspend-checks-not-admin-outside-its-update.md) | 2026-12-01 | Suspend checks "not an Admin" on the loaded User, so a parallel Bootstrap grant can leave a suspended ADMIN | user | medium | open |
-| [0025](0025-password-reset-suspended-check-outside-its-updates.md) | 2026-12-01 | Password reset checks Suspension on the loaded User; its UPDATEs carry no status guard | user | low | open |
-| [0026](0026-password-change-suspended-check-outside-its-update.md) | 2026-12-01 | Password change checks Suspension on the loaded User; its UPDATE carries no status guard | user | low | open |
-| [0027](0027-admin-user-list-query-not-a-repository-fragment.md) | 2026-12-01 | `AdminUserListQuery` is a standalone bean without the `Repository` suffix, not a repository fragment | user | low | open |
-| [0028](0028-admin-user-list-has-no-query-count-guard.md) | 2026-12-01 | The Admin user list has no N+1 guard that asserts its query count | user | low | open |
-| [0029](0029-persistence-standard-says-user-disabled.md) | 2026-12-01 | persistence.md still names the user status `DISABLED`; the domain term is `SUSPENDED` | user | low | open |
+| [0024](0024-suspend-checks-not-admin-outside-its-update.md) | 2026-12-01 | Suspend checks "not an Admin" on the loaded User, so a parallel Bootstrap grant can leave a suspended ADMIN | user | medium | resolved |
+| [0025](0025-password-reset-suspended-check-outside-its-updates.md) | 2026-12-01 | Password reset checks Suspension on the loaded User; its UPDATEs carry no status guard | user | low | resolved |
+| [0026](0026-password-change-suspended-check-outside-its-update.md) | 2026-12-01 | Password change checks Suspension on the loaded User; its UPDATE carries no status guard | user | low | resolved |
+| [0027](0027-admin-user-list-query-not-a-repository-fragment.md) | 2026-12-01 | `AdminUserListQuery` is a standalone bean without the `Repository` suffix, not a repository fragment | user | low | resolved |
+| [0028](0028-admin-user-list-has-no-query-count-guard.md) | 2026-12-01 | The Admin user list has no N+1 guard that asserts its query count | user | low | resolved |
+| [0029](0029-persistence-standard-says-user-disabled.md) | 2026-12-01 | persistence.md still names the user status `DISABLED`; the domain term is `SUSPENDED` | user | low | resolved |
 | [0030](0030-user-detail-commit-without-openapi-regeneration.md) | 2026-12-01 | Ticket 04's commit shipped the user detail endpoint without regenerating the OpenAPI spec | user | low | resolved |
 | [0031](0031-suspended-reset-request-timing-not-comparable.md) | 2026-12-01 | A Reset request for a suspended User returns early instead of doing comparable work | user | low | open |
-| [0032](0032-password-reset-suspended-it-bypasses-http-and-event-capture.md) | 2026-12-01 | PasswordResetSuspendedIT arranges suspension through SQL and never captures the event of story 18 | user | low | open |
-| [0033](0033-admin-suspension-it-reads-revoked-at-and-skips-lockout.md) | 2026-12-01 | AdminSuspensionIT proves revocation by reading `revoked_at` and never checks that reinstating leaves the lockout alone | user | low | open |
+| [0032](0032-password-reset-suspended-it-bypasses-http-and-event-capture.md) | 2026-12-01 | PasswordResetSuspendedIT arranges suspension through SQL and never captures the event of story 18 | user | low | resolved |
+| [0033](0033-admin-suspension-it-reads-revoked-at-and-skips-lockout.md) | 2026-12-01 | AdminSuspensionIT proves revocation by reading `revoked_at` and never checks that reinstating leaves the lockout alone | user | low | resolved |
 | [0034](0034-misplaced-javadoc-on-image-records.md) | 2026-12-01 | Doc comment of markConfirmed sat on the new isConfirmed method | media | low | resolved |
 | [0035](0035-confirm-busy-outcome-not-logged.md) | 2026-12-01 | A Confirm turned away as busy logged no outcome | media | low | resolved |
 | [0036](0036-cleanup-batch-transaction-on-a-repository-method.md) | 2026-12-01 | The cleanup batch's `@Transactional` sat on a repository method, and the storage-failure path was untested | media | low | resolved |
@@ -66,9 +66,9 @@ A permanent record of the errors met while developing this backend, so each one 
 | [0048](0048-media-tickets-04-to-08-not-closed.md) | 2026-12-01 | Media tickets 04-08 still say `ready-for-agent` with unchecked boxes | media | low | open |
 | [0049](0049-spotbugs-crlf-on-new-confirm-helper.md) | 2026-12-04 | SpotBugs failed the build on the log lines of the new Confirm helper `rawUploadMissing` | media | low | resolved |
 | [0050](0050-shared-checkout-test-compile-broken-by-other-session.md) | 2026-12-04 | Test compilation broken in the shared checkout by another session's unfinished `SuspensionRaceIT` | user / workflow | low | workaround |
-| [0056](0056-s3-image-storage-missing-optional-import.md) | 2026-12-04 | `S3ImageStorage` failed to compile after `read` began returning `Optional` | media | low | resolved |
 | [0051](0051-google-takeover-races-password-login-and-change.md) | 2026-12-01 | The unverified Google takeover can be raced by the first registrant's password login or change | user | high | resolved |
 | [0052](0052-google-linking-fix-without-a-failing-test.md) | 2026-12-01 | The parallel-linking fix `7166071` shipped without a test that failed first | user | low | open |
 | [0053](0053-google-rate-limit-missing-from-security-standard.md) | 2026-12-01 | security.md and ADR-0028 do not describe Google sign-in's per-IP-only rate limit | user | low | open |
 | [0054](0054-google-story-9-deferral-not-recorded.md) | 2026-12-01 | Story 9 of Google sign-in has no test, and its deferral is not recorded | user | low | open |
 | [0055](0055-google-key-outage-503-mapping-unconfirmed.md) | 2026-12-01 | The 503 for a Google key outage may cover too much and too little (unconfirmed) | user | low | open |
+| [0056](0056-s3-image-storage-missing-optional-import.md) | 2026-12-04 | `S3ImageStorage` failed to compile after `read` began returning `Optional` | media | low | resolved |

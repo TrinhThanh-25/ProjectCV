@@ -1,14 +1,14 @@
 # 0027 — `AdminUserListQuery` is a standalone bean without the `Repository` suffix, not a repository fragment
 
 - **Date/time found:** 2026-12-01 17:52 (+07:00)
-- **Date/time resolved:** —
-- **Status:** open
+- **Date/time resolved:** 2026-12-04 15:50 (+07:00)
+- **Status:** resolved
 - **Severity:** low
 - **Module / feature:** user / admin user list
 - **Related issue / spec:** `.scratch/admin-user-management/issues/03-list-and-search-users.md`
 - **Related commits:**
   - Introduced by: `e15ecee` feat(user): list and search Users for an Admin
-  - Fixed by: —
+  - Fixed by: not committed yet (fix on feat/accounts-and-auth, 2026-12-04)
 - **Related branch / PR:** feat/accounts-and-auth
 
 ## What occurred
@@ -39,7 +39,7 @@ The query was written as a separate class to keep it away from the Spring Data i
 Low. Layer detection by suffix may miss this class: a future ArchUnit rule keyed on `*Repository` would not cover it, so a web class could call it unchecked. A reader looking for a User query also has two places to search.
 
 ## How we solved it
-Not fixed yet. Proposed: rename to `AdminUserListRepository` + `AdminUserListRepositoryImpl` and make it a fragment of `UserRepository` (`interface UserRepository extends ..., AdminUserListRepository`). `AdminUserQueryService` then calls `users.list(...)`. `AdminUserListIT` and the ArchUnit tests guard the change.
+The query became a Spring Data fragment of `UserRepository`: the interface `AdminUserListRepository` (holding the `Filter`, `Row`, `DetailRow` and `Result` records and two methods, `findAdminUserPage` and `findAdminUserDetail`) and the package-private `AdminUserListRepositoryImpl`, which Spring Data finds by the `Impl` suffix. `UserRepository extends ..., AdminUserListRepository`, and `AdminUserQueryService` now depends on `UserRepository` only. While moving it, the duplicated SELECT column list and row mapper were extracted (`ROW_COLUMNS`, `rowOf`), and so was the duplicated view mapping in the query service (`viewOf`). `AdminUserListIT`, `AdminUserDetailIT` and `ArchitectureRulesTest` guard it.
 
 ## Code before
 ```java
@@ -49,12 +49,18 @@ public class AdminUserListQuery { ... }
 ```
 
 ## Code after
-```java
-// not fixed yet
-```
+// file: src/main/java/com/trinhthanh/marketplace/user/internal/repository/AdminUserListRepository.java
+public interface AdminUserListRepository {
+    Result findAdminUserPage(Filter filter, String orderBy, int limit, long offset);
+    Optional<DetailRow> findAdminUserDetail(UUID id, Instant now);
+}
+// file: .../repository/AdminUserListRepositoryImpl.java
+class AdminUserListRepositoryImpl implements AdminUserListRepository { ... }
+// file: .../repository/UserRepository.java
+public interface UserRepository extends JpaRepository<User, UUID>, AdminUserListRepository {
 
 ## Prevention / lessons
 Every new data-access class in `internal.repository` is a `*Repository` fragment. A review step checks the suffix on every class added there.
 
 ## Verification
-Pending the fix. Found by reading the code at HEAD `3e7753f`; no test fails today.
+`./mvnw -Dtest=ArchitectureRulesTest -Dit.test=AdminUserListIT,AdminUserDetailIT verify`: 25 architecture tests and 14 ITs green. Full gate: `./mvnw verify` BUILD SUCCESS (222 unit, 316 integration, 0 failures), run in a clean worktree of HEAD `10c276a` plus only this fix, because other sessions were writing to the shared `target/` at the time.

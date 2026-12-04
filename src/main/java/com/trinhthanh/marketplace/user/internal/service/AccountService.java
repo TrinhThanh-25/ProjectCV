@@ -79,14 +79,20 @@ public class AccountService {
     /**
      * Sets the new password, clears the failure count and signs every other Session out. {@code checkedHash} is the
      * hash the current password was checked against; if it is no longer the User's, the current password the caller
-     * gave is not current any more, and nothing is written.
+     * gave is not current any more, and nothing is written. The caller's Suspension check is only a fast path: the
+     * guard is in the UPDATE, and a refusal rolls all of it back.
+     *
+     * @throws DomainException {@code USER_CURRENT_PASSWORD_INCORRECT} if the password changed since it was checked,
+     *     or {@code USER_ACCOUNT_SUSPENDED} (403) if the User was suspended in the meantime
      */
     @Transactional
     public void changePassword(UserId userId, String checkedHash, String newPasswordHash, SessionId keep) {
         if (users.lockIfPasswordHashIs(userId.value(), checkedHash).isEmpty()) {
             throw new DomainException(UserErrorCode.USER_CURRENT_PASSWORD_INCORRECT);
         }
-        users.updatePasswordHash(userId.value(), newPasswordHash, clock.instant());
+        if (users.updatePasswordHashIfActive(userId.value(), newPasswordHash, clock.instant()) == 0) {
+            throw new DomainException(UserErrorCode.USER_ACCOUNT_SUSPENDED);
+        }
         users.resetFailedLogins(userId.value(), clock.instant());
         sessions.revokeAllExcept(userId, keep);
     }
