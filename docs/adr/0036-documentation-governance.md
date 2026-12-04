@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-04
+- Amended: 2026-12-04, see the note below
 - Supersedes: the CLAUDE.md rule "changing any standard requires a new ADR". No earlier ADR.
 
 ## Context
@@ -39,3 +40,8 @@ The rules live in [docs/standards/README.md](../standards/README.md), [git.md](.
 - ADRs 0036–0039 were numbered on their branch at the user's request. They are renumbered at merge if the numbers collide.
 - Error-log entries 0001–0082 keep their names. New entries use the timestamped name.
 - Until the index script exists, the error-log index is edited by hand (see the error-log README's `## Planned`).
+
+## Note (2026-12-04)
+The standards re-review (`.scratch/standards-review/decisions.md`) narrowed two parts of the Decision. The tags in decision 1 are unchanged.
+- **Decision 2:** an ADR is written only when all three hold: the decision is hard to reverse, it would surprise a reader without context, and it came from a real trade-off. Any other change edits the standard directly, and the commit message gives the reason.
+- **Decision 7:** a review finding is logged only once it is verified, by a second look or by a failing test. An unverified finding is reported, not logged, so the permanent log keeps no false positives.
