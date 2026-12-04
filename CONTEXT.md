@@ -5,7 +5,7 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | Term | Meaning | Avoid |
 |---|---|---|
 | **User** | One account. Holds one or more roles: `BUYER`, `SELLER`, `ADMIN`. | Customer account, seller account (as separate account types) |
-| **Buyer** | A user acting as purchaser. | Customer |
+| **Buyer** | Every User, in the role of purchaser. Every User holds `BUYER` from registration. | Customer |
 | **Seller** | A user granted the `SELLER` role through seller registration. Owns at most one Shop. | Vendor (as a separate account) |
 | **Seller registration** | The self-service call by which an authenticated user is granted `SELLER`. | Seller application, seller approval |
 | **Admin** | Platform operator, holding the `ADMIN` role. No API call grants it: the platform's operator names the first Admins. | |
@@ -29,18 +29,21 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Pending email** | The new address of an Email change that hasn't been proven yet. It can't be used to sign in, and it isn't the User's email until it is proven. A User has at most one: a new Email change replaces it, and it lapses with its Verification code or when a Password reset or Suspension clears it. | Unconfirmed email, new email |
 | **Address** | A delivery destination a User keeps for checkout: recipient name, phone and one free-text address line. An Order keeps its own copy, so editing or deleting an Address never changes a placed Order. | Shipping address (for the saved entry), location |
 | **Default address** | The one Address checkout preselects. A User with any Address always has exactly one: the first is the default, choosing another replaces it, and deleting it passes the role to the newest remaining Address. | Primary address |
-| **Recipient directory** | `notification`'s own copy of who can be emailed, kept up to date from other modules' events. | Contacts, mailing list |
-| **Shop** | A seller's storefront on the platform. Owns Products. Status includes `SUSPENDED`. There is no approval step. A Shop is visible to buyers only while it is active and has at least one active Product; visibility is not a status. | Store, vendor |
+| **Recipient directory** | The platform's own list of who can be emailed, kept up to date as Users change. | Contacts, mailing list |
+| **Shop** | A seller's storefront on the platform. Owns Products. An Admin may put it under Shop suspension. There is no approval step. A Shop is visible to buyers only while it is active and has at least one active Product; visibility is not a status. | Store, vendor |
+| **Shop suspension** | An Admin hiding a Shop from Buyers and blocking its selling. It has no effect on the owner's account, and an Admin can lift it. | Suspension (alone, which is for a User), shop ban, shop closure |
 | **Shop member** | A user linked to a Shop with a shop role. Only `OWNER` exists for now. | |
 | **Category** | A node in the platform-wide category tree. Each Product belongs to one. | |
 | **Product** | A sellable item listed by one Shop. | |
 | **Variant** | A purchasable combination of option values of a Product (e.g. red / M). Stock and price are per Variant. | SKU (as an entity name) |
 | **Option / Option value** | A variant dimension (colour) and one of its values (red). | Attribute (for variant dimensions) |
-| **Stock** | Available and reserved quantity per Variant, owned by `inventory`. | |
+| **Stock** | Available and reserved quantity per Variant. | |
 | **Reservation** | Stock held for a Checkout until it is paid, expired or released. | Hold, lock |
 | **Cart** | A buyer's pending items, shown grouped by Shop. | Basket |
 | **Checkout** | One buyer purchase. It holds the total Payment and any platform voucher, and splits into one Order per Shop. | Parent order, order group |
 | **Order** | One Shop's part of a Checkout. Has its own lifecycle, cancellation and refund. | Sub-order |
+| **Order item** | One Variant in an Order, with its quantity and the price paid. | Line item, order line |
+| **Order confirmation** | An Order being accepted for fulfilment: once its Payment succeeds, or at once for COD. | Confirm (alone, for an Order) |
 | **Payment** | Money for a Checkout, through COD or MoMo. It has one line per Order. | Transaction (ambiguous with DB transactions) |
 | **Payment attempt** | One try at paying a MoMo Payment. After a failed attempt the buyer may start another until the Checkout expires. | Retry payment (as an entity) |
 | **Checkout expiry** | An unpaid MoMo Checkout lapsing after its payment timeout, which releases its Reservations and voucher usage. | Timeout (as a noun) |
@@ -48,14 +51,16 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Refund** | Money returned through MoMo for one cancelled Order of a paid Payment. | Chargeback |
 | **Confirm receipt** | A Buyer stating they received an Order, which completes it. It stands in for delivery confirmation, since there is no carrier. | Mark delivered |
 | **IPN** | MoMo's server-to-server payment notification (webhook). | Callback (when the webhook is meant) |
-| **Voucher** | A discount code with redemption rules and usage limits. A platform voucher is either global (every buyer has it) or code-only (a buyer must claim it). Scopes are not yet specified. | Coupon |
+| **Voucher** | A discount code with redemption rules and usage limits. It is either a Platform voucher or a Shop voucher. | Coupon |
+| **Platform voucher** | A Voucher the platform issues, applied to a whole Checkout. It is either global (every Buyer has it) or code-only (a Buyer must Claim it). | Global coupon |
+| **Shop voucher** | A Voucher a Seller issues for their own Shop, applied to that Shop's Order. | Seller coupon |
 | **Voucher wallet** | The platform vouchers a buyer may apply: every global voucher plus the code-only ones they have claimed. | Allocation |
 | **Claim** | A buyer adding a code-only platform voucher to their wallet by entering its code. | Redeem (that is Redemption) |
 | **Redemption** | One use of a Voucher by a User. | |
-| **Review** | A buyer's rating and text for a purchased Product, optionally with images. An Admin may hide one, which removes it from public lists and ratings. Eligibility rules are not yet specified. | |
+| **Review** | A buyer's rating and text for a purchased Product, optionally with images. An Admin may hide one, which removes it from public lists and ratings. | |
 | **Pending review** | An order item its Buyer may still review but hasn't. | Unreviewed order |
-| **Wishlist** | Products a user saved, owned by `engagement`. | Favourites |
-| **Follow** | A user following a Shop, owned by `engagement`. | |
+| **Wishlist** | Products a user saved. | Favourites |
+| **Follow** | A user following a Shop. | |
 | **Followed-shops feed** | The newest Products from the Shops a Buyer follows. | Following timeline |
-| **Image** | A picture a User uploaded, owned by `media`. It is `PENDING` until its uploader Confirms it, and `CONFIRMED` afterwards. Only a confirmed Image can be used elsewhere, and only by its uploader. A confirmed Image is never deleted. An Image has no purpose: an avatar, a product photo and a review photo are all just Images. | Upload, asset, media file, attachment |
-| **Confirm** | The uploader declaring their upload finished, after which the platform checks the picture and makes it a confirmed Image. A `PENDING` Image that is never confirmed is discarded. | Complete, finalize, commit |
+| **Image** | A picture a User uploaded. It is `PENDING` until its uploader Confirms it, and `CONFIRMED` afterwards. Only a confirmed Image can be used elsewhere, and only by its uploader. A confirmed Image is never deleted. An Image has no purpose: an avatar, a product photo and a review photo are all just Images. | Upload, asset, media file, attachment |
+| **Confirm** | The uploader declaring their upload finished, after which the platform checks the picture and makes it a confirmed Image. A `PENDING` Image that is never confirmed is discarded. | Complete, finalize, commit; Confirm (for an Order: that is Order confirmation) |
