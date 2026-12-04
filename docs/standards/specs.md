@@ -31,7 +31,6 @@ A spec has these sections, in this order. *(review)*
 ```
 
 - A spec that groups stories under a heading MAY give priority and independent test once per group in a table, if all stories in the group share them. The table lists the story numbers it covers.
-- Issues are cut so that each P1 story is covered before any P2 story.
 
 ## Non-functional requirements
 
@@ -47,3 +46,19 @@ An area with no requirement is stated as "none", not left out.
 ## Out of scope
 
 The "Out of Scope" section lists what the feature does not do, with the step or feature that owns it, or "rejected" with the reason. A thing considered and rejected is listed so it isn't reopened by accident.
+
+## Tickets
+
+A spec's "Issues" section lists its tickets. Where ticket files live: [issue-tracker.md](../agents/issue-tracker.md).
+
+- Tickets are cut so that each P1 story is covered before any P2 story. *(review)*
+- Every ticket has a **Requirements → tests** table. One row per spec story, spec non-functional requirement and [required-test](testing.md#required-tests) row the ticket touches, with the name of the test that checks it. *(review; checked by the `ticket-review` skill and in code review)*
+
+  ```markdown
+  | Requirement | Test |
+  |---|---|
+  | Story 12 | `<TestClass>.<method>` |
+  | NFR 3: <the limit> | `<TestClass>` |
+  | Required test: secured endpoint, 401 | `<TestClass>.<method>` |
+  ```
+- Every ticket has a **Guarded writes** line listing its contended write paths ([testing.md](testing.md#required-tests)), or "none". Each one has a row in the table. *(review)*
