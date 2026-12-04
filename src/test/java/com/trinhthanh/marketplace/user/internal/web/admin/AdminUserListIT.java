@@ -10,6 +10,7 @@ import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.QueryCounter;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -211,6 +212,28 @@ class AdminUserListIT {
         }
         list(admin, "q=" + "a".repeat(100)).andExpect(status().isOk());
         list(admin, "size=100").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("A page runs the same two statements for 1 row as for 20 rows with several roles each (N+1 guard)")
+    void queryCountDoesNotGrowWithRows() throws Exception {
+        // given 20 Users, each with three roles
+        Tokens admin = admin();
+        String marker = marker();
+        for (int i = 0; i < 20; i++) {
+            String email = user(marker, "n" + i, "N");
+            db.grantRole(email, "SELLER");
+            db.grantRole(email, "ADMIN");
+        }
+
+        // when a page of 1 and a page of 20 are read
+        int forOne = QueryCounter.count(
+                () -> assertThat(emails(admin, "q=" + marker + "&size=1")).hasSize(1));
+        int forTwenty = QueryCounter.count(
+                () -> assertThat(emails(admin, "q=" + marker + "&size=20")).hasSize(20));
+
+        // then the count and the page are two statements, however many rows and roles there are
+        assertThat(forTwenty).isEqualTo(forOne).isEqualTo(2);
     }
 
     @Test

@@ -98,7 +98,7 @@
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
         <Class name="com.trinhthanh.marketplace.media.internal.service.ConfirmImageService"/>
-        <Method name="~confirm|deleteRawUpload"/>
+        <Method name="~confirm|deleteRawUpload|rawUploadMissing"/>
     </Match>
 
     <!-- The logged value is an Image ID: a UUID, hex digits and hyphens only. FindSecBugs taints database values, though

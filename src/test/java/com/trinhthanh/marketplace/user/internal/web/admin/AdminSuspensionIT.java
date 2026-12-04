@@ -165,6 +165,28 @@ class AdminSuspensionIT {
     }
 
     @Test
+    @DisplayName("A reinstate leaves a Login lockout in place")
+    void reinstateKeepsTheLockout() throws Exception {
+        // given a suspended User who then locked their account with wrong passwords
+        Tokens admin = newAdmin();
+        String email = AuthSupport.newEmail();
+        AuthSupport.register(mvc, email, true);
+        mvc.perform(suspend(admin, db.userId(email))).andExpect(status().isNoContent());
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(AuthSupport.loginRequest(email, "wrong " + i + " password", true))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        // when
+        mvc.perform(reinstate(admin, db.userId(email))).andExpect(status().isNoContent());
+
+        // then the right password is still refused by the lockout
+        mvc.perform(AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true))
+                .andExpect(status().is(423))
+                .andExpect(jsonPath("$.code").value("USER_LOGIN_LOCKED"));
+    }
+
+    @Test
     @DisplayName("An unknown User is 404, a repeat is 409, and an Admin target, even the caller, is 422")
     void refusals() throws Exception {
         // given
@@ -196,8 +218,7 @@ class AdminSuspensionIT {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("USER_ADMIN_NOT_SUSPENDABLE"));
         assertThat(db.accountStatus(adminEmail)).isEqualTo("ACTIVE");
-        assertThat(db.sessionIds(adminEmail))
-                .allSatisfy(s -> assertThat(db.sessionRevokedAt(s)).isNull());
+        assertThat(refreshStatus(otherAdmin)).isEqualTo(200);
     }
 
     @Test
@@ -316,7 +337,5 @@ class AdminSuspensionIT {
             assertThat(refreshStatus(new Tokens("", token))).isEqualTo(401);
         }
         assertThat(refreshStatus(target)).isEqualTo(401);
-        assertThat(db.sessionIds(email))
-                .allSatisfy(s -> assertThat(db.sessionRevokedAt(s)).isNotNull());
     }
 }

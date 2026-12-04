@@ -17,7 +17,7 @@ import org.springframework.data.repository.query.Param;
  * Users. The lockout counters and the password hash change by one UPDATE each, so a concurrent change cannot be
  * overwritten by a stale entity (concurrency.md). {@code versioned} keeps the row's version moving.
  */
-public interface UserRepository extends JpaRepository<User, UUID> {
+public interface UserRepository extends JpaRepository<User, UUID>, AdminUserListRepository {
 
     boolean existsByEmail(String email);
 
@@ -60,13 +60,18 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             """)
     int resetFailedLogins(@Param("id") UUID id, @Param("now") Instant now);
 
+    /**
+     * Sets the password of an ACTIVE User. Zero rows means the User is suspended (or unknown): a Suspension that
+     * committed after the caller's check is seen here, and the row stays locked for the rest of the transaction, so
+     * one committing later waits (concurrency.md#conditional-updates).
+     */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update versioned User u
             set u.passwordHash = :hash, u.updatedAt = :now
-            where u.id = :id
+            where u.id = :id and u.status = com.trinhthanh.marketplace.user.internal.entity.AccountStatus.ACTIVE
             """)
-    int updatePasswordHash(@Param("id") UUID id, @Param("hash") String hash, @Param("now") Instant now);
+    int updatePasswordHashIfActive(@Param("id") UUID id, @Param("hash") String hash, @Param("now") Instant now);
 
     /** Removes the password, so only a Password reset or Google can sign the User in. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
@@ -96,6 +101,16 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("select u.id from User u where u.id = :id")
     Optional<UUID> lockById(@Param("id") UUID id);
 
+    /**
+     * Locks the User's row until the transaction ends, but only while its password hash is still {@code hash}. Empty
+     * means the password was removed or replaced after the caller checked it, for example by the unverified takeover of
+     * a Google sign-in. Postgres re-checks the condition after waiting for a concurrent writer, so the answer reflects
+     * that writer's commit (concurrency.md#conditional-updates). Call inside a transaction.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u.id from User u where u.id = :id and u.passwordHash = :hash")
+    Optional<UUID> lockIfPasswordHashIs(@Param("id") UUID id, @Param("hash") String hash);
+
     /** Suspends an active User. Zero rows means the User is unknown or already suspended. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
@@ -118,13 +133,16 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     /**
      * Grants {@code ADMIN} to every ACTIVE User with a verified email in {@code emails}. A repeat, or a parallel run,
-     * inserts nothing more. {@code emails} must not be empty and must be normalised.
+     * inserts nothing more. {@code emails} must not be empty and must be normalised. The share lock on the User row
+     * makes a grant and a suspend of the same User take turns, and an open suspend is re-checked once it commits, so
+     * no suspended User is ever made an Admin (error 0024).
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
             insert into identity.user_role (user_id, role)
             select u.id, 'ADMIN' from identity.users u
             where u.email in (:emails) and u.status = 'ACTIVE' and u.email_verified_at is not null
+            for share of u
             on conflict do nothing
             """, nativeQuery = true)
     int grantAdminToVerified(@Param("emails") Collection<String> emails);
@@ -135,6 +153,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             insert into identity.user_role (user_id, role)
             select u.id, 'ADMIN' from identity.users u
             where u.id = :id and u.email in (:emails) and u.status = 'ACTIVE' and u.email_verified_at is not null
+            for share of u
             on conflict do nothing
             """, nativeQuery = true)
     int grantAdminToVerifiedUser(@Param("id") UUID id, @Param("emails") Collection<String> emails);

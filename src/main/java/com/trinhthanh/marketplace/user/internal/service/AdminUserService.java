@@ -41,8 +41,14 @@ public class AdminUserService {
     /** Stops the User signing in and revokes every one of their Sessions. {@code reason} is already trimmed. */
     @Transactional
     public void suspend(UserId admin, UserId target, String reason) {
+        // "Not an Admin" is a condition a Bootstrap grant can change, so the row is locked before the roles are read
+        // (concurrency.md#conditional-updates). The grant takes a share lock on the same row: an open grant makes this
+        // wait and then see the role; an open suspend makes the grant wait and then skip the suspended User.
+        if (users.lockById(target.value()).isEmpty()) {
+            throw notFound();
+        }
         User user = users.findWithRolesById(target.value()).orElseThrow(AdminUserService::notFound);
-        // Checked before anything changes, and the caller is an Admin too, so they are refused like any other.
+        // The caller is an Admin too, so they are refused like any other.
         if (user.roles().contains(Role.ADMIN)) {
             throw new DomainException(UserErrorCode.USER_ADMIN_NOT_SUSPENDABLE);
         }

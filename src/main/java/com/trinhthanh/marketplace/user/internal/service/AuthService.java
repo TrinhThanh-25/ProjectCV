@@ -90,7 +90,7 @@ public class AuthService {
             throw invalidCredentials();
         }
         ensureNotSuspended(user);
-        return accounts.signIn(new UserId(user.getId()), user.roles(), userAgent);
+        return accounts.signIn(new UserId(user.getId()), hash, user.roles(), userAgent);
     }
 
     /** Swaps a refresh token for new tokens. Any failure is 401 {@code USER_REFRESH_TOKEN_INVALID}. */

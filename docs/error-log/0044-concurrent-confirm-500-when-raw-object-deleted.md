@@ -1,14 +1,14 @@
 # 0044 — A Confirm returns 500 when the raw upload is deleted between its size check and its read
 
 - **Date/time found:** 2026-12-01 19:10 (+07:00)
-- **Date/time resolved:** —
-- **Status:** open
+- **Date/time resolved:** 2026-12-04 15:35 (+07:00)
+- **Status:** resolved
 - **Severity:** medium
 - **Module / feature:** media / repeat and concurrent Confirm
 - **Related issue / spec:** `.scratch/media-upload/issues/06-repeat-and-concurrent-confirm.md (spec story 9)`
 - **Related commits:**
   - Introduced by: `2f9a2b3` feat(media): confirm an Image and serve its public URLs (window widened by `079bb09`, which added the up-to-10 s permit wait)
-  - Fixed by: —
+  - Fixed by: `fix(media): a Confirm whose raw upload vanished while it waited answers 200 or 404` (this commit)
 - **Related branch / PR:** feat/accounts-and-auth
 
 ## What occurred
@@ -24,14 +24,21 @@ S3ImageStorage.java:55-57  read() does not translate NoSuchKeyException (sizeOf(
 ```
 
 ## Evidence
-- **Logs:** n/a (found in review)
-- **Failing test or command:** n/a (found in review)
-- **Stack trace:** n/a
+- **Logs:** the parked Confirm logged `NoSuchKeyException` from `S3ImageStorage.read`
+- **Failing test or command:** `./mvnw -Dit.test=ConfirmRaceIT verify` (new test, written before the fix): both tests failed
+- **Stack trace:** see below
 - **Database state:** n/a
-- **Request / response:** n/a
+- **Request / response:** `POST /api/v1/me/images/{id}/confirm` → 500 (expected 200, and 404 when the cleanup job won)
 - **Screenshots / files:** n/a
 
-Found by code reading during review; not reproduced. `RepeatConfirmIT` passes only because, with the default cap of 2, both Confirms read before either deletes.
+It was found by code reading during the review, then reproduced deterministically. `RepeatConfirmIT` passed only because, with the default cap of 2, both Confirms read before either deleted. `ConfirmRaceIT` sets the cap to 1 and holds the only permit, so the Confirm under test is parked in `ProcessingPermits.acquire` (detected from its thread's stack), after its size check and before its read. While it is parked, the test either plays the other Confirm's effects (flip the row, delete the raw upload) or runs the real cleanup job with the clock moved 25 h on.
+
+```text
+software.amazon.awssdk.services.s3.model.NoSuchKeyException: The specified key does not exist. (Service: S3, Status Code: 404, ...)
+[ERROR] ConfirmRaceIT.anotherConfirmFinishedFirst:110  expected: 200  but was: 500
+[ERROR] ConfirmRaceIT.cleanupJobWonWhileWaiting:134    expected: 404  but was: 500
+[ERROR] Tests run: 2, Failures: 2, Errors: 0, Skipped: 0
+```
 
 ## Root cause
 The missing-object case is handled only at `sizeOf` (time of check), not at `read` (time of use). The permit wait added in 079bb09 makes the gap between them long.
@@ -40,22 +47,53 @@ The missing-object case is handled only at `sizeOf` (time of check), not at `rea
 Medium. A user double-clicking Confirm under load gets a 500, against an explicit P2 story. The error also pollutes error-rate alerting.
 
 ## How we solved it
-Not fixed. Proposed fix: make `ImageStorage.read` return `Optional<byte[]>` (or throw a typed not-found), and on a missing object reuse the `isConfirmed` fallback at :73 (200 if confirmed, otherwise 404/not-uploaded). Write the failing test first: a cap of 1, Confirm A holds the permit via a latch, B waits, A completes, then assert B is 200 with an equal body.
+1. Wrote `ConfirmRaceIT` first and watched both cases fail with 500.
+2. `ImageStorage.read` now returns `Optional<byte[]>`. `S3ImageStorage.read` maps `NoSuchKeyException` to empty, as `sizeOf` already did.
+3. `ConfirmImageService` answers a missing raw upload, whether seen at the size check or at the read, with one helper, `rawUploadMissing`. It re-reads the caller's row:
+   - gone → 404 `MEDIA_IMAGE_NOT_FOUND` (`outcome=gone`)
+   - CONFIRMED → 200 with the same body (`outcome=already-confirmed`)
+   - still PENDING → `MEDIA_IMAGE_NOT_UPLOADED`
+
+   The size-check site used to answer "not uploaded" even when the cleanup job had deleted the row. It now answers 404, which is what ticket 06 asks for.
+4. Added `rawUploadMissing` to the existing `CRLF_INJECTION_LOGS` exclusion for `ConfirmImageService`. It logs only the Image ID and an outcome label.
+
+Rejected: retrying the read, and holding the permit across the size check. Neither removes the window: something else can still delete the object.
 
 ## Code before
 ```java
-byte[] raw = storage.read(rawKey);
+// file: media/internal/service/ConfirmImageService.java
+byte[] raw = storage.read(rawKey);   // NoSuchKeyException escapes -> 500
+
+// file: media/internal/integration/S3ImageStorage.java
+public byte[] read(String key) {
+    return s3.getObjectAsBytes(request -> request.bucket(bucket).key(key)).asByteArray();
+}
 ```
 
 ## Code after
 ```java
-// proposed
-Optional<byte[]> raw = storage.read(rawKey);
-if (raw.isEmpty()) return alreadyConfirmedOrNotUploaded(imageId, started);
+// file: media/internal/service/ConfirmImageService.java
+Optional<byte[]> read = storage.read(rawKey);
+if (read.isEmpty()) {
+    // Deleted while this Confirm waited for a permit (error 0044).
+    return rawUploadMissing(owner, imageId, started);
+}
+byte[] raw = read.get();
+
+// file: media/internal/integration/S3ImageStorage.java
+public Optional<byte[]> read(String key) {
+    try {
+        return Optional.of(s3.getObjectAsBytes(request -> request.bucket(bucket).key(key)).asByteArray());
+    } catch (NoSuchKeyException e) {
+        return Optional.empty();
+    }
+}
 ```
 
 ## Prevention / lessons
 Treat every S3 read after a check as able to miss. Concurrency tests should force the losing interleaving with latches, not rely on timing.
 
 ## Verification
-Not yet verified: open.
+- `./mvnw -Dit.test=ConfirmRaceIT verify` failed before the fix (2 failures, 500s) and passes after it.
+- All 52 media tests pass.
+- Full `./mvnw spotless:apply` then `./mvnw verify`, run in a clean worktree off `HEAD` plus only this fix (the shared checkout had another session's unfinished files, see 0050): BUILD SUCCESS, 308 integration tests, 0 failures, including spotbugs and OpenAPI drift.

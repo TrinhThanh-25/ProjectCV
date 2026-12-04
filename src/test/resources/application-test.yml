@@ -43,3 +43,5 @@ user:
       - bootstrap-parallel@example.com
       - bootstrap-suspended-verify@example.com
       - bootstrap-suspended@example.com
+      - bootstrap-race-grant-first@example.com
+      - bootstrap-race-suspend-first@example.com

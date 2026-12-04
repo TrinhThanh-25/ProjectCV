@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.testsupport;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -25,6 +26,12 @@ public class TestInfrastructure {
     @Primary
     TestClock testClock() {
         return new TestClock();
+    }
+
+    /** Lets a test count the statements a request runs ({@link QueryCounter}). */
+    @Bean
+    static BeanPostProcessor queryCountingDataSource() {
+        return QueryCounter.wrapDataSources();
     }
 
     /** Records outgoing mail instead of opening an SMTP connection. */
