@@ -27,42 +27,42 @@ public final class IdentityDb {
 
     public List<String> sessionIds(String email) {
         return jdbc.query(
-                "select id::text from identity.session where user_id = ?::uuid order by created_at, id",
+                "select id::text from identity.sessions where user_id = ?::uuid order by created_at, id",
                 (rs, row) -> rs.getString(1),
                 userId(email));
     }
 
     public void setSessionExpiry(String sessionId, Instant expiresAt) {
         jdbc.update(
-                "update identity.session set expires_at = ? where id = ?::uuid", Timestamp.from(expiresAt), sessionId);
+                "update identity.sessions set expires_at = ? where id = ?::uuid", Timestamp.from(expiresAt), sessionId);
     }
 
     public void setSessionRevoked(String sessionId, Instant revokedAt) {
         jdbc.update(
-                "update identity.session set revoked_at = ? where id = ?::uuid", Timestamp.from(revokedAt), sessionId);
+                "update identity.sessions set revoked_at = ? where id = ?::uuid", Timestamp.from(revokedAt), sessionId);
     }
 
     public Instant sessionExpiry(String sessionId) {
-        return instant("select expires_at from identity.session where id = ?::uuid", sessionId);
+        return instant("select expires_at from identity.sessions where id = ?::uuid", sessionId);
     }
 
     public Instant sessionLastUsed(String sessionId) {
-        return instant("select last_used_at from identity.session where id = ?::uuid", sessionId);
+        return instant("select last_used_at from identity.sessions where id = ?::uuid", sessionId);
     }
 
     public @Nullable Instant sessionRevokedAt(String sessionId) {
-        return nullableInstant("select revoked_at from identity.session where id = ?::uuid", sessionId);
+        return nullableInstant("select revoked_at from identity.sessions where id = ?::uuid", sessionId);
     }
 
     public boolean sessionExists(String sessionId) {
         Integer count = jdbc.queryForObject(
-                "select count(*) from identity.session where id = ?::uuid", Integer.class, sessionId);
+                "select count(*) from identity.sessions where id = ?::uuid", Integer.class, sessionId);
         return count != null && count > 0;
     }
 
     public int tokenCount(String sessionId) {
         Integer count = jdbc.queryForObject(
-                "select count(*) from identity.refresh_token where session_id = ?::uuid", Integer.class, sessionId);
+                "select count(*) from identity.refresh_tokens where session_id = ?::uuid", Integer.class, sessionId);
         return count == null ? 0 : count;
     }
 
@@ -90,7 +90,7 @@ public final class IdentityDb {
 
     public void grantRole(String email, String role) {
         jdbc.update(
-                "insert into identity.user_role (user_id, role) values (?::uuid, ?) on conflict do nothing",
+                "insert into identity.user_roles (user_id, role) values (?::uuid, ?) on conflict do nothing",
                 userId(email),
                 role);
     }
@@ -98,7 +98,7 @@ public final class IdentityDb {
     /** The User's roles, in alphabetical order. */
     public List<String> roles(String email) {
         return jdbc.query(
-                "select role from identity.user_role where user_id = ?::uuid order by role",
+                "select role from identity.user_roles where user_id = ?::uuid order by role",
                 (rs, row) -> rs.getString(1),
                 userId(email));
     }
@@ -134,7 +134,7 @@ public final class IdentityDb {
     public @Nullable String verificationCodeHash(String email) {
         return jdbc
                 .query(
-                        "select code_hash from identity.email_verification_code where user_id = ?::uuid",
+                        "select code_hash from identity.email_verification_codes where user_id = ?::uuid",
                         (rs, row) -> rs.getString(1),
                         userId(email))
                 .stream()
@@ -145,7 +145,7 @@ public final class IdentityDb {
     /** How many guesses have been counted against the User's Verification code. */
     public int verificationAttempts(String email) {
         Integer attempts = jdbc.queryForObject(
-                "select attempts from identity.email_verification_code where user_id = ?::uuid",
+                "select attempts from identity.email_verification_codes where user_id = ?::uuid",
                 Integer.class,
                 userId(email));
         return attempts == null ? 0 : attempts;
@@ -155,7 +155,7 @@ public final class IdentityDb {
     public @Nullable String resetTokenHash(String email) {
         return jdbc
                 .query(
-                        "select token_hash from identity.password_reset_token where user_id = ?::uuid",
+                        "select token_hash from identity.password_reset_tokens where user_id = ?::uuid",
                         (rs, row) -> rs.getString(1),
                         userId(email))
                 .stream()
@@ -182,14 +182,14 @@ public final class IdentityDb {
     public String insertSession(String userId, Instant expiresAt, @Nullable Instant revokedAt) {
         String id = java.util.UUID.randomUUID().toString();
         jdbc.update(
-                "insert into identity.session (id, user_id, last_used_at, expires_at, revoked_at, created_at, updated_at,"
+                "insert into identity.sessions (id, user_id, last_used_at, expires_at, revoked_at, created_at, updated_at,"
                         + " version) values (?::uuid, ?::uuid, now(), ?, ?, now(), now(), 0)",
                 id,
                 userId,
                 Timestamp.from(expiresAt),
                 revokedAt == null ? null : Timestamp.from(revokedAt));
         jdbc.update(
-                "insert into identity.refresh_token (id, session_id, token_hash, created_at, updated_at)"
+                "insert into identity.refresh_tokens (id, session_id, token_hash, created_at, updated_at)"
                         + " values (?::uuid, ?::uuid, ?, now(), now())",
                 java.util.UUID.randomUUID().toString(),
                 id,

@@ -21,7 +21,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
  * written and consumed by the atomic statements of the repository, so this entity is only read.
  */
 @Entity
-@Table(schema = "identity", name = "password_reset_token")
+@Table(schema = "identity", name = "password_reset_tokens")
 @EntityListeners(AuditingEntityListener.class)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

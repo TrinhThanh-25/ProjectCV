@@ -4,12 +4,12 @@
 -- is qualified.
 CREATE SCHEMA IF NOT EXISTS notification;
 
-CREATE TABLE notification.recipient
+CREATE TABLE notification.recipients
 (
     user_id      uuid         NOT NULL,
     email        varchar(254) NOT NULL,
     display_name varchar(100) NOT NULL,
     created_at   timestamptz  NOT NULL,
     updated_at   timestamptz  NOT NULL,
-    CONSTRAINT pk_recipient_user_id PRIMARY KEY (user_id)
+    CONSTRAINT pk_recipients_user_id PRIMARY KEY (user_id)
 );

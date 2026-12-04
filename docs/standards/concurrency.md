@@ -27,7 +27,7 @@ Every hot spot below MUST have a concurrency integration test: N parallel thread
 ## Vouchers
 
 - The usage limit is enforced with a conditional UPDATE on the counter (`used < max`).
-- The per-user limit is enforced with a unique constraint on `voucher_redemption(voucher_id, user_id)`. The violation is mapped to a domain error.
+- The per-user limit is enforced with a unique constraint on `voucher_redemptions(voucher_id, user_id)`. The violation is mapped to a domain error.
 
 ## Order state transitions
 
@@ -39,7 +39,7 @@ Every hot spot below MUST have a concurrency integration test: N parallel thread
 ## Idempotent requests
 
 - The `Idempotency-Key` header is required on `POST /checkout` and on payment initiation.
-- Stored in `idempotency_key(key, user_id, request_hash, status, response, expires_at)`, with a TTL of 24 hours.
+- Stored in `idempotency_keys(key, user_id, request_hash, status, response, expires_at)`, with a TTL of 24 hours.
 - Responses by case:
 
   | Case | Response |

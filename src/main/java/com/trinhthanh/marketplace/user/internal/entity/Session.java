@@ -26,7 +26,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
  * race (two refreshes with one token) resolve in the database and not in memory.
  */
 @Entity
-@Table(schema = "identity", name = "session")
+@Table(schema = "identity", name = "sessions")
 @EntityListeners(AuditingEntityListener.class)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

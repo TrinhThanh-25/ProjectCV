@@ -19,7 +19,7 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
-            insert into identity.password_reset_token (id, user_id, token_hash, expires_at, created_at, updated_at)
+            insert into identity.password_reset_tokens (id, user_id, token_hash, expires_at, created_at, updated_at)
             values (:id, :userId, :hash, :expiresAt, :now, :now)
             on conflict (user_id) do update
             set token_hash = excluded.token_hash, expires_at = excluded.expires_at, updated_at = excluded.updated_at
@@ -36,7 +36,7 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
      * submits of one link cannot both succeed.
      */
     @Query(value = """
-            delete from identity.password_reset_token
+            delete from identity.password_reset_tokens
             where token_hash = :hash and expires_at > :now
             returning user_id
             """, nativeQuery = true)
@@ -49,9 +49,9 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
     @Transactional
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
-            delete from identity.password_reset_token
+            delete from identity.password_reset_tokens
             where id in (
-                select id from identity.password_reset_token
+                select id from identity.password_reset_tokens
                 where expires_at < :cutoff
                 order by id
                 limit :batchSize

@@ -47,7 +47,7 @@ class RecipientDirectoryModuleIT {
 
     private List<Map<String, @Nullable Object>> rowsOf(UserId userId) {
         return jdbc.queryForList(
-                "select email, display_name from notification.recipient where user_id = ?", userId.value());
+                "select email, display_name from notification.recipients where user_id = ?", userId.value());
     }
 
     /** Completed publications are deleted (ADR-0026), so none left for the email means every listener has finished. */

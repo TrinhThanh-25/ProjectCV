@@ -23,7 +23,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
  * their own repository and not through a collection on the Session.
  */
 @Entity
-@Table(schema = "identity", name = "refresh_token")
+@Table(schema = "identity", name = "refresh_tokens")
 @EntityListeners(AuditingEntityListener.class)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

@@ -17,7 +17,7 @@ public interface RecipientRepository extends JpaRepository<Recipient, UUID> {
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
-            insert into notification.recipient (user_id, email, display_name, created_at, updated_at)
+            insert into notification.recipients (user_id, email, display_name, created_at, updated_at)
             values (:userId, :email, :displayName, :now, :now)
             on conflict (user_id) do update
             set email = excluded.email, display_name = excluded.display_name, updated_at = excluded.updated_at

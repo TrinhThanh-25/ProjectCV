@@ -59,7 +59,7 @@ public class User {
 
     @Getter(AccessLevel.NONE)
     @ElementCollection
-    @CollectionTable(schema = "identity", name = "user_role", joinColumns = @JoinColumn(name = "user_id"))
+    @CollectionTable(schema = "identity", name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "role", nullable = false)
     @Enumerated(EnumType.STRING)
     private Set<Role> roles = EnumSet.noneOf(Role.class);
