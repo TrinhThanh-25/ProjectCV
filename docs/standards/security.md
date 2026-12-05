@@ -13,6 +13,7 @@ Rationale:
 - Signed with RS256 and verified by Spring `oauth2-resource-server`. *(review)*
 - Carries a `kid` header so keys can be rotated. *(review)*
 - Claims: `sub` (User ID), `roles`, `sid` (the Session), `iss`, `iat`, `exp`. No email or other PII. *(auto: `JwtAccessTokenIssuerTest`)*
+- The decoder requires `iss` to equal the configured issuer under every profile, and refuses a token with none. The issuer is `marketplace.security.jwt.issuer`. It defaults to `marketplace` outside `prod`, and under `prod` the application does not start without it. *(auto: `KidJwtDecoderTest`, `JwtIssuerProfileTest`)*
 - The current Session is read from `sid`, because the refresh cookie never reaches logout, password change or the sessions list. *(review)*
 - Revocation is not checked per request: an access token, including a suspended User's, stays valid until it expires. This is an accepted risk. *(review)*
 
@@ -65,7 +66,7 @@ Rationale:
 
 ## Abuse protection
 
-- Bucket4j rate limits (in memory, single instance), per IP and per account. Values are configuration properties. A hit returns 429 `RATE_LIMITED` with `Retry-After`. *(config: `marketplace.rate-limit`; auto: `AuthRateLimitIT`, `PasswordResetRateLimitIT`, `VerificationSendRateLimitIT`, `SlotRateLimitIT`)*
+- Bucket4j rate limits (in memory, single instance), per IP and per account. Values are configuration properties. A hit returns 429 `RATE_LIMITED` with `Retry-After`. *(config: `marketplace.rate-limit`; auto: `AuthRateLimitIT`, `PasswordResetRateLimitIT`, `VerificationSendRateLimitIT`, `SlotRateLimitIT`, `GoogleRateLimitIT`)*
 
   | Endpoint | Per IP | Per account |
   |---|---|---|
@@ -76,7 +77,9 @@ Rationale:
   | password reset submit | 20 / hour | — |
   | send Verification code (including the one sent at register) | 20 / hour | 1 / minute and 5 / hour per User |
   | request an Image upload slot | — | 30 / hour per User |
+  | Google sign-in (ID-token exchange) | 20 / minute | — |
 
+- The Google sign-in limit is checked before the ID token is, so a rejected token uses up the allowance as well. It is per IP only, because the account is unknown until the token is verified. *(auto: `GoogleRateLimitIT`)*
 - A wrong Verification code needs no separate limit: 5 wrong attempts burn the code, and a new one costs a send. *(review)*
 - Admin endpoints have no rate limits. *(review)*
 - Per-IP limits key on `request.getRemoteAddr()`. Tomcat's `RemoteIpValve` takes the client from `X-Forwarded-For` only when the peer is an internal proxy (loopback and private ranges), so a client cannot choose its own IP. *(config: `server.tomcat.remoteip`)*

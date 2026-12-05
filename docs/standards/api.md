@@ -43,7 +43,7 @@ Rationale: [ADR-0019](../adr/0019-error-code-is-the-problem-identity.md), [ADR-0
   - `type` is always `about:blank`, `title` is the HTTP status phrase, and `detail` is the English message ([ADR-0019](../adr/0019-error-code-is-the-problem-identity.md)). *(auto: `ProblemDetailsAdviceTest`)*
   - `code` is a stable, machine-readable error code and the only problem identity. Every error response carries one, including framework and `platform` errors. *(auto: `ProblemDetailsAdviceTest`, `SecurityFilterChainIT`)*
   - `errors[]` lists field validation failures.
-  - `traceId` is the current trace ID.
+  - `traceId` is the current trace ID, when the request has one. It is present on every response once tracing is built ([delivery.md](delivery.md#planned)).
 - Messages are in English. Clients localise by `code`. *(review)*
 - One global `@RestControllerAdvice` maps exceptions to Problem Details. *(review)*
 

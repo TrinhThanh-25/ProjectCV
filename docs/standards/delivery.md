@@ -32,7 +32,7 @@ Nightly: PIT mutation testing, for information (`nightly-pit.yml`, [testing.md](
 
 - PostgreSQL 18 runs in Docker Compose, not RDS. *(review)*
 - Local Compose and Testcontainers use the same pinned `postgres:18.x` image. *(auto: `PostgresImagePinTest`)*
-- Every Problem Details response carries `traceId`. *(auto: `ProblemDetailsAdviceTest`)*
+- A Problem Details response carries `traceId` when the request has a trace ID in the MDC key `traceId`, and omits it otherwise. Nothing fills that key yet ([Planned](#planned)). *(auto: `ProblemDetailsAdviceTest`)*
 
 ## Environments
 
@@ -64,7 +64,7 @@ None of this is built yet. Each rule moves up in the commit that builds it.
 - **Reverse proxy:** Caddy handles TLS and edge rate limits, see [security.md](security.md#planned).
 - **Backups:** a nightly `pg_dump` to S3, kept for 14 days. The restore procedure is documented in a runbook and tested.
 - **Logs:** structured JSON (`logging.structured.format.console=ecs`), shipped to CloudWatch Logs through the Docker `awslogs` driver.
-- **Tracing:** Micrometer Tracing (OpenTelemetry), so every log line carries `traceId`.
+- **Tracing:** Micrometer Tracing (OpenTelemetry), so every log line carries `traceId` and every Problem Details response carries it, with a test that requires the field on every error response.
 - **Metrics:** Prometheus metrics are exposed on the management port. No metrics backend for now.
 - **Local MoMo sandbox** in the `local` profile.
 - **Demo data seeder:** fills the planning dataset (1,500 products, 4,500 variants, 1,000 users, 5,000 orders) under a separate `demo` profile, run as `local,demo`, so a plain `local` start seeds nothing. It never runs in `prod` ([ADR-0015](../adr/0015-demo-seeder-module.md)).
