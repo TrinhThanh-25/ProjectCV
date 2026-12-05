@@ -4,7 +4,10 @@
  * (architecture.md#modules).
  */
 @NullMarked
-@ApplicationModule(id = "notification", displayName = "Notification")
+@ApplicationModule(
+        id = "notification",
+        displayName = "Notification",
+        allowedDependencies = {"shared", "user::events"})
 package com.trinhthanh.marketplace.notification;
 
 import org.jspecify.annotations.NullMarked;
