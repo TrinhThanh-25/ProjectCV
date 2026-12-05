@@ -12,14 +12,14 @@ import java.util.UUID;
  * @param requiredHeaders the exact headers the PUT must send
  * @param expiresAt when {@code uploadUrl} stops working
  */
-public record UploadSlot(UUID imageId, String uploadUrl, Map<String, String> requiredHeaders, Instant expiresAt) {
+public record UploadSlotView(UUID imageId, String uploadUrl, Map<String, String> requiredHeaders, Instant expiresAt) {
 
-    public UploadSlot {
+    public UploadSlotView {
         requiredHeaders = Map.copyOf(requiredHeaders);
     }
 
     @Override
     public String toString() {
-        return "UploadSlot[imageId=" + imageId + "]";
+        return "UploadSlotView[imageId=" + imageId + "]";
     }
 }

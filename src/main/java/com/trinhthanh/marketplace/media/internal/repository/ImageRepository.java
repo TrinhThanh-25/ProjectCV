@@ -31,11 +31,15 @@ public interface ImageRepository extends JpaRepository<Image, UUID> {
             update Image i
             set i.status = com.trinhthanh.marketplace.media.internal.entity.ImageStatus.CONFIRMED,
                 i.width = :width, i.height = :height, i.confirmedAt = :now, i.updatedAt = :now,
-                i.version = i.version + 1
+                i.updatedBy = :by, i.version = i.version + 1
             where i.id = :id and i.status = com.trinhthanh.marketplace.media.internal.entity.ImageStatus.PENDING
             """)
     int confirm(
-            @Param("id") UUID id, @Param("width") int width, @Param("height") int height, @Param("now") Instant now);
+            @Param("id") UUID id,
+            @Param("width") int width,
+            @Param("height") int height,
+            @Param("now") Instant now,
+            @Param("by") UUID by);
 
     /** Deletes a PENDING Image. A CONFIRMED one is never deleted. Returns how many rows went. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)

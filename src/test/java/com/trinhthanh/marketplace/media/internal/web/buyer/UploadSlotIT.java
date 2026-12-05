@@ -96,14 +96,15 @@ class UploadSlotIT {
     }
 
     @Test
-    @DisplayName("a slot request returns 201 with a Location, a presigned URL, the exact headers and an expiry")
+    @DisplayName("a slot request returns 201 with no Location, a presigned URL, the exact headers and an expiry")
     void slotRequestAnswersWithTheUploadDetails() throws Exception {
         Tokens tokens = AuthSupport.registerMobile(mvc);
 
         MockHttpServletResponse response = requestSlot(tokens, "image/png", 1234);
 
         String id = imageId(response);
-        assertThat(response.getHeader(HttpHeaders.LOCATION)).isEqualTo("/api/v1/me/images/" + id);
+        // no GET exists for an Image, so a Location would point at a 404 (api.md#methods-and-status-codes)
+        assertThat(response.getHeader(HttpHeaders.LOCATION)).isNull();
         String body = response.getContentAsString();
         assertThat((String) JsonPath.read(body, "$.uploadUrl"))
                 .contains("/pending/")

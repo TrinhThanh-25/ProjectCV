@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.media.internal.web.buyer;
 
+import com.trinhthanh.marketplace.media.internal.service.UploadSlotView;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
@@ -13,6 +14,11 @@ public record UploadSlotResponse(
 
     public UploadSlotResponse {
         requiredHeaders = Map.copyOf(requiredHeaders);
+    }
+
+    /** The response for a slot the service issued. */
+    public static UploadSlotResponse from(UploadSlotView slot) {
+        return new UploadSlotResponse(slot.imageId(), slot.uploadUrl(), slot.requiredHeaders(), slot.expiresAt());
     }
 
     @Override

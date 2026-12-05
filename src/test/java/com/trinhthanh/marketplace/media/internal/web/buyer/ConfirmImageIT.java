@@ -22,6 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -34,11 +35,13 @@ class ConfirmImageIT {
     private final MockMvc mvc;
     private final ImageUploads uploads;
     private final ImageUrls imageUrls;
+    private final JdbcTemplate jdbc;
 
-    ConfirmImageIT(MockMvc mvc, ImageUrls imageUrls) {
+    ConfirmImageIT(MockMvc mvc, ImageUrls imageUrls, JdbcTemplate jdbc) {
         this.mvc = mvc;
         this.uploads = new ImageUploads(mvc);
         this.imageUrls = imageUrls;
+        this.jdbc = jdbc;
     }
 
     private UUID upload(Tokens tokens, String contentType, byte[] file) throws Exception {
@@ -85,6 +88,23 @@ class ConfirmImageIT {
             assertThat(webp.longEdge()).isEqualTo(entry.getValue());
             assertThat(webp.carriesMetadata()).isFalse();
         }
+    }
+
+    @Test
+    @DisplayName("Confirm records the confirming User as updated_by, like every other write of the row")
+    void confirmRecordsUpdatedBy() throws Exception {
+        // given
+        Tokens tokens = AuthSupport.registerMobile(mvc);
+        UUID id = upload(tokens, "image/png", ImageFixtures.png(400, 300));
+        jdbc.update("update media.images set updated_by = null where id = ?", id);
+
+        // when
+        confirm(tokens, id);
+
+        // then
+        assertThat(jdbc.queryForObject(
+                        "select updated_by = owner_id from media.images where id = ?", Boolean.class, id))
+                .isTrue();
     }
 
     @Test

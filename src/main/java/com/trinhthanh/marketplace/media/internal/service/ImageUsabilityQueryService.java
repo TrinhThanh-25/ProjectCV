@@ -12,11 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 /** Answers other modules' question whether Images may be attached ({@link MediaApi}). */
 @Service
 @Transactional(readOnly = true)
-public class ImageUsabilityService implements MediaApi {
+public class ImageUsabilityQueryService implements MediaApi {
 
     private final ImageRepository images;
 
-    public ImageUsabilityService(ImageRepository images) {
+    public ImageUsabilityQueryService(ImageRepository images) {
         this.images = images;
     }
 

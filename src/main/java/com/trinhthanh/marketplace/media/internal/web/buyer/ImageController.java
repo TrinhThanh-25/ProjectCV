@@ -1,14 +1,14 @@
 package com.trinhthanh.marketplace.media.internal.web.buyer;
 
 import com.trinhthanh.marketplace.media.internal.service.ConfirmImageService;
-import com.trinhthanh.marketplace.media.internal.service.UploadSlot;
 import com.trinhthanh.marketplace.media.internal.service.UploadSlotService;
+import com.trinhthanh.marketplace.media.internal.service.UploadSlotView;
 import com.trinhthanh.marketplace.shared.image.ImageResponse;
 import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
-import java.net.URI;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,10 +34,9 @@ class ImageController {
     @PostMapping
     @ApiResponse(responseCode = "201", description = "A PENDING Image and the presigned URL to PUT its file to")
     ResponseEntity<UploadSlotResponse> requestSlot(@Valid @RequestBody UploadSlotRequest request) {
-        UploadSlot slot = slots.issue(currentUser.id(), request.contentType(), Math.toIntExact(request.sizeBytes()));
-        return ResponseEntity.created(URI.create("/api/v1/me/images/" + slot.imageId()))
-                .body(new UploadSlotResponse(
-                        slot.imageId(), slot.uploadUrl(), slot.requiredHeaders(), slot.expiresAt()));
+        UploadSlotView slot =
+                slots.issue(currentUser.id(), request.contentType(), Math.toIntExact(request.sizeBytes()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(UploadSlotResponse.from(slot));
     }
 
     @PostMapping("/{id}/confirm")

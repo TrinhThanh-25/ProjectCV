@@ -39,12 +39,12 @@ public class UploadSlotService {
         this.presignTtl = settings.presignTtl();
     }
 
-    public UploadSlot issue(UserId owner, String contentType, int sizeBytes) {
+    public UploadSlotView issue(UserId owner, String contentType, int sizeBytes) {
         rateLimits.check(SLOT_LIMIT, owner.value().toString());
         UUID imageId = pendingImages.register(owner.value(), contentType, sizeBytes);
         Instant expiresAt = clock.instant().plus(presignTtl);
         PresignedUpload upload =
                 storage.presignUpload(ImageKeys.pending(owner.value(), imageId), contentType, sizeBytes, presignTtl);
-        return new UploadSlot(imageId, upload.url(), upload.requiredHeaders(), expiresAt);
+        return new UploadSlotView(imageId, upload.url(), upload.requiredHeaders(), expiresAt);
     }
 }

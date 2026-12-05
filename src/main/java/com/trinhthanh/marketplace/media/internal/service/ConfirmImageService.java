@@ -73,12 +73,9 @@ public class ConfirmImageService {
             return rawUploadMissing(owner, imageId, started);
         }
 
-        try {
-            permits.acquire();
-        } catch (DomainException e) {
-            log.info("Confirm image={} outcome=busy processingMs={}", imageId, elapsedMs(started));
-            throw e;
-        }
+        // A busy server throws MEDIA_PROCESSING_BUSY with a Retry-After. The client sees it, and this method does not
+        // log it as well (code-quality.md#logging).
+        permits.acquire();
         ImageDimensions dimensions;
         ProcessedImage processed;
         try {
@@ -113,7 +110,8 @@ public class ConfirmImageService {
         for (ImageSize size : ImageSize.values()) {
             storage.write(ImageKeys.image(imageId, size), WEBP, processed.bytes(size));
         }
-        if (!records.markConfirmed(imageId, dimensions.width(), dimensions.height()) && !records.isConfirmed(imageId)) {
+        if (!records.markConfirmed(imageId, dimensions.width(), dimensions.height(), owner.value())
+                && !records.isConfirmed(imageId)) {
             // The cleanup job deleted the row first: the sizes just written belong to no Image.
             for (ImageSize size : ImageSize.values()) {
                 storage.delete(ImageKeys.image(imageId, size));

@@ -40,10 +40,13 @@ class ImageRecords {
                 .orElse(false);
     }
 
-    /** Flips PENDING to CONFIRMED. False if the Image was not PENDING any more. */
+    /**
+     * Flips PENDING to CONFIRMED, recording {@code confirmedBy} as {@code updated_by} like the auditing of an entity
+     * save would (persistence.md#tables-and-columns). False if the Image was not PENDING any more.
+     */
     @Transactional
-    boolean markConfirmed(UUID imageId, int width, int height) {
-        return images.confirm(imageId, width, height, clock.instant()) == 1;
+    boolean markConfirmed(UUID imageId, int width, int height, UUID confirmedBy) {
+        return images.confirm(imageId, width, height, clock.instant(), confirmedBy) == 1;
     }
 
     /** Deletes the row of a PENDING Image. */
