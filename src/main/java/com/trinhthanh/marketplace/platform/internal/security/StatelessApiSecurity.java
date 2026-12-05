@@ -49,7 +49,7 @@ public final class StatelessApiSecurity implements ApiSecurity {
      * to the refresh endpoint, whose response a cross-site page cannot read (see the {@code user} module's chain).
      */
     public static HttpSecurity stateless(HttpSecurity http) {
-        return http.csrf(AbstractHttpConfigurer::disable) // NOSONAR: stateless bearer-token API, see above
+        return http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
     }
 

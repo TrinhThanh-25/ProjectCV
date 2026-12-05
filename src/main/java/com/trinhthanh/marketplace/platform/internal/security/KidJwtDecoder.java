@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import org.jspecify.annotations.Nullable;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
@@ -34,7 +33,11 @@ public final class KidJwtDecoder implements JwtDecoder {
 
     private final Map<String, JwtDecoder> decoders;
 
-    public KidJwtDecoder(Map<String, RSAPublicKey> keysByKid, @Nullable String issuer, Clock clock) {
+    /**
+     * @param issuer the {@code iss} every token must carry, as {@link JwtAccessTokenIssuer#resolveIssuer} resolved it,
+     *     so no profile accepts a token of another issuer
+     */
+    public KidJwtDecoder(Map<String, RSAPublicKey> keysByKid, String issuer, Clock clock) {
         Map<String, JwtDecoder> built = new TreeMap<>();
         keysByKid.forEach((kid, key) -> built.put(kid, decoderFor(key, issuer, clock)));
         this.decoders = Map.copyOf(built);
@@ -74,7 +77,7 @@ public final class KidJwtDecoder implements JwtDecoder {
                 : OAuth2TokenValidatorResult.success();
     }
 
-    private static JwtDecoder decoderFor(RSAPublicKey key, @Nullable String issuer, Clock clock) {
+    private static JwtDecoder decoderFor(RSAPublicKey key, String issuer, Clock clock) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(key)
                 .signatureAlgorithm(SignatureAlgorithm.RS256)
                 .build();
@@ -84,9 +87,7 @@ public final class KidJwtDecoder implements JwtDecoder {
         // JwtTimestampValidator skips a token with no exp, which would then never expire (security.md: 15 minutes).
         validators.add(KidJwtDecoder::requireExpiry);
         validators.add(timestamps);
-        if (issuer != null && !issuer.isBlank()) {
-            validators.add(new JwtIssuerValidator(issuer));
-        }
+        validators.add(new JwtIssuerValidator(issuer));
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(validators));
         return decoder;
     }

@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.platform.internal.config;
 
 import com.trinhthanh.marketplace.platform.ApiSecurity;
+import com.trinhthanh.marketplace.platform.internal.security.JwtAccessTokenIssuer;
 import com.trinhthanh.marketplace.platform.internal.security.JwtKeyRing;
 import com.trinhthanh.marketplace.platform.internal.security.KidJwtDecoder;
 import com.trinhthanh.marketplace.platform.internal.security.ProblemSecurityHandlers;
@@ -111,8 +112,10 @@ class SecurityConfiguration {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(JwtKeyRing keys, JwtProperties properties, Clock clock) {
-        return new KidJwtDecoder(keys.verificationKeys(), properties.issuer(), clock);
+    JwtDecoder jwtDecoder(JwtKeyRing keys, JwtProperties properties, Clock clock, Environment environment) {
+        String issuer = JwtAccessTokenIssuer.resolveIssuer(
+                properties.issuer(), environment.acceptsProfiles(Profiles.of("prod")));
+        return new KidJwtDecoder(keys.verificationKeys(), issuer, clock);
     }
 
     @Bean

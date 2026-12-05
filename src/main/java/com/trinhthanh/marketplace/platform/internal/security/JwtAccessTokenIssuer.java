@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -40,6 +41,24 @@ public final class JwtAccessTokenIssuer implements AccessTokenApi {
         String configured = properties.issuer();
         this.issuer = configured == null || configured.isBlank() ? DEFAULT_ISSUER : configured;
         this.clock = clock;
+    }
+
+    /**
+     * The {@code iss} that tokens carry and the decoder requires. Under {@code prod} it must be configured, so the
+     * application refuses to start rather than trust a default. Everywhere else it falls back to
+     * {@value #DEFAULT_ISSUER}.
+     *
+     * @throws IllegalStateException under {@code prod} when {@code configured} is null or blank
+     */
+    public static String resolveIssuer(@Nullable String configured, boolean production) {
+        if (configured != null && !configured.isBlank()) {
+            return configured;
+        }
+        if (production) {
+            throw new IllegalStateException(
+                    "marketplace.security.jwt.issuer must be set under the prod profile (security.md#access-token)");
+        }
+        return DEFAULT_ISSUER;
     }
 
     @Override
