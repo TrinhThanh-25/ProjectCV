@@ -23,8 +23,6 @@
         <!-- Versions not managed by Spring Boot 4.2.0 (ticket 03 version set). -->
         <spring-modulith.version>2.2.0</spring-modulith.version>
         <springdoc.version>3.2.1</springdoc.version>
-        <mapstruct.version>1.6.3</mapstruct.version>
-        <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
         <error-prone.version>2.53.0</error-prone.version>
         <nullaway.version>0.14.4</nullaway.version>
         <archunit.version>1.5.1</archunit.version>
@@ -135,11 +133,6 @@
             <artifactId>lombok</artifactId>
             <optional>true</optional>
         </dependency>
-        <dependency>
-            <groupId>org.mapstruct</groupId>
-            <artifactId>mapstruct</artifactId>
-            <version>${mapstruct.version}</version>
-        </dependency>
 
         <!-- Local development: starts compose.yaml -->
         <dependency>
@@ -195,6 +188,26 @@
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>require-jdk-25</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[25,26)</version>
+                                    <message>The build needs JDK 25. Set JAVA_HOME to a JDK 25 (error 0006).</message>
+                                </requireJavaVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
                     <release>${java.version}</release>
@@ -225,16 +238,6 @@
                             <groupId>org.projectlombok</groupId>
                             <artifactId>lombok</artifactId>
                             <version>${lombok.version}</version>
-                        </path>
-                        <path>
-                            <groupId>org.mapstruct</groupId>
-                            <artifactId>mapstruct-processor</artifactId>
-                            <version>${mapstruct.version}</version>
-                        </path>
-                        <path>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok-mapstruct-binding</artifactId>
-                            <version>${lombok-mapstruct-binding.version}</version>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
@@ -318,7 +321,7 @@
                 <version>${jacoco.version}</version>
                 <configuration>
                     <excludes>
-                        <!-- testing.md#gates: config and DTO packages are excluded; the main class only boots Spring. -->
+                        <!-- testing.md#gates: config and DTO packages and the entry-point class (framework startup only) are excluded. -->
                         <exclude>com/trinhthanh/marketplace/MarketplaceApplication.class</exclude>
                         <exclude>com/trinhthanh/marketplace/*/internal/config/**</exclude>
                         <exclude>com/trinhthanh/marketplace/*/internal/web/**/*Request.class</exclude>
@@ -441,9 +444,10 @@
                         </dependencies>
                         <configuration>
                             <targetClasses>
-                                <param>com.trinhthanh.marketplace.order.internal.entity.*</param>
-                                <param>com.trinhthanh.marketplace.inventory.internal.entity.*</param>
-                                <param>com.trinhthanh.marketplace.promotion.internal.entity.*</param>
+                                <param>com.trinhthanh.marketplace.user.internal.entity.*</param>
+                                <param>com.trinhthanh.marketplace.user.internal.service.*</param>
+                                <param>com.trinhthanh.marketplace.media.internal.entity.*</param>
+                                <param>com.trinhthanh.marketplace.media.internal.service.*</param>
                             </targetClasses>
                             <targetTests>
                                 <param>com.trinhthanh.marketplace.*Test</param>
@@ -456,7 +460,7 @@
                                 <param>XML</param>
                             </outputFormats>
                             <timestampedReports>false</timestampedReports>
-                            <!-- The target modules are born with later features; an empty run must not fail. -->
+                            <!-- Later modules (order, inventory, promotion) add their packages when they exist; an empty run must not fail. -->
                             <failWhenNoMutations>false</failWhenNoMutations>
                         </configuration>
                     </plugin>

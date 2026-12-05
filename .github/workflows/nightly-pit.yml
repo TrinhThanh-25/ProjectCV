@@ -1,4 +1,4 @@
-# Nightly mutation testing on the order, inventory and promotion domain packages (testing.md#gates).
+# Nightly mutation testing on the entity and service packages of the user and media modules (testing.md#gates).
 # Reported, never blocking.
 name: Nightly PIT
 
