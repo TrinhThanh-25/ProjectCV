@@ -3,10 +3,12 @@ package com.trinhthanh.marketplace.platform.internal.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.sql.DataSource;
 import net.javacrumbs.shedlock.core.LockConfiguration;
@@ -37,14 +39,28 @@ class PlatformSchemaIT {
 
         static final AtomicReference<String> RECEIVED = new AtomicReference<>();
 
+        /** How many incomplete publications of the event the registry held while its listener ran. */
+        static final AtomicInteger INCOMPLETE_WHILE_RUNNING = new AtomicInteger(-1);
+
         @Bean
-        Listener pingListener() {
-            return new Listener();
+        Listener pingListener(JdbcTemplate jdbc) {
+            return new Listener(jdbc);
         }
 
         static class Listener {
+            private final JdbcTemplate jdbc;
+
+            Listener(JdbcTemplate jdbc) {
+                this.jdbc = jdbc;
+            }
+
             @ApplicationModuleListener
             void on(PingEvent event) {
+                INCOMPLETE_WHILE_RUNNING.set(Objects.requireNonNull(jdbc.queryForObject(
+                        "select count(*) from platform.event_publication"
+                                + " where completion_date is null and serialized_event like ?",
+                        Integer.class,
+                        "%\"" + event.id() + "\"%")));
                 RECEIVED.set(event.id());
             }
         }
@@ -114,7 +130,7 @@ class PlatformSchemaIT {
     }
 
     @Test
-    @DisplayName("A published event is recorded in the registry and marked completed once its listener has run")
+    @DisplayName("A published event is recorded in the registry while its listener runs, and deleted once it completes")
     void eventPublicationRegistryWorks() {
         // given
         new TransactionTemplate(transactions)
@@ -123,9 +139,13 @@ class PlatformSchemaIT {
         // when / then
         Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
             assertThat(Listening.RECEIVED.get()).isEqualTo("ping-1");
-            Integer completed = jdbc.queryForObject(
-                    "select count(*) from platform.event_publication where completion_date is not null", Integer.class);
-            assertThat(completed).isPositive();
+            assertThat(Listening.INCOMPLETE_WHILE_RUNNING.get()).isEqualTo(1);
+            // completion-mode: delete (ADR-0026): a completed publication leaves no row behind
+            Integer remaining = jdbc.queryForObject(
+                    "select count(*) from platform.event_publication where serialized_event like ?",
+                    Integer.class,
+                    "%\"ping-1\"%");
+            assertThat(remaining).isZero();
         });
     }
 
@@ -140,7 +160,7 @@ class PlatformSchemaIT {
                         .usingDbTime()
                         .build());
         LockConfiguration job =
-                new LockConfiguration(Instant.now(), "nightly-job", Duration.ofMinutes(5), Duration.ZERO);
+                new LockConfiguration(TestInfrastructure.NOW, "nightly-job", Duration.ofMinutes(5), Duration.ZERO);
 
         // when
         Optional<SimpleLock> first = provider.lock(job);

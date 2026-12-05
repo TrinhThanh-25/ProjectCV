@@ -1,58 +1,73 @@
 # Concurrency standards
 
-The database is the source of truth for every business invariant. In-JVM locks never guard one. *(review)*
+Rationale: [ADR-0008](../adr/0008-database-enforced-concurrency-control.md), [ADR-0029](../adr/0029-conditional-updates-carry-their-guard.md).
 
-Rationale: [ADR-0008](../adr/0008-database-enforced-concurrency-control.md).
+- The database is the source of truth for every business invariant. In-JVM locks never guard one. *(review)*
+- Every contended write path has a race test against real Postgres ([testing.md](testing.md#required-tests)), and a ticket lists its contended write paths ([specs.md](specs.md#tickets)). *(review)*
 
-Every hot spot below MUST have a concurrency integration test: N parallel threads against real Postgres, asserting the invariant. See [testing.md](testing.md).
+## Conditional updates
 
-## Inventory
+- A write that is allowed only while a condition holds carries that condition in its own `WHERE` clause, or locks the row first, whenever a concurrent write can change the condition. *(review)*
+- A check on an entity loaded earlier only picks the error response. It never replaces the guard in the write. *(review)*
+- The UPDATE's row count decides whether the write happened. *(review)*
 
-- Reserve stock with an atomic conditional UPDATE. A row count of 0 means insufficient stock:
+## Optimistic locking
+
+- Every aggregate root carries `@Version` ([persistence.md](persistence.md#tables-and-columns)). *(review)*
+- An optimistic-lock conflict returns 409 `CONCURRENT_MODIFICATION`. *(auto: `ProblemDetailsAdviceTest`, `SecurityFilterChainIT`)*
+- Only system actors retry a conflict automatically. A user action is never retried. *(review)*
+
+## Duplicate delivery
+
+- State-machine transitions are idempotent: `PAID` → `PAID` is a no-op. *(review)*
+- Event listeners are idempotent ([architecture.md](architecture.md#cross-module-communication)). *(review)*
+
+## Scheduled jobs
+
+- Every `@Scheduled` job is guarded by ShedLock (Postgres provider). *(review)*
+- A job that claims rows and then works on them one by one claims them with `FOR UPDATE SKIP LOCKED`. *(review)*
+- A job that does its work in one set-based statement needs no claim. *(review)*
+
+## Planned
+
+These apply when the module or setting exists. None does yet.
+
+### Inventory
+
+- Stock is reserved with an atomic conditional UPDATE, and a row count of 0 means insufficient stock:
   ```sql
-  UPDATE stock SET available = available - :q, reserved = reserved + :q
+  UPDATE stocks SET available = available - :q, reserved = reserved + :q
   WHERE variant_id = :v AND available >= :q
   ```
-- Multi-variant reservations update rows in ascending variant-ID order, to avoid deadlocks.
-- Reservations are rows (`reservation(checkout_id, variant_id, qty, expires_at, status)`), released or committed by ID.
+- A multi-variant reservation updates rows in ascending variant-ID order, to avoid deadlocks.
+- Reservations are rows (`reservations(checkout_id, variant_id, qty, expires_at, status)`), released or committed by ID.
 - Invariant under test: stock is never oversold and `available` never goes negative.
 
-## Vouchers
+### Vouchers
 
-- The usage limit is enforced with a conditional UPDATE on the counter (`used < max`).
-- The per-user limit is enforced with a unique constraint on `voucher_redemption(voucher_id, user_id)`. The violation is mapped to a domain error.
+- The usage limit is a conditional UPDATE on the counter (`used < max`).
+- The per-user limit is a unique constraint on `voucher_redemptions(voucher_id, user_id)`, whose violation maps to a domain error.
 
-## Order state transitions
+### Order state transitions
 
-- `@Version` optimistic locking on `Order`.
-- A state machine inside the entity rejects invalid transitions.
-- An optimistic-lock conflict returns **409** with code `CONCURRENT_MODIFICATION`.
-- Automatic retry only for internal/system actors, never for user actions.
+- A state machine inside the `Order` entity rejects invalid transitions.
 
-## Idempotent requests
+### Idempotent requests
 
-- The `Idempotency-Key` header is required on `POST /checkout` and on payment initiation.
-- Stored in `idempotency_key(key, user_id, request_hash, status, response, expires_at)`, with a TTL of 24 hours.
-- Responses by case:
+- `platform` owns the idempotency store. Its users: `POST /checkout` and payment initiation (the `Idempotency-Key` header is required), and review creation ([ADR-0022](../adr/0022-edges-from-the-module-table-recheck.md)).
+- Stored in `idempotency_keys(key, user_id, request_hash, status, response, expires_at)`, with a TTL of 24 hours.
 
   | Case | Response |
   |---|---|
   | Same key + same body | Replay the stored response |
-  | Same key + different body | 422, code `IDEMPOTENCY_KEY_REUSED` |
-  | Same key, still in progress | 409, code `IDEMPOTENCY_REQUEST_IN_PROGRESS` |
+  | Same key + different body | 422 `IDEMPOTENCY_KEY_REUSED` |
+  | Same key, still in progress | 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS` |
 
-## Duplicate delivery
+### MoMo IPN
 
-- **MoMo IPN:** a unique constraint on the provider's `transId`. A duplicate insert means it was already processed.
-- **State-machine transitions** are idempotent. Example: `PAID` → `PAID` is a no-op.
-- **Event listeners** are idempotent too: see [architecture.md](architecture.md#cross-module-communication).
+- A unique constraint on the provider's `transId`. A duplicate insert means it was already processed.
 
-## Scheduled jobs
+### Threads
 
-- Every `@Scheduled` job is guarded by ShedLock (Postgres provider).
-- Jobs claim batches with `FOR UPDATE SKIP LOCKED`.
-
-## Threads
-
-- Virtual threads on: `spring.threads.virtual.enabled=true`. *(config)*
-- Hot paths avoid `synchronized` and heavy `ThreadLocal` use, because they pin or bloat virtual threads. *(review)*
+- Virtual threads on: `spring.threads.virtual.enabled=true`.
+- Request-handling code avoids `synchronized` around blocking calls and large `ThreadLocal` values, because they pin or bloat virtual threads.

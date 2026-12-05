@@ -11,17 +11,20 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Admin** | Platform operator. | |
 | **Session** | One sign-in by a User on one device, which lasts until it is logged out, expires or is revoked. | Login (as a noun), device |
 | **Account status** | Whether a User may sign in. An Admin changes it, for example to suspend a User. | Ban flag |
-| **Shop** | A seller's storefront on the platform. Owns Products. Status includes `SUSPENDED`. There is no approval step. A Shop is visible to buyers only while it is active and has at least one active Product; visibility is not a status. | Store, vendor |
+| **Shop** | A seller's storefront on the platform. Owns Products. An Admin may put it under Shop suspension. There is no approval step. A Shop is visible to buyers only while it is active and has at least one active Product; visibility is not a status. | Store, vendor |
+| **Shop suspension** | An Admin hiding a Shop from Buyers and blocking its selling. It has no effect on the owner's account, and an Admin can lift it. | Suspension (alone, which is for a User), shop ban, shop closure |
 | **Shop member** | A user linked to a Shop with a shop role. Only `OWNER` exists for now. | |
 | **Category** | A node in the platform-wide category tree. Each Product belongs to one. | |
 | **Product** | A sellable item listed by one Shop. | |
 | **Variant** | A purchasable combination of option values of a Product (e.g. red / M). Stock and price are per Variant. | SKU (as an entity name) |
 | **Option / Option value** | A variant dimension (colour) and one of its values (red). | Attribute (for variant dimensions) |
-| **Stock** | Available and reserved quantity per Variant, owned by `inventory`. | |
+| **Stock** | Available and reserved quantity per Variant. | |
 | **Reservation** | Stock held for a Checkout until it is paid, expired or released. | Hold, lock |
 | **Cart** | A buyer's pending items, shown grouped by Shop. | Basket |
 | **Checkout** | One buyer purchase. It holds the total Payment and any platform voucher, and splits into one Order per Shop. | Parent order, order group |
 | **Order** | One Shop's part of a Checkout. Has its own lifecycle, cancellation and refund. | Sub-order |
+| **Order item** | One Variant in an Order, with its quantity and the price paid. | Line item, order line |
+| **Order confirmation** | An Order being accepted for fulfilment: once its Payment succeeds, or at once for COD. | Confirm (alone, for an Order) |
 | **Payment** | Money for a Checkout, through COD or MoMo. It has one line per Order. | Transaction (ambiguous with DB transactions) |
 | **Payment attempt** | One try at paying a MoMo Payment. After a failed attempt the buyer may start another until the Checkout expires. | Retry payment (as an entity) |
 | **Checkout expiry** | An unpaid MoMo Checkout lapsing after its payment timeout, which releases its Reservations and voucher usage. | Timeout (as a noun) |
@@ -29,12 +32,14 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Refund** | Money returned through MoMo for one cancelled Order of a paid Payment. | Chargeback |
 | **Confirm receipt** | A Buyer stating they received an Order, which completes it. It stands in for delivery confirmation, since there is no carrier. | Mark delivered |
 | **IPN** | MoMo's server-to-server payment notification (webhook). | Callback (when the webhook is meant) |
-| **Voucher** | A discount code with redemption rules and usage limits. A platform voucher is either global (every buyer has it) or code-only (a buyer must claim it). Scopes are not yet specified. | Coupon |
+| **Voucher** | A discount code with redemption rules and usage limits. It is either a Platform voucher or a Shop voucher. | Coupon |
+| **Platform voucher** | A Voucher the platform issues, applied to a whole Checkout. It is either global (every Buyer has it) or code-only (a Buyer must Claim it). | Global coupon |
+| **Shop voucher** | A Voucher a Seller issues for their own Shop, applied to that Shop's Order. | Seller coupon |
 | **Voucher wallet** | The platform vouchers a buyer may apply: every global voucher plus the code-only ones they have claimed. | Allocation |
 | **Claim** | A buyer adding a code-only platform voucher to their wallet by entering its code. | Redeem (that is Redemption) |
 | **Redemption** | One use of a Voucher by a User. | |
-| **Review** | A buyer's rating and text for a purchased Product, optionally with images. An Admin may hide one, which removes it from public lists and ratings. Eligibility rules are not yet specified. | |
+| **Review** | A buyer's rating and text for a purchased Product, optionally with images. An Admin may hide one, which removes it from public lists and ratings. | |
 | **Pending review** | An order item its Buyer may still review but hasn't. | Unreviewed order |
-| **Wishlist** | Products a user saved, owned by `engagement`. | Favourites |
-| **Follow** | A user following a Shop, owned by `engagement`. | |
+| **Wishlist** | Products a user saved. | Favourites |
+| **Follow** | A user following a Shop. | |
 | **Followed-shops feed** | The newest Products from the Shops a Buyer follows. | Following timeline |

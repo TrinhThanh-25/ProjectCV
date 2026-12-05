@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: real-addresses
+expected_outcome: |
+  A read-only review of .scratch/addresses with the five required sections, a coverage matrix over all 15 user stories and the NFR rows, every finding with severity, certainty, references and a fix, and a verdict.
