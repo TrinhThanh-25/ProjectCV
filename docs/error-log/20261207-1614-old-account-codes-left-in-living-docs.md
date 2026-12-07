@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** identity / identity-module tickets 02 and 05
 - **Found by:** code-review (Standards and Spec axes) of `4f7f2f9...HEAD` on `refactor/identity-module`
-- **Fixed by:** uncommitted
+- **Fixed by:** `2686c04` docs(identity): fix the errors the review found
 
 ## What
 Ticket 02 requires that "the standards, `CONTEXT.md`, the living specs and their tickets (`accounts-and-auth`, `addresses`)" use the new names. Its box is ticked. Ticket 05's search box is ticked too, and its comment says the search "finds nothing". But `IdentityErrorCode` declares `IDENTITY_*` codes, and these documents still use the old names:

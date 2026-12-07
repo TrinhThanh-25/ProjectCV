@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** identity / identity-module ticket 03
 - **Found by:** code-review Standards axis of `4f7f2f9...HEAD` on `refactor/identity-module`
-- **Fixed by:** uncommitted
+- **Fixed by:** `2686c04` docs(identity): fix the errors the review found
 
 ## What
 code-quality.md#javadoc says: "Every public `*Api` type and method has Javadoc. *(review)*". `CurrentUser` was renamed to the public `identity.CurrentUserApi`, which puts it under that rule. `sessionId()` has Javadoc, but `id()`, `roles()` and the default `hasRole(Role)` have none.

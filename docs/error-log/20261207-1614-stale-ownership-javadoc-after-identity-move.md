@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** identity, user, notification / identity-module tickets 02–04
 - **Found by:** code-review Standards axis of `4f7f2f9...HEAD` on `refactor/identity-module`
-- **Fixed by:** uncommitted
+- **Fixed by:** `2686c04` docs(identity): fix the errors the review found
 
 ## What
 These classes were moved, but their comments still describe the old ownership:

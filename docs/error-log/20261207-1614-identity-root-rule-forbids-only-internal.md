@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** identity / identity-module ticket 05
 - **Found by:** code-review Spec axis of `4f7f2f9...HEAD` on `refactor/identity-module`
-- **Fixed by:** uncommitted
+- **Fixed by:** `2686c04` docs(identity): fix the errors the review found
 
 ## What
 Ticket 05 requires `IdentityBoundariesTest` to fail on "`user..` using `identity..` outside its root package". `IdentityBoundariesTest.usesOnlyTheRootOf` (line 62) forbids only `resideInAPackage(module + ".internal..")`. A class in any other sub-package, such as `identity.foo`, would pass the rule. Nothing in that shape exists today, so no current code breaks it, but the test is weaker than the requirement.

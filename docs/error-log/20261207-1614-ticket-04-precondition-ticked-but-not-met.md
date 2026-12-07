@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** user / identity-module ticket 04, addresses ticket 01
 - **Found by:** code-review Spec axis of `4f7f2f9...HEAD` on `refactor/identity-module`
-- **Fixed by:** uncommitted
+- **Fixed by:** `2686c04` docs(identity): fix the errors the review found
 
 ## What
 `.scratch/identity-module/issues/04-extract-user-module-and-lock-api.md:16` is ticked: "The open `addresses` ticket 01 (the `Location` header removal) is merged before this ticket starts, or the conflict … is resolved in favour of that fix." `git merge-base --is-ancestor 7f8fb33 HEAD` says the fix is not an ancestor, and `.scratch/addresses/spec.md:3` still says ticket 01 stays open until 7f8fb33 is merged. The address controller has no `Location` header, so the code meets the fix's intent. But the checkbox does not say which of its two branches was taken, and the addresses spec status is now out of date.
