@@ -1,6 +1,7 @@
 # ADR-0019: The error `code` is the problem identity, and the catalog lives in code and OpenAPI
 
 - Status: Accepted
+- Amended by: draft ADR "Error codes may be renamed with approval" (the rename rule)
 - Date: 2026-11-29
 - Amended: 2026-12-04, see the note below
 

@@ -130,7 +130,7 @@ Images use presigned S3 uploads: the client requests a slot, uploads directly to
 
 These apply when the thing they describe is built.
 
-- **Seller registration:** an authenticated User is granted `SELLER` through an API owned by `user`, with no admin approval. The response returns new tokens that carry the role ([OD-09](open-decisions.md)). The endpoint's shape is open ([OD-04](open-decisions.md)).
+- **Seller registration:** an authenticated User is granted `SELLER` through an API owned by `identity`, with no admin approval. The response returns new tokens that carry the role ([OD-09](open-decisions.md)). The endpoint's shape is open ([OD-04](open-decisions.md)).
 - **Seller shop ID:** always resolved from the authenticated principal, never from a path, query or body parameter.
 - **Shop membership:** one shop per user (`shops.owner_id` unique), stored in `shop_members(shop_id, user_id, shop_role)` with `OWNER` as the only role.
 - **Rate limits** on review creation and checkout ([OD-05](open-decisions.md)).

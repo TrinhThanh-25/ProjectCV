@@ -1,8 +1,8 @@
 package com.trinhthanh.marketplace.notification.internal.service;
 
+import com.trinhthanh.marketplace.identity.EmailVerificationRequestedEvent;
 import com.trinhthanh.marketplace.notification.internal.integration.MailSender;
 import com.trinhthanh.marketplace.notification.internal.integration.OutgoingMail;
-import com.trinhthanh.marketplace.user.EmailVerificationRequestedEvent;
 import java.time.Clock;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;

@@ -2,11 +2,11 @@ package com.trinhthanh.marketplace.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.trinhthanh.marketplace.identity.UserRegisteredEvent;
 import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
 import com.trinhthanh.marketplace.testsupport.TestJwtKeysInitializer;
-import com.trinhthanh.marketplace.user.UserRegisteredEvent;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;

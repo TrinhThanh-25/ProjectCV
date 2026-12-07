@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.notification.internal.service;
 
+import com.trinhthanh.marketplace.identity.UserRegisteredEvent;
 import com.trinhthanh.marketplace.notification.internal.repository.RecipientRepository;
-import com.trinhthanh.marketplace.user.UserRegisteredEvent;
 import java.time.Clock;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;

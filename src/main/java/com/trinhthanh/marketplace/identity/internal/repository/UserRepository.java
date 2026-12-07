@@ -1,0 +1,185 @@
+package com.trinhthanh.marketplace.identity.internal.repository;
+
+import com.trinhthanh.marketplace.identity.internal.entity.AccountStatus;
+import com.trinhthanh.marketplace.identity.internal.entity.User;
+import jakarta.persistence.LockModeType;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/**
+ * Users. The lockout counters and the password hash change by one UPDATE each, so a concurrent change cannot be
+ * overwritten by a stale entity (concurrency.md). {@code versioned} keeps the row's version moving.
+ */
+public interface UserRepository extends JpaRepository<User, UUID>, AdminUserListRepository {
+
+    boolean existsByEmail(String email);
+
+    /** The roles are fetched with the user, because they go into the access token. */
+    @EntityGraph(attributePaths = "roles")
+    Optional<User> findByEmail(String email);
+
+    @EntityGraph(attributePaths = "roles")
+    Optional<User> findWithRolesById(UUID id);
+
+    /**
+     * Counts one more consecutive failure, unless the account is locked. Atomic, so concurrent failures all count. The
+     * lock is checked here and not only before the attempt: a failure that passed that check just before a parallel one
+     * set the lock must not count toward the next lock (concurrency.md#conditional-updates).
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.failedLoginCount = u.failedLoginCount + 1, u.updatedAt = :now
+            where u.id = :id and (u.lockedUntil is null or u.lockedUntil <= :now)
+            """)
+    int incrementFailedLogins(@Param("id") UUID id, @Param("now") Instant now);
+
+    /** Locks the account when the count has reached {@code max}, and starts the count again for after the lock. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.lockedUntil = :until, u.failedLoginCount = 0, u.updatedAt = :now
+            where u.id = :id and u.failedLoginCount >= :max
+            """)
+    int lockIfFailuresReached(
+            @Param("id") UUID id, @Param("max") int max, @Param("until") Instant until, @Param("now") Instant now);
+
+    /** A successful sign-in clears the count and any lock that has run out. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.failedLoginCount = 0, u.lockedUntil = null, u.updatedAt = :now
+            where u.id = :id and (u.failedLoginCount > 0 or u.lockedUntil is not null)
+            """)
+    int resetFailedLogins(@Param("id") UUID id, @Param("now") Instant now);
+
+    /**
+     * Sets the password of an ACTIVE User. Zero rows means the User is suspended (or unknown): a Suspension that
+     * committed after the caller's check is seen here, and the row stays locked for the rest of the transaction, so
+     * one committing later waits (concurrency.md#conditional-updates).
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.passwordHash = :hash, u.updatedAt = :now
+            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.AccountStatus.ACTIVE
+            """)
+    int updatePasswordHashIfActive(@Param("id") UUID id, @Param("hash") String hash, @Param("now") Instant now);
+
+    /** Removes the password, so only a Password reset or Google can sign the User in. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.passwordHash = null, u.updatedAt = :now
+            where u.id = :id
+            """)
+    int clearPasswordHash(@Param("id") UUID id, @Param("now") Instant now);
+
+    boolean existsByIdAndEmailVerifiedAtIsNotNull(UUID id);
+
+    /** Marks the email as verified, once: a User who already is keeps the time they were first verified. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.emailVerifiedAt = :now, u.updatedAt = :now
+            where u.id = :id and u.emailVerifiedAt is null
+            """)
+    int markEmailVerified(@Param("id") UUID id, @Param("now") Instant now);
+
+    /**
+     * Locks the User's row until the transaction ends, so writes that count or move a User's Addresses run one at a
+     * time (concurrency.md#conditional-updates). Call inside a transaction.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u.id from User u where u.id = :id")
+    Optional<UUID> lockById(@Param("id") UUID id);
+
+    /**
+     * Locks the User's row until the transaction ends, but only while its password hash is still {@code hash}. Empty
+     * means the password was removed or replaced after the caller checked it, for example by the unverified takeover of
+     * a Google sign-in. Postgres re-checks the condition after waiting for a concurrent writer, so the answer reflects
+     * that writer's commit (concurrency.md#conditional-updates). Call inside a transaction.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u.id from User u where u.id = :id and u.passwordHash = :hash")
+    Optional<UUID> lockIfPasswordHashIs(@Param("id") UUID id, @Param("hash") String hash);
+
+    /**
+     * Locks the User's row until the transaction ends, but only while the User is {@code ACTIVE}. Empty means the User
+     * is suspended, or was suspended by a transaction that committed while this one waited: Postgres re-checks the
+     * condition after the wait, so a Suspension is never missed (concurrency.md#conditional-updates). Call inside a
+     * transaction, before the write that must not happen to a suspended User.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select u.id from User u
+            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.AccountStatus.ACTIVE
+            """)
+    Optional<UUID> lockIfActive(@Param("id") UUID id);
+
+    /** {@link #lockIfActive}, and only while the password hash is still {@code hash}. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select u.id from User u
+            where u.id = :id and u.passwordHash = :hash
+              and u.status = com.trinhthanh.marketplace.identity.internal.entity.AccountStatus.ACTIVE
+            """)
+    Optional<UUID> lockIfActiveWithPasswordHash(@Param("id") UUID id, @Param("hash") String hash);
+
+    boolean existsByIdAndStatus(UUID id, AccountStatus status);
+
+    /** Suspends an active User. Zero rows means the User is unknown or already suspended. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.status = com.trinhthanh.marketplace.identity.internal.entity.AccountStatus.SUSPENDED,
+                u.suspendedAt = :now, u.suspensionReason = :reason, u.updatedAt = :now
+            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.AccountStatus.ACTIVE
+            """)
+    int suspend(@Param("id") UUID id, @Param("reason") String reason, @Param("now") Instant now);
+
+    /** Reinstates a suspended User and clears the Suspension. It leaves the lockout alone. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.status = com.trinhthanh.marketplace.identity.internal.entity.AccountStatus.ACTIVE,
+                u.suspendedAt = null, u.suspensionReason = null, u.updatedAt = :now
+            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.AccountStatus.SUSPENDED
+            """)
+    int reinstate(@Param("id") UUID id, @Param("now") Instant now);
+
+    /**
+     * Grants {@code ADMIN} to every ACTIVE User with a verified email in {@code emails}. A repeat, or a parallel run,
+     * inserts nothing more. {@code emails} must not be empty and must be normalised. The share lock on the User row
+     * makes a grant and a suspend of the same User take turns, and an open suspend is re-checked once it commits, so
+     * no suspended User is ever made an Admin (error 0024).
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            insert into user_roles (user_id, role)
+            select u.id, 'ADMIN' from users u
+            where u.email in (:emails) and u.status = 'ACTIVE' and u.email_verified_at is not null
+            for share of u
+            on conflict do nothing
+            """, nativeQuery = true)
+    int grantAdminToVerified(@Param("emails") Collection<String> emails);
+
+    /** Like {@link #grantAdminToVerified} for one User. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            insert into user_roles (user_id, role)
+            select u.id, 'ADMIN' from users u
+            where u.id = :id and u.email in (:emails) and u.status = 'ACTIVE' and u.email_verified_at is not null
+            for share of u
+            on conflict do nothing
+            """, nativeQuery = true)
+    int grantAdminToVerifiedUser(@Param("id") UUID id, @Param("emails") Collection<String> emails);
+}

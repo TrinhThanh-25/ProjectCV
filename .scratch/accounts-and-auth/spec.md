@@ -39,7 +39,7 @@ Repeated wrong passwords trigger a Login lockout. Rate limits slow down guessing
 7. As a visitor, I want any password of 8 to 128 characters accepted, with no composition rules, so that I can use a passphrase or a password manager.
 8. As a visitor, I want field-level validation errors for a bad email, password or display name, so that the app can show which field is wrong.
 9. As a signed-in User who registers again, I want a second User and Session to be created, with my first Session left as it was, so that the call behaves the same however it is reached.
-10. As another module, I want a `UserRegisteredEvent` with the new User's ID, email, display name and registration time, so that I can keep my own copy of the User without calling `user`.
+10. As another module, I want a `UserRegisteredEvent` with the new User's ID, email, display name and registration time, so that I can keep my own copy of the User without calling `identity`.
 
 ### Logging in
 11. As a User, I want to log in with my email and password, so that I can use my account on another device.
@@ -118,7 +118,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 
 | Area | Requirement | Tested by |
 |---|---|---|
-| Security | Passwords are stored hashed. Refresh tokens are stored hashed. The access token carries no personal data (story 19). | `user` IT reading `identity` rows. |
+| Security | Passwords are stored hashed. Refresh tokens are stored hashed. The access token carries no personal data (story 19). | `identity` IT reading `identity` rows. |
 | Security | A wrong password and an unknown email give identical 401 bodies, and take the same time (stories 12, 13). | API test comparing bodies. |
 | Security | The Refresh cookie is `HttpOnly; Secure; SameSite=Strict` and scoped to the refresh path (story 15). | API test on `Set-Cookie`. |
 | Limits | Login, register and refresh are rate limited. Every value is a configuration property (stories 46–50). | Rate limit ITs. |
@@ -132,8 +132,8 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 ## Implementation Decisions
 
 ### Modules
-- **`user`** is born here. It owns Users, roles, Sessions, Refresh tokens, the Login lockout, and every sign-in decision. It publishes `UserRegisteredEvent` in its public API. It contributes the `/api/v1/auth/**` filter chain, and serves the `/api/v1/me/password` and `/api/v1/me/sessions` routes.
-- **`platform`** gains three public APIs (ADR-0025), and `user` depends on it:
+- **`identity`** is born here. It owns Users, roles, Sessions, Refresh tokens, the Login lockout, and every sign-in decision. It publishes `UserRegisteredEvent` in its public API. It contributes the `/api/v1/auth/**` filter chain, and serves the `/api/v1/me/password` and `/api/v1/me/sessions` routes.
+- **`platform`** gains three public APIs (ADR-0025), and `identity` depends on it:
   - `AccessTokenApi` mints an access token for a User, their roles and a Session. `platform` holds the signing keys and verifies the tokens, so the token format lives in one place.
   - `RateLimitApi` takes one token from a named limit's bucket for a key (an IP, an email or a Session). It uses Bucket4j, in memory, for a single instance.
   - `SecurityChainApi` sets up an API filter chain and the bearer-token resource server: CORS, headers, size limit, Problem Details and token verification. A module's chain adds only its own URL rules.
@@ -184,7 +184,7 @@ No ADR is needed beyond ADR-0025: every decision resolves an open item or adds d
 Any other path or method under `/api/v1/auth/**` is denied. Field limits: an email is at most 254 characters, a display name is non-blank and at most 100 characters, and a stored user agent is truncated to 512 characters.
 
 ### Error codes
-They are declared in the `user` module's enum ([api.md](../../docs/standards/api.md#error-code-catalog)).
+They are declared in the `identity` module's enum ([api.md](../../docs/standards/api.md#error-code-catalog)).
 
 | Code | Status | When |
 |---|---|---|
@@ -260,7 +260,7 @@ No other seam is needed: the feature touches no external system.
 - Postgres only. Mockito only at module API boundaries.
 
 ### Modules tested and prior art
-- **`user`, through the API.** There is one test class per issue area: register and login, refresh, sessions, change password, lockout, rate limits, and cleanup. Prior art is the `platform` integration tests that drive the app over HTTP, such as `ManagementEndpointsIT` and `ChunkedBodyLimitIT`.
+- **`identity`, through the API.** There is one test class per issue area: register and login, refresh, sessions, change password, lockout, rate limits, and cleanup. Prior art is the `platform` integration tests that drive the app over HTTP, such as `ManagementEndpointsIT` and `ChunkedBodyLimitIT`.
 - **`platform`, as units.** Prior art is the `platform` unit tests, such as `RequestSizeLimitFilterTest`.
 - The `ModularityTest` architecture test must pass with the new `user → platform` edge.
 

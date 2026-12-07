@@ -1,0 +1,113 @@
+package com.trinhthanh.marketplace.identity.internal.service.reset;
+
+import com.trinhthanh.marketplace.identity.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.PasswordResetRequestedEvent;
+import com.trinhthanh.marketplace.identity.internal.entity.User;
+import com.trinhthanh.marketplace.identity.internal.repository.PasswordResetTokenRepository;
+import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
+import com.trinhthanh.marketplace.identity.internal.service.UuidV7;
+import com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService;
+import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
+import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.shared.id.UserId;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** The writes of Password reset, each one transaction: issue a Reset link, and use one up (see {@link PasswordResetService}). */
+@Service
+public class PasswordResetTokenService {
+
+    /** A Reset link is valid for 30 minutes (security.md#login-and-account). */
+    static final Duration LIFETIME = Duration.ofMinutes(30);
+
+    private final PasswordResetTokenRepository tokens;
+    private final UserRepository users;
+    private final SessionService sessions;
+    private final ApplicationEventPublisher events;
+    private final AdminBootstrapService adminBootstrap;
+    private final Clock clock;
+
+    public PasswordResetTokenService(
+            PasswordResetTokenRepository tokens,
+            UserRepository users,
+            SessionService sessions,
+            ApplicationEventPublisher events,
+            AdminBootstrapService adminBootstrap,
+            Clock clock) {
+        this.tokens = tokens;
+        this.users = users;
+        this.sessions = sessions;
+        this.events = events;
+        this.adminBootstrap = adminBootstrap;
+        this.clock = clock;
+    }
+
+    /**
+     * Gives a registered email a new Reset link, replacing the last one, and publishes it for sending. An unknown email
+     * gets the same lookup and token generation, and nothing is stored or published. The response is identical, but
+     * a known email also writes a row, so response time is not equalised; that is accepted, as the mail goes out
+     * asynchronously and the standards ask for no timing parity here (unlike login's dummy hash).
+     */
+    @Transactional
+    public void issueFor(String email) {
+        String token = ResetTokens.generate();
+        String hash = ResetTokens.hash(token);
+        Instant now = clock.instant();
+        Instant expiresAt = now.plus(LIFETIME);
+        Optional<User> user = users.findByEmail(email);
+        if (user.isEmpty()) {
+            return;
+        }
+        if (user.get().isSuspended()) {
+            // A suspended User is treated like an unknown email: nothing is stored or sent, so a reset can't
+            // be used to get back in, and a link issued earlier is left as it was (ticket 05).
+            return;
+        }
+        UUID userId = user.get().getId();
+        if (users.lockIfActive(userId).isEmpty()) {
+            // Suspended after the check above: the lock re-checked the status, so no token is stored and no email
+            // is sent (concurrency.md#conditional-updates).
+            return;
+        }
+        tokens.upsert(UuidV7.at(now), userId, hash, expiresAt, now);
+        events.publishEvent(
+                new PasswordResetRequestedEvent(new UserId(userId), user.get().getEmail(), token, expiresAt));
+    }
+
+    /**
+     * Uses the token up and sets the User's password. Signs every Session out, lifts the Login lockout, and counts as
+     * Email verification. Nothing changes unless the token is valid and the User is not suspended, because one transaction covers all of it.
+     *
+     * @throws DomainException {@code IDENTITY_RESET_TOKEN_INVALID} (422) for a token that is unknown, expired, used or
+     *     replaced
+     * @throws DomainException {@code IDENTITY_ACCOUNT_SUSPENDED} (403) for a suspended User; the link stays unused
+     */
+    @Transactional
+    public void complete(String token, String newPasswordHash) {
+        Instant now = clock.instant();
+        UUID userId = tokens.consume(ResetTokens.hash(token), now)
+                .orElseThrow(() -> new DomainException(IdentityErrorCode.IDENTITY_RESET_TOKEN_INVALID));
+        // The refusal rolls this transaction back, so the consumed link is unused again and works after Reinstatement.
+        // The guard is in the UPDATE, and the row it touches stays locked, so the writes after it are safe too.
+        if (users.updatePasswordHashIfActive(userId, newPasswordHash, now) == 0) {
+            throw new DomainException(IdentityErrorCode.IDENTITY_ACCOUNT_SUSPENDED);
+        }
+        users.resetFailedLogins(userId, now);
+        users.markEmailVerified(userId, now);
+        UserId user = new UserId(userId);
+        adminBootstrap.grantIfListed(user);
+        sessions.revokeAll(user);
+    }
+
+    /** Deletes one batch of Reset links that expired before {@code cutoff}. Returns how many went. */
+    @Transactional
+    public int deleteExpiredBatch(Instant cutoff, int batchSize) {
+        return tokens.deleteExpiredBatch(cutoff, batchSize);
+    }
+}
