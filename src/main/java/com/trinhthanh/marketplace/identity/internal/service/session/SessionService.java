@@ -1,16 +1,16 @@
 package com.trinhthanh.marketplace.identity.internal.service.session;
 
+import com.trinhthanh.marketplace.identity.Role;
+import com.trinhthanh.marketplace.identity.SessionId;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.RefreshToken;
 import com.trinhthanh.marketplace.identity.internal.entity.Session;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
 import com.trinhthanh.marketplace.identity.internal.repository.RefreshTokenRepository;
 import com.trinhthanh.marketplace.identity.internal.repository.SessionRepository;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
-import com.trinhthanh.marketplace.platform.AccessTokenApi;
-import com.trinhthanh.marketplace.platform.IssuedAccessToken;
-import com.trinhthanh.marketplace.shared.id.SessionId;
-import com.trinhthanh.marketplace.shared.id.UserId;
-import com.trinhthanh.marketplace.shared.security.Role;
+import com.trinhthanh.marketplace.identity.internal.security.AccessTokenApi;
+import com.trinhthanh.marketplace.identity.internal.security.IssuedAccessToken;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.web.admin;
 
-import com.trinhthanh.marketplace.shared.security.Role;
+import com.trinhthanh.marketplace.identity.Role;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;

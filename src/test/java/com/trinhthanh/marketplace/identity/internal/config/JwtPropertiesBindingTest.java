@@ -1,9 +1,9 @@
-package com.trinhthanh.marketplace.platform.internal.config;
+package com.trinhthanh.marketplace.identity.internal.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.trinhthanh.marketplace.platform.internal.security.JwtKeyRing;
+import com.trinhthanh.marketplace.identity.internal.security.JwtKeyRing;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

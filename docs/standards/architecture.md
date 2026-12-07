@@ -16,10 +16,10 @@ A **planned** module is not built yet. Its row, including its edges, is design i
 
 | Module | Status | Owns | Depends only on |
 |---|---|---|---|
-| `shared` | built | Money, ID types, base exceptions, paging types, `Clock`, `CurrentUser` interface, `ImageUrls` and the image response record (public Image URLs built from the ID and `marketplace.media.public-base-url`, [ADR-0030](../adr/0030-public-images-through-cloudfront-with-urls-derived-in-shared.md)). No business logic. | nothing |
-| `platform` | built | Request pipeline and app-wide infrastructure: main `SecurityFilterChain`, `CurrentUser` implementation, rate limiting, the idempotency store (planned), global Problem Details advice, CORS, ShedLock and event publication tables | `shared` |
-| `identity` | built | Accounts, credentials, roles, profile, addresses (until they move to `user`), email verification, password reset, authentication (login, refresh tokens and the Sessions list, Google-linked identities, lockout) and its `/api/v1/auth/**` filter chain, admin user management and account status | `shared`; `platform` for rate limits, access tokens and the API security chain ([ADR-0025](../adr/0025-user-depends-on-platform.md)). Planned: `media`, for the avatar ([ADR-0022](../adr/0022-edges-from-the-module-table-recheck.md)) |
-| `media` | built | Image upload/storage (S3), image metadata | `shared`; `platform` for rate limits ([ADR-0033](../adr/0033-media-depends-on-platform-for-rate-limits.md)) |
+| `shared` | built | Money, `TypedId`, base exceptions, paging types, `Clock`, `ImageUrls` and the image response record (public Image URLs built from the ID and `marketplace.media.public-base-url`, [ADR-0030](../adr/0030-public-images-through-cloudfront-with-urls-derived-in-shared.md)). No business logic. | nothing |
+| `platform` | built | Request pipeline and app-wide infrastructure: the management, docs and deny-all `SecurityFilterChain`s, `SecurityChainApi`, rate limiting, the idempotency store (planned), global Problem Details advice, CORS, ShedLock and event publication tables | `shared` |
+| `identity` | built | Accounts, credentials, roles, profile, addresses (until they move to `user`), email verification, password reset, authentication (login, refresh tokens and the Sessions list, Google-linked identities, lockout) and its `/api/v1/auth/**` and audience filter chains, the access token (issue and verify), `UserId`, `SessionId`, `Role`, `CurrentUserApi`, admin user management and account status | `shared`; `platform` for rate limits and the API security chain ([ADR-0025](../adr/0025-user-depends-on-platform.md), [the identity-module ADR](../adr/draft-identity-owns-accounts-and-the-access-token.md)). Planned: `media`, for the avatar ([ADR-0022](../adr/0022-edges-from-the-module-table-recheck.md)) |
+| `media` | built | Image upload/storage (S3), image metadata | `shared`; `platform` for rate limits ([ADR-0033](../adr/0033-media-depends-on-platform-for-rate-limits.md)); `identity` for the caller and the owner's `UserId` |
 | `notification` | built | Transactional emails, and its own recipient directory projected from `identity` and `shop` events | `shared`; events only from `identity`, declared as the named interface `identity::events` (registration, verification, reset, suspension and reinstatement events). Planned: from `shop`, `order`, `payment` |
 | `shop` | planned | Seller shops: profile, owner (the sole member), status including admin suspend and reinstate, logo/banner | `shared`, `media` |
 | `catalog` | planned | Categories (including the public read-only category tree), products, product status and first publication time, variants, options, prices. Every product belongs to a shop. Product events carry the category's ancestor path. Seller stock edits go through it ([ADR-0016](../adr/0016-catalog-calls-inventory-for-seller-stock.md)). | `shared`, `media`, `shop`, `inventory` |
@@ -60,7 +60,7 @@ A **planned** module is not built yet. Its row, including its edges, is design i
 - Signed-out and public endpoints (`/api/v1/auth/**`, public reads) go in `web.buyer`. *(review)*
 - A service reads configuration through a value record that its `config` class builds, since `service` can't depend on `config`. *(auto: `ArchitectureRulesTest.modulePackagesFollowTheLayeredStructure`)*
 - `service` MAY have feature sub-packages (`service.session`). Use them when the package passes about 15 files. *(review)*
-- Typed IDs used across modules (`UserId`, `AddressId`) live in `shared.id`. An ID helper used by one module stays in that module until a second module needs it. *(review)*
+- A typed ID belongs to the module that owns the concept (`identity.UserId`, `user.AddressId`). A module that needs it takes it from the owner's public root package. `TypedId` alone lives in `shared`. *(review)*
 - JPA entities are the domain model of their module and never leave it. *(auto: `ArchitectureRulesTest` rules 8, 10)*
 
 ## Cross-module communication
@@ -99,7 +99,7 @@ Rule N is checked by `ArchitectureRulesTest.ruleNN_…`, unless marked otherwise
 18. Only classes under `internal.integration` use external SDKs and external-system clients (the AWS SDK, libvips, an HTTP client for MoMo or mail).
     - `internal.config` MAY construct and configure these clients, but performs no business operation. *(review)*
     - An exception to rules 17 and 18 needs the user's approval and an ADR before it lands. *(review)*
-19. Only `platform` reads `SecurityContextHolder`. Every other module reads the caller through `CurrentUser`.
+19. Only `platform` and `identity` read `SecurityContextHolder`. Every other module reads the caller through `CurrentUserApi`.
 20. Production code doesn't depend on testing libraries.
 
 ## Naming

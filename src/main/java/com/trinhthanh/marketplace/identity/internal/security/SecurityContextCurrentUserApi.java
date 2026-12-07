@@ -1,9 +1,9 @@
-package com.trinhthanh.marketplace.platform.internal.security;
+package com.trinhthanh.marketplace.identity.internal.security;
 
-import com.trinhthanh.marketplace.shared.id.SessionId;
-import com.trinhthanh.marketplace.shared.id.UserId;
-import com.trinhthanh.marketplace.shared.security.CurrentUser;
-import com.trinhthanh.marketplace.shared.security.Role;
+import com.trinhthanh.marketplace.identity.CurrentUserApi;
+import com.trinhthanh.marketplace.identity.Role;
+import com.trinhthanh.marketplace.identity.SessionId;
+import com.trinhthanh.marketplace.identity.UserId;
 import java.util.Set;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
@@ -11,11 +11,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 /**
- * The {@link CurrentUser} adapter (security.md#authorization). The only place outside the filter chain that reads the
+ * The {@link CurrentUserApi} adapter (security.md#authorization). The only place outside the filter chain that reads the
  * security context. Asking for the caller when there is none is an authentication failure, so the request answers 401.
  */
 @Component
-public final class SecurityContextCurrentUser implements CurrentUser {
+public final class SecurityContextCurrentUserApi implements CurrentUserApi {
 
     @Override
     public UserId id() {

@@ -1,9 +1,9 @@
-package com.trinhthanh.marketplace.platform.internal.config;
+package com.trinhthanh.marketplace.identity.internal.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.trinhthanh.marketplace.platform.internal.security.JwtKeyRing;
+import com.trinhthanh.marketplace.identity.internal.security.JwtKeyRing;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,7 @@ class JwtKeyRingProfileTest {
     private static JwtKeyRing keyRingUnder(String... profiles) {
         MockEnvironment environment = new MockEnvironment();
         environment.setActiveProfiles(profiles);
-        return new SecurityConfiguration().jwtKeyRing(NO_KEYS, new DefaultResourceLoader(), environment);
+        return new JwtConfiguration().jwtKeyRing(NO_KEYS, new DefaultResourceLoader(), environment);
     }
 
     @ParameterizedTest

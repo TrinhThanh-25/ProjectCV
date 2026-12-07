@@ -1,4 +1,4 @@
-package com.trinhthanh.marketplace.platform.internal.security;
+package com.trinhthanh.marketplace.identity.internal.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

@@ -1,8 +1,8 @@
 package com.trinhthanh.marketplace.identity.internal.service.verification;
 
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.internal.service.auth.AuthRateLimit;
 import com.trinhthanh.marketplace.platform.RateLimitApi;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import org.springframework.stereotype.Component;
 
 /**

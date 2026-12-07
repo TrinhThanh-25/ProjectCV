@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.web.buyer;
 
+import com.trinhthanh.marketplace.identity.CurrentUserApi;
 import com.trinhthanh.marketplace.identity.internal.service.verification.EmailVerificationService;
-import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -18,9 +18,9 @@ import org.springframework.web.bind.annotation.RestController;
 class EmailVerificationController {
 
     private final EmailVerificationService verification;
-    private final CurrentUser currentUser;
+    private final CurrentUserApi currentUser;
 
-    EmailVerificationController(EmailVerificationService verification, CurrentUser currentUser) {
+    EmailVerificationController(EmailVerificationService verification, CurrentUserApi currentUser) {
         this.verification = verification;
         this.currentUser = currentUser;
     }

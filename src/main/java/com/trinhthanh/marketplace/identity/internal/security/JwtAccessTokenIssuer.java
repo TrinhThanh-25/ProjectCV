@@ -1,4 +1,4 @@
-package com.trinhthanh.marketplace.platform.internal.security;
+package com.trinhthanh.marketplace.identity.internal.security;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -6,12 +6,10 @@ import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
-import com.trinhthanh.marketplace.platform.AccessTokenApi;
-import com.trinhthanh.marketplace.platform.IssuedAccessToken;
-import com.trinhthanh.marketplace.platform.internal.config.JwtProperties;
-import com.trinhthanh.marketplace.shared.id.SessionId;
-import com.trinhthanh.marketplace.shared.id.UserId;
-import com.trinhthanh.marketplace.shared.security.Role;
+import com.trinhthanh.marketplace.identity.Role;
+import com.trinhthanh.marketplace.identity.SessionId;
+import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.internal.config.JwtProperties;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

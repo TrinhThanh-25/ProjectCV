@@ -1,7 +1,6 @@
 package com.trinhthanh.marketplace.identity;
 
 import com.trinhthanh.marketplace.shared.id.AddressId;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import java.util.Optional;
 
 /** What checkout may ask of {@code user} about a User's Addresses, so it can copy one onto the Orders. */

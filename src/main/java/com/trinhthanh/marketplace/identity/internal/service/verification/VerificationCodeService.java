@@ -2,12 +2,12 @@ package com.trinhthanh.marketplace.identity.internal.service.verification;
 
 import com.trinhthanh.marketplace.identity.EmailVerificationRequestedEvent;
 import com.trinhthanh.marketplace.identity.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.EmailVerificationCode;
 import com.trinhthanh.marketplace.identity.internal.repository.EmailVerificationCodeRepository;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService;
 import com.trinhthanh.marketplace.shared.error.DomainException;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

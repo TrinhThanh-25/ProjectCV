@@ -1,11 +1,9 @@
-package com.trinhthanh.marketplace.shared.security;
+package com.trinhthanh.marketplace.identity;
 
-import com.trinhthanh.marketplace.shared.id.SessionId;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import java.util.Set;
 
 /** The authenticated caller. Implemented by {@code platform}. */
-public interface CurrentUser {
+public interface CurrentUserApi {
 
     UserId id();
 

@@ -1,5 +1,6 @@
-package com.trinhthanh.marketplace.shared.id;
+package com.trinhthanh.marketplace.identity;
 
+import com.trinhthanh.marketplace.shared.id.TypedId;
 import java.util.Objects;
 import java.util.UUID;
 

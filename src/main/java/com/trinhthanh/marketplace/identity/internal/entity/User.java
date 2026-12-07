@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.entity;
 
-import com.trinhthanh.marketplace.shared.security.Role;
+import com.trinhthanh.marketplace.identity.Role;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;

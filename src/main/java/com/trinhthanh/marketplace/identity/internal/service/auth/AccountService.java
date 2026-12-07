@@ -2,6 +2,9 @@ package com.trinhthanh.marketplace.identity.internal.service.auth;
 
 import com.trinhthanh.marketplace.identity.EmailVerificationRequestedEvent;
 import com.trinhthanh.marketplace.identity.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.Role;
+import com.trinhthanh.marketplace.identity.SessionId;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.UserRegisteredEvent;
 import com.trinhthanh.marketplace.identity.internal.entity.AccountStatus;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
@@ -11,9 +14,6 @@ import com.trinhthanh.marketplace.identity.internal.service.session.SessionServi
 import com.trinhthanh.marketplace.identity.internal.service.verification.VerificationCodeService;
 import com.trinhthanh.marketplace.identity.internal.service.verification.VerificationSendLimits;
 import com.trinhthanh.marketplace.shared.error.DomainException;
-import com.trinhthanh.marketplace.shared.id.SessionId;
-import com.trinhthanh.marketplace.shared.id.UserId;
-import com.trinhthanh.marketplace.shared.security.Role;
 import java.time.Clock;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;

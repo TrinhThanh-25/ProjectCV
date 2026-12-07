@@ -1,4 +1,4 @@
-package com.trinhthanh.marketplace.platform.internal.security;
+package com.trinhthanh.marketplace.identity.internal.security;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;

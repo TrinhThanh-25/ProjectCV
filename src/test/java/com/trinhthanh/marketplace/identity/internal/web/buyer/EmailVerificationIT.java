@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.trinhthanh.marketplace.identity.IdentityApi;
-import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.CapturedMail;

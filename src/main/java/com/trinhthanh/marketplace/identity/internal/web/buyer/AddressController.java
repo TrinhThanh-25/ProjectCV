@@ -1,12 +1,12 @@
 package com.trinhthanh.marketplace.identity.internal.web.buyer;
 
+import com.trinhthanh.marketplace.identity.CurrentUserApi;
 import com.trinhthanh.marketplace.identity.UserErrorCode;
 import com.trinhthanh.marketplace.identity.internal.service.address.AddressQueryService;
 import com.trinhthanh.marketplace.identity.internal.service.address.AddressService;
 import com.trinhthanh.marketplace.identity.internal.service.address.AddressView;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
 import com.trinhthanh.marketplace.shared.id.AddressId;
-import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
@@ -30,9 +30,9 @@ class AddressController {
 
     private final AddressService addresses;
     private final AddressQueryService queries;
-    private final CurrentUser currentUser;
+    private final CurrentUserApi currentUser;
 
-    AddressController(AddressService addresses, AddressQueryService queries, CurrentUser currentUser) {
+    AddressController(AddressService addresses, AddressQueryService queries, CurrentUserApi currentUser) {
         this.addresses = addresses;
         this.queries = queries;
         this.currentUser = currentUser;

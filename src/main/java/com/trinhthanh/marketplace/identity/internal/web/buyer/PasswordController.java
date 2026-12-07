@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.web.buyer;
 
+import com.trinhthanh.marketplace.identity.CurrentUserApi;
 import com.trinhthanh.marketplace.identity.internal.service.auth.PasswordService;
-import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,9 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 class PasswordController {
 
     private final PasswordService passwords;
-    private final CurrentUser currentUser;
+    private final CurrentUserApi currentUser;
 
-    PasswordController(PasswordService passwords, CurrentUser currentUser) {
+    PasswordController(PasswordService passwords, CurrentUserApi currentUser) {
         this.passwords = passwords;
         this.currentUser = currentUser;
     }

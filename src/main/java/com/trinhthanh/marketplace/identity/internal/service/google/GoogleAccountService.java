@@ -1,6 +1,8 @@
 package com.trinhthanh.marketplace.identity.internal.service.google;
 
 import com.trinhthanh.marketplace.identity.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.Role;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.UserRegisteredEvent;
 import com.trinhthanh.marketplace.identity.internal.entity.GoogleAccount;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
@@ -10,8 +12,6 @@ import com.trinhthanh.marketplace.identity.internal.service.auth.AuthService;
 import com.trinhthanh.marketplace.identity.internal.service.session.IssuedTokens;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
 import com.trinhthanh.marketplace.shared.error.DomainException;
-import com.trinhthanh.marketplace.shared.id.UserId;
-import com.trinhthanh.marketplace.shared.security.Role;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;

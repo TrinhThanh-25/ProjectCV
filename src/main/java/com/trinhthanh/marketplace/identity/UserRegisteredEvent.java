@@ -1,6 +1,5 @@
 package com.trinhthanh.marketplace.identity;
 
-import com.trinhthanh.marketplace.shared.id.UserId;
 import java.time.Instant;
 import org.springframework.modulith.NamedInterface;
 

@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.service.admin;
 
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;

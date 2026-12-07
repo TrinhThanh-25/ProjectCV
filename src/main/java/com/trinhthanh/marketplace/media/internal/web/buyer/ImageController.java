@@ -1,10 +1,10 @@
 package com.trinhthanh.marketplace.media.internal.web.buyer;
 
+import com.trinhthanh.marketplace.identity.CurrentUserApi;
 import com.trinhthanh.marketplace.media.internal.service.ConfirmImageService;
 import com.trinhthanh.marketplace.media.internal.service.UploadSlotService;
 import com.trinhthanh.marketplace.media.internal.service.UploadSlotView;
 import com.trinhthanh.marketplace.shared.image.ImageResponse;
-import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -23,9 +23,9 @@ class ImageController {
 
     private final UploadSlotService slots;
     private final ConfirmImageService confirmation;
-    private final CurrentUser currentUser;
+    private final CurrentUserApi currentUser;
 
-    ImageController(UploadSlotService slots, ConfirmImageService confirmation, CurrentUser currentUser) {
+    ImageController(UploadSlotService slots, ConfirmImageService confirmation, CurrentUserApi currentUser) {
         this.slots = slots;
         this.confirmation = confirmation;
         this.currentUser = currentUser;

@@ -1,13 +1,13 @@
 package com.trinhthanh.marketplace.identity.internal.service.admin;
 
 import com.trinhthanh.marketplace.identity.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.internal.repository.AdminUserListRepository.DetailRow;
 import com.trinhthanh.marketplace.identity.internal.repository.AdminUserListRepository.Filter;
 import com.trinhthanh.marketplace.identity.internal.repository.AdminUserListRepository.Result;
 import com.trinhthanh.marketplace.identity.internal.repository.AdminUserListRepository.Row;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.shared.error.DomainException;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.shared.paging.OffsetPage;
 import com.trinhthanh.marketplace.shared.paging.OffsetPageRequest;
 import java.time.Clock;

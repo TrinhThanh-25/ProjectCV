@@ -1,11 +1,11 @@
 package com.trinhthanh.marketplace.identity.internal.web.buyer;
 
+import com.trinhthanh.marketplace.identity.CurrentUserApi;
 import com.trinhthanh.marketplace.identity.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.SessionId;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionQueryService;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
-import com.trinhthanh.marketplace.shared.id.SessionId;
-import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
@@ -23,9 +23,9 @@ class SessionController {
 
     private final SessionQueryService queries;
     private final SessionService sessions;
-    private final CurrentUser currentUser;
+    private final CurrentUserApi currentUser;
 
-    SessionController(SessionQueryService queries, SessionService sessions, CurrentUser currentUser) {
+    SessionController(SessionQueryService queries, SessionService sessions, CurrentUserApi currentUser) {
         this.queries = queries;
         this.sessions = sessions;
         this.currentUser = currentUser;

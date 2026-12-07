@@ -1,8 +1,8 @@
 package com.trinhthanh.marketplace.identity.internal.service.session;
 
+import com.trinhthanh.marketplace.identity.SessionId;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.internal.repository.SessionRepository;
-import com.trinhthanh.marketplace.shared.id.SessionId;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import java.time.Clock;
 import java.util.List;
 import org.springframework.stereotype.Service;

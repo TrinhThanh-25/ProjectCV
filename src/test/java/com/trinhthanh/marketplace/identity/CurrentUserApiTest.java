@@ -1,20 +1,18 @@
-package com.trinhthanh.marketplace.shared.security;
+package com.trinhthanh.marketplace.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.trinhthanh.marketplace.shared.id.SessionId;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-class CurrentUserTest {
+class CurrentUserApiTest {
 
-    private static CurrentUser userWith(Role... roles) {
+    private static CurrentUserApi userWith(Role... roles) {
         UserId id = new UserId(UUID.randomUUID());
         Set<Role> roleSet = Set.of(roles);
-        return new CurrentUser() {
+        return new CurrentUserApi() {
             @Override
             public UserId id() {
                 return id;
@@ -36,7 +34,7 @@ class CurrentUserTest {
     @DisplayName("hasRole is true only for a held role")
     void hasRole() {
         // given
-        CurrentUser user = userWith(Role.BUYER, Role.SELLER);
+        CurrentUserApi user = userWith(Role.BUYER, Role.SELLER);
 
         // then
         assertThat(user.hasRole(Role.SELLER)).isTrue();

@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.repository;
 
-import com.trinhthanh.marketplace.shared.security.Role;
+import com.trinhthanh.marketplace.identity.Role;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;

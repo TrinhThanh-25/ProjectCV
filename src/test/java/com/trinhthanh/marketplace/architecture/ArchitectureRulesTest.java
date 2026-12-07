@@ -212,12 +212,15 @@ class ArchitectureRulesTest {
             .as("18. Only internal.integration components use external SDKs and clients");
 
     @ArchTest
-    static final ArchRule rule19_onlyPlatformReadsTheSecurityContext = noClasses()
-            .that(resideInAPackage(ROOT + "..").and(not(resideInAPackage(ROOT + ".platform.."))))
+    static final ArchRule rule19_onlyPlatformAndIdentityReadTheSecurityContext = noClasses()
+            .that(resideInAPackage(ROOT + "..")
+                    .and(not(resideInAPackage(ROOT + ".platform..")))
+                    .and(not(resideInAPackage(ROOT + ".identity.."))))
             .should()
             .dependOnClassesThat()
             .haveFullyQualifiedName("org.springframework.security.core.context.SecurityContextHolder")
-            .as("19. Business components don't access SecurityContextHolder. Use CurrentUser");
+            .as(
+                    "19. Business components don't access SecurityContextHolder. Use CurrentUserApi (only platform and identity read the context)");
 
     @ArchTest
     static final ArchRule rule20_productionCodeDoesNotUseTestLibraries = noClasses()
@@ -317,21 +320,22 @@ class ArchitectureRulesTest {
             .resideOutsideOfPackage(ROOT + ".shared")
             .and(DescribedPredicate.describe(
                     "not package-info", type -> !type.getSimpleName().equals("package-info")))
-            .should(new ArchCondition<JavaClass>("be an *Api, *Event or *ErrorCode type, or a record") {
+            .should(new ArchCondition<JavaClass>("be an *Api, *Event or *ErrorCode type, an enum or a record") {
                 @Override
                 public void check(JavaClass item, ConditionEvents events) {
                     String name = item.getSimpleName();
                     boolean allowed = name.endsWith("Api")
                             || name.endsWith("Event")
                             || name.endsWith("ErrorCode")
-                            || item.isRecord();
+                            || item.isRecord()
+                            || item.isEnum();
                     if (!allowed) {
                         events.add(SimpleConditionEvent.violated(
-                                item, item.getName() + " is not an *Api, *Event, *ErrorCode or record"));
+                                item, item.getName() + " is not an *Api, *Event, *ErrorCode, enum or record"));
                     }
                 }
             })
-            .as("A module's root package holds only *Api, *Event, *ErrorCode types and the records they use");
+            .as("A module's root package holds only *Api, *Event, *ErrorCode types, enums and the records they use");
 
     @ArchTest
     static final ArchRule eventsAreRecords = classes()

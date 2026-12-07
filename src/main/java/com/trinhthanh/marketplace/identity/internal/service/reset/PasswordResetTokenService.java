@@ -2,6 +2,7 @@ package com.trinhthanh.marketplace.identity.internal.service.reset;
 
 import com.trinhthanh.marketplace.identity.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.PasswordResetRequestedEvent;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
 import com.trinhthanh.marketplace.identity.internal.repository.PasswordResetTokenRepository;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
@@ -9,7 +10,6 @@ import com.trinhthanh.marketplace.identity.internal.service.UuidV7;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
 import com.trinhthanh.marketplace.shared.error.DomainException;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

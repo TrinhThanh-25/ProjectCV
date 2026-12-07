@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.web.admin;
 
+import com.trinhthanh.marketplace.identity.Role;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminUserView;
-import com.trinhthanh.marketplace.shared.security.Role;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

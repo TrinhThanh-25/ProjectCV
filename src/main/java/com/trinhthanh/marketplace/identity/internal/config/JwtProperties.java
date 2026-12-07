@@ -1,4 +1,4 @@
-package com.trinhthanh.marketplace.platform.internal.config;
+package com.trinhthanh.marketplace.identity.internal.config;
 
 import java.util.Map;
 import org.jspecify.annotations.Nullable;

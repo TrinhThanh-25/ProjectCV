@@ -1,13 +1,13 @@
 package com.trinhthanh.marketplace.identity.internal.web.admin;
 
+import com.trinhthanh.marketplace.identity.CurrentUserApi;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminUserQueryService;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminUserSearch;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminUserService;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminUserSort;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.shared.paging.OffsetPage;
 import com.trinhthanh.marketplace.shared.paging.OffsetPageRequest;
-import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
@@ -26,9 +26,9 @@ class AdminUserController {
 
     private final AdminUserService admin;
     private final AdminUserQueryService queries;
-    private final CurrentUser currentUser;
+    private final CurrentUserApi currentUser;
 
-    AdminUserController(AdminUserService admin, AdminUserQueryService queries, CurrentUser currentUser) {
+    AdminUserController(AdminUserService admin, AdminUserQueryService queries, CurrentUserApi currentUser) {
         this.admin = admin;
         this.queries = queries;
         this.currentUser = currentUser;

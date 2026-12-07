@@ -1,8 +1,8 @@
 package com.trinhthanh.marketplace.identity.internal.service.address;
 
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.internal.repository.AddressRepository;
 import com.trinhthanh.marketplace.shared.id.AddressId;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;

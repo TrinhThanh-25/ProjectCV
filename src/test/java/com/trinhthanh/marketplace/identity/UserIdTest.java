@@ -1,8 +1,9 @@
-package com.trinhthanh.marketplace.shared.id;
+package com.trinhthanh.marketplace.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
+import com.trinhthanh.marketplace.shared.id.TypedId;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

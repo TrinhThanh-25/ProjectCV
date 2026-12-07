@@ -1,6 +1,7 @@
 # ADR-0033: `media` depends on `platform` for the slot rate limit
 
 - Status: Accepted
+- Amended by: draft ADR "Identity owns accounts and the access token" (media also depends on `identity`)
 - Date: 2026-12-01
 - Amended by: [ADR-0037](0037-module-edges-declared-in-code.md) (edges are declared in code)
 

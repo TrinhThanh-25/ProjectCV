@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.trinhthanh.marketplace.identity.AddressApi;
 import com.trinhthanh.marketplace.identity.AddressCopy;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.shared.id.AddressId;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;

@@ -8,11 +8,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.trinhthanh.marketplace.identity.CurrentUserApi;
+import com.trinhthanh.marketplace.identity.Role;
+import com.trinhthanh.marketplace.identity.SessionId;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.platform.internal.paging.PagingArgumentResolver;
-import com.trinhthanh.marketplace.shared.id.SessionId;
-import com.trinhthanh.marketplace.shared.id.UserId;
-import com.trinhthanh.marketplace.shared.security.CurrentUser;
-import com.trinhthanh.marketplace.shared.security.Role;
 import com.trinhthanh.marketplace.testsupport.ProbeController;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
@@ -44,7 +44,7 @@ class ProblemDetailsAdviceTest {
 
     @BeforeEach
     void setUp() {
-        CurrentUser caller = new CurrentUser() {
+        CurrentUserApi caller = new CurrentUserApi() {
             @Override
             public UserId id() {
                 return new UserId(UUID.fromString("0198a5b0-0000-7000-8000-000000000001"));

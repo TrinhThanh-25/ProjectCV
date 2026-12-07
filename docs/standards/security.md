@@ -9,7 +9,7 @@ Rationale:
 ## Authentication
 
 ### Access token
-- A self-issued JWT, valid for 15 minutes. *(review)*
+- A self-issued JWT, valid for 15 minutes. `identity` owns the issue and verify code and the keys, and `platform` takes the decoder and the converter as plain Spring beans. *(review)*
 - Signed with RS256 and verified by Spring `oauth2-resource-server`. *(review)*
 - Carries a `kid` header so keys can be rotated. *(review)*
 - Claims: `sub` (User ID), `roles`, `sid` (the Session), `iss`, `iat`, `exp`. No email or other PII. *(auto: `JwtAccessTokenIssuerTest`)*
@@ -62,7 +62,7 @@ Rationale:
 - `@PreAuthorize` is used for role checks only. *(review)*
 - Ownership is enforced by query scoping (`findByIdAndUserId`). A resource that belongs to someone else returns 404, never 403. *(review: each endpoint has the test, e.g. `AddressDetailIT`)*
 - Every ownership rule has a negative test where another user gets 404. *(review)*
-- Business code reads the caller through `CurrentUser` from `shared`, implemented in `platform`. *(auto: `ArchitectureRulesTest` rule 19)*
+- Business code reads the caller through `CurrentUserApi` from `identity`, which implements it. *(auto: `ArchitectureRulesTest` rule 19)*
 
 ## Abuse protection
 

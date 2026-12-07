@@ -1,9 +1,9 @@
-package com.trinhthanh.marketplace.platform.internal.config;
+package com.trinhthanh.marketplace.identity.internal.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.trinhthanh.marketplace.platform.internal.security.JwtKeyRing;
+import com.trinhthanh.marketplace.identity.internal.security.JwtKeyRing;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
 import com.trinhthanh.marketplace.testsupport.TestJwt;
 import java.util.Map;
@@ -26,7 +26,7 @@ class JwtIssuerProfileTest {
                 Map.of(), Map.of(TestJwt.KID, TestJwt.privateKeyPem(TestJwt.KID)), TestJwt.KID, issuer);
         MockEnvironment environment = new MockEnvironment();
         environment.setActiveProfiles(profiles);
-        SecurityConfiguration configuration = new SecurityConfiguration();
+        JwtConfiguration configuration = new JwtConfiguration();
         JwtKeyRing keys = configuration.jwtKeyRing(properties, new DefaultResourceLoader(), environment);
         return configuration.jwtDecoder(keys, properties, TestInfrastructure.FIXED, environment);
     }

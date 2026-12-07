@@ -3,7 +3,7 @@ package com.trinhthanh.marketplace.notification.internal.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.trinhthanh.marketplace.identity.PasswordResetRequestedEvent;
-import com.trinhthanh.marketplace.shared.id.UserId;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.CapturedMail;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;

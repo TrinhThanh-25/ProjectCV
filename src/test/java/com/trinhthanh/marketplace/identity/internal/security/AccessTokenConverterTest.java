@@ -1,9 +1,9 @@
-package com.trinhthanh.marketplace.platform.internal.security;
+package com.trinhthanh.marketplace.identity.internal.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.trinhthanh.marketplace.shared.security.Role;
+import com.trinhthanh.marketplace.identity.Role;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

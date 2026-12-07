@@ -2,8 +2,8 @@ package com.trinhthanh.marketplace.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.UserRegisteredEvent;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
 import com.trinhthanh.marketplace.testsupport.TestJwtKeysInitializer;
@@ -29,7 +29,7 @@ import org.springframework.test.context.TestConstructor;
  * The Recipient directory of {@code notification} (email-verification-and-reset, ticket 05), tested with only this
  * module bootstrapped. The first module test of the repo, so it sets the pattern.
  */
-@ApplicationModuleTest(extraIncludes = "platform")
+@ApplicationModuleTest(extraIncludes = {"platform", "identity"})
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = TestJwtKeysInitializer.class)
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)

@@ -1,12 +1,13 @@
-package com.trinhthanh.marketplace.platform.internal.security;
+package com.trinhthanh.marketplace.identity.internal.security;
 
-import com.trinhthanh.marketplace.shared.id.SessionId;
-import com.trinhthanh.marketplace.shared.id.UserId;
-import com.trinhthanh.marketplace.shared.security.Role;
+import com.trinhthanh.marketplace.identity.Role;
+import com.trinhthanh.marketplace.identity.SessionId;
+import com.trinhthanh.marketplace.identity.UserId;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 
@@ -15,7 +16,7 @@ import org.springframework.security.oauth2.server.resource.InvalidBearerTokenExc
  * UUID, {@code sid} is the Session's UUID, and {@code roles} is an array of {@link Role} names without a
  * {@code ROLE_} prefix. An absent {@code roles} means no roles. Anything else is a malformed token and so a 401.
  */
-public final class AccessTokenConverter implements Converter<Jwt, AccessTokenAuthentication> {
+public final class AccessTokenConverter implements Converter<Jwt, AbstractAuthenticationToken> {
 
     static final String ROLES_CLAIM = "roles";
     static final String SESSION_CLAIM = "sid";

@@ -1,6 +1,8 @@
 package com.trinhthanh.marketplace.identity.internal.service.auth;
 
 import com.trinhthanh.marketplace.identity.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.SessionId;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.service.session.IssuedTokens;
@@ -8,8 +10,6 @@ import com.trinhthanh.marketplace.identity.internal.service.session.SessionServi
 import com.trinhthanh.marketplace.identity.internal.service.verification.VerificationSendLimits;
 import com.trinhthanh.marketplace.platform.RateLimitApi;
 import com.trinhthanh.marketplace.shared.error.DomainException;
-import com.trinhthanh.marketplace.shared.id.SessionId;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;

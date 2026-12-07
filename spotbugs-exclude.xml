@@ -24,14 +24,14 @@
          a List of records and a UserId, which are not Serializable, and making them so would add nothing. -->
     <Match>
         <Bug pattern="SE_BAD_FIELD"/>
-        <Class name="~com\.trinhthanh\.marketplace\.platform\.internal\.(error\.PageParameterException|security\.AccessTokenAuthentication)"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.error\.PageParameterException|identity\.internal\.security\.AccessTokenAuthentication)"/>
     </Match>
 
     <!-- HttpSecurity.build() declares "throws Exception", so the filter chain bean methods must too, and so must
          SecurityChainApi, which hands the HttpSecurity on. -->
     <Match>
         <Bug pattern="THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"/>
-        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.config\.SecurityConfiguration|platform\.SecurityChainApi|identity\.internal\.config\.AuthSecurityConfiguration)"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.config\.SecurityConfiguration|platform\.SecurityChainApi|identity\.internal\.config\.(AuthSecurityConfiguration|AudienceSecurityConfiguration))"/>
     </Match>
 
     <!-- Services and the API security helper keep a reference to Spring-managed singletons (other services,

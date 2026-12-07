@@ -1,11 +1,11 @@
 package com.trinhthanh.marketplace.identity.internal.web.buyer;
 
+import com.trinhthanh.marketplace.identity.CurrentUserApi;
 import com.trinhthanh.marketplace.identity.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.internal.service.auth.AuthService;
 import com.trinhthanh.marketplace.identity.internal.service.google.GoogleSignInService;
 import com.trinhthanh.marketplace.identity.internal.service.session.IssuedTokens;
 import com.trinhthanh.marketplace.shared.error.DomainException;
-import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.Map;
@@ -27,9 +27,9 @@ class AuthController {
 
     private final AuthService auth;
     private final GoogleSignInService googleSignIn;
-    private final CurrentUser currentUser;
+    private final CurrentUserApi currentUser;
 
-    AuthController(AuthService auth, GoogleSignInService googleSignIn, CurrentUser currentUser) {
+    AuthController(AuthService auth, GoogleSignInService googleSignIn, CurrentUserApi currentUser) {
         this.auth = auth;
         this.googleSignIn = googleSignIn;
         this.currentUser = currentUser;

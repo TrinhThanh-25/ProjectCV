@@ -1,12 +1,12 @@
 package com.trinhthanh.marketplace.identity.internal.service.address;
 
 import com.trinhthanh.marketplace.identity.UserErrorCode;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.Address;
 import com.trinhthanh.marketplace.identity.internal.repository.AddressRepository;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.id.AddressId;
-import com.trinhthanh.marketplace.shared.id.UserId;
 import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
