@@ -25,13 +25,6 @@ class ErrorCodeConventionTest {
     private static final String ROOT = "com.trinhthanh.marketplace";
     private static final Pattern UPPER_SNAKE = Pattern.compile("[A-Z][A-Z0-9]*(_[A-Z0-9]+)*");
 
-    /**
-     * The address codes still sit in the {@code identity} module until ticket 04 of the identity-module spec moves them
-     * to {@code user}. Exactly these three skip the prefix rule until then. Ticket 04 empties the set.
-     */
-    private static final Set<String> TEMPORARY_EXEMPTIONS =
-            Set.of("USER_ADDRESS_NOT_FOUND", "USER_ADDRESS_LIMIT_REACHED", "USER_ADDRESS_DEFAULT_CONFLICT");
-
     private record Declared(String module, Class<? extends ErrorCode> type) {}
 
     private enum GoodUserCodes implements ErrorCode {
@@ -93,9 +86,7 @@ class ErrorCodeConventionTest {
                 if (!UPPER_SNAKE.matcher(name).matches()) {
                     violations.add(name + " is not UPPER_SNAKE");
                 }
-                if (!"platform".equals(entry.module())
-                        && !name.startsWith(prefix)
-                        && !TEMPORARY_EXEMPTIONS.contains(name)) {
+                if (!"platform".equals(entry.module()) && !name.startsWith(prefix)) {
                     violations.add(name + " needs the prefix " + prefix + " (only platform declares unprefixed codes)");
                 }
                 if (code.httpStatus() < 400 || code.httpStatus() > 599) {
@@ -171,5 +162,22 @@ class ErrorCodeConventionTest {
                 .anyMatch(message -> message.contains("user_lowercase is not UPPER_SNAKE"))
                 .anyMatch(message -> message.contains("USER_TEAPOT has the non-error status 200"))
                 .noneMatch(message -> message.contains("VALIDATION_FAILED"));
+    }
+
+    @Test
+    @DisplayName("No code is exempt from the prefix rule: a code under another module's prefix is caught")
+    void noCodeIsExempt() {
+        // given
+        List<Declared> declared =
+                List.of(new Declared("identity", com.trinhthanh.marketplace.user.UserErrorCode.class));
+
+        // when
+        List<String> violations = violationsOf(declared);
+
+        // then
+        assertThat(violations)
+                .anyMatch(message -> message.contains("USER_ADDRESS_NOT_FOUND needs the prefix IDENTITY_"))
+                .anyMatch(message -> message.contains("USER_ADDRESS_LIMIT_REACHED needs the prefix IDENTITY_"))
+                .anyMatch(message -> message.contains("USER_ADDRESS_DEFAULT_CONFLICT needs the prefix IDENTITY_"));
     }
 }
