@@ -231,7 +231,7 @@ class AddressesIT {
         // when a second default row is inserted directly
         // then the partial unique index refuses it
         assertThatThrownBy(() -> jdbc.update(
-                        "insert into identity.addresses (id, user_id, recipient_name, phone, line, is_default,"
+                        "insert into addresses (id, user_id, recipient_name, phone, line, is_default,"
                                 + " created_at, updated_at, version) values (?::uuid, ?::uuid, 'B', '0901234567', ?,"
                                 + " true, now(), now(), 0)",
                         UUID.randomUUID().toString(),

@@ -128,9 +128,9 @@ class AdminUserListIT {
         String verified = user(marker, "ver", "V");
         db.grantRole(seller, "SELLER");
         jdbc.update(
-                "update identity.users set status='SUSPENDED', suspended_at=now(), suspension_reason='r' where email=?",
+                "update users set status='SUSPENDED', suspended_at=now(), suspension_reason='r' where email=?",
                 suspended);
-        jdbc.update("update identity.users set email_verified_at=now() where email in (?, ?)", verified, seller);
+        jdbc.update("update users set email_verified_at=now() where email in (?, ?)", verified, seller);
         return new FilterUsers(marker, plain, seller, suspended, verified);
     }
 
@@ -273,9 +273,7 @@ class AdminUserListIT {
         setCreated(users.second(), base);
         setCreated(users.third(), base);
         List<@Nullable String> byIdAsc = jdbc.queryForList(
-                "select email from identity.users where email like ? order by id asc",
-                String.class,
-                "%" + users.marker() + "%");
+                "select email from users where email like ? order by id asc", String.class, "%" + users.marker() + "%");
 
         // when
         List<String> asc = emails(admin, users.q() + "&sort=createdAt,asc");
@@ -287,7 +285,7 @@ class AdminUserListIT {
     }
 
     private void setCreated(String email, Instant at) {
-        jdbc.update("update identity.users set created_at = ? where email = ?", Timestamp.from(at), email);
+        jdbc.update("update users set created_at = ? where email = ?", Timestamp.from(at), email);
     }
 
     /** Five Users under one marker; returns the query that lists them two to a page, by email. */

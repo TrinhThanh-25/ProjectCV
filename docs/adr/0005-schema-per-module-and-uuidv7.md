@@ -1,6 +1,7 @@
 # ADR-0005: One PostgreSQL schema per module, UUIDv7 keys, Flyway
 
 - Status: Accepted
+- Amended by: draft ADR "One schema and one Flyway history" (the schema-per-module part; UUIDv7 stays)
 - Date: 2026-11-29
 - Amended: 2026-12-04, see the note below
 

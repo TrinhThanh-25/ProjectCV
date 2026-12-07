@@ -70,8 +70,7 @@ class GoogleKeysUnavailableIT {
                 .andExpect(jsonPath("$.code").value("USER_GOOGLE_UNAVAILABLE"));
 
         // and no User or Session came from it
-        Integer users = jdbc.queryForObject(
-                "select count(*) from identity.users where email = ?", Integer.class, token.email());
+        Integer users = jdbc.queryForObject("select count(*) from users where email = ?", Integer.class, token.email());
         assertThat(users).isZero();
 
         // and password login still works

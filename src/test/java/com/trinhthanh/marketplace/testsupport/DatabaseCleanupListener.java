@@ -7,8 +7,7 @@ import org.springframework.test.context.support.AbstractTestExecutionListener;
 
 /**
  * Truncates every application table before each test (testing.md#infrastructure), so no test sees rows another test
- * left behind. Flyway's history tables (one per module, {@code flyway_schema_history_<module>}) are kept: they record the
- * migrations the shared container has applied.
+ * left behind. Flyway's history table is kept: it records the migrations the shared container has applied.
  * Tests are never wrapped in a transaction, so this is the only isolation between them.
  */
 public class DatabaseCleanupListener extends AbstractTestExecutionListener {

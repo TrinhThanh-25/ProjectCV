@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** The content type is bounded by its pattern, so it always fits {@code varchar(16)} of {@code media.images}. */
+/** The content type is bounded by its pattern, so it always fits {@code varchar(16)} of {@code images}. */
 class UploadSlotRequestTest {
 
     /** The column size in the media migration; persistence.md#tables-and-columns says the DTO limit matches it. */

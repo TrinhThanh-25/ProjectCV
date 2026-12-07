@@ -71,9 +71,9 @@ public interface ImageRepository extends JpaRepository<Image, UUID> {
      * in a transaction ({@code StaleImageBatches}): the lock and the delete must share one.
      */
     @Query(value = """
-            delete from media.images
+            delete from images
             where id in (
-                select id from media.images
+                select id from images
                 where status = 'PENDING' and created_at < :cutoff
                 order by created_at
                 limit :batchSize

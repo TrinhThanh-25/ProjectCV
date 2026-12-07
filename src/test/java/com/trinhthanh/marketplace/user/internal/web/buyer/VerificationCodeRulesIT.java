@@ -172,8 +172,7 @@ class VerificationCodeRulesIT {
         Tokens caller = AuthSupport.register(mvc, email, true);
         mail.awaitTo(email);
         jdbc.update(
-                "delete from identity.email_verification_codes where user_id = (select id from identity.users where email = ?)",
-                email);
+                "delete from email_verification_codes where user_id = (select id from users where email = ?)", email);
 
         // when / then
         mvc.perform(verify(caller, "123456"))

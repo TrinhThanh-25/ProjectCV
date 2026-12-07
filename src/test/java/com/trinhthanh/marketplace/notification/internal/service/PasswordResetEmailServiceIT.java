@@ -52,7 +52,7 @@ class PasswordResetEmailServiceIT {
     /** Publications of any state whose event carries the address. */
     private int publicationsFor(String email) {
         Integer count = jdbc.queryForObject(
-                "select count(*) from platform.event_publication where serialized_event like ?",
+                "select count(*) from event_publication where serialized_event like ?",
                 Integer.class,
                 "%" + email + "%");
         return count == null ? 0 : count;

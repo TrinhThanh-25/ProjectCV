@@ -96,14 +96,13 @@ class ConfirmImageIT {
         // given
         Tokens tokens = AuthSupport.registerMobile(mvc);
         UUID id = upload(tokens, "image/png", ImageFixtures.png(400, 300));
-        jdbc.update("update media.images set updated_by = null where id = ?", id);
+        jdbc.update("update images set updated_by = null where id = ?", id);
 
         // when
         confirm(tokens, id);
 
         // then
-        assertThat(jdbc.queryForObject(
-                        "select updated_by = owner_id from media.images where id = ?", Boolean.class, id))
+        assertThat(jdbc.queryForObject("select updated_by = owner_id from images where id = ?", Boolean.class, id))
                 .isTrue();
     }
 

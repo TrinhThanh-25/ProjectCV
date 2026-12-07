@@ -26,7 +26,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
  * two unique constraints decide a race. No Google email is stored.
  */
 @Entity
-@Table(schema = "identity", name = "google_accounts")
+@Table(name = "google_accounts")
 @EntityListeners(AuditingEntityListener.class)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

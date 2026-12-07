@@ -158,7 +158,7 @@ class SessionCleanupIT {
     private void insertCode(String userId, Instant expiresAt) {
         jdbc.update(
                 """
-                insert into identity.email_verification_codes (id, user_id, code_hash, expires_at, created_at, updated_at)
+                insert into email_verification_codes (id, user_id, code_hash, expires_at, created_at, updated_at)
                 values (?::uuid, ?::uuid, 'h', ?, ?, ?)
                 """,
                 UUID.randomUUID().toString(),
@@ -171,7 +171,7 @@ class SessionCleanupIT {
     private void insertToken(String userId, Instant expiresAt) {
         jdbc.update(
                 """
-                insert into identity.password_reset_tokens (id, user_id, token_hash, expires_at, created_at, updated_at)
+                insert into password_reset_tokens (id, user_id, token_hash, expires_at, created_at, updated_at)
                 values (?::uuid, ?::uuid, ?, ?, ?, ?)
                 """,
                 UUID.randomUUID().toString(),
@@ -184,7 +184,7 @@ class SessionCleanupIT {
 
     private int count(String table, String userId) {
         Integer n = jdbc.queryForObject(
-                "select count(*) from identity." + table + " where user_id = ?::uuid", Integer.class, userId);
+                "select count(*) from " + table + " where user_id = ?::uuid", Integer.class, userId);
         return n == null ? 0 : n;
     }
 

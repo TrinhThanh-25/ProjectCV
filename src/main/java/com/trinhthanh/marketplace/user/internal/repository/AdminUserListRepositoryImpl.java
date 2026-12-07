@@ -18,13 +18,13 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 /** The {@link AdminUserListRepository} fragment. The text filter uses LIKE on the trigram indexes. */
 class AdminUserListRepositoryImpl implements AdminUserListRepository {
 
-    private static final String FROM = " FROM identity.users u WHERE 1 = 1";
+    private static final String FROM = " FROM users u WHERE 1 = 1";
 
     /** The columns of a {@link Row}, read by {@link #rowOf}. */
     private static final String ROW_COLUMNS = """
             SELECT u.id, u.email, u.display_name, u.status, u.created_at,
                    u.email_verified_at IS NOT NULL AS email_verified,
-                   ARRAY(SELECT r.role FROM identity.user_roles r WHERE r.user_id = u.id ORDER BY r.role) AS roles
+                   ARRAY(SELECT r.role FROM user_roles r WHERE r.user_id = u.id ORDER BY r.role) AS roles
             """;
 
     private final JdbcClient jdbc;
@@ -48,7 +48,7 @@ class AdminUserListRepositoryImpl implements AdminUserListRepository {
             args.add(pattern);
         }
         if (role != null) {
-            where.append(" AND EXISTS (SELECT 1 FROM identity.user_roles r WHERE r.user_id = u.id AND r.role = ?)");
+            where.append(" AND EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role = ?)");
             args.add(role.name());
         }
         if (status != null) {
@@ -79,8 +79,8 @@ class AdminUserListRepositoryImpl implements AdminUserListRepository {
         return jdbc.sql(ROW_COLUMNS + """
                         , u.suspended_at, u.suspension_reason,
                           CASE WHEN u.locked_until > ? THEN u.locked_until END AS login_locked_until,
-                          (SELECT max(s.last_used_at) FROM identity.sessions s WHERE s.user_id = u.id) AS last_active_at
-                        FROM identity.users u WHERE u.id = ?
+                          (SELECT max(s.last_used_at) FROM sessions s WHERE s.user_id = u.id) AS last_active_at
+                        FROM users u WHERE u.id = ?
                         """)
                 .params(OffsetDateTime.ofInstant(now, ZoneOffset.UTC), id)
                 .query((rs, n) -> new DetailRow(

@@ -26,7 +26,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
  * {@code toString}.
  */
 @Entity
-@Table(schema = "identity", name = "addresses")
+@Table(name = "addresses")
 @EntityListeners(AuditingEntityListener.class)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

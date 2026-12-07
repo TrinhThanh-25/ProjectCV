@@ -53,9 +53,9 @@ public interface EmailVerificationCodeRepository extends JpaRepository<EmailVeri
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
-            delete from identity.email_verification_codes
+            delete from email_verification_codes
             where id in (
-                select id from identity.email_verification_codes
+                select id from email_verification_codes
                 where expires_at < :cutoff
                 order by id
                 limit :batchSize

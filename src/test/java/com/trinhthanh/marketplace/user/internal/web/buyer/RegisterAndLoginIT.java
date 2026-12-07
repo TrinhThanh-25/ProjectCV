@@ -99,19 +99,15 @@ class RegisterAndLoginIT {
                 .andExpect(status().isCreated());
 
         // then
-        String id = jdbc.queryForObject("select id::text from identity.users where email = ?", String.class, email);
-        assertThat(jdbc.queryForObject("select password_hash from identity.users where email = ?", String.class, email))
+        String id = jdbc.queryForObject("select id::text from users where email = ?", String.class, email);
+        assertThat(jdbc.queryForObject("select password_hash from users where email = ?", String.class, email))
                 .startsWith("{argon2}")
                 .doesNotContain(AuthSupport.PASSWORD);
-        assertThat(jdbc.queryForObject("select display_name from identity.users where email = ?", String.class, email))
+        assertThat(jdbc.queryForObject("select display_name from users where email = ?", String.class, email))
                 .isEqualTo("Test User");
-        assertThat(jdbc.query(
-                        "select role from identity.user_roles where user_id = ?::uuid",
-                        (rs, row) -> rs.getString(1),
-                        id))
+        assertThat(jdbc.query("select role from user_roles where user_id = ?::uuid", (rs, row) -> rs.getString(1), id))
                 .containsExactly("BUYER");
-        assertThat(jdbc.queryForObject(
-                        "select created_at from identity.users where email = ?", java.sql.Timestamp.class, email))
+        assertThat(jdbc.queryForObject("select created_at from users where email = ?", java.sql.Timestamp.class, email))
                 .isEqualTo(java.sql.Timestamp.from(TestInfrastructure.NOW));
     }
 
@@ -133,8 +129,7 @@ class RegisterAndLoginIT {
         assertThat(published.get(0).displayName()).isEqualTo("Test User");
         assertThat(published.get(0).registeredAt()).isEqualTo(TestInfrastructure.NOW);
         assertThat(published.get(0).userId().value().toString())
-                .isEqualTo(jdbc.queryForObject(
-                        "select id::text from identity.users where email = ?", String.class, email));
+                .isEqualTo(jdbc.queryForObject("select id::text from users where email = ?", String.class, email));
     }
 
     @Test
@@ -152,7 +147,7 @@ class RegisterAndLoginIT {
                     .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
                     .andExpect(jsonPath("$.code").value("USER_EMAIL_TAKEN"));
         }
-        assertThat(jdbc.queryForObject("select count(*) from identity.users where email = ?", Integer.class, email))
+        assertThat(jdbc.queryForObject("select count(*) from users where email = ?", Integer.class, email))
                 .isEqualTo(1);
     }
 
@@ -192,7 +187,7 @@ class RegisterAndLoginIT {
                 .andExpect(jsonPath("$.refreshToken").isString())
                 .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
         assertThat(jdbc.queryForObject(
-                        "select count(*) from identity.sessions where user_id = (select id from identity.users where email = ?)",
+                        "select count(*) from sessions where user_id = (select id from users where email = ?)",
                         Integer.class,
                         email))
                 .isEqualTo(3);
@@ -239,13 +234,10 @@ class RegisterAndLoginIT {
         Instant issuedAt = jwt.getJWTClaimsSet().getIssueTime().toInstant();
         assertThat(jwt.getJWTClaimsSet().getExpirationTime().toInstant()).isEqualTo(issuedAt.plusSeconds(900));
         assertThat(claims.get("sub"))
-                .isEqualTo(jdbc.queryForObject(
-                        "select id::text from identity.users where email = ?", String.class, email));
+                .isEqualTo(jdbc.queryForObject("select id::text from users where email = ?", String.class, email));
         assertThat(claims.get("sid"))
                 .isEqualTo(jdbc.queryForObject(
-                        "select id::text from identity.sessions where user_id = ?::uuid",
-                        String.class,
-                        claims.get("sub")));
+                        "select id::text from sessions where user_id = ?::uuid", String.class, claims.get("sub")));
         assertThat(tokens.accessToken()).doesNotContain(email);
     }
 
@@ -276,11 +268,11 @@ class RegisterAndLoginIT {
 
         // then
         List<String> columns = jdbc.query(
-                "select column_name from information_schema.columns where table_schema = 'identity' and table_name = 'sessions'",
+                "select column_name from information_schema.columns where table_schema = 'public' and table_name = 'sessions'",
                 (rs, row) -> rs.getString(1));
         assertThat(columns).contains("user_agent", "created_at", "last_used_at").noneMatch(name -> name.contains("ip"));
         assertThat(jdbc.queryForObject(
-                        "select count(*) from identity.sessions where user_agent = 'TestAgent/1.0'", Integer.class))
+                        "select count(*) from sessions where user_agent = 'TestAgent/1.0'", Integer.class))
                 .isPositive();
     }
 
@@ -298,9 +290,9 @@ class RegisterAndLoginIT {
 
         // then
         assertThat(jdbc.queryForObject(
-                        "select count(*) from identity.sessions where user_agent = 'LoginAgent/2.0'"
+                        "select count(*) from sessions where user_agent = 'LoginAgent/2.0'"
                                 + " and created_at is not null and last_used_at is not null"
-                                + " and user_id = (select id from identity.users where email = ?)",
+                                + " and user_id = (select id from users where email = ?)",
                         Integer.class,
                         email))
                 .isEqualTo(1);
@@ -392,7 +384,7 @@ class RegisterAndLoginIT {
                 .andExpect(status().isCreated());
         mvc.perform(AuthSupport.registerRequest(other, AuthSupport.PASSWORD, true))
                 .andExpect(status().isCreated());
-        assertThat(jdbc.queryForObject("select count(*) from identity.users where email = ?", Integer.class, plain))
+        assertThat(jdbc.queryForObject("select count(*) from users where email = ?", Integer.class, plain))
                 .isEqualTo(1);
     }
 
@@ -409,7 +401,7 @@ class RegisterAndLoginIT {
 
         // then
         assertThat(jdbc.queryForObject(
-                        "select length(user_agent) from identity.sessions where user_id = (select id from identity.users where email = ?)",
+                        "select length(user_agent) from sessions where user_id = (select id from users where email = ?)",
                         Integer.class,
                         email))
                 .isEqualTo(512);
@@ -430,7 +422,7 @@ class RegisterAndLoginIT {
 
         // then
         assertThat(statuses).containsExactlyInAnyOrder(201, 409);
-        assertThat(jdbc.queryForObject("select count(*) from identity.users where email = ?", Integer.class, email))
+        assertThat(jdbc.queryForObject("select count(*) from users where email = ?", Integer.class, email))
                 .isEqualTo(1);
     }
 

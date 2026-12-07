@@ -63,14 +63,13 @@ class GoogleSignInIT {
     }
 
     private int users(String email) {
-        Integer count =
-                jdbc.queryForObject("select count(*) from identity.users where email = ?", Integer.class, email);
+        Integer count = jdbc.queryForObject("select count(*) from users where email = ?", Integer.class, email);
         return count == null ? 0 : count;
     }
 
     private int linkedAccounts(String sub) {
-        Integer count = jdbc.queryForObject(
-                "select count(*) from identity.google_accounts where google_sub = ?", Integer.class, sub);
+        Integer count =
+                jdbc.queryForObject("select count(*) from google_accounts where google_sub = ?", Integer.class, sub);
         return count == null ? 0 : count;
     }
 

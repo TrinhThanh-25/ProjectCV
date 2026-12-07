@@ -61,15 +61,14 @@ class GoogleLinkExistingUserIT {
     }
 
     private int linkedAccounts(String sub) {
-        Integer count = jdbc.queryForObject(
-                "select count(*) from identity.google_accounts where google_sub = ?", Integer.class, sub);
+        Integer count =
+                jdbc.queryForObject("select count(*) from google_accounts where google_sub = ?", Integer.class, sub);
         return count == null ? 0 : count;
     }
 
     private String linkedSub(String email) {
         String sub = jdbc.queryForObject(
-                "select g.google_sub from identity.google_accounts g join identity.users u on u.id = g.user_id"
-                        + " where u.email = ?",
+                "select g.google_sub from google_accounts g join users u on u.id = g.user_id" + " where u.email = ?",
                 String.class,
                 email);
         return Objects.requireNonNull(sub);

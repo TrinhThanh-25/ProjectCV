@@ -63,8 +63,7 @@ class VerificationEmailServiceIT {
 
     private int incompletePublicationsFor(String email) {
         Integer count = jdbc.queryForObject(
-                "select count(*) from platform.event_publication where completion_date is null"
-                        + " and serialized_event like ?",
+                "select count(*) from event_publication where completion_date is null" + " and serialized_event like ?",
                 Integer.class,
                 "%" + email + "%");
         return count == null ? 0 : count;
@@ -73,7 +72,7 @@ class VerificationEmailServiceIT {
     /** Publications of any state whose event carries the address. */
     private int publicationsFor(String email) {
         Integer count = jdbc.queryForObject(
-                "select count(*) from platform.event_publication where serialized_event like ?",
+                "select count(*) from event_publication where serialized_event like ?",
                 Integer.class,
                 "%" + email + "%");
         return count == null ? 0 : count;
@@ -131,7 +130,7 @@ class VerificationEmailServiceIT {
 
         // when the publication is marked failed (Modulith's staleness check does this, and a restart resubmits it)
         jdbc.update(
-                "update platform.event_publication set status = 'FAILED' where completion_date is null"
+                "update event_publication set status = 'FAILED' where completion_date is null"
                         + " and serialized_event like ?",
                 "%" + email + "%");
         // and the server is back, a while later (resubmission skips publications younger than its minimum age)

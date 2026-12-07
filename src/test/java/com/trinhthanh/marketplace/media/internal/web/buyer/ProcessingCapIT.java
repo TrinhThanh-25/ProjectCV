@@ -56,7 +56,7 @@ class ProcessingCapIT {
         }
 
         // then
-        assertThat(jdbc.queryForObject("select status from media.images where id = ?", String.class, id))
+        assertThat(jdbc.queryForObject("select status from images where id = ?", String.class, id))
                 .isEqualTo("PENDING");
     }
 

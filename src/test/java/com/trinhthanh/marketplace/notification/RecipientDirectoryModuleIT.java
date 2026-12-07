@@ -46,15 +46,14 @@ class RecipientDirectoryModuleIT {
     }
 
     private List<Map<String, @Nullable Object>> rowsOf(UserId userId) {
-        return jdbc.queryForList(
-                "select email, display_name from notification.recipients where user_id = ?", userId.value());
+        return jdbc.queryForList("select email, display_name from recipients where user_id = ?", userId.value());
     }
 
     /** Completed publications are deleted (ADR-0026), so none left for the email means every listener has finished. */
     private void awaitDelivered(String email) {
         Awaitility.await().atMost(Duration.ofSeconds(10)).until(() -> {
             Integer open = jdbc.queryForObject(
-                    "select count(*) from platform.event_publication where serialized_event like ?",
+                    "select count(*) from event_publication where serialized_event like ?",
                     Integer.class,
                     "%" + email + "%");
             return open != null && open == 0;
