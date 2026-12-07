@@ -2,7 +2,7 @@ package com.trinhthanh.marketplace.identity;
 
 import java.util.Set;
 
-/** The authenticated caller. Implemented by {@code platform}. */
+/** The authenticated caller. Implemented by {@code identity}. */
 public interface CurrentUserApi {
 
     UserId id();

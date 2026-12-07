@@ -27,6 +27,7 @@ public final class SecurityContextAuditorAware implements AuditorAware<UUID> {
                 try {
                     return Optional.of(UUID.fromString(subject));
                 } catch (IllegalArgumentException e) {
+                    // A token that identity did not issue has no User to audit; the column stays empty.
                     return Optional.empty();
                 }
             }
