@@ -5,7 +5,7 @@ import org.springframework.modulith.NamedInterface;
 
 /**
  * A User must be sent a Verification code: published at register and each time they ask for a new one. It carries the
- * plaintext {@code code}, because {@code notification} cannot ask {@code user} for it (ADR-0026). Never log it.
+ * plaintext {@code code}, because {@code notification} cannot ask {@code identity} for it (ADR-0026). Never log it.
  * Delivery is at least once, so a listener may see it twice, with the same code.
  */
 @NamedInterface("events")

@@ -134,7 +134,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 ### Modules
 - **`identity`** is born here. It owns Users, roles, Sessions, Refresh tokens, the Login lockout, and every sign-in decision. It publishes `UserRegisteredEvent` in its public API. It contributes the `/api/v1/auth/**` filter chain, and serves the `/api/v1/me/password` and `/api/v1/me/sessions` routes.
 - **`platform`** gains three public APIs (ADR-0025), and `identity` depends on it:
-  - `AccessTokenApi` mints an access token for a User, their roles and a Session. `platform` holds the signing keys and verifies the tokens, so the token format lives in one place.
+  - `AccessToken` mints an access token for a User, their roles and a Session. `platform` holds the signing keys and verifies the tokens, so the token format lives in one place.
   - `RateLimitApi` takes one token from a named limit's bucket for a key (an IP, an email or a Session). It uses Bucket4j, in memory, for a single instance.
   - `SecurityChainApi` sets up an API filter chain and the bearer-token resource server: CORS, headers, size limit, Problem Details and token verification. A module's chain adds only its own URL rules.
 - **`shared`** gains `SessionId`. It also gains `CurrentUser.sessionId()`, read from the `sid` claim. A `DomainException` can carry response headers, so a domain failure can set `Retry-After` or clear a cookie without touching the web advice.
@@ -149,9 +149,9 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 | 4 | The header `X-Client-Type: mobile` selects mobile delivery. Anything else is a browser. | [security.md](../../docs/standards/security.md#token-delivery) |
 | 5 | The endpoints are as listed below. | this spec |
 | 6 | Register takes `email`, `password` and `displayName`. A password is 8–128 characters, with no composition rules and no breached-password check. | this spec |
-| 7 | A taken email returns 409 `USER_EMAIL_TAKEN`. Register still signs the User in, so its answer reveals which emails exist. This is accepted, and rate limits keep it in check. | this spec |
+| 7 | A taken email returns 409 `IDENTITY_EMAIL_TAKEN`. Register still signs the User in, so its answer reveals which emails exist. This is accepted, and rate limits keep it in check. | this spec |
 | 8 | Emails are trimmed and lowercased on the way in, and uniqueness is on that value. Dots and plus-tags are kept. | this spec |
-| 9 | Login lockout is per account: 5 consecutive failures lock it for a fixed 15 minutes, and a success resets the count. Its state is kept on the User. It answers 423 `USER_LOGIN_LOCKED` with `Retry-After`. An unknown email gets the same 401 as a wrong password, after a dummy hash. | [security.md](../../docs/standards/security.md#abuse-protection) |
+| 9 | Login lockout is per account: 5 consecutive failures lock it for a fixed 15 minutes, and a success resets the count. Its state is kept on the User. It answers 423 `IDENTITY_LOGIN_LOCKED` with `Retry-After`. An unknown email gets the same 401 as a wrong password, after a dummy hash. | [security.md](../../docs/standards/security.md#abuse-protection) |
 | 10 | The auth Bucket4j values are configuration properties. | [security.md](../../docs/standards/security.md#abuse-protection) |
 | 11 | A sessions list entry has `id`, `createdAt`, `lastUsedAt`, `userAgent` and `current`. No IP is stored. There is no cap on Sessions per User. | this spec |
 | 12 | A Session's lifetime slides: each rotation gives it another 30 days. | [security.md](../../docs/standards/security.md#refresh-token) |
@@ -160,7 +160,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 | 15 | Register publishes `UserRegisteredEvent(userId, email, displayName, registeredAt)`, with no token in it. There are no `email_verified` or status columns yet: each is born with its own feature. | this spec |
 | 16 | The signing keys are a list with one active `kid`. Under `local`, an ephemeral key pair is generated when none is configured. | [security.md](../../docs/standards/security.md#secrets) |
 | 17 | Login, register and refresh return `{accessToken, tokenType: "Bearer", expiresIn}`, plus `refreshToken` for mobile only. There is no user object. | this spec |
-| 18 | A wrong current password on change password is 422 `USER_CURRENT_PASSWORD_INCORRECT`, and it counts toward the Login lockout. There is no new Bucket4j limit. | [security.md](../../docs/standards/security.md#abuse-protection) |
+| 18 | A wrong current password on change password is 422 `IDENTITY_CURRENT_PASSWORD_INCORRECT`, and it counts toward the Login lockout. There is no new Bucket4j limit. | [security.md](../../docs/standards/security.md#abuse-protection) |
 | 19 | Revocation isn't checked per request: an access token lives out its 15 minutes. | [security.md](../../docs/standards/security.md#access-token) |
 | 20 | Login lockout blocks change password too, not only login. | [security.md](../../docs/standards/security.md#abuse-protection) |
 | 21 | Two lockout risks are accepted: anyone can lock out an account they know the email of, and a 423 reveals that the email exists. | [security.md](../../docs/standards/security.md#abuse-protection) |
@@ -188,12 +188,12 @@ They are declared in the `identity` module's enum ([api.md](../../docs/standards
 
 | Code | Status | When |
 |---|---|---|
-| `USER_EMAIL_TAKEN` | 409 | Register with an email that's already in use, in any casing. |
-| `USER_INVALID_CREDENTIALS` | 401 | A wrong email or password at login. |
-| `USER_LOGIN_LOCKED` | 423 | The Login lockout is active. Comes with `Retry-After`. |
-| `USER_REFRESH_TOKEN_INVALID` | 401 | The Refresh token is missing, unknown, expired, revoked or reused. |
-| `USER_CURRENT_PASSWORD_INCORRECT` | 422 | Change password with the wrong current password. |
-| `USER_SESSION_NOT_FOUND` | 404 | The Session is unknown, already over, or another User's. |
+| `IDENTITY_EMAIL_TAKEN` | 409 | Register with an email that's already in use, in any casing. |
+| `IDENTITY_INVALID_CREDENTIALS` | 401 | A wrong email or password at login. |
+| `IDENTITY_LOGIN_LOCKED` | 423 | The Login lockout is active. Comes with `Retry-After`. |
+| `IDENTITY_REFRESH_TOKEN_INVALID` | 401 | The Refresh token is missing, unknown, expired, revoked or reused. |
+| `IDENTITY_CURRENT_PASSWORD_INCORRECT` | 422 | Change password with the wrong current password. |
+| `IDENTITY_SESSION_NOT_FOUND` | 404 | The Session is unknown, already over, or another User's. |
 
 The cross-cutting codes used are `VALIDATION_FAILED`, `AUTHENTICATION_REQUIRED` and `RATE_LIMITED`.
 
@@ -210,7 +210,7 @@ All tables are in the one `public` schema (the one-schema ADR), with UUIDv7 keys
 - **Concurrency is settled in the database** ([concurrency.md](../../docs/standards/concurrency.md)):
   - A failed attempt is one atomic increment, and locking is a conditional update. Locking also resets the count, so one failure after a lock ends doesn't lock again.
   - A Refresh token is marked used by a conditional update. Of two refreshes with one token, exactly one wins, and the other counts as reuse and revokes the Session.
-  - Two registrations with one email are decided by the unique constraint, which maps to `USER_EMAIL_TAKEN`.
+  - Two registrations with one email are decided by the unique constraint, which maps to `IDENTITY_EMAIL_TAKEN`.
 - **Refresh reads the User's current roles**, so a role granted later reaches the next access token.
 - **Rate limit keys:**
   - login: client IP, and the normalised email;

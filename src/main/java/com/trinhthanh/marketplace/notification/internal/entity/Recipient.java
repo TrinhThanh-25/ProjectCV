@@ -11,7 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * Who a User is to write to (CONTEXT.md, Recipient directory): one row per User, projected from {@code user}'s events.
+ * Who a User is to write to (CONTEXT.md, Recipient directory): one row per User, projected from {@code identity}'s events.
  * Rows are written by the upsert of the repository, so this entity is only read.
  */
 @Entity

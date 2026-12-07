@@ -58,14 +58,15 @@ class IdentityBoundariesTest {
                 .because("a typed ID lives in the module that owns it (architecture.md#module-structure)");
     }
 
-    /** Classes of {@code from} reach {@code module} only through its root package, never its {@code internal}. */
+    /** Classes of {@code from} reach {@code module} only through its root package, never any sub-package of it. */
     static ArchRule usesOnlyTheRootOf(String from, String module) {
+        DescribedPredicate<JavaClass> belowTheRoot = JavaClass.Predicates.resideInAPackage(module + "..")
+                .and(DescribedPredicate.not(JavaClass.Predicates.resideInAPackage(module)));
         return noClasses()
                 .that()
                 .resideInAPackage(from)
                 .should()
-                .dependOnClassesThat()
-                .resideInAPackage(module + ".internal..")
+                .dependOnClassesThat(belowTheRoot)
                 .because("another module's internals are never reachable (architecture.md#module-structure)");
     }
 
@@ -131,6 +132,13 @@ class IdentityBoundariesTest {
     void rootPackageRuleBites() {
         // when / then
         assertViolated(usesOnlyTheRootOf(ROOT + ".identity..", ROOT + ".identity"));
+    }
+
+    @Test
+    @DisplayName("The root-package rule also fails on a sub-package that is not internal")
+    void rootPackageRuleBitesOutsideInternal() {
+        // platform reads shared.error, a sub-package of shared that is not named internal
+        assertViolated(usesOnlyTheRootOf(ROOT + ".platform..", ROOT + ".shared"));
     }
 
     @Test

@@ -5,7 +5,7 @@ import org.springframework.modulith.NamedInterface;
 
 /**
  * A User asked for a Reset link: published only for a known email. It carries the plaintext {@code token}, because
- * {@code notification} cannot ask {@code user} for it (ADR-0026). Never log it. Delivery is at least once, so a
+ * {@code notification} cannot ask {@code identity} for it (ADR-0026). Never log it. Delivery is at least once, so a
  * listener may see it twice, with the same token.
  */
 @NamedInterface("events")

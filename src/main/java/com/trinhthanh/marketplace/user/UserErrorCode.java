@@ -2,7 +2,7 @@ package com.trinhthanh.marketplace.user;
 
 import com.trinhthanh.marketplace.shared.error.ErrorCode;
 
-/** The address error codes (api.md#error-code-catalog). They move to the {@code user} module with the Addresses (identity-module ticket 04). */
+/** The address error codes (api.md#error-code-catalog). They belong to the {@code user} module with the Addresses. */
 public enum UserErrorCode implements ErrorCode {
     USER_ADDRESS_NOT_FOUND(404, "The address does not exist."),
     USER_ADDRESS_LIMIT_REACHED(422, "You have saved the most addresses allowed. Delete one before saving another."),

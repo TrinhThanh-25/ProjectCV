@@ -10,10 +10,10 @@ Spec: [Accounts and auth](../spec.md), stories 36–38 and 43, decisions 18 and 
 
 - [x] `POST /api/v1/me/password` needs an access token. It takes `currentPassword` and `newPassword` (8–128 characters) and returns 204.
 - [x] On success, it sets the new Argon2id hash, resets the failure count, and revokes every Session except the current one (`sid`). The current Session keeps working, and no new tokens are issued.
-- [x] A wrong `currentPassword` returns 422 `USER_CURRENT_PASSWORD_INCORRECT`, changes nothing else, and counts as a failed attempt toward the Login lockout. The count survives the error.
-- [x] While the account is locked, change password returns 423 `USER_LOGIN_LOCKED` with `Retry-After`, even with the right current password (decision 20).
+- [x] A wrong `currentPassword` returns 422 `IDENTITY_CURRENT_PASSWORD_INCORRECT`, changes nothing else, and counts as a failed attempt toward the Login lockout. The count survives the error.
+- [x] While the account is locked, change password returns 423 `IDENTITY_LOGIN_LOCKED` with `Retry-After`, even with the right current password (decision 20).
 - [x] The slow password hash runs outside any transaction.
-- [x] `USER_CURRENT_PASSWORD_INCORRECT` is declared, and the OpenAPI spec is regenerated.
+- [x] `IDENTITY_CURRENT_PASSWORD_INCORRECT` is declared, and the OpenAPI spec is regenerated.
 - [x] Tests, through the HTTP API:
   - after a change, other Sessions' Refresh tokens fail and the current one still refreshes;
   - the old password no longer logs in and the new one does;

@@ -17,9 +17,9 @@ import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 
-class SecurityContextCurrentUserApiTest {
+class SecurityContextCurrentUserTest {
 
-    private final SecurityContextCurrentUserApi currentUser = new SecurityContextCurrentUserApi();
+    private final SecurityContextCurrentUser currentUser = new SecurityContextCurrentUser();
 
     @AfterEach
     void clearContext() {

@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.identity;
 
-/** The roles a user can hold. Lives in {@code shared} because {@code platform} can't depend on {@code user}. */
+/** The roles a User can hold. */
 public enum Role {
     BUYER,
     SELLER,

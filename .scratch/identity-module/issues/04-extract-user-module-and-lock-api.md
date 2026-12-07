@@ -13,7 +13,7 @@ Spec: [Identity module](../spec.md)
 - [x] `AddressService` calls `UserLockApi` in create, make-default, edit and delete, before it counts or moves the default.
 - [x] `V2026_12_01_1100__create_addresses.sql` moves with `git mv` from `db/migration/identity/` (renamed in ticket 02) to a new `db/migration/user/`. Its version stays later than the `users` migration, and the `ON DELETE CASCADE` foreign key to `users` stays (user decision, 2026-12-07; recorded in the ownership map by ticket 01).
 - [x] `UserLockApi` is `@Transactional(propagation = MANDATORY)` as the spec records (a deviation from `transactions.md`'s default `REQUIRED`). An address route may answer 404 `IDENTITY_USER_NOT_FOUND` when a token outlives its user row. The spec accepts this, and nothing else changes for it.
-- [x] The open `addresses` ticket 01 (the `Location` header removal) is merged before this ticket starts, or the conflict in the address controller is resolved in favour of that fix.
+- [ ] The open `addresses` ticket 01 (the `Location` header removal) is merged before this ticket starts, or the conflict in the address controller is resolved in favour of that fix. Not met: commit `7f8fb33` is not on this branch (see Comments).
 - [x] The three-constant exemption in `ErrorCodeConventionTest` is removed, and a test asserts no exemption remains.
 - [x] The address tests move to `user..` with their assertions unchanged, including the race tests.
 - [x] `identity` has no dependency on `user` (checked by `ModularityTest`), and `user` reaches `identity` only through its root package.
@@ -49,3 +49,5 @@ Spec: [Identity module](../spec.md)
 **Address service package.** The address services moved to `user.internal.service` without the `address` sub-package, because the small module holds nothing else. `AddressApiIT` moved to `user.internal.service`, the four web ITs to `user.internal.web.buyer`.
 
 **Exemption test.** The three-constant exemption is gone from `ErrorCodeConventionTest`. `noCodeIsExempt` shows the prefix rule catches the address codes under any other module's prefix.
+
+**Precondition not met.** The `Location` header removal (`7f8fb33` on `claude/fix-user-module-review-262f09`) is not on `refactor/identity-module`, and `.scratch/addresses/spec.md` still lists addresses ticket 01 as open. The moved controller already returns no `Location` header, so the code agrees with the fix, but the box stays unticked until that commit is merged. Merging it may conflict in `AddressController`; resolve it in favour of the fix.

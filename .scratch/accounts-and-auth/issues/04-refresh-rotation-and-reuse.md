@@ -12,9 +12,9 @@ Spec: [Accounts and auth](../spec.md), stories 22–27, decisions 12, 13 and 17.
 - [x] A valid token is marked used, and a new one is stored as its SHA-256. The Session's expiry moves to 30 days from now and `lastUsedAt` is updated. The response is 200 with the token response, using the same delivery modes as register.
 - [x] The new access token keeps the same `sid` and carries the User's current roles, read at refresh time.
 - [x] A token that was already used revokes its Session, and that revocation is committed even though the call fails. There is no grace window: when two refreshes with one token race, exactly one wins, and the other counts as reuse.
-- [x] A missing, unknown, expired, revoked or reused token returns 401 `USER_REFRESH_TOKEN_INVALID`, and the response clears the cookie.
+- [x] A missing, unknown, expired, revoked or reused token returns 401 `IDENTITY_REFRESH_TOKEN_INVALID`, and the response clears the cookie.
 - [x] A Session idle for 30 days has expired, and its token no longer refreshes.
-- [x] `USER_REFRESH_TOKEN_INVALID` is declared, and the OpenAPI spec is regenerated.
+- [x] `IDENTITY_REFRESH_TOKEN_INVALID` is declared, and the OpenAPI spec is regenerated.
 - [x] Tests, through the HTTP API with a fixed clock:
   - a refresh in each delivery mode;
   - the old token is dead after rotation;

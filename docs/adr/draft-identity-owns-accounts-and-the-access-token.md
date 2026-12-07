@@ -12,7 +12,7 @@
 ## Decision
 - The `user` module is renamed `identity` and owns the User and everything about accounts and authentication (see the earlier commit). `UserId`, `SessionId`, `Role` and `CurrentUserApi` (renamed from `CurrentUser`, because the root package allows only `*Api`, `*Event`, `*ErrorCode`, records and enums) are in its root package.
 - `identity` owns the JWT issue and verify code, `JwtProperties`, the key ring, `AccessTokenConverter`, the auth chain (order 10) and the audience chain for `/api/v1/admin|seller|me/**` (order 20). `platform` keeps the management, docs and deny-all chains and `SecurityChainApi`, whose `bearerToken()` takes `JwtDecoder` and `Converter<Jwt, AbstractAuthenticationToken>` as plain Spring beans.
-- `AccessTokenApi` and `IssuedAccessToken` are internal to `identity`: nothing else needs them.
+- `AccessToken` and `IssuedAccessToken` are internal to `identity`: nothing else needs them.
 - The auditor stays in `platform`. It reads the `sub` claim of the verified token as a UUID, so it needs no account type.
 - `UserId` is part of the `identity::events` named interface, because the events carry it.
 - A typed ID belongs to the module that owns the concept. `shared` keeps `TypedId` only.
@@ -30,7 +30,7 @@ Error-log entries, frozen specs and accepted ADRs keep the names they were writt
 | `UserErrorCode` (account codes) | `identity.IdentityErrorCode` |
 | `shared.id.UserId`, `shared.id.SessionId` | `identity.UserId`, `identity.SessionId` |
 | `shared.security.Role`, `shared.security.CurrentUser` | `identity.Role`, `identity.CurrentUserApi` |
-| `platform.AccessTokenApi`, `platform.IssuedAccessToken` | `identity.internal.security.*` (internal) |
+| `platform.AccessTokenApi`, `platform.IssuedAccessToken` | `identity.internal.security.AccessToken` (renamed, as it is no longer public), `IssuedAccessToken` (internal) |
 | `platform.internal.security.Jwt*`, `KidJwtDecoder`, `AccessTokenConverter` | `identity.internal.security.*` |
 | `platform.internal.config.JwtProperties` | `identity.internal.config.JwtProperties` |
 | `shared.id.AddressId`, the `Address` classes and `AddressApi` | module `user` |

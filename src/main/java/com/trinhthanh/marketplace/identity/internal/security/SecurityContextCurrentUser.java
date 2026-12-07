@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * security context. Asking for the caller when there is none is an authentication failure, so the request answers 401.
  */
 @Component
-public final class SecurityContextCurrentUserApi implements CurrentUserApi {
+public final class SecurityContextCurrentUser implements CurrentUserApi {
 
     @Override
     public UserId id() {

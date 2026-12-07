@@ -40,7 +40,7 @@ Rationale:
 - The backend checks a Google ID token's signature, `iss`, `aud` (an allowlist of our client IDs), `exp` and `email_verified`, then issues our own tokens. *(review)*
 - A Linked Google account is matched by Google `sub`, never by email. *(auto: `GoogleSignInIT`)*
 - A verified Google email that matches an existing unverified User clears that User's password and Login lockout and revokes every Session before linking, which closes pre-account takeover. *(auto: `GoogleLinkExistingUserIT`, `GoogleTakeoverRaceIT`)*
-- Email verification is required before checkout and seller registration (403 `USER_EMAIL_NOT_VERIFIED`). *(review: neither is built yet)*
+- Email verification is required before checkout and seller registration (403 `IDENTITY_EMAIL_NOT_VERIFIED`). *(review: neither is built yet)*
 - A Verification code is 6 digits, valid for 5 minutes, and burned after 5 wrong attempts. *(auto: `VerificationCodeRulesIT`, `EmailVerificationIT`)*
 - A Verification code is stored as HMAC-SHA256 with a server secret, never as a plain hash. *(review)*
 - Only the newest Verification code a User was sent is valid. *(auto: `VerificationCodeRulesIT`)*
@@ -53,7 +53,7 @@ Rationale:
 - No API grants or removes `ADMIN`. *(review)*
 - An `ACTIVE` User whose verified email is listed in `marketplace.admin.bootstrap-emails` is granted `ADMIN` at startup, and when they complete Email verification or a Password reset. *(auto: `AdminBootstrapServiceIT`)*
 - Removing an email from the list keeps the role. An operator removes an Admin by hand: [docs/runbooks/admin.md](../runbooks/admin.md). *(review)*
-- An Admin can't be suspended, including by themselves (422 `USER_ADMIN_NOT_SUSPENDABLE`). *(auto: `AdminSuspensionIT`)*
+- An Admin can't be suspended, including by themselves (422 `IDENTITY_ADMIN_NOT_SUSPENDABLE`). *(auto: `AdminSuspensionIT`)*
 - `SecurityFilterChain` URL rules deny anything not matched. *(auto: `SecurityFilterChainIT`)*
   - `/api/v1/admin/**` → `ADMIN`
   - `/api/v1/seller/**` → `SELLER`
@@ -83,7 +83,7 @@ Rationale:
 - A wrong Verification code needs no separate limit: 5 wrong attempts burn the code, and a new one costs a send. *(review)*
 - Admin endpoints have no rate limits. *(review)*
 - Per-IP limits key on `request.getRemoteAddr()`. Tomcat's `RemoteIpValve` takes the client from `X-Forwarded-For` only when the peer is an internal proxy (loopback and private ranges), so a client cannot choose its own IP. *(config: `server.tomcat.remoteip`)*
-- **Login lockout:** after 5 consecutive failed logins on one account, login is blocked for 15 minutes, even with the right password (423 `USER_LOGIN_LOCKED` with `Retry-After`). *(auto: `LoginLockoutIT`, `LoginAttemptServiceIT`)*
+- **Login lockout:** after 5 consecutive failed logins on one account, login is blocked for 15 minutes, even with the right password (423 `IDENTITY_LOGIN_LOCKED` with `Retry-After`). *(auto: `LoginLockoutIT`, `LoginAttemptServiceIT`)*
   - A success resets the count, and a Password reset clears the lockout.
   - A wrong current password on password change counts as a failure, and a locked account can't change its password.
   - An unknown email returns the same 401 as a wrong password, after a dummy hash so the timing matches.

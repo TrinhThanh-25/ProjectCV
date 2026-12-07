@@ -12,7 +12,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 
 /**
- * Turns a verified JWT into the caller. The contract {@code user} issues tokens against: {@code sub} is the user's
+ * Turns a verified JWT into the caller. The contract {@code identity} issues tokens against: {@code sub} is the user's
  * UUID, {@code sid} is the Session's UUID, and {@code roles} is an array of {@link Role} names without a
  * {@code ROLE_} prefix. An absent {@code roles} means no roles. Anything else is a malformed token and so a 401.
  */

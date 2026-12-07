@@ -6,10 +6,10 @@ import com.trinhthanh.marketplace.identity.UserId;
 import java.util.Set;
 
 /**
- * Issues the access token (security.md#access-token). {@code platform} owns the signing keys and the verification of
- * the token, so the format has one home. The {@code user} module decides who gets a token, and calls this to mint it.
+ * Issues the access token (security.md#access-token). {@code identity} owns the signing keys, the verification of
+ * the token and the decision who gets one, so the format has one home. The Session service calls this to mint it.
  */
-public interface AccessTokenApi {
+public interface AccessToken {
 
     /**
      * Mints a signed access token for a User's Session.

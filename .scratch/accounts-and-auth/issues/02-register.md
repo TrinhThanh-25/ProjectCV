@@ -24,9 +24,9 @@ Spec: [Accounts and auth](../spec.md), stories 1–10 and 15–18, decisions 1, 
 - [x] Delivery follows `X-Client-Type`:
   - a browser gets the Refresh token only in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth/refresh`;
   - `mobile` gets `refreshToken` in the body and no cookie.
-- [x] A taken email, in any casing, returns 409 `USER_EMAIL_TAKEN`. When two registrations with one email race, the unique constraint decides, and the loser also gets 409.
+- [x] A taken email, in any casing, returns 409 `IDENTITY_EMAIL_TAKEN`. When two registrations with one email race, the unique constraint decides, and the loser also gets 409.
 - [x] Register ignores any access token the call carries. A signed-in caller gets a second User and Session, and their first Session is untouched (decision 22).
-- [x] `USER_EMAIL_TAKEN` is declared in `identity`'s error code enum, and the committed OpenAPI spec is regenerated.
+- [x] `IDENTITY_EMAIL_TAKEN` is declared in `identity`'s error code enum, and the committed OpenAPI spec is regenerated.
 - [x] Tests, through the HTTP API:
   - both delivery modes;
   - the stored email form, the `BUYER` role and the Argon2id hash;

@@ -7,7 +7,7 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
 
 /**
- * Keeps the Recipient directory up to date from {@code user}'s events. Delivery is at least once, so the write is an
+ * Keeps the Recipient directory up to date from {@code identity}'s events. Delivery is at least once, so the write is an
  * upsert on the User: the same event twice leaves one row.
  */
 @Service

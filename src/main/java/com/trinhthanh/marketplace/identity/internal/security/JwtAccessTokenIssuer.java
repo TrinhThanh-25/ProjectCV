@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
  * the claims {@code sub}, {@code roles}, {@code sid}, {@code iss}, {@code iat} and {@code exp}, and no PII.
  */
 @Component
-public final class JwtAccessTokenIssuer implements AccessTokenApi {
+public final class JwtAccessTokenIssuer implements AccessToken {
 
     /** The {@code iss} of a token when none is configured. */
     static final String DEFAULT_ISSUER = "marketplace";

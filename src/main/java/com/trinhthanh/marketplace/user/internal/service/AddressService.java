@@ -24,11 +24,11 @@ public class AddressService {
     static final int MAX_ADDRESSES = 10;
 
     private final AddressRepository addresses;
-    private final UserLockApi users;
+    private final UserLockApi userLock;
 
-    public AddressService(AddressRepository addresses, UserLockApi users) {
+    public AddressService(AddressRepository addresses, UserLockApi userLock) {
         this.addresses = addresses;
-        this.users = users;
+        this.userLock = userLock;
     }
 
     /**
@@ -37,7 +37,7 @@ public class AddressService {
      */
     @Transactional
     public AddressView create(UserId userId, AddressDetails details, boolean makeDefault) {
-        users.lockUser(userId);
+        userLock.lockUser(userId);
         long saved = addresses.countByUserId(userId.value());
         if (saved >= MAX_ADDRESSES) {
             throw new DomainException(
@@ -61,7 +61,7 @@ public class AddressService {
      */
     @Transactional
     public boolean makeDefault(UserId userId, AddressId addressId) {
-        users.lockUser(userId);
+        userLock.lockUser(userId);
         Optional<Address> found = addresses.findByIdAndUserId(addressId.value(), userId.value());
         if (found.isEmpty()) {
             return false;
@@ -80,7 +80,7 @@ public class AddressService {
      */
     @Transactional
     public Optional<AddressView> edit(UserId userId, AddressId addressId, AddressDetails details) {
-        users.lockUser(userId);
+        userLock.lockUser(userId);
         return addresses.findByIdAndUserId(addressId.value(), userId.value()).map(address -> {
             address.replaceDetails(details.recipientName(), details.phone(), details.line());
             return AddressView.from(address);
@@ -94,7 +94,7 @@ public class AddressService {
      */
     @Transactional
     public boolean delete(UserId userId, AddressId addressId) {
-        users.lockUser(userId);
+        userLock.lockUser(userId);
         Optional<Address> found = addresses.findByIdAndUserId(addressId.value(), userId.value());
         if (found.isEmpty()) {
             return false;
