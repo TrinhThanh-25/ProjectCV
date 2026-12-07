@@ -143,7 +143,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 
 | # | Decision | Recorded in |
 |---|---|---|
-| 1 | The User table is `identity.users`. | [persistence.md](../../docs/standards/persistence.md#tables-and-columns) |
+| 1 | The User table is `users`. | [persistence.md](../../docs/standards/persistence.md#tables-and-columns) |
 | 2 | Change password belongs to this feature. | this spec |
 | 3 | The access JWT carries `sid`, the Session ID. Its claims are `sub`, `roles`, `sid`, `iss`, `iat` and `exp`, with no PII. | [security.md](../../docs/standards/security.md#access-token) |
 | 4 | The header `X-Client-Type: mobile` selects mobile delivery. Anything else is a browser. | [security.md](../../docs/standards/security.md#token-delivery) |
@@ -198,7 +198,7 @@ They are declared in the `identity` module's enum ([api.md](../../docs/standards
 The cross-cutting codes used are `VALIDATION_FAILED`, `AUTHENTICATION_REQUIRED` and `RATE_LIMITED`.
 
 ### Schema
-All tables are in schema `identity` (ADR-0005), with UUIDv7 keys.
+All tables are in the one `public` schema (the one-schema ADR), with UUIDv7 keys (ADR-0005).
 - `users`: the normalised, unique email; the Argon2id password hash; the display name; the lockout state (consecutive failure count, locked-until); and the audit columns and version.
 - `user_roles`: a User's roles, limited to `BUYER`, `SELLER` and `ADMIN`.
 - `sessions`: the User, the user agent, last used, expires at, revoked at, and the audit columns. No IP.

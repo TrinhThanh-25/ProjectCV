@@ -1,6 +1,6 @@
 # Identity module
 
-Status: living (specs.md#lifecycle). No ticket is started.
+Status: frozen (specs.md#lifecycle). Tickets 01–05 are done on branch `refactor/identity-module`. Unrun: `docker compose down -v` on the local database.
 Agreed with the user on 2026-12-07 after a review of the first plan (the "Introduce the Identity Module" document, now reference material only). Decisions the user approved: keep the `User` entity whole, one PostgreSQL schema, migrations edited in place, keep `ON DELETE CASCADE` on `addresses`, rename the account error codes to `IDENTITY_*`, and allow an error-code rename when the developer approves it.
 Blocked by: none. It builds on `feat/marketplace-foundation` (the accounts, addresses, email-verification, Google sign-in, admin and media features are all merged there).
 Rules: [architecture.md](../../docs/standards/architecture.md), [persistence.md](../../docs/standards/persistence.md), [security.md](../../docs/standards/security.md), [api.md](../../docs/standards/api.md), [testing.md](../../docs/standards/testing.md). Terms: [CONTEXT.md](../../CONTEXT.md).

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-07
+- Related: [Identity owns accounts and the access token](draft-identity-owns-accounts-and-the-access-token.md) and [Error codes may be renamed with approval](draft-error-codes-may-be-renamed-with-approval.md), decided in the same refactor (`.scratch/identity-module`).
 - Supersedes: the schema-per-module part of [ADR-0005](0005-schema-per-module-and-uuidv7.md) (UUIDv7 stays).
 - Amends: the note in [ADR-0035](0035-plural-table-names.md) on tables whose name a library fixes, now `event_publication` and `shedlock` in `public`.
 

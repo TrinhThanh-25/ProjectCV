@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-07
+- Related: [Identity owns accounts and the access token](draft-identity-owns-accounts-and-the-access-token.md) and [One schema and one Flyway history](draft-one-schema-and-one-flyway-history.md), decided in the same refactor (`.scratch/identity-module`).
 - Amends: [ADR-0019](0019-error-code-is-the-problem-identity.md) (the rule "a code is never renamed or reused") and api.md#error-code-catalog.
 
 ## Context

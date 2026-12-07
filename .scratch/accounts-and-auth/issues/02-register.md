@@ -1,6 +1,6 @@
 # 02: Register
 
-**What to build:** A visitor registers with an email, a password and a display name. They become a User with the `BUYER` role, and are signed in straight away in a new Session. The `identity` module is born here, along with its schema and the `/api/v1/auth/**` filter chain.
+**What to build:** A visitor registers with an email, a password and a display name. They become a User with the `BUYER` role, and are signed in straight away in a new Session. The `identity` module is born here, along with its tables and the `/api/v1/auth/**` filter chain.
 
 **Blocked by:** 01 (Platform auth plumbing)
 
@@ -9,7 +9,7 @@
 Spec: [Accounts and auth](../spec.md), stories 1–10 and 15–18, decisions 1, 3–8, 15, 17 and 22.
 
 - [x] The `identity` module exists, depends on `shared` and `platform`, and passes the modularity test.
-- [x] Its first migration creates schema `identity`:
+- [x] Its first migration creates the identity tables:
   - `users`: email, Argon2id password hash, display name, audit columns and version;
   - `user_roles`: limited to `BUYER`, `SELLER` and `ADMIN`;
   - `sessions`: user agent, last used, expires at, revoked at, and no IP;
