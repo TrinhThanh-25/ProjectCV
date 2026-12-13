@@ -28,7 +28,6 @@ record AdminUserDetailResponse(
     /** The Avatar's URLs come from {@code shared}, as in the User's own Profile (ADR-0030). */
     static AdminUserDetailResponse from(AdminUserDetailView view, ImageUrls imageUrls) {
         AdminUserView user = view.user();
-        UUID avatarImageId = view.avatarImageId();
         return new AdminUserDetailResponse(
                 user.id(),
                 user.email(),
@@ -41,6 +40,6 @@ record AdminUserDetailResponse(
                 view.suspensionReason(),
                 view.loginLockedUntil(),
                 view.lastActiveAt(),
-                avatarImageId == null ? null : imageUrls.of(avatarImageId));
+                imageUrls.ofNullable(view.avatarImageId()));
     }
 }

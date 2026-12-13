@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.shared.image;
 
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Builds the public URLs of an Image from its ID alone: {@code {marketplace.images.public-base-url}/images/{id}/{size}.webp}
@@ -24,6 +25,11 @@ public final class ImageUrls {
     public ImageResponse of(UUID imageId) {
         return new ImageResponse(
                 imageId, new ImageResponse.Urls(url(imageId, "full"), url(imageId, "md"), url(imageId, "sm")));
+    }
+
+    /** Like {@link #of}, and null for no Image, for a record whose Image is optional (an Avatar). */
+    public @Nullable ImageResponse ofNullable(@Nullable UUID imageId) {
+        return imageId == null ? null : of(imageId);
     }
 
     private String url(UUID imageId, String size) {
