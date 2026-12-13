@@ -74,6 +74,12 @@ springdoc:
   # ADR-0020: deterministic output for the committed spec. The docs are switched off in prod (application-prod.yml).
   writer-with-order-by-keys: true
 
+logging:
+  level:
+    # Hibernate logs a failed unique key with PostgreSQL's detail line, which holds the full value: Key (email)=(...).
+    # Logs never carry an email address (security.md), and the DomainException the caller gets is the useful record.
+    org.hibernate.orm.jdbc.error: ERROR
+
 marketplace:
   mail:
     # The From address of our emails. The SMTP server is spring.mail.*: Mailpit under local (application-local.yml),

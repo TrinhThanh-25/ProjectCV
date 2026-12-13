@@ -57,7 +57,8 @@ class EmailChangeLoggingIT {
     }
 
     @Test
-    @DisplayName("A wrong code and a taken address each log the User ID and the outcome, and never the code")
+    @DisplayName(
+            "A wrong code and a taken address each log the User ID and the outcome, and never the code or the address")
     void failedProofsLogTheirOutcome(CapturedOutput output) throws Exception {
         // given
         String next = AuthSupport.newEmail();
@@ -72,6 +73,6 @@ class EmailChangeLoggingIT {
 
         // then
         assertThat(output.getAll()).contains("outcome=wrong").contains("outcome=taken");
-        assertThat(output.getAll()).doesNotContain(code);
+        assertThat(output.getAll()).doesNotContain(code, next);
     }
 }
