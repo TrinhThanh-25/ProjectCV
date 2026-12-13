@@ -84,12 +84,15 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
             """)
     int clearPasswordHash(@Param("id") UUID id, @Param("now") Instant now);
 
-    /** Stores the display name. The last write wins, so there is no condition. Zero rows means the User is unknown. */
+    /**
+     * Stores the display name when it differs from the stored one, so a repeated name writes nothing. The last write
+     * wins: there is no version check. Zero rows means the User is unknown or already has this name.
+     */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update versioned User u
             set u.displayName = :displayName, u.updatedAt = :now
-            where u.id = :id
+            where u.id = :id and u.displayName <> :displayName
             """)
     int updateDisplayName(@Param("id") UUID id, @Param("displayName") String displayName, @Param("now") Instant now);
 

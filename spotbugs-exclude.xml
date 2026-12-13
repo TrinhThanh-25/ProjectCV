@@ -100,6 +100,14 @@
         <Method name="check"/>
     </Match>
 
+    <!-- The logged value is a User ID: a UUID, hex digits and hyphens only. FindSecBugs taints UserId.value(), though
+         nothing from a request reaches the log (the names and addresses never do). -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.notification.internal.service.RecipientDirectoryService"/>
+        <Method name="on"/>
+    </Match>
+
     <!-- The logged values are Image IDs (UUIDs: hex digits and hyphens only) and, for a rejection, the reason of an
          ImageRejectedException, which is always one of our own fixed sentences. No text from the upload, the request or
          the file's metadata reaches the log, and a presigned URL never does. -->

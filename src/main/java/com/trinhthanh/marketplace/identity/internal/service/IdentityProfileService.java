@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.identity.internal.service;
 import com.trinhthanh.marketplace.identity.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.ProfileApi;
 import com.trinhthanh.marketplace.identity.ProfileView;
+import com.trinhthanh.marketplace.identity.UserDisplayNameChangedEvent;
 import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.shared.error.DomainException;
@@ -10,6 +11,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,10 +21,12 @@ public class IdentityProfileService implements ProfileApi {
 
     private final UserRepository users;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    public IdentityProfileService(UserRepository users, Clock clock) {
+    public IdentityProfileService(UserRepository users, Clock clock, ApplicationEventPublisher events) {
         this.users = users;
         this.clock = clock;
+        this.events = events;
     }
 
     @Override
@@ -36,7 +40,11 @@ public class IdentityProfileService implements ProfileApi {
     @Override
     @Transactional
     public void rename(UserId userId, String displayName) {
-        if (users.updateDisplayName(userId.value(), displayName.strip(), Instant.now(clock)) == 0) {
+        String name = displayName.strip();
+        Instant now = Instant.now(clock);
+        if (users.updateDisplayName(userId.value(), name, now) > 0) {
+            events.publishEvent(new UserDisplayNameChangedEvent(userId, name, now));
+        } else if (!users.existsById(userId.value())) {
             throw new DomainException(IdentityErrorCode.IDENTITY_USER_NOT_FOUND);
         }
     }
