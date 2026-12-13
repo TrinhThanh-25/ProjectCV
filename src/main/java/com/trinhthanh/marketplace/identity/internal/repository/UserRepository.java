@@ -102,6 +102,18 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
             """)
     int updateAvatarImageId(@Param("id") UUID id, @Param("imageId") @Nullable UUID imageId, @Param("now") Instant now);
 
+    /**
+     * Switches the email to one the User has proven, which verifies it. Fails with a constraint violation when
+     * another User holds the address: the unique key decides (persistence.md).
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.email = :email, u.emailVerifiedAt = :now, u.updatedAt = :now
+            where u.id = :id
+            """)
+    int updateEmailVerified(@Param("id") UUID id, @Param("email") String email, @Param("now") Instant now);
+
     boolean existsByIdAndEmailVerifiedAtIsNotNull(UUID id);
 
     /** Marks the email as verified, once: a User who already is keeps the time they were first verified. */

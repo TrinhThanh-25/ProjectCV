@@ -443,6 +443,38 @@ paths:
           description: USER_ADDRESS_DEFAULT_CONFLICT
       tags:
       - address-controller
+  /api/v1/me/email-change:
+    post:
+      operationId: start
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartEmailChangeRequest"
+        required: true
+      responses:
+        "202":
+          description: A code was sent to the new address
+      tags:
+      - email-change-controller
+  /api/v1/me/email-change/verify:
+    post:
+      operationId: verify_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+          description: The email switched; the caller's User
+      tags:
+      - email-change-controller
   /api/v1/me/email-verification:
     post:
       operationId: verify
@@ -891,6 +923,7 @@ components:
           - IDENTITY_EMAIL_ALREADY_VERIFIED
           - IDENTITY_EMAIL_NOT_VERIFIED
           - IDENTITY_EMAIL_TAKEN
+          - IDENTITY_EMAIL_UNCHANGED
           - IDENTITY_GOOGLE_ACCOUNT_CONFLICT
           - IDENTITY_GOOGLE_EMAIL_NOT_VERIFIED
           - IDENTITY_GOOGLE_TOKEN_INVALID
@@ -1025,6 +1058,21 @@ components:
           format: date-time
         userAgent:
           type: string
+    StartEmailChangeRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          maxLength: 128
+          minLength: 0
+        newEmail:
+          type: string
+          format: email
+          maxLength: 254
+          minLength: 0
+      required:
+      - currentPassword
+      - newEmail
     SuspendRequest:
       type: object
       properties:

@@ -27,7 +27,8 @@ public enum IdentityErrorCode implements ErrorCode {
     IDENTITY_GOOGLE_ACCOUNT_CONFLICT(
             409, "The account with this email is already linked to a different Google account."),
     IDENTITY_GOOGLE_UNAVAILABLE(503, "Google sign-in is unavailable right now. Try again later or use your password."),
-    IDENTITY_PASSWORD_NOT_SET(422, "This account has no password. Use a password reset to set one.");
+    IDENTITY_PASSWORD_NOT_SET(422, "This account has no password. Use a password reset to set one."),
+    IDENTITY_EMAIL_UNCHANGED(422, "The new email address is the one the account already has.");
 
     private final int httpStatus;
     private final String description;

@@ -148,6 +148,30 @@ public final class IdentityDb {
         return attempts == null ? 0 : attempts;
     }
 
+    /** The stored hash of the User's Email change code, or null when they have no Pending email. */
+    public @Nullable String emailChangeCodeHash(String email) {
+        return jdbc
+                .query(
+                        "select code_hash from email_change_codes where user_id = ?::uuid",
+                        (rs, row) -> rs.getString(1),
+                        userId(email))
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** The Pending email row of the User: how many wrong codes were counted, or -1 when there is no row. */
+    public int emailChangeAttempts(String email) {
+        return jdbc
+                .query(
+                        "select attempts from email_change_codes where user_id = ?::uuid",
+                        (rs, row) -> rs.getInt(1),
+                        userId(email))
+                .stream()
+                .findFirst()
+                .orElse(-1);
+    }
+
     /** The stored SHA-256 of the User's reset token, or null when they have none. */
     public @Nullable String resetTokenHash(String email) {
         return jdbc

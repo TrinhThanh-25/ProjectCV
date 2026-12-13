@@ -1,0 +1,79 @@
+package com.trinhthanh.marketplace.identity.internal.service.verification;
+
+import com.trinhthanh.marketplace.identity.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.internal.entity.User;
+import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
+import com.trinhthanh.marketplace.identity.internal.service.auth.AuthService;
+import com.trinhthanh.marketplace.identity.internal.service.auth.LoginAttemptService;
+import com.trinhthanh.marketplace.shared.error.DomainException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+/**
+ * Email change as the caller sees it. Not transactional on purpose: a wrong password or a wrong code throws, and the
+ * failed attempt it counted must be kept. The transactions are in {@link EmailChangeCodeService}.
+ */
+@Service
+public class EmailChangeService {
+
+    private final UserRepository users;
+    private final PasswordEncoder passwordEncoder;
+    private final LoginAttemptService attempts;
+    private final EmailChangeCodeService codes;
+
+    public EmailChangeService(
+            UserRepository users,
+            PasswordEncoder passwordEncoder,
+            LoginAttemptService attempts,
+            EmailChangeCodeService codes) {
+        this.users = users;
+        this.passwordEncoder = passwordEncoder;
+        this.attempts = attempts;
+        this.codes = codes;
+    }
+
+    /**
+     * Starts an Email change to {@code newEmail}, already trimmed and lower-cased: it becomes the Pending email and a
+     * code goes to it. The old address keeps working.
+     */
+    public void start(UserId userId, String newEmail, String currentPassword) {
+        User user = users.findById(userId.value())
+                .orElseThrow(() -> new DomainException(IdentityErrorCode.IDENTITY_USER_NOT_FOUND));
+        String hash = user.getPasswordHash();
+        if (hash == null) {
+            throw new DomainException(IdentityErrorCode.IDENTITY_PASSWORD_NOT_SET);
+        }
+        attempts.ensureNotLocked(user);
+        if (!passwordEncoder.matches(currentPassword, hash)) {
+            attempts.recordFailure(user.getId());
+            throw new DomainException(IdentityErrorCode.IDENTITY_CURRENT_PASSWORD_INCORRECT);
+        }
+        AuthService.ensureNotSuspended(user);
+        if (newEmail.equals(user.getEmail())) {
+            throw new DomainException(IdentityErrorCode.IDENTITY_EMAIL_UNCHANGED);
+        }
+        if (users.existsByEmail(newEmail)) {
+            throw new DomainException(IdentityErrorCode.IDENTITY_EMAIL_TAKEN);
+        }
+        codes.issue(userId, newEmail);
+    }
+
+    /** Proves the code. The email switches to the Pending email, which counts as Email verification. */
+    public void prove(UserId userId, String code) {
+        EmailChangeCodeService.Check result;
+        try {
+            result = codes.check(userId, code);
+        } catch (DataIntegrityViolationException e) {
+            // The address was taken since the start: the switch rolled back, so the Pending email is useless.
+            codes.discard(userId);
+            throw new DomainException(IdentityErrorCode.IDENTITY_EMAIL_TAKEN);
+        }
+        switch (result) {
+            case SWITCHED -> {}
+            case WRONG -> throw new DomainException(IdentityErrorCode.IDENTITY_VERIFICATION_CODE_INVALID);
+            case EXPIRED -> throw new DomainException(IdentityErrorCode.IDENTITY_VERIFICATION_CODE_EXPIRED);
+        }
+    }
+}

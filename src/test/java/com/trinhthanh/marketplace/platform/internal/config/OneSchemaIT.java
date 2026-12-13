@@ -49,6 +49,7 @@ class OneSchemaIT {
                         "refresh_tokens",
                         "google_accounts",
                         "email_verification_codes",
+                        "email_change_codes",
                         "password_reset_tokens",
                         "addresses",
                         "images",

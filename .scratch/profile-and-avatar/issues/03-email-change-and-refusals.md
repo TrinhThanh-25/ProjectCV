@@ -4,78 +4,78 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Profile and avatar](../spec.md) (Email change rules, Schema, API contract)
 
 ### Main flow
-- [ ] A new `identity` migration (expand only) creates `email_change_codes`, mirroring `email_verification_codes`: a unique `user_id` with a foreign key to `users` that cascades on delete, `pending_email varchar(254)`, `code_hash`, `expires_at`, `attempts` (CHECK ≥ 0), `created_at` and `updated_at`. persistence.md's table ownership map and `TableOwnershipTest` list it under `identity`.
-- [ ] `POST /api/v1/me/email-change { newEmail, currentPassword }`:
+- [x] A new `identity` migration (expand only) creates `email_change_codes`, mirroring `email_verification_codes`: a unique `user_id` with a foreign key to `users` that cascades on delete, `pending_email varchar(254)`, `code_hash`, `expires_at`, `attempts` (CHECK ≥ 0), `created_at` and `updated_at`. persistence.md's table ownership map and `TableOwnershipTest` list it under `identity`.
+- [x] `POST /api/v1/me/email-change { newEmail, currentPassword }`:
   - the password check runs outside any transaction, as in change password;
   - the address is trimmed and lower-cased;
   - it upserts the caller's one Pending email row with an HMAC of a new 6-digit code, an `expires_at` 5 minutes ahead (the existing Verification code properties) and zero attempts;
   - it publishes `EmailChangeRequestedEvent(userId, pendingEmail, code, expiresAt)` (ADR-0026), a record in `identity`'s root package annotated `@NamedInterface("events")`;
   - it returns 202 with no body.
-- [ ] `notification` listens to `EmailChangeRequestedEvent` and emails the code to the Pending email. The email is Vietnamese, with HTML and plain-text parts.
-- [ ] `POST /api/v1/me/email-change/verify { code }`, given a valid code, runs one transaction that:
+- [x] `notification` listens to `EmailChangeRequestedEvent` and emails the code to the Pending email. The email is Vietnamese, with HTML and plain-text parts.
+- [x] `POST /api/v1/me/email-change/verify { code }`, given a valid code, runs one transaction that:
   - conditionally deletes the row on its ID and `expires_at > now` (ADR-0029);
   - sets `email` to the Pending email and `email_verified_at` to now;
   - publishes `UserEmailChangedEvent(userId, oldEmail, newEmail, changedAt)`;
   - returns 200 with the User view.
-- [ ] `GET /api/v1/me` shows an unexpired Pending email in `pendingEmail`, and null otherwise.
-- [ ] The switch doesn't touch Sessions, refresh tokens, the password, the lockout or the Linked Google account.
-- [ ] Logs mask emails, never contain the code, and record the User ID and the outcome of a switch.
+- [x] `GET /api/v1/me` shows an unexpired Pending email in `pendingEmail`, and null otherwise.
+- [x] The switch doesn't touch Sessions, refresh tokens, the password, the lockout or the Linked Google account.
+- [x] Logs mask emails, never contain the code, and record the User ID and the outcome of a switch.
 
 ### Refusals
-- [ ] Start, in the spec's order:
+- [x] Start, in the spec's order:
   - no password returns 422 `IDENTITY_PASSWORD_NOT_SET`;
   - a locked account returns 423 `IDENTITY_LOGIN_LOCKED` with `Retry-After`;
   - a wrong password returns 422 `IDENTITY_CURRENT_PASSWORD_INCORRECT` and counts a failed attempt;
   - the current address, after normalising, returns 422 `IDENTITY_EMAIL_UNCHANGED`;
   - another User's address returns 409 `IDENTITY_EMAIL_TAKEN`;
   - a malformed address or one over 254 characters returns 400 `VALIDATION_FAILED`.
-- [ ] Prove:
+- [x] Prove:
   - a wrong code increments attempts and returns 422 `IDENTITY_VERIFICATION_CODE_INVALID`, and the fifth wrong attempt burns the row;
   - no row, an expired row or a burned row returns 422 `IDENTITY_VERIFICATION_CODE_EXPIRED`.
-- [ ] The wrong-code attempt increment is a conditional update that carries its guard (unexpired and under 5 attempts; ADR-0029). The row count decides the response, so parallel wrong codes can't push `attempts` past 5.
-- [ ] `IDENTITY_EMAIL_UNCHANGED` (422) is added to `IdentityErrorCode`.
-- [ ] The committed OpenAPI spec is regenerated.
+- [x] The wrong-code attempt increment is a conditional update that carries its guard (unexpired and under 5 attempts; ADR-0029). The row count decides the response, so parallel wrong codes can't push `attempts` past 5.
+- [x] `IDENTITY_EMAIL_UNCHANGED` (422) is added to `IdentityErrorCode`.
+- [x] The committed OpenAPI spec is regenerated.
 
 ### Tests (HTTP seam, code read from the mail captured for the new address)
-- [ ] After the start, the old email and password still sign in, and `GET /api/v1/me` shows `pendingEmail`.
-- [ ] After the proof, the User view shows the new email, `emailVerified: true` and `pendingEmail: null`; the new address signs in, and the old one returns 401.
-- [ ] An unverified User who completes an Email change ends up verified.
-- [ ] The stored code is a hash, not the plaintext (`IdentityDb`).
-- [ ] A log capture of the flow holds neither the code nor an unmasked email.
-- [ ] Five wrong passwords, then a sixth attempt, return 423, and signing in is locked too.
-- [ ] The current address in different case returns `IDENTITY_EMAIL_UNCHANGED`; a taken address returns 409, and no code is sent.
-- [ ] A wrong code, then the right one, still switches; five wrong codes burn the right one.
-- [ ] More than 5 wrong codes sent together (`RaceSupport.raceAll`) leave `attempts` at most 5, the row burned, and the right code refused afterwards.
-- [ ] More than 5 wrong passwords sent together lock the account and leave the failed-attempt count at the threshold or above.
-- [ ] A code proven after moving the test clock 5 minutes and 1 second ahead returns `IDENTITY_VERIFICATION_CODE_EXPIRED`.
-- [ ] A password-less Google User gets `IDENTITY_PASSWORD_NOT_SET`.
+- [x] After the start, the old email and password still sign in, and `GET /api/v1/me` shows `pendingEmail`.
+- [x] After the proof, the User view shows the new email, `emailVerified: true` and `pendingEmail: null`; the new address signs in, and the old one returns 401.
+- [x] An unverified User who completes an Email change ends up verified.
+- [x] The stored code is a hash, not the plaintext (`IdentityDb`).
+- [x] A log capture of the flow holds neither the code nor an unmasked email.
+- [x] Five wrong passwords, then a sixth attempt, return 423, and signing in is locked too.
+- [x] The current address in different case returns `IDENTITY_EMAIL_UNCHANGED`; a taken address returns 409, and no code is sent.
+- [x] A wrong code, then the right one, still switches; five wrong codes burn the right one.
+- [x] More than 5 wrong codes sent together (`RaceSupport.raceAll`) leave `attempts` at most 5, the row burned, and the right code refused afterwards.
+- [x] More than 5 wrong passwords sent together lock the account and leave the failed-attempt count at the threshold or above.
+- [x] A code proven after moving the test clock 5 minutes and 1 second ahead returns `IDENTITY_VERIFICATION_CODE_EXPIRED`.
+- [x] A password-less Google User gets `IDENTITY_PASSWORD_NOT_SET`.
 
 ## Requirements → tests
 
-The test names are planned: none of these tests exists yet, because the feature is not built.
+The tests exist.
 
 | Requirement | Test |
 |---|---|
-| Story 10 | `EmailChangeIT.startSendsCodeToPendingAddress` (to be written) |
-| Story 11 | `EmailChangeIT.oldAddressStillSignsInWhilePending` (to be written) |
-| Story 12 | `EmailChangeIT.proofSwitchesEmailAndVerifies`, for a verified and an unverified User (to be written) |
-| Story 13 | `EmailChangeRefusalsIT.wrongPasswordIsRefusedAndLocks` (to be written) |
-| Story 14 | `EmailChangeRefusalsIT.takenAndUnchangedAddressesAreRefused` (to be written) |
-| Story 15 | `EmailChangeRefusalsIT.wrongAndExpiredCodesAreRefused` (to be written) |
-| Story 16 | `EmailChangeRefusalsIT.passwordlessUserIsToldToSetOne` (to be written) |
-| NFR Security: the code is stored as an HMAC | `EmailChangeIT.storedCodeIsAHash` through `IdentityDb` (to be written) |
-| NFR Security: a Pending email signs nobody in and reserves nothing | `EmailChangeIT.pendingAddressCannotSignIn` (to be written) |
-| NFR Timing: code valid 5 minutes, burned after 5 wrong attempts | `EmailChangeRefusalsIT` with the movable test clock (to be written) |
-| NFR Concurrency: the attempt counter carries its guard | `EmailChangeAttemptRaceIT.parallelWrongCodesBurnTheRowOnce` (to be written) |
-| NFR Observability: no code, masked emails | `EmailChangeLoggingIT` (to be written) |
-| Required test: lockout threshold race | `EmailChangeRefusalsIT.parallelWrongPasswordsLockTheAccount` (to be written) |
+| Story 10 | `EmailChangeIT.startSendsCodeToPendingAddress` |
+| Story 11 | `EmailChangeIT.oldAddressStillSignsInWhilePending` |
+| Story 12 | `EmailChangeIT.proofSwitchesEmailAndVerifies`, for a verified and an unverified User |
+| Story 13 | `EmailChangeRefusalsIT.wrongPasswordIsRefusedAndLocks` |
+| Story 14 | `EmailChangeRefusalsIT.takenAndUnchangedAddressesAreRefused` |
+| Story 15 | `EmailChangeRefusalsIT.wrongCodeThenRightCode`, `fiveWrongCodesBurnTheRightOne`, `expiredCodeIsRefused` |
+| Story 16 | `EmailChangeRefusalsIT.passwordlessUserIsToldToSetOne` |
+| NFR Security: the code is stored as an HMAC | `EmailChangeIT.storedCodeIsAHash` through `IdentityDb` |
+| NFR Security: a Pending email signs nobody in and reserves nothing | `EmailChangeIT.pendingAddressCannotSignIn` |
+| NFR Timing: code valid 5 minutes, burned after 5 wrong attempts | `EmailChangeRefusalsIT` with the movable test clock |
+| NFR Concurrency: the attempt counter carries its guard | `EmailChangeAttemptRaceIT.parallelWrongCodesBurnTheRowOnce` |
+| NFR Observability: no code, masked emails | `EmailChangeLoggingIT` |
+| Required test: lockout threshold race | `EmailChangeRefusalsIT.parallelWrongPasswordsLockTheAccount` |
 | Required test: heavy read, N+1 guard | `MeIT.queryCountIsConstant` (ticket 01), run with a Pending email present |
-| Required test: event listener delivered twice | `EmailChangeCodeMailModuleIT.codeListenerDeliveredTwice` (to be written) |
+| Required test: event listener delivered twice | `EmailChangeCodeMailModuleIT.codeListenerDeliveredTwice` |
 | Required test: secured endpoint, 401 | `SecuredEndpointsIT` (existing) |
 
 **Contended writes:**
