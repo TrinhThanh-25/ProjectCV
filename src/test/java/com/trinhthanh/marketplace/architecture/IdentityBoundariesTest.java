@@ -70,6 +70,17 @@ class IdentityBoundariesTest {
                 .because("another module's internals are never reachable (architecture.md#module-structure)");
     }
 
+    /** No class outside {@code allowedPackages} depends on {@code ProfileApi}: only {@code user} may call it. */
+    static ArchRule onlyTheseCallProfileApi(String... allowedPackages) {
+        return noClasses()
+                .that()
+                .resideOutsideOfPackages(allowedPackages)
+                .should()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName(ROOT + ".identity.ProfileApi")
+                .because("ProfileApi trusts its caller to have validated what it passes (architecture.md#modules)");
+    }
+
     private static void assertViolated(ArchRule rule) {
         assertThatThrownBy(() -> rule.check(production)).isInstanceOf(AssertionError.class);
     }
@@ -139,6 +150,20 @@ class IdentityBoundariesTest {
     void rootPackageRuleBitesOutsideInternal() {
         // platform reads shared.error, a sub-package of shared that is not named internal
         assertViolated(usesOnlyTheRootOf(ROOT + ".platform..", ROOT + ".shared"));
+    }
+
+    @Test
+    @DisplayName("No class outside identity and user depends on ProfileApi")
+    void onlyUserCallsProfileApi() {
+        // when / then
+        onlyTheseCallProfileApi(ROOT + ".identity..", ROOT + ".user..").check(production);
+    }
+
+    @Test
+    @DisplayName("The ProfileApi rule fails on a deliberate violation: user is not allowed")
+    void profileApiRuleBites() {
+        // when / then
+        assertViolated(onlyTheseCallProfileApi(ROOT + ".identity.."));
     }
 
     @Test

@@ -83,6 +83,15 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
             """)
     int clearPasswordHash(@Param("id") UUID id, @Param("now") Instant now);
 
+    /** Stores the display name. The last write wins, so there is no condition. Zero rows means the User is unknown. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.displayName = :displayName, u.updatedAt = :now
+            where u.id = :id
+            """)
+    int updateDisplayName(@Param("id") UUID id, @Param("displayName") String displayName, @Param("now") Instant now);
+
     boolean existsByIdAndEmailVerifiedAtIsNotNull(UUID id);
 
     /** Marks the email as verified, once: a User who already is keeps the time they were first verified. */

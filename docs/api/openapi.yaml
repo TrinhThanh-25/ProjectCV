@@ -294,6 +294,20 @@ paths:
           description: OK
       tags:
       - auth-controller
+  /api/v1/me:
+    get:
+      operationId: me
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+          description: The caller's User
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - me-controller
   /api/v1/me/addresses:
     get:
       operationId: list
@@ -506,6 +520,41 @@ paths:
           description: OK
       tags:
       - password-controller
+  /api/v1/me/profile:
+    get:
+      operationId: profile
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+          description: The caller's Profile
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - profile-controller
+    put:
+      operationId: renameProfile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+          description: The Profile with its new display name
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - profile-controller
   /api/v1/me/sessions:
     delete:
       operationId: revokeOthers
@@ -721,6 +770,29 @@ components:
       required:
       - email
       - password
+    MeResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        email:
+          type: string
+        emailVerified:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        pendingEmail:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - BUYER
+            - SELLER
+            - ADMIN
     OffsetPageAdminUserResponse:
       type: object
       properties:
@@ -840,6 +912,22 @@ components:
       - status
       - title
       - type
+    ProfileRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - displayName
+    ProfileResponse:
+      type: object
+      properties:
+        avatar:
+          $ref: "#/components/schemas/ImageResponse"
+        displayName:
+          type: string
     RefreshRequest:
       type: object
       properties:
