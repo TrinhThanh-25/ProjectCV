@@ -9,7 +9,7 @@
 Spec: [Profile and avatar](../spec.md) (Email change rules, Non-Functional Requirements → Limits, Concurrency, Retention)
 
 ### Lifecycle and races
-- [x] A second start replaces the row's address, code, expiry and attempts, so the first code then returns 422. (Built as `IDENTITY_VERIFICATION_CODE_INVALID`, like any wrong code, since a replaced code is a wrong guess against the new row, as in Email verification. The spec's `EXPIRED` wording is left to the user to settle.)
+- [x] A second start replaces the row's address, code, expiry and attempts, so the first code then returns 422 `IDENTITY_VERIFICATION_CODE_INVALID`, like any wrong code (decided by the user).
 - [x] At proof time, if the unique constraint on `email` fails, the transaction rolls back. A new transaction then deletes the Pending email row, and the call returns 409 `IDENTITY_EMAIL_TAKEN`.
 - [x] When the conditional delete changes nothing, the User is re-read. If their email already equals the Pending email that was read, the call returns 200 with the User view. Otherwise it returns `IDENTITY_VERIFICATION_CODE_EXPIRED`.
 - [x] `SessionCleanupService` also deletes `email_change_codes` rows that expired more than a day ago, in batches, like the other codes.
