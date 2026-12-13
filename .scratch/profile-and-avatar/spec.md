@@ -125,16 +125,17 @@ Recorded in [the Profile placement ADR](../../docs/adr/draft-profile-stored-in-i
   - `UserEmailChangedEvent`: sends the change notice to `oldEmail`, and updates the Recipient's email.
   - `UserDisplayNameChangedEvent`: updates the Recipient's display name.
   - Each Recipient update sets only its own field, so redelivery is harmless. The two emails are Vietnamese, with HTML and plain-text parts, like the existing ones.
-- **`media`** is unchanged.
+- **`media`** keeps its upload and confirm behaviour. Only the `ImageUrls` bean and the `marketplace.images.public-base-url` property moved out of it, into `platform` (`ImageUrlsConfiguration`, `ImageProperties`), so a module that never loads `media` still gets the bean (error-log 20261213-1445 and 20261213-1525).
 
 ### Email change rules
 - **Start** (`POST /api/v1/me/email-change`), in order:
   1. Check the send limits.
   2. Check the password. Throw `IDENTITY_PASSWORD_NOT_SET` if there is none, `IDENTITY_LOGIN_LOCKED` if locked, and `IDENTITY_CURRENT_PASSWORD_INCORRECT` if it's wrong, which counts a failed attempt. This step is outside any transaction, as in change password, so the failed attempt is kept.
-  3. Normalise the address. If it equals the current email: `IDENTITY_EMAIL_UNCHANGED`. If another User has it: `IDENTITY_EMAIL_TAKEN`.
-  4. Upsert the caller's one Pending email row with the address, a new code HMAC, `expires_at` and zero attempts. Publish `EmailChangeRequestedEvent`. Return 202 with no body (the 202 ADR: the work finishes in the mailbox after the response). The client reads the Pending email from `GET /api/v1/me`.
+  3. Refuse a suspended User with `IDENTITY_ACCOUNT_SUSPENDED`, as sign-in does (`AuthService.ensureNotSuspended`), after the password check so a wrong password stays a wrong password.
+  4. Normalise the address. If it equals the current email: `IDENTITY_EMAIL_UNCHANGED`. If another User has it: `IDENTITY_EMAIL_TAKEN`.
+  5. Upsert the caller's one Pending email row with the address, a new code HMAC, `expires_at` and zero attempts. Publish `EmailChangeRequestedEvent`. Return 202 with no body (the 202 ADR: the work finishes in the mailbox after the response). The client reads the Pending email from `GET /api/v1/me`.
 - **Prove** (`POST /api/v1/me/email-change/verify {code}`):
-  1. With no row or an expired row: `IDENTITY_VERIFICATION_CODE_EXPIRED`. With a wrong code: increment attempts with a conditional update that carries its guard (unexpired, attempts under 5; ADR-0029) and return `IDENTITY_VERIFICATION_CODE_INVALID`. The fifth wrong attempt burns the row, and a row that is burned by a concurrent attempt returns `IDENTITY_VERIFICATION_CODE_EXPIRED`.
+  1. With no row or an expired row: `IDENTITY_VERIFICATION_CODE_EXPIRED`. With a wrong code: increment attempts with a conditional update that carries its guard (unexpired, attempts under 5; ADR-0029) and return `IDENTITY_VERIFICATION_CODE_INVALID`. The fifth wrong attempt burns the row and itself returns `IDENTITY_VERIFICATION_CODE_EXPIRED`, as in Email verification. A row that is burned by a concurrent attempt returns `IDENTITY_VERIFICATION_CODE_EXPIRED` too.
   2. In one transaction: delete the row conditionally on its ID and `expires_at > now`. Set `email` to the Pending email and `email_verified_at` to now, and publish `UserEmailChangedEvent`.
   3. If the conditional delete changed nothing, another proof won. Re-read the User: if their email equals the Pending email that was read, return 200 with the User view. Otherwise return `IDENTITY_VERIFICATION_CODE_EXPIRED`.
   4. If the unique constraint on `email` fails, the transaction rolls back. Delete the Pending email row in a new transaction, then return 409 `IDENTITY_EMAIL_TAKEN`.

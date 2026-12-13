@@ -27,7 +27,7 @@ The tests are written, with the names below.
 | Requirement | Test |
 |---|---|
 | Story 20 | `EmailChangeNoticeIT.oldAddressGetsTheNotice` |
-| Story 21 | `EmailChangeNoticeIT.refreshTokenAndGoogleLinkSurviveTheSwitch` (takes over Google sign-in story 9) |
+| Story 21 | `EmailChangeNoticeIT.refreshTokenSurvivesTheSwitch` and `EmailChangeNoticeIT.googleLinkSurvivesTheSwitch` (takes over Google sign-in story 9) |
 | Story 24 | `RecipientDirectoryModuleIT` (extended with the two events) |
 | Story 25 | the same class, delivering each event twice |
 | Required test: event listener delivered twice | `RecipientDirectoryModuleIT` (directory updates and the notice listener) |

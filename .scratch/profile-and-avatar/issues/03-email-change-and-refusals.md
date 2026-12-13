@@ -31,11 +31,12 @@ Spec: [Profile and avatar](../spec.md) (Email change rules, Schema, API contract
   - no password returns 422 `IDENTITY_PASSWORD_NOT_SET`;
   - a locked account returns 423 `IDENTITY_LOGIN_LOCKED` with `Retry-After`;
   - a wrong password returns 422 `IDENTITY_CURRENT_PASSWORD_INCORRECT` and counts a failed attempt;
+  - a suspended User returns 403 `IDENTITY_ACCOUNT_SUSPENDED`, after the password check;
   - the current address, after normalising, returns 422 `IDENTITY_EMAIL_UNCHANGED`;
   - another User's address returns 409 `IDENTITY_EMAIL_TAKEN`;
   - a malformed address or one over 254 characters returns 400 `VALIDATION_FAILED`.
 - [x] Prove:
-  - a wrong code increments attempts and returns 422 `IDENTITY_VERIFICATION_CODE_INVALID`, and the fifth wrong attempt burns the row;
+  - a wrong code increments attempts and returns 422 `IDENTITY_VERIFICATION_CODE_INVALID`, and the fifth wrong attempt burns the row and returns `IDENTITY_VERIFICATION_CODE_EXPIRED`;
   - no row, an expired row or a burned row returns 422 `IDENTITY_VERIFICATION_CODE_EXPIRED`.
 - [x] The wrong-code attempt increment is a conditional update that carries its guard (unexpired and under 5 attempts; ADR-0029). The row count decides the response, so parallel wrong codes can't push `attempts` past 5.
 - [x] `IDENTITY_EMAIL_UNCHANGED` (422) is added to `IdentityErrorCode`.
@@ -67,12 +68,14 @@ The tests exist.
 | Story 13 | `EmailChangeRefusalsIT.wrongPasswordIsRefusedAndLocks` |
 | Story 14 | `EmailChangeRefusalsIT.takenAndUnchangedAddressesAreRefused` |
 | Story 15 | `EmailChangeRefusalsIT.wrongCodeThenRightCode`, `fiveWrongCodesBurnTheRightOne`, `expiredCodeIsRefused` |
+| Story 13 (suspended) | `EmailChangeRefusalsIT.suspendedUserIsRefused` |
 | Story 16 | `EmailChangeRefusalsIT.passwordlessUserIsToldToSetOne` |
 | NFR Security: the code is stored as an HMAC | `EmailChangeIT.storedCodeIsAHash` through `IdentityDb` |
-| NFR Security: a Pending email signs nobody in and reserves nothing | `EmailChangeIT.pendingAddressCannotSignIn` |
+| NFR Security: a Pending email signs nobody in | `EmailChangeIT.pendingAddressCannotSignIn` |
+| NFR Security: a Pending email reserves nothing | `EmailChangeLifecycleIT.addressTakenBeforeProofIsRefused`, `EmailChangeProveRaceIT.twoUsersProveTheSameAddress` |
 | NFR Timing: code valid 5 minutes, burned after 5 wrong attempts | `EmailChangeRefusalsIT` with the movable test clock |
 | NFR Concurrency: the attempt counter carries its guard | `EmailChangeAttemptRaceIT.parallelWrongCodesBurnTheRowOnce` |
-| NFR Observability: no code, masked emails | `EmailChangeLoggingIT` |
+| NFR Observability: no code, the User ID and the outcome of every proof | `EmailChangeLoggingIT.noSecretsInLogs`, `failedProofsLogTheirOutcome` |
 | Required test: lockout threshold race | `EmailChangeRefusalsIT.parallelWrongPasswordsLockTheAccount` |
 | Required test: heavy read, N+1 guard | `MeIT.queryCountIsConstant` (ticket 01), run with a Pending email present |
 | Required test: event listener delivered twice | `EmailChangeCodeMailModuleIT.codeListenerDeliveredTwice` |
