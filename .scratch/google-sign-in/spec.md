@@ -44,7 +44,7 @@ Each Google sign-in opens a Session exactly like login does: the same token resp
    - Independent test: two Google sign-ins with the same `sub` give access tokens with the same `sub` claim, and one User row.
 8. [P2] As a Google User whose Google email changed, I want to land in my existing account, so that a Gmail rename doesn't split my history.
    - Independent test: sign in with `sub` S and email A, then with `sub` S and email B; same User, and the stored email is still A.
-9. [P2] As a Google User who changed my email here (step 5), I want Google sign-in to keep working, so that the two emails needn't match. *(Built and tested by [profile-and-avatar ticket 07](../profile-and-avatar/issues/07-notice-to-old-address-sessions-and-google-kept.md), because it needs the Email change. No Google sign-in ticket covers it.)*
+9. [P2] As a Google User who changed my email here (step 5), I want Google sign-in to keep working, so that the two emails needn't match. *(Built and tested by [profile-and-avatar ticket 05](../profile-and-avatar/issues/05-after-the-switch-and-recipient-directory.md) (ticket 07 before the 2026-12-13 revision), because it needs the Email change. No Google sign-in ticket covers it.)*
    - Independent test: create through Google, change the email through the profile API, sign in with the same `sub`; same User.
 10. [P1] As a new Google User, I want other modules told I registered, so that I'm in the Recipient directory like any other User.
     - Independent test: story 1 publishes `UserRegisteredEvent` with the User ID, the normalised email and the display name.
