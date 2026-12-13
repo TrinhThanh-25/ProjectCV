@@ -3,11 +3,14 @@ package com.trinhthanh.marketplace.identity.internal.web.admin;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
+import com.trinhthanh.marketplace.testsupport.ConfirmedImages;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.QueryCounter;
@@ -256,5 +259,46 @@ class AdminUserDetailIT {
 
         // then the statements do not depend on the number of rows behind the User
         assertThat(forBusy).isEqualTo(forPlain);
+    }
+
+    @Test
+    @DisplayName("An Admin sees the same avatar as the User's own Profile")
+    void avatarMatchesTheUsersOwnProfile() throws Exception {
+        // given
+        Tokens admin = admin();
+        String email = AuthSupport.newEmail();
+        Tokens user = AuthSupport.register(mvc, email, true);
+        UUID image = new ConfirmedImages(mvc).confirmedJpeg(user);
+        mvc.perform(put("/api/v1/me/profile/avatar")
+                        .header(HttpHeaders.AUTHORIZATION, user.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"imageId":"%s"}""".formatted(image)))
+                .andExpect(status().isOk());
+        String own = mvc.perform(get("/api/v1/me/profile").header(HttpHeaders.AUTHORIZATION, user.bearer()))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        // when
+        String seen = detail(admin, db.userId(email)).andReturn().getResponse().getContentAsString();
+
+        // then
+        Object ownAvatar = JsonPath.read(own, "$.avatar");
+        assertThat(ownAvatar).isNotNull();
+        assertThat(JsonPath.<Object>read(seen, "$.avatar")).isEqualTo(ownAvatar);
+    }
+
+    @Test
+    @DisplayName("A User without an Avatar shows avatar null")
+    void noAvatarIsNull() throws Exception {
+        // given
+        Tokens admin = admin();
+        String id = registered(AuthSupport.newEmail());
+
+        // when / then
+        detail(admin, id)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatar").value(org.hamcrest.Matchers.nullValue()));
     }
 }

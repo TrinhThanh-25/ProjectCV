@@ -3,6 +3,8 @@ package com.trinhthanh.marketplace.identity.internal.web.admin;
 import com.trinhthanh.marketplace.identity.Role;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminUserDetailView;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminUserView;
+import com.trinhthanh.marketplace.shared.image.ImageResponse;
+import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -20,10 +22,13 @@ record AdminUserDetailResponse(
         @Nullable Instant suspendedAt,
         @Nullable String suspensionReason,
         @Nullable Instant loginLockedUntil,
-        @Nullable Instant lastActiveAt) {
+        @Nullable Instant lastActiveAt,
+        @Nullable ImageResponse avatar) {
 
-    static AdminUserDetailResponse from(AdminUserDetailView view) {
+    /** The Avatar's URLs come from {@code shared}, as in the User's own Profile (ADR-0030). */
+    static AdminUserDetailResponse from(AdminUserDetailView view, ImageUrls imageUrls) {
         AdminUserView user = view.user();
+        UUID avatarImageId = view.avatarImageId();
         return new AdminUserDetailResponse(
                 user.id(),
                 user.email(),
@@ -35,6 +40,7 @@ record AdminUserDetailResponse(
                 view.suspendedAt(),
                 view.suspensionReason(),
                 view.loginLockedUntil(),
-                view.lastActiveAt());
+                view.lastActiveAt(),
+                avatarImageId == null ? null : imageUrls.of(avatarImageId));
     }
 }

@@ -714,6 +714,8 @@ components:
     AdminUserDetailResponse:
       type: object
       properties:
+        avatar:
+          $ref: "#/components/schemas/ImageResponse"
         createdAt:
           type: string
           format: date-time

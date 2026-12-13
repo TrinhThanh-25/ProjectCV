@@ -32,7 +32,7 @@ import org.springframework.test.context.TestConstructor;
  * The Recipient directory of {@code notification} (email-verification-and-reset, ticket 05), tested with only this
  * module bootstrapped. The first module test of the repo, so it sets the pattern.
  */
-@ApplicationModuleTest(extraIncludes = {"platform", "identity"})
+@ApplicationModuleTest(extraIncludes = {"platform", "identity", "shared"})
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = TestJwtKeysInitializer.class)
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)

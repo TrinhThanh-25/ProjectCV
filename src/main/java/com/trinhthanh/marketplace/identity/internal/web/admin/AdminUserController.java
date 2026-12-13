@@ -6,6 +6,7 @@ import com.trinhthanh.marketplace.identity.internal.service.admin.AdminUserQuery
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminUserSearch;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminUserService;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminUserSort;
+import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.shared.paging.OffsetPage;
 import com.trinhthanh.marketplace.shared.paging.OffsetPageRequest;
 import jakarta.validation.Valid;
@@ -27,11 +28,14 @@ class AdminUserController {
     private final AdminUserService admin;
     private final AdminUserQueryService queries;
     private final CurrentUserApi currentUser;
+    private final ImageUrls imageUrls;
 
-    AdminUserController(AdminUserService admin, AdminUserQueryService queries, CurrentUserApi currentUser) {
+    AdminUserController(
+            AdminUserService admin, AdminUserQueryService queries, CurrentUserApi currentUser, ImageUrls imageUrls) {
         this.admin = admin;
         this.queries = queries;
         this.currentUser = currentUser;
+        this.imageUrls = imageUrls;
     }
 
     @GetMapping
@@ -46,7 +50,7 @@ class AdminUserController {
 
     @GetMapping("/{id}")
     AdminUserDetailResponse detail(@PathVariable UUID id) {
-        return AdminUserDetailResponse.from(queries.detail(new UserId(id)));
+        return AdminUserDetailResponse.from(queries.detail(new UserId(id)), imageUrls);
     }
 
     @PostMapping("/{id}/suspend")

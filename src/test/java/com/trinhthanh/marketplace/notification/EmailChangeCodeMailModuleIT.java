@@ -23,7 +23,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestConstructor;
 
 /** The Email change code listener of {@code notification}, with only this module bootstrapped. */
-@ApplicationModuleTest(extraIncludes = {"platform", "identity"})
+@ApplicationModuleTest(extraIncludes = {"platform", "identity", "shared"})
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = TestJwtKeysInitializer.class)
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)

@@ -42,7 +42,8 @@ public interface AdminUserListRepository {
             @Nullable Instant suspendedAt,
             @Nullable String suspensionReason,
             @Nullable Instant loginLockedUntil,
-            @Nullable Instant lastActiveAt) {}
+            @Nullable Instant lastActiveAt,
+            @Nullable UUID avatarImageId) {}
 
     record Result(List<Row> rows, long total) {
 

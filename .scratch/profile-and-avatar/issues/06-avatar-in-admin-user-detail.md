@@ -4,14 +4,14 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Profile and avatar](../spec.md) (API contract; the Profile placement ADR)
 
-- [ ] `GET /api/v1/admin/users/{id}` gains `avatar`, either the `ImageResponse` shape or null, built with `ImageUrls` and `ImageResponse` from `shared`.
-- [ ] The admin user list has no `avatar`, and its query is unchanged.
-- [ ] The committed OpenAPI spec is regenerated.
-- [ ] Tests (HTTP seam): a User with an Avatar shows the same `avatar` in the admin detail as in their own Profile; a User without one shows `avatar: null`; the list response has no `avatar` field.
+- [x] `GET /api/v1/admin/users/{id}` gains `avatar`, either the `ImageResponse` shape or null, built with `ImageUrls` and `ImageResponse` from `shared`.
+- [x] The admin user list has no `avatar`, and its query is unchanged.
+- [x] The committed OpenAPI spec is regenerated.
+- [x] Tests (HTTP seam): a User with an Avatar shows the same `avatar` in the admin detail as in their own Profile; a User without one shows `avatar: null`; the list response has no `avatar` field.
 
 ## Requirements → tests
 

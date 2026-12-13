@@ -79,7 +79,8 @@ class AdminUserListRepositoryImpl implements AdminUserListRepository {
         return jdbc.sql(ROW_COLUMNS + """
                         , u.suspended_at, u.suspension_reason,
                           CASE WHEN u.locked_until > ? THEN u.locked_until END AS login_locked_until,
-                          (SELECT max(s.last_used_at) FROM sessions s WHERE s.user_id = u.id) AS last_active_at
+                          (SELECT max(s.last_used_at) FROM sessions s WHERE s.user_id = u.id) AS last_active_at,
+                          u.avatar_image_id
                         FROM users u WHERE u.id = ?
                         """)
                 .params(OffsetDateTime.ofInstant(now, ZoneOffset.UTC), id)
@@ -88,7 +89,8 @@ class AdminUserListRepositoryImpl implements AdminUserListRepository {
                         instantOrNull(rs, "suspended_at"),
                         rs.getString("suspension_reason"),
                         instantOrNull(rs, "login_locked_until"),
-                        instantOrNull(rs, "last_active_at")))
+                        instantOrNull(rs, "last_active_at"),
+                        rs.getObject("avatar_image_id", UUID.class)))
                 .optional();
     }
 

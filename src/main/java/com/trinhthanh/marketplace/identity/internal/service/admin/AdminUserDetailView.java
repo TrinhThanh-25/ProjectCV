@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.service.admin;
 
 import java.time.Instant;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -12,4 +13,5 @@ public record AdminUserDetailView(
         @Nullable Instant suspendedAt,
         @Nullable String suspensionReason,
         @Nullable Instant loginLockedUntil,
-        @Nullable Instant lastActiveAt) {}
+        @Nullable Instant lastActiveAt,
+        @Nullable UUID avatarImageId) {}

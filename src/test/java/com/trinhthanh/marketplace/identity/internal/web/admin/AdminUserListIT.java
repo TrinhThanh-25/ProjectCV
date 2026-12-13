@@ -450,4 +450,19 @@ class AdminUserListIT {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }
+
+    @Test
+    @DisplayName("A list row has no avatar field")
+    void listHasNoAvatarField() throws Exception {
+        // given
+        Tokens admin = admin();
+        String marker = marker();
+        user(marker, "alpha", "Plain Name");
+
+        // when / then
+        list(admin, "q=" + marker)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").isString())
+                .andExpect(jsonPath("$.content[0].avatar").doesNotExist());
+    }
 }

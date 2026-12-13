@@ -38,7 +38,8 @@ public class AdminUserQueryService {
                 detail.suspendedAt(),
                 detail.suspensionReason(),
                 detail.loginLockedUntil(),
-                detail.lastActiveAt());
+                detail.lastActiveAt(),
+                detail.avatarImageId());
     }
 
     public OffsetPage<AdminUserView> list(AdminUserSearch search, OffsetPageRequest page) {
