@@ -96,8 +96,8 @@
          nothing from a request reaches the log (the addresses and the code never do). -->
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
-        <Class name="com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeCodeService"/>
-        <Method name="check"/>
+        <Class name="com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeService"/>
+        <Method name="prove"/>
     </Match>
 
     <!-- The logged value is a User ID: a UUID, hex digits and hyphens only. FindSecBugs taints UserId.value(), though

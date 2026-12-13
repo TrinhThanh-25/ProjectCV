@@ -50,9 +50,28 @@ class EmailChangeLoggingIT {
         Awaitility.await()
                 .atMost(Duration.ofSeconds(10))
                 .until(() -> output.getAll().contains("Email change code email sent")
-                        && output.getAll().contains("Email changed"));
+                        && output.getAll().contains("Email change proof"));
 
         // then
         assertThat(output.getAll()).doesNotContain(code, email, next);
+    }
+
+    @Test
+    @DisplayName("A wrong code and a taken address each log the User ID and the outcome, and never the code")
+    void failedProofsLogTheirOutcome(CapturedOutput output) throws Exception {
+        // given
+        String next = AuthSupport.newEmail();
+        Tokens caller = AuthSupport.register(mvc, AuthSupport.newEmail(), true);
+        mvc.perform(start(caller, next, AuthSupport.PASSWORD)).andExpect(status().isAccepted());
+        String code = mail.awaitTo(next).verificationCode();
+
+        // when
+        mvc.perform(prove(caller, wrongCodeFor(code))).andExpect(status().isUnprocessableContent());
+        AuthSupport.register(mvc, next, true);
+        mvc.perform(prove(caller, code)).andExpect(status().isConflict());
+
+        // then
+        assertThat(output.getAll()).contains("outcome=wrong").contains("outcome=taken");
+        assertThat(output.getAll()).doesNotContain(code);
     }
 }

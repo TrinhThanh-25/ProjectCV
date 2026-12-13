@@ -7,6 +7,7 @@ import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.service.auth.AuthService;
 import com.trinhthanh.marketplace.identity.internal.service.auth.LoginAttemptService;
 import com.trinhthanh.marketplace.shared.error.DomainException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
  * Email change as the caller sees it. Not transactional on purpose: a wrong password or a wrong code throws, and the
  * failed attempt it counted must be kept. The transactions are in {@link EmailChangeCodeService}.
  */
+@Slf4j
 @Service
 public class EmailChangeService {
 
@@ -74,12 +76,19 @@ public class EmailChangeService {
         } catch (DataIntegrityViolationException e) {
             // The address was taken since the start: the switch rolled back, so the Pending email is useless.
             codes.discard(userId);
+            log.info("Email change proof for user {}: outcome=taken", userId.value());
             throw new DomainException(IdentityErrorCode.IDENTITY_EMAIL_TAKEN);
         }
         switch (result) {
-            case SWITCHED -> {}
-            case WRONG -> throw new DomainException(IdentityErrorCode.IDENTITY_VERIFICATION_CODE_INVALID);
-            case EXPIRED -> throw new DomainException(IdentityErrorCode.IDENTITY_VERIFICATION_CODE_EXPIRED);
+            case SWITCHED -> log.info("Email change proof for user {}: outcome=switched", userId.value());
+            case WRONG -> {
+                log.info("Email change proof for user {}: outcome=wrong", userId.value());
+                throw new DomainException(IdentityErrorCode.IDENTITY_VERIFICATION_CODE_INVALID);
+            }
+            case EXPIRED -> {
+                log.info("Email change proof for user {}: outcome=expired", userId.value());
+                throw new DomainException(IdentityErrorCode.IDENTITY_VERIFICATION_CODE_EXPIRED);
+            }
         }
     }
 }

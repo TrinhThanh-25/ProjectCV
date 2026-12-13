@@ -11,7 +11,6 @@ import com.trinhthanh.marketplace.identity.internal.service.UuidV7;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
  * The writes of an Email change, each one transaction: store a Pending email with its code, and check a typed code.
  * Checking returns what happened instead of throwing, so the guess it counted is kept (see {@link EmailChangeService}).
  */
-@Slf4j
 @Service
 public class EmailChangeCodeService {
 
@@ -96,7 +94,6 @@ public class EmailChangeCodeService {
         String oldEmail = user.getEmail();
         users.updateEmailVerified(userId.value(), row.getPendingEmail(), now);
         events.publishEvent(new UserEmailChangedEvent(userId, oldEmail, row.getPendingEmail(), now));
-        log.info("Email changed for user {}", userId.value());
         return Check.SWITCHED;
     }
 
