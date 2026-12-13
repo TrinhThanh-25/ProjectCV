@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
+import com.trinhthanh.marketplace.testsupport.EmailChangeRequests;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.QueryCounter;
@@ -86,7 +87,8 @@ class MeIT {
     }
 
     @Test
-    @DisplayName("The view runs the same statements for a User with one Role as for one with two (N+1 guard)")
+    @DisplayName(
+            "The view runs the same statements for a User with one Role as for one with two (N+1 guard), with a Pending email")
     void queryCountIsConstant() throws Exception {
         // given
         Tokens one = AuthSupport.registerMobile(mvc);
@@ -94,12 +96,18 @@ class MeIT {
         AuthSupport.register(mvc, twoEmail, true);
         db.grantRole(twoEmail, "SELLER");
         Tokens two = AuthSupport.loginMobile(mvc, twoEmail, AuthSupport.PASSWORD);
+        mvc.perform(EmailChangeRequests.start(one, AuthSupport.newEmail(), AuthSupport.PASSWORD))
+                .andExpect(status().isAccepted());
+        mvc.perform(EmailChangeRequests.start(two, AuthSupport.newEmail(), AuthSupport.PASSWORD))
+                .andExpect(status().isAccepted());
 
         // when
-        int forOne = QueryCounter.count(() ->
-                mvc.perform(me(one)).andExpect(jsonPath("$.roles.length()").value(1)));
-        int forTwo = QueryCounter.count(() ->
-                mvc.perform(me(two)).andExpect(jsonPath("$.roles.length()").value(2)));
+        int forOne = QueryCounter.count(() -> mvc.perform(me(one))
+                .andExpect(jsonPath("$.roles.length()").value(1))
+                .andExpect(jsonPath("$.pendingEmail").isNotEmpty()));
+        int forTwo = QueryCounter.count(() -> mvc.perform(me(two))
+                .andExpect(jsonPath("$.roles.length()").value(2))
+                .andExpect(jsonPath("$.pendingEmail").isNotEmpty()));
 
         // then
         assertThat(forTwo).isEqualTo(forOne);
