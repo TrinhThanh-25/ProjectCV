@@ -9,7 +9,7 @@ import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.service.UuidV7;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
-import com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeCodeService;
+import com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeWriter;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Clock;
 import java.time.Duration;
@@ -30,7 +30,7 @@ public class PasswordResetTokenService {
     private final PasswordResetTokenRepository tokens;
     private final UserRepository users;
     private final SessionService sessions;
-    private final EmailChangeCodeService emailChangeCodes;
+    private final EmailChangeWriter emailChangeCodes;
     private final ApplicationEventPublisher events;
     private final AdminBootstrapService adminBootstrap;
     private final Clock clock;
@@ -39,7 +39,7 @@ public class PasswordResetTokenService {
             PasswordResetTokenRepository tokens,
             UserRepository users,
             SessionService sessions,
-            EmailChangeCodeService emailChangeCodes,
+            EmailChangeWriter emailChangeCodes,
             ApplicationEventPublisher events,
             AdminBootstrapService adminBootstrap,
             Clock clock) {

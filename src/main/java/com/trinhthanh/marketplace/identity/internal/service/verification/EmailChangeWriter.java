@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Checking returns what happened instead of throwing, so the guess it counted is kept (see {@link EmailChangeService}).
  */
 @Service
-public class EmailChangeCodeService {
+public class EmailChangeWriter {
 
     /** What came of checking a typed code. */
     public enum Check {
@@ -35,7 +35,7 @@ public class EmailChangeCodeService {
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
-    public EmailChangeCodeService(
+    public EmailChangeWriter(
             EmailChangeCodeRepository codes,
             UserRepository users,
             VerificationCodes verificationCodes,
@@ -74,13 +74,12 @@ public class EmailChangeCodeService {
         boolean seenMatches = verificationCodes.matches(typed, seen.get().getCodeHash());
         if (codes.claimAttempt(userId.value(), VerificationCodeService.MAX_ATTEMPTS, now) == 0) {
             // Another proof may have switched the email while this one waited on the row. This one counts as done only
-            // if
-            // the code it typed was the right one for the row it saw.
-            return seenMatches && alreadySwitchedTo(userId, seenPending) ? Check.SWITCHED : Check.EXPIRED;
+            // if the code it typed was the right one for the row it saw.
+            return switchedOrExpired(seenMatches, userId, seenPending);
         }
         Optional<EmailChangeCode> stored = codes.findByUserId(userId.value());
         if (stored.isEmpty()) {
-            return seenMatches && alreadySwitchedTo(userId, seenPending) ? Check.SWITCHED : Check.EXPIRED;
+            return switchedOrExpired(seenMatches, userId, seenPending);
         }
         EmailChangeCode row = stored.get();
         if (!verificationCodes.matches(typed, row.getCodeHash())) {
@@ -95,6 +94,10 @@ public class EmailChangeCodeService {
         users.updateEmailVerified(userId.value(), row.getPendingEmail(), now);
         events.publishEvent(new UserEmailChangedEvent(userId, oldEmail, row.getPendingEmail(), now));
         return Check.SWITCHED;
+    }
+
+    private Check switchedOrExpired(boolean typedRightCode, UserId userId, String pendingEmail) {
+        return typedRightCode && alreadySwitchedTo(userId, pendingEmail) ? Check.SWITCHED : Check.EXPIRED;
     }
 
     /** Whether the User's email is {@code address} now, which means a proof of that Pending email already went through. */
@@ -117,11 +120,5 @@ public class EmailChangeCodeService {
     @Transactional
     public int deleteExpiredBatch(Instant cutoff, int batchSize) {
         return codes.deleteExpiredBatch(cutoff, batchSize);
-    }
-
-    /** The caller's Pending email, or empty when there is none or it has expired. */
-    @Transactional(readOnly = true)
-    public Optional<String> pendingEmail(UserId userId) {
-        return codes.findLivePendingEmail(userId.value(), clock.instant());
     }
 }

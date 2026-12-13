@@ -8,7 +8,7 @@ import com.trinhthanh.marketplace.identity.UserSuspendedEvent;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
-import com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeCodeService;
+import com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeWriter;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Clock;
 import java.time.Instant;
@@ -29,14 +29,14 @@ public class AdminUserService {
 
     private final UserRepository users;
     private final SessionService sessions;
-    private final EmailChangeCodeService emailChangeCodes;
+    private final EmailChangeWriter emailChangeCodes;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
     public AdminUserService(
             UserRepository users,
             SessionService sessions,
-            EmailChangeCodeService emailChangeCodes,
+            EmailChangeWriter emailChangeCodes,
             ApplicationEventPublisher events,
             Clock clock) {
         this.users = users;

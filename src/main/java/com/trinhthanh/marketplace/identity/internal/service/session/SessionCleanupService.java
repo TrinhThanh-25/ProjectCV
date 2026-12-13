@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.service.session;
 
 import com.trinhthanh.marketplace.identity.internal.service.reset.PasswordResetTokenService;
-import com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeCodeService;
+import com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeWriter;
 import com.trinhthanh.marketplace.identity.internal.service.verification.VerificationCodeService;
 import java.time.Clock;
 import java.time.Duration;
@@ -27,14 +27,14 @@ public class SessionCleanupService {
 
     private final SessionService sessions;
     private final VerificationCodeService codes;
-    private final EmailChangeCodeService emailChangeCodes;
+    private final EmailChangeWriter emailChangeCodes;
     private final PasswordResetTokenService resetTokens;
     private final Clock clock;
 
     public SessionCleanupService(
             SessionService sessions,
             VerificationCodeService codes,
-            EmailChangeCodeService emailChangeCodes,
+            EmailChangeWriter emailChangeCodes,
             PasswordResetTokenService resetTokens,
             Clock clock) {
         this.sessions = sessions;

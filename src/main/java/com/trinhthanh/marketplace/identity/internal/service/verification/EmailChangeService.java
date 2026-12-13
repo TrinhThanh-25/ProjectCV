@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Email change as the caller sees it. Not transactional on purpose: a wrong password or a wrong code throws, and the
- * failed attempt it counted must be kept. The transactions are in {@link EmailChangeCodeService}.
+ * failed attempt it counted must be kept. The transactions are in {@link EmailChangeWriter}.
  */
 @Slf4j
 @Service
@@ -23,14 +23,14 @@ public class EmailChangeService {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final LoginAttemptService attempts;
-    private final EmailChangeCodeService codes;
+    private final EmailChangeWriter codes;
     private final VerificationSendLimits sendLimits;
 
     public EmailChangeService(
             UserRepository users,
             PasswordEncoder passwordEncoder,
             LoginAttemptService attempts,
-            EmailChangeCodeService codes,
+            EmailChangeWriter codes,
             VerificationSendLimits sendLimits) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
@@ -70,7 +70,7 @@ public class EmailChangeService {
 
     /** Proves the code. The email switches to the Pending email, which counts as Email verification. */
     public void prove(UserId userId, String code) {
-        EmailChangeCodeService.Check result;
+        EmailChangeWriter.Check result;
         try {
             result = codes.check(userId, code);
         } catch (DataIntegrityViolationException e) {
