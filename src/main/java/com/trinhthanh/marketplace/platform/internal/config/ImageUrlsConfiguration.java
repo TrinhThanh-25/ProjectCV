@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.platform.internal.config;
 
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -10,10 +10,11 @@ import org.springframework.context.annotation.Configuration;
  * {@code media}: a module that never loads {@code media} still gets it.
  */
 @Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(ImageProperties.class)
 class ImageUrlsConfiguration {
 
     @Bean
-    ImageUrls imageUrls(@Value("${marketplace.media.public-base-url}") String publicBaseUrl) {
-        return new ImageUrls(publicBaseUrl);
+    ImageUrls imageUrls(ImageProperties properties) {
+        return new ImageUrls(properties.publicBaseUrl());
     }
 }

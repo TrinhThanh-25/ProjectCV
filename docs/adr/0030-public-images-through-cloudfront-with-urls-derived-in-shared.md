@@ -10,8 +10,8 @@ The `media-upload` grilling (2026-12-01) decided that an Image has no purpose, a
 
 ## Decision
 - **Delivery:** in `prod`, CloudFront with Origin Access Control serves the bucket's `images/` prefix. The bucket stays private, with no public bucket policy. `pending/` is never served. Locally and in tests, MinIO has an anonymous-read policy on `images/` only.
-- **URL shape:** `{media.public-base-url}/images/{imageId}/{size}.webp`, with `size` one of `full`, `md` and `sm`. Only the base URL differs between environments.
-- **Where it's built:** `shared` holds `ImageUrls`, which builds the URLs from an ID and the `media.public-base-url` property, and the image response record `{ id, urls: { full, md, sm } }`. Every module embeds Images through them. This is URL formatting, not business logic.
+- **URL shape:** `{marketplace.images.public-base-url}/images/{imageId}/{size}.webp`, with `size` one of `full`, `md` and `sm`. Only the base URL differs between environments.
+- **Where it's built:** `shared` holds `ImageUrls`, which builds the URLs from an ID and the `marketplace.images.public-base-url` property, and the image response record `{ id, urls: { full, md, sm } }`. Every module embeds Images through them. This is URL formatting, not business logic.
 - architecture.md's `shared` row and security.md's uploads section are amended. Open decision 6 is deleted.
 
 ## Rejected alternatives
@@ -23,5 +23,5 @@ The `media-upload` grilling (2026-12-01) decided that an Image has no purpose, a
 
 ## Consequences
 - Changing the key layout or the size names is a migration of every stored object and every client. Adding a size means generating it for every existing Image.
-- `production-deploy` provisions the CloudFront distribution, Origin Access Control and the `pending/` lifecycle rule, and sets `media.public-base-url` to the distribution's domain.
+- `production-deploy` provisions the CloudFront distribution, Origin Access Control and the `pending/` lifecycle rule, and sets `marketplace.images.public-base-url` to the distribution's domain.
 - A URL exists as soon as an ID exists, so a module must accept only confirmed Images (through `MediaApi.requireUsable`). A `PENDING` Image's URL would return 404 or 403.

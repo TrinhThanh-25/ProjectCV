@@ -1,6 +1,5 @@
 package com.trinhthanh.marketplace.media.internal.config;
 
-import jakarta.validation.constraints.NotBlank;
 import java.time.Duration;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -16,13 +15,11 @@ import org.springframework.validation.annotation.Validated;
  * @param pendingTtl how long a PENDING Image may live before the job discards it
  * @param maxPending how many PENDING Images one User may hold before a slot request is refused (a soft cap)
  * @param processing the cap on concurrent Confirms
- * @param publicBaseUrl where {@code images/} is served publicly: CloudFront in {@code prod}, MinIO elsewhere
  */
 @Validated
 @ConfigurationProperties("marketplace.media")
 public record MediaProperties(
         String bucket,
-        @NotBlank String publicBaseUrl,
         @DefaultValue("PT15M") Duration presignTtl,
         @DefaultValue("PT24H") Duration pendingTtl,
         @DefaultValue("20") int maxPending,

@@ -113,12 +113,13 @@ marketplace:
       # Image upload slots: per User, no per-IP limit.
       image-slot-user: {requests: 30, per: 1h}
 
+  # marketplace.images.public-base-url (required, no default, bound by ImageProperties in platform) is where images/ is
+  # served publicly: CloudFront in prod (set by the deploy), MinIO's bucket URL locally (MARKETPLACE_IMAGES_PUBLICBASEURL
+  # in .env). An Image URL is that plus /images/{id}/{size}.webp (ADR-0030).
   media:
     # The one bucket: raw uploads under pending/, the stored sizes under images/. In prod the instance role supplies the
     # credentials and no endpoint is set; local (.env) and tests point at MinIO.
     bucket: marketplace-media
-    # public-base-url (required, no default) is where images/ is served publicly: CloudFront in prod (set by the deploy),
-    # MinIO's bucket URL locally (MARKETPLACE_MEDIA_PUBLICBASEURL in .env). An Image URL is that plus /images/{id}/{size}.webp (ADR-0030).
     # How long a presigned PUT URL stays valid.
     presign-ttl: 15m
     # A PENDING Image never confirmed is discarded by the hourly job after this long (an S3 lifecycle rule on pending/ is the
