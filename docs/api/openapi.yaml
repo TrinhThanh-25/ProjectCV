@@ -555,6 +555,40 @@ paths:
           description: AUTHENTICATION_REQUIRED
       tags:
       - profile-controller
+  /api/v1/me/profile/avatar:
+    delete:
+      operationId: removeAvatar
+      responses:
+        "204":
+          description: "The Avatar is removed, or there was none"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - profile-controller
+    put:
+      operationId: setAvatar
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvatarRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+          description: The Profile with its new Avatar
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "422":
+          description: "MEDIA_IMAGE_NOT_USABLE: the Image is unknown, not the caller's\
+            \ or not confirmed"
+      tags:
+      - profile-controller
   /api/v1/me/sessions:
     delete:
       operationId: revokeOthers
@@ -706,6 +740,14 @@ components:
             - ADMIN
         status:
           type: string
+    AvatarRequest:
+      type: object
+      properties:
+        imageId:
+          type: string
+          format: uuid
+      required:
+      - imageId
     ChangePasswordRequest:
       type: object
       properties:

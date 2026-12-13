@@ -3,6 +3,9 @@ package com.trinhthanh.marketplace.user.internal.service;
 import com.trinhthanh.marketplace.identity.ProfileApi;
 import com.trinhthanh.marketplace.identity.ProfileView;
 import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.media.MediaApi;
+import java.util.Set;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,14 +14,34 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProfileService {
 
     private final ProfileApi profiles;
+    private final MediaApi media;
 
-    public ProfileService(ProfileApi profiles) {
+    public ProfileService(ProfileApi profiles, MediaApi media) {
         this.profiles = profiles;
+        this.media = media;
     }
 
     @Transactional(readOnly = true)
     public ProfileView profileOf(UserId userId) {
         return profiles.profileOf(userId);
+    }
+
+    /**
+     * Sets the caller's Avatar to one of their own confirmed Images and returns their Profile. {@code media} refuses an
+     * Image that is unknown, someone else's or PENDING with one code, and nothing is stored then. A confirmed Image is
+     * never deleted or unconfirmed, so it cannot go stale between the check and the write.
+     */
+    @Transactional
+    public ProfileView setAvatar(UserId userId, UUID imageId) {
+        media.requireUsable(Set.of(imageId), userId.value());
+        profiles.changeAvatar(userId, imageId);
+        return profiles.profileOf(userId);
+    }
+
+    /** Removes the caller's Avatar, also when there is none. The Image is kept. */
+    @Transactional
+    public void removeAvatar(UserId userId) {
+        profiles.changeAvatar(userId, null);
     }
 
     /** Renames the caller and returns their Profile. The last write wins. */

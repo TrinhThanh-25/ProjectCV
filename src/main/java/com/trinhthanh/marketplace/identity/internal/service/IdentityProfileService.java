@@ -8,6 +8,8 @@ import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +29,7 @@ public class IdentityProfileService implements ProfileApi {
     @Transactional(readOnly = true)
     public ProfileView profileOf(UserId userId) {
         return users.findById(userId.value())
-                .map(user -> new ProfileView(user.getDisplayName(), null))
+                .map(user -> new ProfileView(user.getDisplayName(), user.getAvatarImageId()))
                 .orElseThrow(() -> new DomainException(IdentityErrorCode.IDENTITY_USER_NOT_FOUND));
     }
 
@@ -35,6 +37,14 @@ public class IdentityProfileService implements ProfileApi {
     @Transactional
     public void rename(UserId userId, String displayName) {
         if (users.updateDisplayName(userId.value(), displayName.strip(), Instant.now(clock)) == 0) {
+            throw new DomainException(IdentityErrorCode.IDENTITY_USER_NOT_FOUND);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void changeAvatar(UserId userId, @Nullable UUID imageId) {
+        if (users.updateAvatarImageId(userId.value(), imageId, Instant.now(clock)) == 0) {
             throw new DomainException(IdentityErrorCode.IDENTITY_USER_NOT_FOUND);
         }
     }

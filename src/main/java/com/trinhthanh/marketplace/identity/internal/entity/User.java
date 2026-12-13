@@ -57,6 +57,10 @@ public class User {
     @Column(name = "display_name", nullable = false)
     private String displayName;
 
+    /** The ID of the Image used as the Avatar, or null. Checked through {@code media} by {@code user} before it is stored. */
+    @Column(name = "avatar_image_id")
+    private @Nullable UUID avatarImageId;
+
     @Getter(AccessLevel.NONE)
     @ElementCollection
     @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))

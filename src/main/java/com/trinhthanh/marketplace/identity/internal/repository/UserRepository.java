@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -91,6 +92,15 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
             where u.id = :id
             """)
     int updateDisplayName(@Param("id") UUID id, @Param("displayName") String displayName, @Param("now") Instant now);
+
+    /** Stores the Avatar Image ID, or clears it on null. The last write wins. Zero rows means the User is unknown. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update versioned User u
+            set u.avatarImageId = :imageId, u.updatedAt = :now
+            where u.id = :id
+            """)
+    int updateAvatarImageId(@Param("id") UUID id, @Param("imageId") @Nullable UUID imageId, @Param("now") Instant now);
 
     boolean existsByIdAndEmailVerifiedAtIsNotNull(UUID id);
 
