@@ -9,6 +9,7 @@ import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.service.UuidV7;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
+import com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeCodeService;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Clock;
 import java.time.Duration;
@@ -29,6 +30,7 @@ public class PasswordResetTokenService {
     private final PasswordResetTokenRepository tokens;
     private final UserRepository users;
     private final SessionService sessions;
+    private final EmailChangeCodeService emailChangeCodes;
     private final ApplicationEventPublisher events;
     private final AdminBootstrapService adminBootstrap;
     private final Clock clock;
@@ -37,12 +39,14 @@ public class PasswordResetTokenService {
             PasswordResetTokenRepository tokens,
             UserRepository users,
             SessionService sessions,
+            EmailChangeCodeService emailChangeCodes,
             ApplicationEventPublisher events,
             AdminBootstrapService adminBootstrap,
             Clock clock) {
         this.tokens = tokens;
         this.users = users;
         this.sessions = sessions;
+        this.emailChangeCodes = emailChangeCodes;
         this.events = events;
         this.adminBootstrap = adminBootstrap;
         this.clock = clock;
@@ -93,6 +97,10 @@ public class PasswordResetTokenService {
         Instant now = clock.instant();
         UUID userId = tokens.consume(ResetTokens.hash(token), now)
                 .orElseThrow(() -> new DomainException(IdentityErrorCode.IDENTITY_RESET_TOKEN_INVALID));
+        // A Pending email was asked for by whoever held the account before: it goes with the old password. It goes
+        // first because a proof locks it before the User row, and this takes the locks in the same order, so the two
+        // cannot deadlock. A refusal below rolls the deletion back too.
+        emailChangeCodes.discard(new UserId(userId));
         // The refusal rolls this transaction back, so the consumed link is unused again and works after Reinstatement.
         // The guard is in the UPDATE, and the row it touches stays locked, so the writes after it are safe too.
         if (users.updatePasswordHashIfActive(userId, newPasswordHash, now) == 0) {

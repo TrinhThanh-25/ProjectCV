@@ -22,23 +22,29 @@ public class EmailChangeService {
     private final PasswordEncoder passwordEncoder;
     private final LoginAttemptService attempts;
     private final EmailChangeCodeService codes;
+    private final VerificationSendLimits sendLimits;
 
     public EmailChangeService(
             UserRepository users,
             PasswordEncoder passwordEncoder,
             LoginAttemptService attempts,
-            EmailChangeCodeService codes) {
+            EmailChangeCodeService codes,
+            VerificationSendLimits sendLimits) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.attempts = attempts;
         this.codes = codes;
+        this.sendLimits = sendLimits;
     }
 
     /**
      * Starts an Email change to {@code newEmail}, already trimmed and lower-cased: it becomes the Pending email and a
-     * code goes to it. The old address keeps working.
+     * code goes to it. The old address keeps working. The send limits come first and are the ones Email verification
+     * uses, so a start and a code request draw on the same allowance.
      */
-    public void start(UserId userId, String newEmail, String currentPassword) {
+    public void start(UserId userId, String newEmail, String currentPassword, String clientIp) {
+        sendLimits.checkIp(clientIp);
+        sendLimits.checkUser(userId);
         User user = users.findById(userId.value())
                 .orElseThrow(() -> new DomainException(IdentityErrorCode.IDENTITY_USER_NOT_FOUND));
         String hash = user.getPasswordHash();

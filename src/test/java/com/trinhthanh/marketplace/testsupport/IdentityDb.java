@@ -172,6 +172,38 @@ public final class IdentityDb {
                 .orElse(-1);
     }
 
+    /** How many Pending email rows the User has (0 or 1). */
+    public int emailChangeRows(String email) {
+        Integer n = jdbc.queryForObject(
+                "select count(*) from email_change_codes where user_id = ?::uuid", Integer.class, userId(email));
+        return n == null ? 0 : n;
+    }
+
+    /** The address of the User's Pending email row, or null when there is none. */
+    public @Nullable String emailChangePendingAddress(String email) {
+        return jdbc
+                .query(
+                        "select pending_email from email_change_codes where user_id = ?::uuid",
+                        (rs, row) -> rs.getString(1),
+                        userId(email))
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** Arranges a Pending email row that expired at {@code expiresAt}, without going through the endpoint. */
+    public void insertEmailChangeCode(String email, String pendingEmail, Instant expiresAt) {
+        jdbc.update(
+                "insert into email_change_codes (id, user_id, pending_email, code_hash, expires_at, attempts,"
+                        + " created_at, updated_at) values (gen_random_uuid(), ?::uuid, ?, repeat('a', 64), ?, 0,"
+                        + " ?, ?)",
+                userId(email),
+                pendingEmail,
+                Timestamp.from(expiresAt),
+                Timestamp.from(expiresAt),
+                Timestamp.from(expiresAt));
+    }
+
     /** The stored SHA-256 of the User's reset token, or null when they have none. */
     public @Nullable String resetTokenHash(String email) {
         return jdbc

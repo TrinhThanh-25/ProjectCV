@@ -68,12 +68,21 @@ public class EmailChangeCodeService {
     @Transactional
     public Check check(UserId userId, String typed) {
         Instant now = clock.instant();
-        if (codes.claimAttempt(userId.value(), VerificationCodeService.MAX_ATTEMPTS, now) == 0) {
+        Optional<EmailChangeCode> seen = codes.findByUserId(userId.value());
+        if (seen.isEmpty()) {
             return Check.EXPIRED;
+        }
+        String seenPending = seen.get().getPendingEmail();
+        boolean seenMatches = verificationCodes.matches(typed, seen.get().getCodeHash());
+        if (codes.claimAttempt(userId.value(), VerificationCodeService.MAX_ATTEMPTS, now) == 0) {
+            // Another proof may have switched the email while this one waited on the row. This one counts as done only
+            // if
+            // the code it typed was the right one for the row it saw.
+            return seenMatches && alreadySwitchedTo(userId, seenPending) ? Check.SWITCHED : Check.EXPIRED;
         }
         Optional<EmailChangeCode> stored = codes.findByUserId(userId.value());
         if (stored.isEmpty()) {
-            return Check.EXPIRED;
+            return seenMatches && alreadySwitchedTo(userId, seenPending) ? Check.SWITCHED : Check.EXPIRED;
         }
         EmailChangeCode row = stored.get();
         if (!verificationCodes.matches(typed, row.getCodeHash())) {
@@ -81,11 +90,7 @@ public class EmailChangeCodeService {
         }
         if (codes.deleteIfUnexpired(row.getId(), now) == 0) {
             // Another proof of this code won between the guess and here. It switched the email if the User has it now.
-            return users.findById(userId.value())
-                            .filter(user -> user.getEmail().equals(row.getPendingEmail()))
-                            .isPresent()
-                    ? Check.SWITCHED
-                    : Check.EXPIRED;
+            return alreadySwitchedTo(userId, row.getPendingEmail()) ? Check.SWITCHED : Check.EXPIRED;
         }
         User user = users.findById(userId.value()).orElseThrow();
         String oldEmail = user.getEmail();
@@ -95,10 +100,26 @@ public class EmailChangeCodeService {
         return Check.SWITCHED;
     }
 
-    /** Drops the caller's Pending email row, in a transaction of its own (the switch's rolled back). */
+    /** Whether the User's email is {@code address} now, which means a proof of that Pending email already went through. */
+    private boolean alreadySwitchedTo(UserId userId, String address) {
+        return users.findById(userId.value())
+                .filter(user -> user.getEmail().equals(address))
+                .isPresent();
+    }
+
+    /**
+     * Drops the User's Pending email row. In the caller's transaction when there is one (a Password reset and a
+     * Suspension clear it with their own update); otherwise in one of its own (after a switch that rolled back).
+     */
     @Transactional
     public void discard(UserId userId) {
         codes.deleteByUserId(userId.value());
+    }
+
+    /** Deletes one batch of Pending email rows that expired before {@code cutoff}. Returns how many went. */
+    @Transactional
+    public int deleteExpiredBatch(Instant cutoff, int batchSize) {
+        return codes.deleteExpiredBatch(cutoff, batchSize);
     }
 
     /** The caller's Pending email, or empty when there is none or it has expired. */

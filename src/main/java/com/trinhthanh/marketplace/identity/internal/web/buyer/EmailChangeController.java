@@ -4,6 +4,7 @@ import com.trinhthanh.marketplace.identity.CurrentUserApi;
 import com.trinhthanh.marketplace.identity.internal.service.MeQueryService;
 import com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeService;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,8 +29,8 @@ class EmailChangeController {
 
     @PostMapping
     @ApiResponse(responseCode = "202", description = "A code was sent to the new address")
-    ResponseEntity<Void> start(@Valid @RequestBody StartEmailChangeRequest request) {
-        emailChange.start(currentUser.id(), request.newEmail(), request.currentPassword());
+    ResponseEntity<Void> start(@Valid @RequestBody StartEmailChangeRequest request, HttpServletRequest http) {
+        emailChange.start(currentUser.id(), request.newEmail(), request.currentPassword(), http.getRemoteAddr());
         return ResponseEntity.accepted().build();
     }
 

@@ -58,6 +58,19 @@ public interface EmailChangeCodeRepository extends JpaRepository<EmailChangeCode
     @Query("delete from EmailChangeCode c where c.userId = :userId")
     int deleteByUserId(@Param("userId") UUID userId);
 
+    /** Deletes one batch of Pending email rows that expired before {@code cutoff}. Returns how many went. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            delete from email_change_codes
+            where id in (
+                select id from email_change_codes
+                where expires_at < :cutoff
+                order by id
+                limit :batchSize
+                for update skip locked)
+            """, nativeQuery = true)
+    int deleteExpiredBatch(@Param("cutoff") Instant cutoff, @Param("batchSize") int batchSize);
+
     /** The User's Pending email, while its code has not expired. */
     @Query("select c.pendingEmail from EmailChangeCode c where c.userId = :userId and c.expiresAt > :now")
     Optional<String> findLivePendingEmail(@Param("userId") UUID userId, @Param("now") Instant now);

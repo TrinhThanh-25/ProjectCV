@@ -75,7 +75,7 @@ Rationale:
   | refresh | 60 / minute | 10 / minute per Session |
   | password reset request | 10 / hour | 3 / hour per email |
   | password reset submit | 20 / hour | — |
-  | send Verification code (including the one sent at register) | 20 / hour | 1 / minute and 5 / hour per User |
+  | send Verification code (including the one sent at register, and an Email change start) | 20 / hour | 1 / minute and 5 / hour per User |
   | request an Image upload slot | — | 30 / hour per User |
   | Google sign-in (ID-token exchange) | 20 / minute | — |
 

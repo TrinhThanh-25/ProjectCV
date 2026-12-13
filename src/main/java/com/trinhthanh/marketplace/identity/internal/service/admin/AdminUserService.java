@@ -8,6 +8,7 @@ import com.trinhthanh.marketplace.identity.UserSuspendedEvent;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
+import com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeCodeService;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Clock;
 import java.time.Instant;
@@ -28,13 +29,19 @@ public class AdminUserService {
 
     private final UserRepository users;
     private final SessionService sessions;
+    private final EmailChangeCodeService emailChangeCodes;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
     public AdminUserService(
-            UserRepository users, SessionService sessions, ApplicationEventPublisher events, Clock clock) {
+            UserRepository users,
+            SessionService sessions,
+            EmailChangeCodeService emailChangeCodes,
+            ApplicationEventPublisher events,
+            Clock clock) {
         this.users = users;
         this.sessions = sessions;
+        this.emailChangeCodes = emailChangeCodes;
         this.events = events;
         this.clock = clock;
     }
@@ -42,6 +49,9 @@ public class AdminUserService {
     /** Stops the User signing in and revokes every one of their Sessions. {@code reason} is already trimmed. */
     @Transactional
     public void suspend(UserId admin, UserId target, String reason) {
+        // The Pending email row goes first: a proof locks it before the User row, so this takes the locks in the same
+        // order and cannot deadlock with one (concurrency.md). A refusal below rolls the deletion back.
+        emailChangeCodes.discard(target);
         // "Not an Admin" is a condition a Bootstrap grant can change, so the row is locked before the roles are read
         // (concurrency.md#conditional-updates). The grant takes a share lock on the same row: an open grant makes this
         // wait and then see the role; an open suspend makes the grant wait and then skip the suspended User.
