@@ -102,11 +102,24 @@ class ProductController {
     @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
     @ApiResponse(
             responseCode = "422",
-            description = "CATALOG_CATEGORY_NOT_USABLE or MEDIA_IMAGE_NOT_USABLE",
+            description = "CATALOG_CATEGORY_NOT_USABLE, MEDIA_IMAGE_NOT_USABLE or CATALOG_ACTIVE_PRODUCT_NEEDS_IMAGE",
             content = @Content)
     @PutMapping("/{id}")
     ProductDetailResponse replace(@PathVariable UUID id, @Valid @RequestBody ProductRequest request) {
         return ProductDetailResponse.from(products.replace(currentUser.id(), id, request.details()), imageUrls);
+    }
+
+    @ApiResponse(responseCode = "200", description = "The Product, ACTIVE (unchanged if it already was)")
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
+    @ApiResponse(
+            responseCode = "409",
+            description = "CATALOG_PRODUCT_NOT_PUBLISHABLE: no Variant, no Image or the Shop is not active",
+            content = @Content)
+    @PostMapping("/{id}/publish")
+    ProductDetailResponse publish(@PathVariable UUID id) {
+        return ProductDetailResponse.from(products.publish(currentUser.id(), id), imageUrls);
     }
 
     @ApiResponse(responseCode = "201", description = "The created Option")

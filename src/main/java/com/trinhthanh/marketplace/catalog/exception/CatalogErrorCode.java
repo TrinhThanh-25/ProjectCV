@@ -6,6 +6,8 @@ import com.trinhthanh.marketplace.shared.error.ErrorCode;
 public enum CatalogErrorCode implements ErrorCode {
     CATALOG_PRODUCT_NOT_FOUND(404, "The Product does not exist."),
     CATALOG_CATEGORY_NOT_USABLE(422, "The Category does not exist or has sub-categories. Choose one with none."),
+    CATALOG_PRODUCT_NOT_PUBLISHABLE(409, "The Product cannot be published yet."),
+    CATALOG_ACTIVE_PRODUCT_NEEDS_IMAGE(422, "An active Product keeps at least one Image. Hide it first."),
     CATALOG_SKU_TAKEN(409, "Another Variant in the Shop already uses this SKU."),
     CATALOG_COMBINATION_TAKEN(409, "The Product already has a Variant with this combination of values."),
     CATALOG_COMBINATION_INVALID(

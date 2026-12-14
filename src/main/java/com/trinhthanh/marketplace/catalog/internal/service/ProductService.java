@@ -2,13 +2,16 @@ package com.trinhthanh.marketplace.catalog.internal.service;
 
 import com.trinhthanh.marketplace.catalog.exception.CatalogErrorCode;
 import com.trinhthanh.marketplace.catalog.internal.entity.Product;
+import com.trinhthanh.marketplace.catalog.internal.entity.enums.ProductStatus;
 import com.trinhthanh.marketplace.catalog.internal.repository.CategoryRepository;
 import com.trinhthanh.marketplace.catalog.internal.repository.ProductRepository;
+import com.trinhthanh.marketplace.catalog.internal.repository.VariantRepository;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.media.api.MediaApi;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
 import com.trinhthanh.marketplace.shop.api.ShopApi;
+import java.time.Clock;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
@@ -28,18 +31,24 @@ public class ProductService {
     private final ShopApi shops;
     private final MediaApi media;
     private final ProductViews views;
+    private final VariantRepository variants;
+    private final Clock clock;
 
     ProductService(
             ProductRepository products,
             CategoryRepository categories,
             ShopApi shops,
             MediaApi media,
-            ProductViews views) {
+            ProductViews views,
+            VariantRepository variants,
+            Clock clock) {
         this.products = products;
         this.categories = categories;
         this.shops = shops;
         this.media = media;
         this.views = views;
+        this.variants = variants;
+        this.clock = clock;
     }
 
     /** Creates a {@code HIDDEN} Product in the caller's Shop. */
@@ -61,9 +70,43 @@ public class ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         CatalogErrorCode.CATALOG_PRODUCT_NOT_FOUND,
                         CatalogErrorCode.CATALOG_PRODUCT_NOT_FOUND.description()));
+        if (product.getStatus() == ProductStatus.ACTIVE && details.imageIds().isEmpty()) {
+            throw new DomainException(CatalogErrorCode.CATALOG_ACTIVE_PRODUCT_NEEDS_IMAGE);
+        }
         requireUsable(caller, details);
         product.replace(details.name(), details.description(), details.categoryId(), details.imageIds());
         return views.of(products.saveAndFlush(product));
+    }
+
+    /** Publishes the Product. Already {@code ACTIVE} changes nothing. */
+    @Transactional
+    public ProductView publish(UserId caller, UUID productId) {
+        var shop = shops.sellerShop(caller);
+        UUID shopId = shop.id().value();
+        Product product = products.lockByIdAndShopId(productId, shopId).orElseThrow(ProductLocks::notFound);
+        if (product.getStatus() == ProductStatus.ACTIVE) {
+            return views.of(product);
+        }
+        if (!variants.existsByProductId(productId)) {
+            throw notPublishable("add a Variant");
+        }
+        if (product.getImageIds().isEmpty()) {
+            throw notPublishable("add an Image");
+        }
+        if (!shop.active()) {
+            throw notPublishable("reactivate the Shop");
+        }
+        products.stampFirstPublication(productId, clock.instant());
+        Product fresh = products.findById(productId).orElseThrow(ProductLocks::notFound);
+        fresh.activate();
+        log.info("Product {} published in Shop {}", productId, shopId);
+        return views.of(products.saveAndFlush(fresh));
+    }
+
+    private static DomainException notPublishable(String todo) {
+        return new DomainException(
+                CatalogErrorCode.CATALOG_PRODUCT_NOT_PUBLISHABLE,
+                "The Product cannot be published: " + todo + " first.");
     }
 
     /** The Category must exist and be a leaf, and every Image a confirmed one of the caller's. */

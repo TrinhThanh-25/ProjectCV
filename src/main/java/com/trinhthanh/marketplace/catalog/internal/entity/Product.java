@@ -111,6 +111,10 @@ public class Product {
         this.imageIds.addAll(imageIds);
     }
 
+    public void activate() {
+        this.status = ProductStatus.ACTIVE;
+    }
+
     @Override
     public boolean equals(Object other) {
         return this == other || (other instanceof Product that && id != null && id.equals(that.id));
