@@ -27,7 +27,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
  * type and size are what the signed PUT allows, and what Confirm later checks the object against.
  */
 @Entity
-@Table(schema = "media", name = "images")
+@Table(name = "images")
 @EntityListeners(AuditingEntityListener.class)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

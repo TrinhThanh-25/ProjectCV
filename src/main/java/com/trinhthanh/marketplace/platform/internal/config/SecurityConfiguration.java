@@ -1,13 +1,9 @@
 package com.trinhthanh.marketplace.platform.internal.config;
 
 import com.trinhthanh.marketplace.platform.SecurityChainApi;
-import com.trinhthanh.marketplace.platform.internal.security.JwtAccessTokenIssuer;
-import com.trinhthanh.marketplace.platform.internal.security.JwtKeyRing;
-import com.trinhthanh.marketplace.platform.internal.security.KidJwtDecoder;
 import com.trinhthanh.marketplace.platform.internal.security.ProblemSecurityHandlers;
 import com.trinhthanh.marketplace.platform.internal.security.StatelessApiSecurity;
 import jakarta.servlet.DispatcherType;
-import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -16,37 +12,29 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
-import org.springframework.core.io.ResourceLoader;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
- * The security baseline (security.md): three filter chains here, tried in order, and deny by default. The {@code user}
- * module adds a fourth for {@code /api/v1/auth/**}, in front of the main one.
+ * The security baseline (security.md): three filter chains here, tried in order, and deny by default. The
+ * {@code identity} module adds two in front of the last one: {@code /api/v1/auth/**} and the audience chain for
+ * {@code /api/v1/admin|seller|me/**}.
  *
  * <ol>
  *   <li>{@code /actuator/**} (the management port): health and info are open, everything else is denied.
  *   <li>The API documentation, only where {@code springdoc.api-docs.enabled} is on (not in {@code prod}).
- *   <li>The API: stateless RS256 bearer tokens, URL rules per audience, and anything else denied.
+ *   <li>The API: anything no earlier chain matched is denied.
  * </ol>
  */
 @Configuration(proxyBeanMethods = false)
 @EnableMethodSecurity
-@EnableConfigurationProperties({
-    JwtProperties.class,
-    CorsProperties.class,
-    HttpLimitsProperties.class,
-    RateLimitProperties.class
-})
+@EnableConfigurationProperties({CorsProperties.class, HttpLimitsProperties.class, RateLimitProperties.class})
 class SecurityConfiguration {
 
     private static final Duration CORS_MAX_AGE = Duration.ofHours(1);
@@ -81,41 +69,20 @@ class SecurityConfiguration {
     }
 
     @Bean
-    // Last: the catch-all that denies what no earlier chain matched. Module chains (user: 10) go in front of it.
+    // Last: the catch-all that denies what no earlier chain matched. Module chains (identity: 10 and 20) go in front of
+    // it.
     @Order(Ordered.LOWEST_PRECEDENCE)
     SecurityFilterChain apiFilterChain(HttpSecurity http, SecurityChainApi api) throws Exception {
         api.common(http)
                 .authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ERROR)
                         .permitAll()
-                        .requestMatchers("/api/v1/admin/**")
-                        .hasRole("ADMIN")
-                        .requestMatchers("/api/v1/seller/**")
-                        .hasRole("SELLER")
-                        .requestMatchers("/api/v1/me/**")
-                        .authenticated()
                         // Public catalog reads are added here, by the feature that brings them. Deny by default.
-                        // /api/v1/auth/** is answered by its own chain, which the user module contributes.
+                        // /api/v1/auth/** and the admin, seller and me audiences are answered by chains that the
+                        // identity module contributes, in front of this one.
                         .anyRequest()
                         .denyAll())
                 .oauth2ResourceServer(api.bearerToken());
         return http.build();
-    }
-
-    @Bean
-    JwtKeyRing jwtKeyRing(JwtProperties properties, ResourceLoader resourceLoader, Environment environment) {
-        return JwtKeyRing.create(
-                properties.publicKeys(),
-                properties.privateKeys(),
-                properties.activeKid(),
-                environment.acceptsProfiles(Profiles.of("local")),
-                resourceLoader);
-    }
-
-    @Bean
-    JwtDecoder jwtDecoder(JwtKeyRing keys, JwtProperties properties, Clock clock, Environment environment) {
-        String issuer = JwtAccessTokenIssuer.resolveIssuer(
-                properties.issuer(), environment.acceptsProfiles(Profiles.of("prod")));
-        return new KidJwtDecoder(keys.verificationKeys(), issuer, clock);
     }
 
     @Bean

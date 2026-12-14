@@ -28,8 +28,8 @@ class ModularityTest {
     }
 
     @Test
-    @DisplayName("notification reaches user only through the events named interface")
-    void notificationDependsOnUserEventsOnly() {
+    @DisplayName("notification reaches identity only through the events named interface")
+    void notificationDependsOnIdentityEventsOnly() {
         // given
         var production = new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -39,7 +39,7 @@ class ModularityTest {
         noClasses()
                 .that(resideInAPackage(ROOT + ".notification.."))
                 .should()
-                .dependOnClassesThat(resideInAPackage(ROOT + ".user..")
+                .dependOnClassesThat(resideInAPackage(ROOT + ".identity..")
                         .and(not(CanBeAnnotated.Predicates.annotatedWith(NamedInterface.class))))
                 .because("notification depends on events only (architecture.md#modules, ADR-0037)")
                 .check(production);

@@ -115,8 +115,7 @@ class AddressDetailIT {
 
         // then it is gone and the newest remaining one is the default
         mvc.perform(auth(get(BASE + first), tokens)).andExpect(status().isNotFound());
-        assertThat(jdbc.queryForObject(
-                        "select count(*) from identity.addresses where id = ?::uuid", Integer.class, first))
+        assertThat(jdbc.queryForObject("select count(*) from addresses where id = ?::uuid", Integer.class, first))
                 .as("a hard delete: the row is gone")
                 .isZero();
         mvc.perform(auth(get("/api/v1/me/addresses"), tokens))

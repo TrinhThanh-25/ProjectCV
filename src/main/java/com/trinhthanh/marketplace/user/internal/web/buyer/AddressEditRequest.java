@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.user.internal.web.buyer;
 
-import com.trinhthanh.marketplace.user.internal.service.address.AddressDetails;
+import com.trinhthanh.marketplace.user.internal.service.AddressDetails;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;

@@ -14,7 +14,7 @@ Engineering decisions not made yet. Before implementing anything that depends on
 
 ## Resolved
 
-- **OD-01 · User table name** → `identity.users` ([persistence.md](persistence.md#tables-and-columns), [ADR-0035](../adr/0035-plural-table-names.md)).
+- **OD-01 · User table name** → `users` ([persistence.md](persistence.md#tables-and-columns), [ADR-0035](../adr/0035-plural-table-names.md)).
 - **OD-02 · Problem `type` URI and error code catalog** → [ADR-0019](../adr/0019-error-code-is-the-problem-identity.md).
 - **OD-03 · Path of the committed OpenAPI spec** → [ADR-0020](../adr/0020-committed-openapi-spec-and-drift-test.md).
 - **OD-06 · Public image delivery** → [ADR-0030](../adr/0030-public-images-through-cloudfront-with-urls-derived-in-shared.md).

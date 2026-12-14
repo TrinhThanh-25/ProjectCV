@@ -109,7 +109,7 @@ class PendingImageCleanupIT {
         UUID owner = UUID.randomUUID();
         Timestamp created = Timestamp.from(TestInfrastructure.NOW.minus(age));
         jdbc.update("""
-                insert into media.images (id, owner_id, status, content_type, size_bytes, created_at, updated_at, version)
+                insert into images (id, owner_id, status, content_type, size_bytes, created_at, updated_at, version)
                 values (?, ?, ?, 'image/png', 10, ?, ?, 0)
                 """, id, owner, status, created, created);
         storage.write(ImageKeys.pending(owner, id), "image/png", new byte[] {1, 2, 3});
@@ -117,13 +117,12 @@ class PendingImageCleanupIT {
     }
 
     private UUID ownerOf(UUID id) {
-        return Objects.requireNonNull(
-                jdbc.queryForObject("select owner_id from media.images where id = ?", UUID.class, id));
+        return Objects.requireNonNull(jdbc.queryForObject("select owner_id from images where id = ?", UUID.class, id));
     }
 
     private boolean rowExists(UUID id) {
         return Objects.requireNonNull(
-                        jdbc.queryForObject("select count(*) from media.images where id = ?", Integer.class, id))
+                        jdbc.queryForObject("select count(*) from images where id = ?", Integer.class, id))
                 == 1;
     }
 
@@ -204,7 +203,7 @@ class PendingImageCleanupIT {
         Timestamp created = Timestamp.from(TestInfrastructure.NOW.minus(Duration.ofHours(30)));
         UUID owner = UUID.randomUUID();
         jdbc.update("""
-                insert into media.images (id, owner_id, status, content_type, size_bytes, created_at, updated_at, version)
+                insert into images (id, owner_id, status, content_type, size_bytes, created_at, updated_at, version)
                 select gen_random_uuid(), ?, 'PENDING', 'image/png', 10, ?, ?, 0 from generate_series(1, ?)
                 """, owner, created, created, count);
 
@@ -213,7 +212,7 @@ class PendingImageCleanupIT {
 
         // then
         assertThat(removed).isEqualTo(count);
-        assertThat(jdbc.queryForObject("select count(*) from media.images where owner_id = ?", Integer.class, owner))
+        assertThat(jdbc.queryForObject("select count(*) from images where owner_id = ?", Integer.class, owner))
                 .isZero();
     }
 

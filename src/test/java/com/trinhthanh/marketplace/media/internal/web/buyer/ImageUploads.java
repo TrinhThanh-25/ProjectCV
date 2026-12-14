@@ -49,7 +49,7 @@ public final class ImageUploads {
     }
 
     /** PUTs {@code file} to the slot's presigned URL with the slot's required headers, and expects MinIO to take it. */
-    static void put(Slot slot, byte[] file) throws Exception {
+    public static void put(Slot slot, byte[] file) throws Exception {
         HttpRequest.Builder put = HttpRequest.newBuilder(URI.create(JsonPath.read(slot.json(), "$.uploadUrl")))
                 .timeout(Duration.ofSeconds(30))
                 .PUT(BodyPublishers.ofByteArray(file));

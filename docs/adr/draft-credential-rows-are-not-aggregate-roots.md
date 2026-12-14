@@ -11,7 +11,7 @@ persistence.md gives every aggregate root `version`, `created_by` and `updated_b
 - A **credential row** is a short-lived row that proves something about a User: a refresh token, a Verification code, a Reset link token. It is created, replaced or deleted by a single conditional statement and never edited by two actors in turn. Writes go through guarded statements, not load-modify-save, so `@Version` would never be read.
 - A credential row carries `created_at` and `updated_at` only. It has no `version`, `created_by` or `updated_by`.
 - A credential row MAY have its own repository. It is not part of the User's aggregate, and the one-repository-per-root rule does not apply to it.
-- The credential rows today are `identity.refresh_tokens`, `identity.email_verification_codes` and `identity.password_reset_tokens`. A new one is added to this list in the same change.
+- The credential rows today are `refresh_tokens`, `email_verification_codes` and `password_reset_tokens`. A new one is added to this list in the same change.
 
 ## Rejected alternatives
 - **A migration adding the three columns:** touches three tables and entities for columns nothing reads. `created_by` would be the same User as `user_id`, and `updated_by` is never set by anyone else. ADR-0009 says they are not an audit trail anyway.

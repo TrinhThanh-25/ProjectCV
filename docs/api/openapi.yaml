@@ -294,6 +294,20 @@ paths:
           description: OK
       tags:
       - auth-controller
+  /api/v1/me:
+    get:
+      operationId: me
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+          description: The caller's User
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - me-controller
   /api/v1/me/addresses:
     get:
       operationId: list
@@ -429,6 +443,38 @@ paths:
           description: USER_ADDRESS_DEFAULT_CONFLICT
       tags:
       - address-controller
+  /api/v1/me/email-change:
+    post:
+      operationId: start
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartEmailChangeRequest"
+        required: true
+      responses:
+        "202":
+          description: A code was sent to the new address
+      tags:
+      - email-change-controller
+  /api/v1/me/email-change/verify:
+    post:
+      operationId: verify_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+          description: The email switched; the caller's User
+      tags:
+      - email-change-controller
   /api/v1/me/email-verification:
     post:
       operationId: verify
@@ -506,6 +552,75 @@ paths:
           description: OK
       tags:
       - password-controller
+  /api/v1/me/profile:
+    get:
+      operationId: profile
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+          description: The caller's Profile
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - profile-controller
+    put:
+      operationId: renameProfile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+          description: The Profile with its new display name
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - profile-controller
+  /api/v1/me/profile/avatar:
+    delete:
+      operationId: removeAvatar
+      responses:
+        "204":
+          description: "The Avatar is removed, or there was none"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - profile-controller
+    put:
+      operationId: setAvatar
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvatarRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+          description: The Profile with its new Avatar
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "422":
+          description: "MEDIA_IMAGE_NOT_USABLE: the Image is unknown, not the caller's\
+            \ or not confirmed"
+      tags:
+      - profile-controller
   /api/v1/me/sessions:
     delete:
       operationId: revokeOthers
@@ -599,6 +714,8 @@ components:
     AdminUserDetailResponse:
       type: object
       properties:
+        avatar:
+          $ref: "#/components/schemas/ImageResponse"
         createdAt:
           type: string
           format: date-time
@@ -657,6 +774,14 @@ components:
             - ADMIN
         status:
           type: string
+    AvatarRequest:
+      type: object
+      properties:
+        imageId:
+          type: string
+          format: uuid
+      required:
+      - imageId
     ChangePasswordRequest:
       type: object
       properties:
@@ -721,6 +846,29 @@ components:
       required:
       - email
       - password
+    MeResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        email:
+          type: string
+        emailVerified:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        pendingEmail:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - BUYER
+            - SELLER
+            - ADMIN
     OffsetPageAdminUserResponse:
       type: object
       properties:
@@ -770,6 +918,28 @@ components:
           - CONCURRENT_MODIFICATION
           - IDEMPOTENCY_KEY_REUSED
           - IDEMPOTENCY_REQUEST_IN_PROGRESS
+          - IDENTITY_ACCOUNT_SUSPENDED
+          - IDENTITY_ADMIN_NOT_SUSPENDABLE
+          - IDENTITY_ALREADY_SUSPENDED
+          - IDENTITY_CURRENT_PASSWORD_INCORRECT
+          - IDENTITY_EMAIL_ALREADY_VERIFIED
+          - IDENTITY_EMAIL_NOT_VERIFIED
+          - IDENTITY_EMAIL_TAKEN
+          - IDENTITY_EMAIL_UNCHANGED
+          - IDENTITY_GOOGLE_ACCOUNT_CONFLICT
+          - IDENTITY_GOOGLE_EMAIL_NOT_VERIFIED
+          - IDENTITY_GOOGLE_TOKEN_INVALID
+          - IDENTITY_GOOGLE_UNAVAILABLE
+          - IDENTITY_INVALID_CREDENTIALS
+          - IDENTITY_LOGIN_LOCKED
+          - IDENTITY_NOT_SUSPENDED
+          - IDENTITY_PASSWORD_NOT_SET
+          - IDENTITY_REFRESH_TOKEN_INVALID
+          - IDENTITY_RESET_TOKEN_INVALID
+          - IDENTITY_SESSION_NOT_FOUND
+          - IDENTITY_USER_NOT_FOUND
+          - IDENTITY_VERIFICATION_CODE_EXPIRED
+          - IDENTITY_VERIFICATION_CODE_INVALID
           - INTERNAL_ERROR
           - MALFORMED_REQUEST
           - MEDIA_IMAGE_NOT_FOUND
@@ -784,30 +954,9 @@ components:
           - PAYLOAD_TOO_LARGE
           - RATE_LIMITED
           - UNSUPPORTED_MEDIA_TYPE
-          - USER_ACCOUNT_SUSPENDED
           - USER_ADDRESS_DEFAULT_CONFLICT
           - USER_ADDRESS_LIMIT_REACHED
           - USER_ADDRESS_NOT_FOUND
-          - USER_ADMIN_NOT_SUSPENDABLE
-          - USER_ALREADY_SUSPENDED
-          - USER_CURRENT_PASSWORD_INCORRECT
-          - USER_EMAIL_ALREADY_VERIFIED
-          - USER_EMAIL_NOT_VERIFIED
-          - USER_EMAIL_TAKEN
-          - USER_GOOGLE_ACCOUNT_CONFLICT
-          - USER_GOOGLE_EMAIL_NOT_VERIFIED
-          - USER_GOOGLE_TOKEN_INVALID
-          - USER_GOOGLE_UNAVAILABLE
-          - USER_INVALID_CREDENTIALS
-          - USER_LOGIN_LOCKED
-          - USER_NOT_FOUND
-          - USER_NOT_SUSPENDED
-          - USER_PASSWORD_NOT_SET
-          - USER_REFRESH_TOKEN_INVALID
-          - USER_RESET_TOKEN_INVALID
-          - USER_SESSION_NOT_FOUND
-          - USER_VERIFICATION_CODE_EXPIRED
-          - USER_VERIFICATION_CODE_INVALID
           - VALIDATION_FAILED
         detail:
           type: string
@@ -840,6 +989,22 @@ components:
       - status
       - title
       - type
+    ProfileRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - displayName
+    ProfileResponse:
+      type: object
+      properties:
+        avatar:
+          $ref: "#/components/schemas/ImageResponse"
+        displayName:
+          type: string
     RefreshRequest:
       type: object
       properties:
@@ -895,6 +1060,21 @@ components:
           format: date-time
         userAgent:
           type: string
+    StartEmailChangeRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          maxLength: 128
+          minLength: 0
+        newEmail:
+          type: string
+          format: email
+          maxLength: 254
+          minLength: 0
+      required:
+      - currentPassword
+      - newEmail
     SuspendRequest:
       type: object
       properties:

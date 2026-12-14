@@ -12,27 +12,28 @@ Rationale:
 
 One deployable Spring Boot application in one Maven module. Every top-level package under the root package `com.trinhthanh.marketplace` is a Spring Modulith application module.
 
-A **planned** module is not built yet. Its row, including schema and edges, is design intent, not a rule ([ADR-0036](../adr/0036-documentation-governance.md)). The commit that creates the module confirms or changes it.
+A **planned** module is not built yet. Its row, including its edges, is design intent, not a rule ([ADR-0036](../adr/0036-documentation-governance.md)). The commit that creates the module confirms or changes it.
 
-| Module | Status | Schema | Owns | Depends only on |
-|---|---|---|---|---|
-| `shared` | built | none | Money, ID types, base exceptions, paging types, `Clock`, `CurrentUser` interface, `ImageUrls` and the image response record (public Image URLs built from the ID and `marketplace.media.public-base-url`, [ADR-0030](../adr/0030-public-images-through-cloudfront-with-urls-derived-in-shared.md)). No business logic. | nothing |
-| `platform` | built | `platform` | Request pipeline and app-wide infrastructure: main `SecurityFilterChain`, `CurrentUser` implementation, rate limiting, the idempotency store (planned), global Problem Details advice, CORS, ShedLock and event publication tables | `shared` |
-| `user` | built | `identity` | Accounts, credentials, roles, profile, addresses, email verification, password reset, authentication (login, refresh tokens and the Sessions list, Google-linked identities, lockout) and its `/api/v1/auth/**` filter chain, admin user management and account status | `shared`; `platform` for rate limits, access tokens and the API security chain ([ADR-0025](../adr/0025-user-depends-on-platform.md)). Planned: `media`, for the avatar ([ADR-0022](../adr/0022-edges-from-the-module-table-recheck.md)) |
-| `media` | built | `media` | Image upload/storage (S3), image metadata | `shared`; `platform` for rate limits ([ADR-0033](../adr/0033-media-depends-on-platform-for-rate-limits.md)) |
-| `notification` | built | `notification` | Transactional emails, and its own recipient directory projected from `user` and `shop` events | `shared`; events only from `user`, declared as the named interface `user::events` (registration, verification, reset, suspension and reinstatement events). Planned: from `shop`, `order`, `payment` |
-| `shop` | planned | `shop` | Seller shops: profile, owner (the sole member), status including admin suspend and reinstate, logo/banner | `shared`, `media` |
-| `catalog` | planned | `catalog` | Categories (including the public read-only category tree), products, product status and first publication time, variants, options, prices. Every product belongs to a shop. Product events carry the category's ancestor path. Seller stock edits go through it ([ADR-0016](../adr/0016-catalog-calls-inventory-for-seller-stock.md)). | `shared`, `media`, `shop`, `inventory` |
-| `inventory` | planned | `inventory` | Stock per variant, reservations. Publishes an availability-changed event per Variant. Serves no endpoint ([ADR-0016](../adr/0016-catalog-calls-inventory-for-seller-stock.md)). | `shared` |
-| `promotion` | planned | `promotion` | Vouchers, redemption rules, usage counts, the voucher wallet and claims, admin platform voucher management and seller shop voucher management (caller's Shop resolved through `shop`) | `shared`, `shop` |
-| `cart` | planned | `cart` | Carts and cart items, grouped by shop | `catalog`, `inventory`, `promotion`, `shop` |
-| `order` | planned | `orders` | Checkout orchestration, checkouts, per-shop orders, order lifecycle including seller handling and cancellation, shipping fee. Resolves the seller's shop through `shop` ([ADR-0017](../adr/0017-order-calls-shop-for-seller-orders.md)). Cancellation and completion call `PaymentApi` synchronously to refund or collect, because `payment` can't listen to `order`. | `cart`, `catalog`, `inventory`, `promotion`, `payment`, `user`, `shop`, `platform` |
-| `payment` | planned | `payment` | Payment records, payment attempts and refunds, `PaymentProvider` port, COD and MoMo adapters. Publishes payment succeeded and refunded events. | `shared`, `platform` |
-| `review` | planned | `review` | Reviews, ratings, review images, reviewer display snapshot (from `user` on write and edit), idempotent review creation, admin hiding of reviews | `catalog`, `media`, `order`, `user`, `platform` |
-| `engagement` | planned | `engagement` | Wishlisted products (with the `purchasable` flag), followed shops | `catalog`, `shop`, `inventory` |
-| `recommendation` | planned | `recommendation` | Recommendations, returned as product IDs (cards come from `storefront`) | events only, from `order`, `catalog`, `review`, `engagement` |
-| `storefront` | planned | `storefront` | Buyer browse reads (product list, product detail, shop page, followed-shops feed, product cards by IDs) with their statistics, from event-fed projections. Decides shop visibility to buyers: active with at least one active product. | events only, from `catalog`, `shop`, `order`, `review`, `engagement`, `inventory` |
-| `demo` | planned | none | Demo data seeding through other modules' public APIs, under the seeder profile only. | any business module's `*Api` |
+| Module | Status | Owns | Depends only on |
+|---|---|---|---|
+| `shared` | built | Money, `TypedId`, base exceptions, paging types, `Clock`, `ImageUrls` and the image response record (public Image URLs built from the ID and `marketplace.images.public-base-url`, [ADR-0030](../adr/0030-public-images-through-cloudfront-with-urls-derived-in-shared.md)). No business logic. | nothing |
+| `platform` | built | Request pipeline and app-wide infrastructure: the management, docs and deny-all `SecurityFilterChain`s, `SecurityChainApi`, rate limiting, the `ImageUrls` bean and its `marketplace.images.public-base-url` property ([ADR-0030](../adr/0030-public-images-through-cloudfront-with-urls-derived-in-shared.md)), the idempotency store (planned), global Problem Details advice, CORS, ShedLock and event publication tables | `shared` |
+| `identity` | built | Accounts, credentials, roles, profile, email verification, password reset, authentication (login, refresh tokens and the Sessions list, Google-linked identities, lockout) and its `/api/v1/auth/**` and audience filter chains, the access token (issue and verify), `UserId`, `SessionId`, `Role`, `CurrentUserApi`, admin user management and account status | `shared`; `platform` for rate limits and the API security chain ([ADR-0025](../adr/0025-user-depends-on-platform.md), [the identity-module ADR](../adr/draft-identity-owns-accounts-and-the-access-token.md)). It stores the Profile (display name and Avatar) on `users`, but the Profile endpoints live in `user`, which writes through `ProfileApi` (named interface `identity::profile`, `user` only). `identity` never depends on `media`: `media` already depends on `identity`, so the reverse edge would be a cycle ([the Profile placement ADR](../adr/draft-profile-stored-in-identity-managed-by-user.md)) |
+| `user` | built | The User's saved Addresses and the Address lookup for checkout (`AddressApi`). The Profile endpoints (display name and Avatar), which write through `identity`'s `ProfileApi` and check an Avatar Image through `media` ([the Profile placement ADR](../adr/draft-profile-stored-in-identity-managed-by-user.md)). | `shared`, `identity` (through its root package: `UserId`, `UserLockApi`, `CurrentUserApi`) `identity::profile` (`ProfileApi`, `ProfileView`), and `media` (`MediaApi`, to check an Avatar Image) |
+| `media` | built | Image upload/storage (S3), image metadata | `shared`; `platform` for rate limits ([ADR-0033](../adr/0033-media-depends-on-platform-for-rate-limits.md)); `identity` for the caller and the owner's `UserId` |
+| `notification` | built | Transactional emails, and its own recipient directory projected from `identity` and `shop` events | `shared`; events only from `identity`, declared as the named interface `identity::events` (registration, verification, reset, suspension and reinstatement, Email change and display name events). Planned: from `shop`, `order`, `payment` |
+| `shop` | planned | Seller shops: profile, owner (the sole member), status including admin suspend and reinstate, logo/banner | `shared`, `media` |
+| `catalog` | planned | Categories (including the public read-only category tree), products, product status and first publication time, variants, options, prices. Every product belongs to a shop. Product events carry the category's ancestor path. Seller stock edits go through it ([ADR-0016](../adr/0016-catalog-calls-inventory-for-seller-stock.md)). | `shared`, `media`, `shop`, `inventory` |
+| `inventory` | planned | Stock per variant, reservations. Publishes an availability-changed event per Variant. Serves no endpoint ([ADR-0016](../adr/0016-catalog-calls-inventory-for-seller-stock.md)). | `shared` |
+| `promotion` | planned | Vouchers, redemption rules, usage counts, the voucher wallet and claims, admin platform voucher management and seller shop voucher management (caller's Shop resolved through `shop`) | `shared`, `shop` |
+| `cart` | planned | Carts and cart items, grouped by shop | `catalog`, `inventory`, `promotion`, `shop` |
+| `order` | planned | Checkout orchestration, checkouts, per-shop orders, order lifecycle including seller handling and cancellation, shipping fee. Resolves the seller's shop through `shop` ([ADR-0017](../adr/0017-order-calls-shop-for-seller-orders.md)). Cancellation and completion call `PaymentApi` synchronously to refund or collect, because `payment` can't listen to `order`. | `cart`, `catalog`, `inventory`, `promotion`, `payment`, `user`, `shop`, `platform` |
+| `payment` | planned | Payment records, payment attempts and refunds, `PaymentProvider` port, COD and MoMo adapters. Publishes payment succeeded and refunded events. | `shared`, `platform` |
+| `review` | planned | Reviews, ratings, review images, reviewer display snapshot (from `identity` on write and edit), idempotent review creation, admin hiding of reviews | `catalog`, `media`, `order`, `identity`, `platform` |
+| `engagement` | planned | Wishlisted products (with the `purchasable` flag), followed shops | `catalog`, `shop`, `inventory` |
+| `recommendation` | planned | Recommendations, returned as product IDs (cards come from `storefront`) | events only, from `order`, `catalog`, `review`, `engagement` |
+| `storefront` | planned | Buyer browse reads (product list, product detail, shop page, followed-shops feed, product cards by IDs) with their statistics, from event-fed projections. Decides shop visibility to buyers: active with at least one active product. | events only, from `catalog`, `shop`, `order`, `review`, `engagement`, `inventory` |
+| `demo` | planned | Demo data seeding through other modules' public APIs, under the seeder profile only. | any business module's `*Api` |
 
 - Every module MAY depend on `shared`. *(auto: `ModularityTest`)*
 - The module dependency graph is acyclic. *(auto: `ModularityTest`)*
@@ -59,8 +60,9 @@ A **planned** module is not built yet. Its row, including schema and edges, is d
 - `@Configuration` classes live in `internal.config`. *(auto: `ArchitectureRulesTest.configurationOnlyInConfigPackages`)*
 - Signed-out and public endpoints (`/api/v1/auth/**`, public reads) go in `web.buyer`. *(review)*
 - A service reads configuration through a value record that its `config` class builds, since `service` can't depend on `config`. *(auto: `ArchitectureRulesTest.modulePackagesFollowTheLayeredStructure`)*
+- A module MAY have one more package under `internal` when the code is a separate technical concern that no row above fits and several classes share it, such as `identity.internal.security` (the access token, its converter and the current-caller adapter). It depends only on its own module's packages and on `shared`, and nothing under `internal` outside the module reaches it. *(review)*
 - `service` MAY have feature sub-packages (`service.session`). Use them when the package passes about 15 files. *(review)*
-- Typed IDs used across modules (`UserId`, `AddressId`) live in `shared.id`. An ID helper used by one module stays in that module until a second module needs it. *(review)*
+- A typed ID belongs to the module that owns the concept (`identity.UserId`, `user.AddressId`). A module that needs it takes it from the owner's public root package. `TypedId` alone lives in `shared`. *(review)*
 - JPA entities are the domain model of their module and never leave it. *(auto: `ArchitectureRulesTest` rules 8, 10)*
 
 ## Cross-module communication
@@ -99,7 +101,7 @@ Rule N is checked by `ArchitectureRulesTest.ruleNN_…`, unless marked otherwise
 18. Only classes under `internal.integration` use external SDKs and external-system clients (the AWS SDK, libvips, an HTTP client for MoMo or mail).
     - `internal.config` MAY construct and configure these clients, but performs no business operation. *(review)*
     - An exception to rules 17 and 18 needs the user's approval and an ADR before it lands. *(review)*
-19. Only `platform` reads `SecurityContextHolder`. Every other module reads the caller through `CurrentUser`.
+19. Only `platform` and `identity` read `SecurityContextHolder`. Every other module reads the caller through `CurrentUserApi`.
 20. Production code doesn't depend on testing libraries.
 
 ## Naming

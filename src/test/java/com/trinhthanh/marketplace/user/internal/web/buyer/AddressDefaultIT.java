@@ -232,7 +232,7 @@ class AddressDefaultIT {
 
     private static void setDefault(Connection connection, String id, boolean isDefault) throws Exception {
         try (PreparedStatement update =
-                connection.prepareStatement("update identity.addresses set is_default = ? where id = ?::uuid")) {
+                connection.prepareStatement("update addresses set is_default = ? where id = ?::uuid")) {
             update.setBoolean(1, isDefault);
             update.setString(2, id);
             update.executeUpdate();

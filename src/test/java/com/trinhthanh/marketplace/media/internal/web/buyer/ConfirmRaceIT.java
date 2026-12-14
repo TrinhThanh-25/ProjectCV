@@ -82,8 +82,7 @@ class ConfirmRaceIT {
     }
 
     private UUID ownerOf(UUID id) {
-        return Objects.requireNonNull(
-                jdbc.queryForObject("select owner_id from media.images where id = ?", UUID.class, id));
+        return Objects.requireNonNull(jdbc.queryForObject("select owner_id from images where id = ?", UUID.class, id));
     }
 
     @Test
@@ -102,7 +101,7 @@ class ConfirmRaceIT {
             // The other Confirm's two visible effects, in its order: flip the row, then delete the raw upload.
             // A real one can't be paused between processing and the delete, so the test plays them.
             jdbc.update("""
-                    update media.images set status = 'CONFIRMED', width = 300, height = 200,
+                    update images set status = 'CONFIRMED', width = 300, height = 200,
                         confirmed_at = now(), version = version + 1
                     where id = ?""", id);
             storage.delete(raw);

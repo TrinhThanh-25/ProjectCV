@@ -1,6 +1,7 @@
 # ADR-0013: A `platform` module for cross-cutting infrastructure
 
 - Status: Accepted
+- Amended by: draft ADR "Identity owns accounts and the access token" (`CurrentUser` and JWT ownership)
 - Date: 2026-11-29
 
 ## Context

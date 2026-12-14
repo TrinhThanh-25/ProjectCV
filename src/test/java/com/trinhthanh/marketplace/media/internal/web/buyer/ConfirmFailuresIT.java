@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * A Confirm that cannot succeed, and another User's Image (media-upload issue 04, stories 7, 8 and 10). The row checks
- * read {@code media.images} directly: the API has no way to show a PENDING or a deleted Image.
+ * read {@code images} directly: the API has no way to show a PENDING or a deleted Image.
  */
 @IntegrationTest
 @AutoConfigureMockMvc
@@ -40,7 +40,7 @@ class ConfirmFailuresIT {
 
     /** The Image's status, or empty if its row is gone. The column is NOT NULL. */
     private List<String> statusOf(UUID id) {
-        return jdbc.query("select status from media.images where id = ?", (row, n) -> row.getString(1), id).stream()
+        return jdbc.query("select status from images where id = ?", (row, n) -> row.getString(1), id).stream()
                 .map(Objects::requireNonNull)
                 .toList();
     }

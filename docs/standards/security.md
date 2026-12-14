@@ -9,7 +9,7 @@ Rationale:
 ## Authentication
 
 ### Access token
-- A self-issued JWT, valid for 15 minutes. *(review)*
+- A self-issued JWT, valid for 15 minutes. `identity` owns the issue and verify code and the keys, and `platform` takes the decoder and the converter as plain Spring beans. *(review)*
 - Signed with RS256 and verified by Spring `oauth2-resource-server`. *(review)*
 - Carries a `kid` header so keys can be rotated. *(review)*
 - Claims: `sub` (User ID), `roles`, `sid` (the Session), `iss`, `iat`, `exp`. No email or other PII. *(auto: `JwtAccessTokenIssuerTest`)*
@@ -40,7 +40,7 @@ Rationale:
 - The backend checks a Google ID token's signature, `iss`, `aud` (an allowlist of our client IDs), `exp` and `email_verified`, then issues our own tokens. *(review)*
 - A Linked Google account is matched by Google `sub`, never by email. *(auto: `GoogleSignInIT`)*
 - A verified Google email that matches an existing unverified User clears that User's password and Login lockout and revokes every Session before linking, which closes pre-account takeover. *(auto: `GoogleLinkExistingUserIT`, `GoogleTakeoverRaceIT`)*
-- Email verification is required before checkout and seller registration (403 `USER_EMAIL_NOT_VERIFIED`). *(review: neither is built yet)*
+- Email verification is required before checkout and seller registration (403 `IDENTITY_EMAIL_NOT_VERIFIED`). *(review: neither is built yet)*
 - A Verification code is 6 digits, valid for 5 minutes, and burned after 5 wrong attempts. *(auto: `VerificationCodeRulesIT`, `EmailVerificationIT`)*
 - A Verification code is stored as HMAC-SHA256 with a server secret, never as a plain hash. *(review)*
 - Only the newest Verification code a User was sent is valid. *(auto: `VerificationCodeRulesIT`)*
@@ -53,7 +53,7 @@ Rationale:
 - No API grants or removes `ADMIN`. *(review)*
 - An `ACTIVE` User whose verified email is listed in `marketplace.admin.bootstrap-emails` is granted `ADMIN` at startup, and when they complete Email verification or a Password reset. *(auto: `AdminBootstrapServiceIT`)*
 - Removing an email from the list keeps the role. An operator removes an Admin by hand: [docs/runbooks/admin.md](../runbooks/admin.md). *(review)*
-- An Admin can't be suspended, including by themselves (422 `USER_ADMIN_NOT_SUSPENDABLE`). *(auto: `AdminSuspensionIT`)*
+- An Admin can't be suspended, including by themselves (422 `IDENTITY_ADMIN_NOT_SUSPENDABLE`). *(auto: `AdminSuspensionIT`)*
 - `SecurityFilterChain` URL rules deny anything not matched. *(auto: `SecurityFilterChainIT`)*
   - `/api/v1/admin/**` → `ADMIN`
   - `/api/v1/seller/**` → `SELLER`
@@ -62,7 +62,7 @@ Rationale:
 - `@PreAuthorize` is used for role checks only. *(review)*
 - Ownership is enforced by query scoping (`findByIdAndUserId`). A resource that belongs to someone else returns 404, never 403. *(review: each endpoint has the test, e.g. `AddressDetailIT`)*
 - Every ownership rule has a negative test where another user gets 404. *(review)*
-- Business code reads the caller through `CurrentUser` from `shared`, implemented in `platform`. *(auto: `ArchitectureRulesTest` rule 19)*
+- Business code reads the caller through `CurrentUserApi` from `identity`, which implements it. *(auto: `ArchitectureRulesTest` rule 19)*
 
 ## Abuse protection
 
@@ -75,7 +75,7 @@ Rationale:
   | refresh | 60 / minute | 10 / minute per Session |
   | password reset request | 10 / hour | 3 / hour per email |
   | password reset submit | 20 / hour | — |
-  | send Verification code (including the one sent at register) | 20 / hour | 1 / minute and 5 / hour per User |
+  | send Verification code (including the one sent at register, and an Email change start) | 20 / hour | 1 / minute and 5 / hour per User |
   | request an Image upload slot | — | 30 / hour per User |
   | Google sign-in (ID-token exchange) | 20 / minute | — |
 
@@ -83,7 +83,7 @@ Rationale:
 - A wrong Verification code needs no separate limit: 5 wrong attempts burn the code, and a new one costs a send. *(review)*
 - Admin endpoints have no rate limits. *(review)*
 - Per-IP limits key on `request.getRemoteAddr()`. Tomcat's `RemoteIpValve` takes the client from `X-Forwarded-For` only when the peer is an internal proxy (loopback and private ranges), so a client cannot choose its own IP. *(config: `server.tomcat.remoteip`)*
-- **Login lockout:** after 5 consecutive failed logins on one account, login is blocked for 15 minutes, even with the right password (423 `USER_LOGIN_LOCKED` with `Retry-After`). *(auto: `LoginLockoutIT`, `LoginAttemptServiceIT`)*
+- **Login lockout:** after 5 consecutive failed logins on one account, login is blocked for 15 minutes, even with the right password (423 `IDENTITY_LOGIN_LOCKED` with `Retry-After`). *(auto: `LoginLockoutIT`, `LoginAttemptServiceIT`)*
   - A success resets the count, and a Password reset clears the lockout.
   - A wrong current password on password change counts as a failure, and a locked account can't change its password.
   - An unknown email returns the same 401 as a wrong password, after a dummy hash so the timing matches.
@@ -130,7 +130,7 @@ Images use presigned S3 uploads: the client requests a slot, uploads directly to
 
 These apply when the thing they describe is built.
 
-- **Seller registration:** an authenticated User is granted `SELLER` through an API owned by `user`, with no admin approval. The response returns new tokens that carry the role ([OD-09](open-decisions.md)). The endpoint's shape is open ([OD-04](open-decisions.md)).
+- **Seller registration:** an authenticated User is granted `SELLER` through an API owned by `identity`, with no admin approval. The response returns new tokens that carry the role ([OD-09](open-decisions.md)). The endpoint's shape is open ([OD-04](open-decisions.md)).
 - **Seller shop ID:** always resolved from the authenticated principal, never from a path, query or body parameter.
 - **Shop membership:** one shop per user (`shops.owner_id` unique), stored in `shop_members(shop_id, user_id, shop_role)` with `OWNER` as the only role.
 - **Rate limits** on review creation and checkout ([OD-05](open-decisions.md)).

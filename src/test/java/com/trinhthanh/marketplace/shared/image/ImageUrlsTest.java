@@ -43,4 +43,15 @@ class ImageUrlsTest {
         // when / then
         assertThatIllegalArgumentException().isThrownBy(() -> new ImageUrls(" "));
     }
+
+    @Test
+    @DisplayName("ofNullable is null for no Image ID and the same record as of for an ID")
+    void ofNullableFollowsTheId() {
+        // given
+        ImageUrls urls = new ImageUrls("https://cdn.example.com");
+
+        // when / then
+        assertThat(urls.ofNullable(null)).isNull();
+        assertThat(urls.ofNullable(ID)).isEqualTo(urls.of(ID));
+    }
 }

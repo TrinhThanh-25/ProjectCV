@@ -37,7 +37,7 @@ class DatabaseCleanupIT {
         db.insertUser(email);
 
         // then
-        assertThat(count("identity.users")).isEqualTo(1);
+        assertThat(count("users")).isEqualTo(1);
     }
 
     @Test
@@ -45,15 +45,15 @@ class DatabaseCleanupIT {
     @DisplayName("A test that follows one that stored a row starts with the tables empty")
     void tablesAreEmptyBetweenTests() {
         // given / when / then
-        assertThat(count("identity.users")).isZero();
+        assertThat(count("users")).isZero();
     }
 
     @Test
     @Order(3)
-    @DisplayName("Flyway's history of a module survives the truncation")
+    @DisplayName("Flyway's history survives the truncation")
     void flywayHistoryIsKept() {
         // given / when / then
-        assertThat(count("public.flyway_schema_history_user")).isPositive();
+        assertThat(count("flyway_schema_history")).isPositive();
     }
 
     private int count(String table) {

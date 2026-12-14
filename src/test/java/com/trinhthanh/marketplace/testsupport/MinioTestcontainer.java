@@ -32,7 +32,7 @@ public class MinioTestcontainer {
         return registry -> {
             registry.add("marketplace.media.bucket", () -> BUCKET);
             registry.add("marketplace.media.s3.endpoint", CONTAINER::getS3URL);
-            registry.add("marketplace.media.public-base-url", () -> CONTAINER.getS3URL() + "/" + BUCKET);
+            registry.add("marketplace.images.public-base-url", () -> CONTAINER.getS3URL() + "/" + BUCKET);
             registry.add("marketplace.media.s3.region", () -> "us-east-1");
             registry.add("marketplace.media.s3.access-key", CONTAINER::getUserName);
             registry.add("marketplace.media.s3.secret-key", CONTAINER::getPassword);

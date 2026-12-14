@@ -5,8 +5,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.oauth2.server.resource.OAuth2ResourceServerConfigurer;
 
 /**
- * The pieces every API filter chain shares, so a module that contributes a chain (the {@code user} module's
- * {@code /api/v1/auth/**} chain) gets the same headers, CORS, size limit, Problem Details and token verification as the
+ * The pieces every API filter chain shares, so a module that contributes a chain (the {@code identity} module's
+ * {@code /api/v1/auth/**} chain and audience chain) gets the same headers, CORS, size limit, Problem Details and token verification as the
  * main chain, and only writes its own URL rules.
  */
 public interface SecurityChainApi {

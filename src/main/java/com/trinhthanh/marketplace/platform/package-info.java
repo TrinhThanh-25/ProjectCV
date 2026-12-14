@@ -1,7 +1,8 @@
 /**
- * Request pipeline and app-wide infrastructure (ADR-0013): the main security filter chain, the {@code CurrentUser}
- * implementation, global Problem Details handling, CORS, request limits, the OpenAPI contract plumbing, and the
- * {@code platform} schema (event publication registry and ShedLock). Depends only on {@code shared}.
+ * Request pipeline and app-wide infrastructure (ADR-0013): the management, docs and deny-all security filter chains,
+ * global Problem Details handling, CORS, request limits, the OpenAPI contract plumbing, and the tables {@code
+ * event_publication} and {@code shedlock}. Knows no account type: the access token is {@code identity}'s. Depends only
+ * on {@code shared}.
  */
 @NullMarked
 @ApplicationModule(

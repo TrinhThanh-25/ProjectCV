@@ -63,8 +63,8 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 ## Implementation Decisions
 
 ### Modules
-- Only `user` changes, plus the `AddressId` type in `shared.id`. No new module, no new dependency edge, no events. `order → user` already exists for checkout's lookup.
-- `user` gains a public `AddressApi` with `find(UserId, AddressId)` (`AddressId` in `shared.id`, beside `UserId`), which returns an optional copy record (`recipientName`, `phone`, `line`). An unknown ID or another User's Address comes back empty. Checkout (step 11) decides what an empty result means for it.
+- Only `user` changes, plus the `AddressId` type, now in the `user` module (identity-module ticket 04, which also extracted the module). No events. `order → user` already exists for checkout's lookup.
+- `user` gains a public `AddressApi` with `find(UserId, AddressId)` (`AddressId` in the `user` root package), which returns an optional copy record (`recipientName`, `phone`, `line`). An unknown ID or another User's Address comes back empty. Checkout (step 11) decides what an empty result means for it.
 
 ### Address rules
 - Fields: `recipientName`, `phone`, `line`, each trimmed before it's checked and stored. The phone is stored exactly as validated. The server doesn't strip spaces.
@@ -74,11 +74,11 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
   - `POST /api/v1/me/addresses/{id}/make-default` makes that Address the default. It's idempotent and returns 204. It is a `POST` sub-resource named after the action (api.md#url-space).
   - The default can't be unset directly. The edit body has no `isDefault`.
   - Deleting the default promotes the remaining Address with the latest `created_at`, ties broken by the higher ID (UUIDv7). Deleting the last Address leaves the User with none.
-- **Serialising writes:** create, make-default, edit and delete lock the owning User's row (`SELECT … FOR UPDATE` on `identity.users`) before counting or moving the default. That keeps the cap of 10 and the single default correct under concurrency. Edit takes the lock only so that it never meets a make-default on the same row and fails the `@Version` check. The partial unique index is the backstop: `AddressService` maps a violation to 409 `USER_ADDRESS_DEFAULT_CONFLICT` (concurrency.md: a unique violation maps to a domain error), without logging the database's message.
+- **Serialising writes:** create, make-default, edit and delete lock the owning User's row (`SELECT … FOR UPDATE` on `users`, through `identity`'s `UserLockApi`) before counting or moving the default. That keeps the cap of 10 and the single default correct under concurrency. Edit takes the lock only so that it never meets a make-default on the same row and fails the `@Version` check. The partial unique index is the backstop: `AddressService` maps a violation to 409 `USER_ADDRESS_DEFAULT_CONFLICT` (concurrency.md: a unique violation maps to a domain error), without logging the database's message.
 
 ### Schema
-- A new `user` migration creates table `identity.addresses`.
-  - Columns: `id uuid` PK, `user_id uuid NOT NULL` FK to `identity.users` with `ON DELETE CASCADE`, as every other child table of `users`, `recipient_name varchar(100)`, `phone varchar(10)`, `line varchar(255)`, `is_default boolean NOT NULL`, and the aggregate-root auditing columns and `version` (persistence.md).
+- A new `user` migration creates table `addresses`.
+  - Columns: `id uuid` PK, `user_id uuid NOT NULL` FK to `users` with `ON DELETE CASCADE`, as every other child table of `users`, `recipient_name varchar(100)`, `phone varchar(10)`, `line varchar(255)`, `is_default boolean NOT NULL`, and the aggregate-root auditing columns and `version` (persistence.md).
   - CHECK constraints mirror the length and phone rules.
   - A partial unique index on `(user_id) WHERE is_default`.
   - An index on `user_id` for the list.

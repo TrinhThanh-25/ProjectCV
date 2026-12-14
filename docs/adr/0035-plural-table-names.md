@@ -1,6 +1,7 @@
 # ADR-0035: Plural table names
 
 - Status: Accepted
+- Amended by: draft ADR "One schema and one Flyway history" (library-fixed table names are no longer schema-qualified)
 - Date: 2026-12-04
 - Supersedes: the "singular table names" rule in persistence.md#tables-and-columns
 

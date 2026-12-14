@@ -9,18 +9,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.trinhthanh.marketplace.platform.AccessTokenApi;
-import com.trinhthanh.marketplace.platform.IssuedAccessToken;
-import com.trinhthanh.marketplace.shared.id.SessionId;
-import com.trinhthanh.marketplace.shared.id.UserId;
-import com.trinhthanh.marketplace.shared.security.Role;
+import com.trinhthanh.marketplace.identity.Role;
+import com.trinhthanh.marketplace.identity.SessionId;
+import com.trinhthanh.marketplace.identity.UserId;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.ProbeController;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
 import com.trinhthanh.marketplace.testsupport.TestJwt;
 import java.time.Duration;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,11 +40,9 @@ class SecurityFilterChainIT {
     private static final String FRONTEND = "http://localhost:3000";
 
     private final MockMvc mvc;
-    private final AccessTokenApi accessTokens;
 
-    SecurityFilterChainIT(MockMvc mvc, AccessTokenApi accessTokens) {
+    SecurityFilterChainIT(MockMvc mvc) {
         this.mvc = mvc;
-        this.accessTokens = accessTokens;
     }
 
     private static MockHttpServletRequestBuilder asCaller(MockHttpServletRequestBuilder request, String... roles) {
@@ -134,15 +129,19 @@ class SecurityFilterChainIT {
     }
 
     @Test
-    @DisplayName("A token minted by AccessTokenApi is accepted, and CurrentUser reads its user, roles and session")
+    @DisplayName("A signed token is accepted, and CurrentUserApi reads its user, roles and session")
     void issuedTokenIsAccepted() throws Exception {
         // given
         UserId user = new UserId(UUID.randomUUID());
         SessionId session = new SessionId(UUID.randomUUID());
-        IssuedAccessToken token = accessTokens.issue(user, Set.of(Role.BUYER), session);
+        String token = TestJwt.token()
+                .subject(user.value().toString())
+                .sessionId(session.value().toString())
+                .roles(Role.BUYER.name())
+                .build();
 
         // when / then
-        mvc.perform(get("/api/v1/me/whoami").header(HttpHeaders.AUTHORIZATION, "Bearer " + token.value()))
+        mvc.perform(get("/api/v1/me/whoami").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(user.value().toString()))
                 .andExpect(jsonPath("$.roles[0]").value("BUYER"))
@@ -150,7 +149,7 @@ class SecurityFilterChainIT {
     }
 
     @Test
-    @DisplayName("CurrentUser exposes the caller's ID and roles from the token")
+    @DisplayName("CurrentUserApi exposes the caller's ID and roles from the token")
     void currentUser() throws Exception {
         // given
         UUID id = UUID.randomUUID();

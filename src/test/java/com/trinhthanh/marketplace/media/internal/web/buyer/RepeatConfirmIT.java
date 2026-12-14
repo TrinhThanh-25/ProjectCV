@@ -68,12 +68,10 @@ class RepeatConfirmIT {
 
         // then
         assertThat(bodies).hasSize(callers).containsOnly(bodies.get(0));
-        assertThat(jdbc.queryForObject("select version from media.images where id = ?", Long.class, id))
+        assertThat(jdbc.queryForObject("select version from images where id = ?", Long.class, id))
                 .isEqualTo(1L);
         assertThat(jdbc.queryForObject(
-                        "select count(confirmed_at) from media.images where id = ? and status = 'CONFIRMED'",
-                        Long.class,
-                        id))
+                        "select count(confirmed_at) from images where id = ? and status = 'CONFIRMED'", Long.class, id))
                 .isEqualTo(1L);
     }
 }

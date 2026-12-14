@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.user.internal.web.buyer;
 
-import com.trinhthanh.marketplace.user.internal.service.address.AddressView;
+import com.trinhthanh.marketplace.user.internal.service.AddressView;
 import java.util.UUID;
 
 /** An Address as its owner sees it. It carries no User ID and no timestamps. */

@@ -29,7 +29,7 @@ Spec: [Google sign-in](../spec.md), stories 1–8, 10–14, 20, 23 and 25, decis
 - [x] Tests, through the HTTP API:
   - a new User as a browser (body and cookie) and as mobile (both tokens in the body), with `roles` `["BUYER"]`, verified, and the event published;
   - the display name from `name`, and the local-part fallback;
-  - the same `sub` twice gives one User, including with a changed Google email (the case of a User who changed their email through the profile API is story 9, covered by profile-and-avatar ticket 07);
+  - the same `sub` twice gives one User, including with a changed Google email (the case of a User who changed their email through the profile API is story 9, covered by profile-and-avatar ticket 05 (ticket 07 before the 2026-12-13 revision));
   - each of a bad signature, wrong `iss`, `aud` not allowed, and expired token gives 401, and none creates a User;
   - a token for either of two configured client IDs is accepted;
   - unverified email gives 403;
@@ -52,4 +52,4 @@ Spec: [Google sign-in](../spec.md), stories 1–8, 10–14, 20, 23 and 25, decis
 
 - **Two first-time sign-ins with one `sub`:** `GoogleSignInIT.concurrentFirstSignInsCreateOneUser`.
 
-**Review note (2026-12-05):** Story 9 (a Google User who changed their email here) is no longer in this ticket: it is covered by profile-and-avatar ticket 07.
+**Review note (2026-12-05):** Story 9 (a Google User who changed their email here) is no longer in this ticket: it is covered by profile-and-avatar ticket 05 (ticket 07 before the 2026-12-13 revision).

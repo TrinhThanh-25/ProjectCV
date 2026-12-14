@@ -54,7 +54,7 @@ Rationale: [ADR-0019](../adr/0019-error-code-is-the-problem-identity.md), [ADR-0
 - The advice takes the status from the code, and `detail` defaults to the description. *(review)*
 - The published catalog is the enum of the `code` property on the Problem Details schema in the committed OpenAPI spec. There is no other catalog file and no per-endpoint code list. *(auto: `OpenApiDriftIT`)*
 - A domain code is `<MODULE>_<REASON>` in `UPPER_SNAKE` (`ORDER_NOT_FOUND`). A cross-cutting code has no prefix and is declared only in `platform`. *(auto: `ErrorCodeConventionTest`)*
-- Adding a code is free. A code is never renamed or reused for a different meaning, and is deleted only when nothing can throw it. *(review)*
+- Adding a code is free. A code is never reused for a different meaning, and is deleted only when nothing can throw it. It is renamed only with the developer's explicit approval, recorded in the feature spec (with its date) and in the body of the `!` commit that renames it, which lists each old and new code ([the code-rename ADR](../adr/draft-error-codes-may-be-renamed-with-approval.md)). *(review)*
 - A domain resource that doesn't exist, or belongs to someone else, returns its module's 404 code, the same code in both cases. `NOT_FOUND` means no route matched. *(review: each endpoint has the test, e.g. `AddressDetailIT`)*
 
 Cross-cutting codes (`platform`):

@@ -1,9 +1,8 @@
 -- Images (CONTEXT.md: Image): one row per upload slot, PENDING until the owner Confirms it. A rejected or abandoned
--- PENDING Image is deleted, so there is no other state. owner_id is a plain uuid: media never reads another schema.
--- Expand-only: a new schema and table.
-CREATE SCHEMA media;
+-- PENDING Image is deleted, so there is no other state. owner_id is a plain uuid: media never reads another module's table.
+-- Expand-only: a new table.
 
-CREATE TABLE media.images
+CREATE TABLE images
 (
     id           uuid         NOT NULL,
     owner_id     uuid         NOT NULL,
@@ -25,6 +24,6 @@ CREATE TABLE media.images
 );
 
 -- The PENDING cap and "is this Image usable by this owner".
-CREATE INDEX ix_images_owner_id_status ON media.images (owner_id, status);
+CREATE INDEX ix_images_owner_id_status ON images (owner_id, status);
 -- The job that discards stale PENDING Images.
-CREATE INDEX ix_images_status_created_at ON media.images (status, created_at);
+CREATE INDEX ix_images_status_created_at ON images (status, created_at);

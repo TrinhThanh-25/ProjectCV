@@ -4,6 +4,7 @@
 - Date: 2026-11-29
 - Amended: 2026-12-04, see the note below
 - Amended by: [ADR-0037](0037-module-edges-declared-in-code.md) (edges are declared in code; this ADR stays as the record of the edges it added)
+- Amended by: draft ADR "Identity owns accounts and the access token" (`review` reads the reviewer name from `identity`, not from a `UserApi` of `user`, and the avatar edge from `identity` to `media` is dropped: the avatar belongs to `user` later)
 
 ## Context
 After the feature dispositions (backend-rebuild tickets 07–12), the module table was checked against every retained feature. Several features need data or checks that their owning module couldn't reach. Modulith doesn't let a module reach another module's API through a third one, and it counts an event listener as a dependency.

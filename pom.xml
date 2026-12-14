@@ -506,8 +506,8 @@
                         </dependencies>
                         <configuration>
                             <targetClasses>
-                                <param>com.trinhthanh.marketplace.user.internal.entity.*</param>
-                                <param>com.trinhthanh.marketplace.user.internal.service.*</param>
+                                <param>com.trinhthanh.marketplace.identity.internal.entity.*</param>
+                                <param>com.trinhthanh.marketplace.identity.internal.service.*</param>
                                 <param>com.trinhthanh.marketplace.media.internal.entity.*</param>
                                 <param>com.trinhthanh.marketplace.media.internal.service.*</param>
                             </targetClasses>

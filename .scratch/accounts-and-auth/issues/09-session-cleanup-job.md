@@ -8,7 +8,7 @@
 
 Spec: [Accounts and auth](../spec.md), stories 51–53, decision 14.
 
-- [x] It's a scheduled job in `user` that runs daily under a ShedLock lock ([concurrency.md](../../../docs/standards/concurrency.md#scheduled-jobs)).
+- [x] It's a scheduled job in `identity` that runs daily under a ShedLock lock ([concurrency.md](../../../docs/standards/concurrency.md#scheduled-jobs)).
 - [x] It deletes Sessions that expired without being revoked, and Sessions revoked more than 30 days ago, along with their Refresh tokens.
 - [x] It keeps a Session revoked less than 30 days ago, even after its expiry has passed.
 - [ ] It works in batches. Each batch claims its rows with `FOR UPDATE SKIP LOCKED`, so two instances never delete the same rows.

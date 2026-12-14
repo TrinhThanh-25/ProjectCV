@@ -24,14 +24,14 @@
          a List of records and a UserId, which are not Serializable, and making them so would add nothing. -->
     <Match>
         <Bug pattern="SE_BAD_FIELD"/>
-        <Class name="~com\.trinhthanh\.marketplace\.platform\.internal\.(error\.PageParameterException|security\.AccessTokenAuthentication)"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.error\.PageParameterException|identity\.internal\.security\.AccessTokenAuthentication)"/>
     </Match>
 
     <!-- HttpSecurity.build() declares "throws Exception", so the filter chain bean methods must too, and so must
          SecurityChainApi, which hands the HttpSecurity on. -->
     <Match>
         <Bug pattern="THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"/>
-        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.config\.SecurityConfiguration|platform\.SecurityChainApi|user\.internal\.config\.AuthSecurityConfiguration)"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.config\.SecurityConfiguration|platform\.SecurityChainApi|identity\.internal\.config\.(AuthSecurityConfiguration|AudienceSecurityConfiguration))"/>
     </Match>
 
     <!-- Services and the API security helper keep a reference to Spring-managed singletons (other services,
@@ -39,7 +39,7 @@
          repository or a clock is not possible. -->
     <Match>
         <Bug pattern="EI_EXPOSE_REP2"/>
-        <Class name="~com\.trinhthanh\.marketplace\.(user\.internal\.service\..*|media\.internal\.(service|integration)\..*|platform\.internal\.security\.StatelessApiSecurity)"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(identity\.internal\.service\..*|media\.internal\.(service|integration)\..*|platform\.internal\.security\.StatelessApiSecurity)"/>
     </Match>
 
     <!-- A controller is a Spring endpoint by definition; this informational finding says nothing about a defect. The
@@ -61,7 +61,7 @@
          text from the request reaches the log (the Suspension reason is never logged). -->
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
-        <Class name="com.trinhthanh.marketplace.user.internal.service.admin.AdminUserService"/>
+        <Class name="com.trinhthanh.marketplace.identity.internal.service.admin.AdminUserService"/>
         <Method name="~suspend|reinstate"/>
     </Match>
 
@@ -69,7 +69,7 @@
          from the ID token, which a caller controls, reaches the log. -->
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
-        <Class name="com.trinhthanh.marketplace.user.internal.service.google.GoogleIdTokenRules"/>
+        <Class name="com.trinhthanh.marketplace.identity.internal.service.google.GoogleIdTokenRules"/>
         <Method name="invalid"/>
     </Match>
 
@@ -88,8 +88,24 @@
          nothing from a request reaches the log. -->
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
-        <Class name="com.trinhthanh.marketplace.user.internal.service.admin.AdminBootstrapService"/>
+        <Class name="com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService"/>
         <Method name="grantIfListed"/>
+    </Match>
+
+    <!-- The logged value is a User ID: a UUID, hex digits and hyphens only. FindSecBugs taints UserId.value(), though
+         nothing from a request reaches the log (the addresses and the code never do). -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeService"/>
+        <Method name="prove"/>
+    </Match>
+
+    <!-- The logged value is a User ID: a UUID, hex digits and hyphens only. FindSecBugs taints UserId.value(), though
+         nothing from a request reaches the log (the names and addresses never do). -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.notification.internal.service.RecipientDirectoryService"/>
+        <Method name="on"/>
     </Match>
 
     <!-- The logged values are Image IDs (UUIDs: hex digits and hyphens only) and, for a rejection, the reason of an

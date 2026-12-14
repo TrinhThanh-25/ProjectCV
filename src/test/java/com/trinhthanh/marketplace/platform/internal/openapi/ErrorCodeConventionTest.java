@@ -163,4 +163,21 @@ class ErrorCodeConventionTest {
                 .anyMatch(message -> message.contains("USER_TEAPOT has the non-error status 200"))
                 .noneMatch(message -> message.contains("VALIDATION_FAILED"));
     }
+
+    @Test
+    @DisplayName("No code is exempt from the prefix rule: a code under another module's prefix is caught")
+    void noCodeIsExempt() {
+        // given
+        List<Declared> declared =
+                List.of(new Declared("identity", com.trinhthanh.marketplace.user.UserErrorCode.class));
+
+        // when
+        List<String> violations = violationsOf(declared);
+
+        // then
+        assertThat(violations)
+                .anyMatch(message -> message.contains("USER_ADDRESS_NOT_FOUND needs the prefix IDENTITY_"))
+                .anyMatch(message -> message.contains("USER_ADDRESS_LIMIT_REACHED needs the prefix IDENTITY_"))
+                .anyMatch(message -> message.contains("USER_ADDRESS_DEFAULT_CONFLICT needs the prefix IDENTITY_"));
+    }
 }

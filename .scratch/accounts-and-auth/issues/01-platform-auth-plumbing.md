@@ -1,6 +1,6 @@
 # 01: Platform auth plumbing (prefactor)
 
-**What to build:** `platform` can mint and verify our own access tokens, and gives any module a ready-made API filter chain. `shared` can name the caller's Session. Nothing a User can see changes yet. This makes the `user` tickets small ([ADR-0025](../../../docs/adr/0025-user-depends-on-platform.md)).
+**What to build:** `platform` can mint and verify our own access tokens, and gives any module a ready-made API filter chain. `shared` can name the caller's Session. Nothing a User can see changes yet. This makes the `identity` tickets small ([ADR-0025](../../../docs/adr/0025-user-depends-on-platform.md)).
 
 **Blocked by:** None (can start immediately). The bootstrap must be in place.
 

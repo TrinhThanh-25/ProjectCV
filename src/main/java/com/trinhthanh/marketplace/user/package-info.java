@@ -1,13 +1,14 @@
 /**
- * Accounts and authentication: registration, login, refresh-token rotation, Sessions, change password and login
- * lockout, with the {@code /api/v1/auth/**} filter chain. Owns schema {@code identity}. Depends on {@code shared} and
- * on {@code platform} for the access token, rate limiting and the shared filter-chain setup (ADR-0025).
+ * The User's own data that is not an account: today the saved Addresses, with the public {@code AddressApi} that
+ * checkout uses to copy one. Owns the table {@code addresses}. Depends on {@code shared} and on {@code identity}
+ * through its public root package only ({@code UserId}, which is in the {@code events} named interface, {@code UserLockApi}, {@code CurrentUserApi}). It
+ * also owns the Profile endpoints, which read and write the Profile through {@code ProfileApi} ({@code identity::profile}) and check an Avatar Image through {@code MediaApi}.
  */
 @NullMarked
 @ApplicationModule(
         id = "user",
         displayName = "User",
-        allowedDependencies = {"shared", "platform"})
+        allowedDependencies = {"shared", "identity", "identity::events", "identity::profile", "media"})
 package com.trinhthanh.marketplace.user;
 
 import org.jspecify.annotations.NullMarked;

@@ -1,5 +1,5 @@
 -- ShedLock lock table (concurrency.md#scheduled-jobs). Timestamps are timestamptz, stored in UTC.
-CREATE TABLE platform.shedlock
+CREATE TABLE shedlock
 (
     name       varchar(64)  NOT NULL,
     lock_until timestamptz  NOT NULL,

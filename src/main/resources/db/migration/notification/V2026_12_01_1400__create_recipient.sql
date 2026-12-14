@@ -1,10 +1,8 @@
--- The notification module's schema (ADR-0005) and its Recipient directory (email-verification-and-reset, ticket 05):
+-- The notification module's Recipient directory (email-verification-and-reset, ticket 05):
 -- who each User is to write to, projected from UserRegisteredEvent. A User ID from another module is a plain uuid
--- with no foreign key (persistence.md). Modulith runs a module's migrations on the default schema, so every object
--- is qualified.
-CREATE SCHEMA IF NOT EXISTS notification;
+-- with no foreign key (persistence.md).
 
-CREATE TABLE notification.recipients
+CREATE TABLE recipients
 (
     user_id      uuid         NOT NULL,
     email        varchar(254) NOT NULL,

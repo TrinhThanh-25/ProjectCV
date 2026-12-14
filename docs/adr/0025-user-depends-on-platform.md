@@ -1,6 +1,7 @@
 # ADR-0025: `user` depends on `platform` for tokens, rate limits and the shared filter-chain setup
 
 - Status: Accepted
+- Amended by: draft ADR "Identity owns accounts and the access token" (the access token moves to `identity`; the rate-limit and filter-chain edges stay)
 - Date: 2026-11-30
 - Amended: 2026-12-05, see the note below
 - Amended by: [ADR-0037](0037-module-edges-declared-in-code.md) (edges are declared in code)

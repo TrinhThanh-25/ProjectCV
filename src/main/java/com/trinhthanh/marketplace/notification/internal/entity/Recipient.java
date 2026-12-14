@@ -11,11 +11,11 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * Who a User is to write to (CONTEXT.md, Recipient directory): one row per User, projected from {@code user}'s events.
+ * Who a User is to write to (CONTEXT.md, Recipient directory): one row per User, projected from {@code identity}'s events.
  * Rows are written by the upsert of the repository, so this entity is only read.
  */
 @Entity
-@Table(schema = "notification", name = "recipients")
+@Table(name = "recipients")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @SuppressWarnings("NullAway.Init") // JPA fills the fields after the protected constructor, where NullAway cannot see
