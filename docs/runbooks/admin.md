@@ -15,7 +15,11 @@ Removing an email from `marketplace.admin.bootstrap-emails` keeps the role. To r
 2. Delete the role row:
 
    ```sql
-   DELETE FROM identity.user_roles WHERE user_id = :userId AND role = 'ADMIN';
+   DELETE FROM user_roles WHERE user_id = :userId AND role = 'ADMIN';
    ```
-3. There is no way to suspend a User yet ([the draft ADR](../adr/draft-user-suspension-removed-until-the-admin-features.md)); to cut their access, revoke their Sessions by hand.
+3. If the person must also lose access as a User, suspend them by hand, since no API does it yet ([the draft ADR](../adr/draft-user-suspend-and-reinstate-endpoints-removed.md)). Do it after step 2, then revoke their Sessions:
+   ```sql
+   UPDATE users SET status = 'SUSPENDED', suspended_at = now(), suspension_reason = :reason, updated_at = now(), version = version + 1 WHERE id = :userId;
+   UPDATE sessions SET revoked_at = now() WHERE user_id = :userId AND revoked_at IS NULL;
+   ```
 4. Their access token keeps the `ADMIN` claim until it expires, at most 15 minutes.

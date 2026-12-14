@@ -22,7 +22,7 @@ class AdminUserListRepositoryImpl implements AdminUserListRepository {
 
     /** The columns of a {@link Row}, read by {@link #rowOf}. */
     private static final String ROW_COLUMNS = """
-            SELECT u.id, u.email, u.display_name, u.created_at,
+            SELECT u.id, u.email, u.display_name, u.status, u.created_at,
                    u.email_verified_at IS NOT NULL AS email_verified,
                    ARRAY(SELECT r.role FROM user_roles r WHERE r.user_id = u.id ORDER BY r.role) AS roles
             """;
@@ -39,6 +39,7 @@ class AdminUserListRepositoryImpl implements AdminUserListRepository {
         List<Object> args = new ArrayList<>();
         String text = filter.text();
         Role role = filter.role();
+        String status = filter.status();
         Boolean emailVerified = filter.emailVerified();
         if (text != null) {
             String pattern = "%" + escapeLike(text.toLowerCase(Locale.ROOT)) + "%";
@@ -49,6 +50,10 @@ class AdminUserListRepositoryImpl implements AdminUserListRepository {
         if (role != null) {
             where.append(" AND EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role = ?)");
             args.add(role.name());
+        }
+        if (status != null) {
+            where.append(" AND u.status = ?");
+            args.add(status);
         }
         if (emailVerified != null) {
             where.append(emailVerified ? " AND u.email_verified_at IS NOT NULL" : " AND u.email_verified_at IS NULL");
@@ -72,7 +77,8 @@ class AdminUserListRepositoryImpl implements AdminUserListRepository {
     @Override
     public Optional<DetailRow> findAdminUserDetail(UUID id, Instant now) {
         return jdbc.sql(ROW_COLUMNS + """
-                        , CASE WHEN u.locked_until > ? THEN u.locked_until END AS login_locked_until,
+                        , u.suspended_at, u.suspension_reason,
+                          CASE WHEN u.locked_until > ? THEN u.locked_until END AS login_locked_until,
                           (SELECT max(s.last_used_at) FROM sessions s WHERE s.user_id = u.id) AS last_active_at,
                           u.avatar_image_id
                         FROM users u WHERE u.id = ?
@@ -80,6 +86,8 @@ class AdminUserListRepositoryImpl implements AdminUserListRepository {
                 .params(OffsetDateTime.ofInstant(now, ZoneOffset.UTC), id)
                 .query((rs, n) -> new DetailRow(
                         rowOf(rs),
+                        instantOrNull(rs, "suspended_at"),
+                        rs.getString("suspension_reason"),
                         instantOrNull(rs, "login_locked_until"),
                         instantOrNull(rs, "last_active_at"),
                         rs.getObject("avatar_image_id", UUID.class)))
@@ -92,6 +100,7 @@ class AdminUserListRepositoryImpl implements AdminUserListRepository {
                 rs.getString("email"),
                 rs.getString("display_name"),
                 rolesOf(rs.getArray("roles")),
+                rs.getString("status"),
                 rs.getBoolean("email_verified"),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant());
     }

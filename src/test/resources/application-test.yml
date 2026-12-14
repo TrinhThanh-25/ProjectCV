@@ -40,3 +40,5 @@ marketplace:
       - bootstrap-reset@example.com
       - bootstrap-repeat@example.com
       - bootstrap-parallel@example.com
+      - bootstrap-suspended-verify@example.com
+      - bootstrap-suspended@example.com

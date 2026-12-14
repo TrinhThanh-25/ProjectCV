@@ -58,7 +58,7 @@ public interface SessionRepository extends JpaRepository<Session, UUID> {
 
     /**
      * A refresh keeps the Session alive for another stretch, unless it was revoked meanwhile. The guard makes a
-     * A logout and a refresh of one Session resolve in the row lock: whichever goes second sees the other's result.
+     * Suspension and a refresh of one Session resolve in the row lock: whichever goes second sees the other's result.
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""

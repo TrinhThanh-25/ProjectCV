@@ -57,7 +57,7 @@ class AdminUserDetailIT {
     }
 
     @Test
-    @DisplayName("A User with no lockout shows the row fields, no suspension fields and a null lockout")
+    @DisplayName("An ACTIVE User with no lockout shows the row fields, and null Suspension and lockout")
     void activeUser() throws Exception {
         // given
         Tokens admin = admin();
@@ -71,14 +71,33 @@ class AdminUserDetailIT {
                 .andExpect(jsonPath("$.email").value(email))
                 .andExpect(jsonPath("$.displayName").isString())
                 .andExpect(jsonPath("$.roles[0]").value("BUYER"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.emailVerified").value(false))
                 .andExpect(jsonPath("$.createdAt").isString())
-                .andExpect(jsonPath("$.status").doesNotExist())
-                .andExpect(jsonPath("$.suspendedAt").doesNotExist())
-                .andExpect(jsonPath("$.suspensionReason").doesNotExist())
+                .andExpect(jsonPath("$.suspendedAt").isEmpty())
+                .andExpect(jsonPath("$.suspensionReason").isEmpty())
                 .andExpect(jsonPath("$.loginLockedUntil").isEmpty())
                 .andExpect(jsonPath("$.lastActiveAt").value(TestInfrastructure.NOW.toString()))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("A suspended User shows the time and reason")
+    void suspensionIsShown() throws Exception {
+        // given
+        Tokens admin = admin();
+        String email = AuthSupport.newEmail();
+        String id = registered(email);
+
+        // when
+        db.suspend(email);
+
+        // then
+        detail(admin, id)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUSPENDED"))
+                .andExpect(jsonPath("$.suspendedAt").isString())
+                .andExpect(jsonPath("$.suspensionReason").value("arranged"));
     }
 
     @Test

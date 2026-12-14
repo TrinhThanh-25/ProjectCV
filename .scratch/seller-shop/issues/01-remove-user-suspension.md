@@ -1,5 +1,7 @@
 # 01: Remove User suspension and reinstatement
 
+> Amended 2026-12-14 after the code review: only the suspend and reinstate endpoints, their events and the codes `IDENTITY_ALREADY_SUSPENDED`, `IDENTITY_NOT_SUSPENDED` and `IDENTITY_ADMIN_NOT_SUSPENDABLE` are removed. The Account status, its migration (frozen on a shared branch), the suspension time and reason, the admin list `status` filter and fields, and every suspended check stay ([the draft ADR](../../../docs/adr/draft-user-suspend-and-reinstate-endpoints-removed.md)). Story 32 and the parts of story 33 and ticket 01 that remove them are void; story 31 stands.
+
 **What to build:** the app no longer has User suspension. Admins keep the user list and detail, but can't suspend or reinstate anyone, and no sign-in path has a suspended case any more. The user decided this in the grilling (Q6, Q10 option b): admin actions are planned for later. This is the groundwork that comes first, so the seller tickets never touch suspension. Covers stories 31–33 (P1).
 
 **Blocked by:** None (can start immediately)

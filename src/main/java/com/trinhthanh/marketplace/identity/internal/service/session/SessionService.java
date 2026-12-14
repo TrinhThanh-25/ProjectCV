@@ -99,8 +99,8 @@ public class SessionService {
         if (user.isEmpty()) {
             return Optional.empty();
         }
-        // Zero rows: a logout revoked the Session after the check above.
-        if (sessions.slide(sessionId, now, now.plus(LIFETIME)) == 0) {
+        // Zero rows: a Suspension or a logout revoked the Session after the check above.
+        if (user.get().isSuspended() || sessions.slide(sessionId, now, now.plus(LIFETIME)) == 0) {
             return Optional.empty();
         }
         return Optional.of(issue(new UserId(userId), user.get().roles(), sessionId));

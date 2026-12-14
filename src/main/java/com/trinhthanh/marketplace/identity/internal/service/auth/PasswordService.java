@@ -44,6 +44,7 @@ public class PasswordService {
             attempts.recordFailure(user.getId());
             throw new DomainException(IdentityErrorCode.IDENTITY_CURRENT_PASSWORD_INCORRECT);
         }
+        AuthService.ensureNotSuspended(user);
         accounts.changePassword(userId, hash, passwordEncoder.encode(newPassword), current);
     }
 }

@@ -35,7 +35,9 @@ class AdminUserController {
     OffsetPage<AdminUserResponse> list(
             @Valid @ParameterObject AdminUserListParams params, @ParameterObject OffsetPageRequest page) {
         AdminUserSort order = AdminUserSort.parse(params.sort()).orElseThrow();
-        return queries.list(new AdminUserSearch(params.q(), params.role(), params.emailVerified(), order), page)
+        return queries.list(
+                        new AdminUserSearch(params.q(), params.role(), params.status(), params.emailVerified(), order),
+                        page)
                 .map(AdminUserResponse::from);
     }
 

@@ -108,8 +108,8 @@ public class EmailChangeWriter {
     }
 
     /**
-     * Drops the User's Pending email row. In the caller's transaction when there is one (a Password reset clears
-     * it with its own update); otherwise in one of its own (after a switch that rolled back).
+     * Drops the User's Pending email row. In the caller's transaction when there is one (a Password reset and a
+     * Suspension clear it with their own update); otherwise in one of its own (after a switch that rolled back).
      */
     @Transactional
     public void discard(UserId userId) {

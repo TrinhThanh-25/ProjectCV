@@ -98,6 +98,14 @@ paths:
           - SELLER
           - ADMIN
       - in: query
+        name: status
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: ACTIVE|SUSPENDED
+      - in: query
         name: emailVerified
         required: false
         schema:
@@ -943,6 +951,13 @@ components:
             - BUYER
             - SELLER
             - ADMIN
+        status:
+          type: string
+        suspendedAt:
+          type: string
+          format: date-time
+        suspensionReason:
+          type: string
     AdminUserResponse:
       type: object
       properties:
@@ -966,6 +981,8 @@ components:
             - BUYER
             - SELLER
             - ADMIN
+        status:
+          type: string
     AvatarRequest:
       type: object
       properties:
@@ -1119,6 +1136,7 @@ components:
           - CONCURRENT_MODIFICATION
           - IDEMPOTENCY_KEY_REUSED
           - IDEMPOTENCY_REQUEST_IN_PROGRESS
+          - IDENTITY_ACCOUNT_SUSPENDED
           - IDENTITY_CURRENT_PASSWORD_INCORRECT
           - IDENTITY_EMAIL_ALREADY_VERIFIED
           - IDENTITY_EMAIL_NOT_VERIFIED

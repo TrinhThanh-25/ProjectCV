@@ -53,6 +53,7 @@ class SellerRegistrationIT {
                 mvc.perform(SellerSupport.registrationRequest(old, true))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                        .andExpect(jsonPath("$.expiresIn").isNumber())
                         .andReturn()
                         .getResponse(),
                 true);

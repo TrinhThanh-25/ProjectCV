@@ -68,6 +68,25 @@ class EmailChangeRefusalsIT {
     }
 
     @Test
+    @DisplayName("A suspended User's start is 403 after the password check, and no code is sent")
+    void suspendedUserIsRefused() throws Exception {
+        // given
+        String email = AuthSupport.newEmail();
+        String next = AuthSupport.newEmail();
+        Tokens caller = AuthSupport.register(mvc, email, true);
+        db.suspend(email);
+
+        // when / then
+        mvc.perform(start(caller, next, "not the password"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("IDENTITY_CURRENT_PASSWORD_INCORRECT"));
+        mvc.perform(start(caller, next, AuthSupport.PASSWORD))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("IDENTITY_ACCOUNT_SUSPENDED"));
+        assertThat(mail.sentTo(next)).isEmpty();
+    }
+
+    @Test
     @DisplayName("More than 5 wrong passwords sent together lock the account and the count is not undercounted")
     void parallelWrongPasswordsLockTheAccount() throws Exception {
         // given

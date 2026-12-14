@@ -22,7 +22,7 @@ PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005](../ad
 | `notification` | `recipients` |
 | `platform` | `event_publication`, `shedlock` |
 
-Approved cross-module cascades: `addresses.user_id → users (id) ON DELETE CASCADE` (user decision, 2026-12-07). Users are not deleted by the application, so the cascade only cleans up after a technical deletion.
+Approved cross-module cascades: `addresses.user_id → users (id) ON DELETE CASCADE` (user decision, 2026-12-07). Users are suspended, not deleted ([ADR-0034](../adr/0034-user-business-status-is-suspended.md)), so the cascade only cleans up after a technical deletion.
 
 ## Migrations
 
@@ -59,7 +59,7 @@ Approved cross-module cascades: `addresses.user_id → users (id) ON DELETE CASC
 
 ## Deletion
 
-- Where the domain has a business status, use it instead of deleting (shop `INACTIVE`). *(review)*
+- Where the domain has a business status, use it instead of deleting (user `SUSPENDED`, [ADR-0034](../adr/0034-user-business-status-is-suspended.md); shop `INACTIVE`). *(review)*
 - Purely technical rows are hard-deleted. *(review)*
 - Orders, payments and reviews are never deleted. *(review)*
 - No generic soft-delete column. *(review)*
@@ -94,4 +94,4 @@ Approved cross-module cascades: `addresses.user_id → users (id) ON DELETE CASC
 - **Money:** `numeric(19,2)` plus `currency char(3)`, VND only, with the `currency` column kept for future currencies. `Money` stays a pure value object in `shared`, persisted through one `@Embeddable` type that converts to and from it. Added with the first feature that needs it.
 - **Variant options:** normalised `options`, `option_values` and `variant_option_values` tables.
 - **Search:** PostgreSQL full-text search with `unaccent`, plus `pg_trgm` for fuzzy matching. No external search engine.
-- **Business statuses** used instead of deletion: product `ACTIVE`/`HIDDEN`/`ARCHIVED`, shop `ACTIVE`/`INACTIVE` (`SUSPENDED` is planned with the admin Shop suspension). Cart items and expired reservations are hard-deleted.
+- **Business statuses** used instead of deletion: user `ACTIVE`/`SUSPENDED`, product `ACTIVE`/`HIDDEN`/`ARCHIVED`, shop `ACTIVE`/`INACTIVE` (`SUSPENDED` is planned with the admin Shop suspension). Cart items and expired reservations are hard-deleted.

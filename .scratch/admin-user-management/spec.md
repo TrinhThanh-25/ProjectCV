@@ -1,6 +1,6 @@
 # Admin user management
 
-> Superseded in part, 2026-12-14: User suspension and reinstatement (Account status, the suspend and reinstate endpoints, the `status` filter, the suspension fields and the two events) were removed by [the draft ADR](../../docs/adr/draft-user-suspension-removed-until-the-admin-features.md). The list, detail and Admin bootstrap parts stand.
+> Superseded in part, 2026-12-14: the suspend and reinstate endpoints, their two events and the codes `ALREADY_SUSPENDED`, `NOT_SUSPENDED` and `ADMIN_NOT_SUSPENDABLE` were removed by [the draft ADR](../../docs/adr/draft-user-suspend-and-reinstate-endpoints-removed.md). The Account status, its checks, the list, detail and Admin bootstrap parts stand.
 
 Status: done. Frozen as a record on 2026-12-05 (specs.md#lifecycle): every ticket is closed with its tests named, after the standards review. A later behaviour change updates the standards and CONTEXT.md.
 Agreed with the user (2026-11-30) over two rounds of grilling (17 questions). Every recommendation was accepted.

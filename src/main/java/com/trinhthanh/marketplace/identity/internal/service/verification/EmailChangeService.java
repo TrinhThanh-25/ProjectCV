@@ -4,6 +4,7 @@ import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
+import com.trinhthanh.marketplace.identity.internal.service.auth.AuthService;
 import com.trinhthanh.marketplace.identity.internal.service.auth.LoginAttemptService;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import lombok.extern.slf4j.Slf4j;
@@ -57,6 +58,7 @@ public class EmailChangeService {
             attempts.recordFailure(user.getId());
             throw new DomainException(IdentityErrorCode.IDENTITY_CURRENT_PASSWORD_INCORRECT);
         }
+        AuthService.ensureNotSuspended(user);
         if (newEmail.equals(user.getEmail())) {
             throw new DomainException(IdentityErrorCode.IDENTITY_EMAIL_UNCHANGED);
         }

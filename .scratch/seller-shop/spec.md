@@ -1,5 +1,7 @@
 # Seller shop
 
+> Amended 2026-12-14 after the code review: only the suspend and reinstate endpoints, their events and the codes `IDENTITY_ALREADY_SUSPENDED`, `IDENTITY_NOT_SUSPENDED` and `IDENTITY_ADMIN_NOT_SUSPENDABLE` are removed. The Account status, its migration (frozen on a shared branch), the suspension time and reason, the admin list `status` filter and fields, and every suspended check stay ([the draft ADR](../../docs/adr/draft-user-suspend-and-reinstate-endpoints-removed.md)). Story 32 and the parts of story 33 and ticket 01 that remove them are void; story 31 stands.
+
 Status: ready-for-agent
 Agreed with the user (2026-12-14) over three rounds of grilling (Q1–Q17). Changes from the recommendations: the Shop has no phone (Q3). Admin features are limited to the read-only shop list and detail, and Shop suspension is planned for later (Q6). User suspension and reinstatement are removed from the whole app (Q10, option b), as ticket 01 of this feature on the same branch. The Shop keeps an `ACTIVE`/`INACTIVE` status, set by the Seller, and `SUSPENDED` is kept back for the planned admin suspension (Q12, Q17 option c).
 Roadmap: step 6 of [the backend rebuild roadmap](../backend-rebuild/spec.md#6-implementation-order-and-feature-folders). It creates the `shop` module and resolves [OD-04](../../docs/standards/open-decisions.md).

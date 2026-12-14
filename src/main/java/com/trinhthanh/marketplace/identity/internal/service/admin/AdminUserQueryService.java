@@ -34,11 +34,16 @@ public class AdminUserQueryService {
                 .orElseThrow(() -> new DomainException(IdentityErrorCode.IDENTITY_USER_NOT_FOUND));
         Row row = detail.row();
         return new AdminUserDetailView(
-                viewOf(row), detail.loginLockedUntil(), detail.lastActiveAt(), detail.avatarImageId());
+                viewOf(row),
+                detail.suspendedAt(),
+                detail.suspensionReason(),
+                detail.loginLockedUntil(),
+                detail.lastActiveAt(),
+                detail.avatarImageId());
     }
 
     public OffsetPage<AdminUserView> list(AdminUserSearch search, OffsetPageRequest page) {
-        Filter filter = new Filter(search.text(), search.role(), search.emailVerified());
+        Filter filter = new Filter(search.text(), search.role(), search.status(), search.emailVerified());
         Result result = users.findAdminUserPage(filter, search.sort().orderBy(), page.size(), page.offset());
         List<AdminUserView> views =
                 result.rows().stream().map(AdminUserQueryService::viewOf).toList();
@@ -47,6 +52,12 @@ public class AdminUserQueryService {
 
     private static AdminUserView viewOf(Row row) {
         return new AdminUserView(
-                row.id(), row.email(), row.displayName(), row.roles(), row.emailVerified(), row.createdAt());
+                row.id(),
+                row.email(),
+                row.displayName(),
+                row.roles(),
+                row.status(),
+                row.emailVerified(),
+                row.createdAt());
     }
 }
