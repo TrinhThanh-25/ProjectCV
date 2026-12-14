@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.testsupport;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -92,5 +93,38 @@ public final class CatalogSupport {
                 .getResponse()
                 .getContentAsString();
         return UUID.fromString(JsonPath.read(body, "$.id"));
+    }
+
+    public static MockHttpServletRequestBuilder optionPut(Tokens seller, UUID productId, Object optionId, String body) {
+        return put("/api/v1/seller/products/" + productId + "/options/" + optionId)
+                .header(HttpHeaders.AUTHORIZATION, seller.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+    }
+
+    public static MockHttpServletRequestBuilder optionDelete(Tokens seller, UUID productId, Object optionId) {
+        return delete("/api/v1/seller/products/" + productId + "/options/" + optionId)
+                .header(HttpHeaders.AUTHORIZATION, seller.bearer());
+    }
+
+    public static MockHttpServletRequestBuilder variantDelete(Tokens seller, UUID productId, Object variantId) {
+        return delete("/api/v1/seller/products/" + productId + "/variants/" + variantId)
+                .header(HttpHeaders.AUTHORIZATION, seller.bearer());
+    }
+
+    /** An Option {@code PUT} body from raw value entries, each {@code {"id":..,"value":..}} or {@code {"value":..}}. */
+    public static String optionPutBody(String name, String... valueEntries) {
+        return """
+                {"name":"%s","values":[%s]}""".formatted(name, String.join(",", valueEntries));
+    }
+
+    public static String keep(Object id, String value) {
+        return """
+                {"id":"%s","value":"%s"}""".formatted(id, value);
+    }
+
+    public static String add(String value) {
+        return """
+                {"value":"%s"}""".formatted(value);
     }
 }

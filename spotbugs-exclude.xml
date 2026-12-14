@@ -165,6 +165,6 @@
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
         <Class name="~com\.trinhthanh\.marketplace\.catalog\.internal\.service\.(ProductOptionService|VariantWriter)"/>
-        <Method name="~create"/>
+        <Method name="~create|replace|delete"/>
     </Match>
 </FindBugsFilter>

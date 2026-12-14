@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.catalog.internal.web.seller;
 
 import static com.trinhthanh.marketplace.testsupport.CatalogSupport.createSimpleVariant;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.variantDelete;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -15,6 +16,7 @@ import com.trinhthanh.marketplace.testsupport.SeededCategories;
 import com.trinhthanh.marketplace.testsupport.SellerSupport;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -70,5 +72,50 @@ class PublishRaceIT {
                 .isEqualTo(1);
         assertThat(jdbc.queryForObject("select status from products where id = ?", String.class, id))
                 .isEqualTo("ACTIVE");
+    }
+
+    @Test
+    @DisplayName(
+            "Deleting the only Variant races a publish: published with a Variant, or the delete won and publish is 409")
+    void deleteRacesPublish() throws Exception {
+        Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
+
+        for (int round = 0; round < 5; round++) {
+            String created = mvc.perform(post("/api/v1/seller/products")
+                            .header(HttpHeaders.AUTHORIZATION, seller.bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"name":"Áo","categoryId":"%s","imageIds":["%s"]}""".formatted(SeededCategories.LEAF, images.confirmedJpeg(seller))))
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            UUID id = UUID.fromString(JsonPath.read(created, "$.id"));
+            UUID variant = createSimpleVariant(mvc, seller, id, "SKU-D" + round, 3);
+            Callable<Integer> publish = () -> mvc.perform(post("/api/v1/seller/products/" + id + "/publish")
+                            .header(HttpHeaders.AUTHORIZATION, seller.bearer()))
+                    .andReturn()
+                    .getResponse()
+                    .getStatus();
+            Callable<Integer> delete = () -> mvc.perform(variantDelete(seller, id, variant))
+                    .andReturn()
+                    .getResponse()
+                    .getStatus();
+
+            List<Integer> results = RaceSupport.raceAll(List.of(publish, delete));
+
+            Integer variants =
+                    jdbc.queryForObject("select count(*) from variants where product_id = ?", Integer.class, id);
+            String status = jdbc.queryForObject("select status from products where id = ?", String.class, id);
+            if (results.get(0) == 200) {
+                // publish first: the Variant stays and the delete is refused; or delete first is impossible (409)
+                assertThat(results.get(1)).isEqualTo(409);
+                assertThat(variants).isEqualTo(1);
+                assertThat(status).isEqualTo("ACTIVE");
+            } else {
+                assertThat(results).containsExactly(409, 204);
+                assertThat(variants).isEqualTo(0);
+                assertThat(status).isEqualTo("HIDDEN");
+            }
+        }
     }
 }

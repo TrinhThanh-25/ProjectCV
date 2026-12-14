@@ -1,7 +1,12 @@
 package com.trinhthanh.marketplace.catalog.internal.web.seller;
 
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.createOption;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.keep;
 import static com.trinhthanh.marketplace.testsupport.CatalogSupport.optionBody;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.optionPut;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.optionPutBody;
 import static com.trinhthanh.marketplace.testsupport.CatalogSupport.optionRequest;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.valueIds;
 import static com.trinhthanh.marketplace.testsupport.CatalogSupport.variantBody;
 import static com.trinhthanh.marketplace.testsupport.CatalogSupport.variantRequest;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,10 +70,42 @@ class OptionsLockRaceIT {
         }
     }
 
+    @Test
+    @DisplayName("Removing a value races a Variant create that uses it: never a Variant on a removed value")
+    void removeValueRacesVariantCreate() throws Exception {
+        // given
+        Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
+
+        for (int round = 0; round < 5; round++) {
+            UUID product = SellerSupport.createProduct(mvc, seller, "Áo " + round);
+            String option = createOption(mvc, seller, product, "Colour", "Red", "Blue");
+            UUID optionId = UUID.fromString(com.jayway.jsonpath.JsonPath.read(option, "$.id"));
+            List<UUID> ids = valueIds(option);
+            String sku = "SKU-R" + round;
+            Callable<String> remove = () -> code(mvc.perform(
+                    optionPut(seller, product, optionId, optionPutBody("Colour", keep(ids.get(1), "Blue")))));
+            Callable<String> variant = () -> code(mvc.perform(
+                    variantRequest(seller, product, variantBody(List.of(ids.get(0)), sku, "1000", null, null))));
+
+            // when
+            List<String> results = RaceSupport.raceAll(List.of(remove, variant));
+
+            // then: either the Variant came first (remove is 409) or the removal did (Variant is 422)
+            assertThat(results.get(0)).isIn("200", "409 CATALOG_OPTION_VALUE_IN_USE");
+            assertThat(results.get(1)).isIn("201", "422 CATALOG_COMBINATION_INVALID");
+            assertThat(jdbc.queryForObject("""
+                            select count(*) from variant_option_values vov
+                            left join product_option_values pov on pov.id = vov.option_value_id
+                            where pov.id is null""", Integer.class)).isZero();
+            assertThat(results.get(0).equals("200") ^ results.get(1).equals("201"))
+                    .isTrue();
+        }
+    }
+
     private static String code(org.springframework.test.web.servlet.ResultActions actions) throws Exception {
         var response = actions.andReturn().getResponse();
-        return response.getStatus() == 201
-                ? "201"
+        return response.getStatus() == 201 || response.getStatus() == 200
+                ? String.valueOf(response.getStatus())
                 : response.getStatus() + " "
                         + response.getContentAsString().replaceAll(".*\"code\":\"(\\w+)\".*", "$1");
     }

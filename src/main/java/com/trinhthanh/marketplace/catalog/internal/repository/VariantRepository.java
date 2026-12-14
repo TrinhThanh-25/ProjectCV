@@ -22,6 +22,10 @@ public interface VariantRepository extends JpaRepository<Variant, UUID> {
 
     boolean existsByProductId(UUID productId);
 
+    /** Whether any Variant picks one of these option values. */
+    @Query("select count(v) > 0 from Variant v join v.optionValueIds ov where ov in :valueIds")
+    boolean usesAnyValue(@Param("valueIds") Collection<UUID> valueIds);
+
     /** Each Variant's option value IDs of one Product as {@code [variantId, optionValueId]}, in one query. */
     @Query("select v.id, ov from Variant v join v.optionValueIds ov where v.productId = :productId")
     List<Object[]> optionValueIds(@Param("productId") UUID productId);

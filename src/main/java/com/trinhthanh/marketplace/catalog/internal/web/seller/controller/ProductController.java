@@ -4,6 +4,7 @@ import com.trinhthanh.marketplace.catalog.internal.service.ProductOptionService;
 import com.trinhthanh.marketplace.catalog.internal.service.ProductQueryService;
 import com.trinhthanh.marketplace.catalog.internal.service.ProductService;
 import com.trinhthanh.marketplace.catalog.internal.service.VariantService;
+import com.trinhthanh.marketplace.catalog.internal.web.seller.request.OptionEditRequest;
 import com.trinhthanh.marketplace.catalog.internal.web.seller.request.OptionRequest;
 import com.trinhthanh.marketplace.catalog.internal.web.seller.request.ProductListParams;
 import com.trinhthanh.marketplace.catalog.internal.web.seller.request.ProductRequest;
@@ -23,6 +24,7 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -175,5 +177,52 @@ class ProductController {
             @PathVariable UUID id, @PathVariable UUID variantId, @Valid @RequestBody VariantReplaceRequest request) {
         return VariantResponse.from(
                 variantService.replace(currentUser.id(), id, variantId, request.details()), imageUrls);
+    }
+
+    @ApiResponse(responseCode = "200", description = "The updated Option")
+    @ApiResponse(
+            responseCode = "400",
+            description = "VALIDATION_FAILED, also for a value id that is not the Option's",
+            content = @Content)
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
+    @ApiResponse(
+            responseCode = "409",
+            description = "CATALOG_OPTION_VALUE_IN_USE: a Variant uses a value the request leaves out",
+            content = @Content)
+    @PutMapping("/{id}/options/{optionId}")
+    OptionResponse replaceOption(
+            @PathVariable UUID id, @PathVariable UUID optionId, @Valid @RequestBody OptionEditRequest request) {
+        return OptionResponse.from(
+                optionService.replace(currentUser.id(), id, optionId, request.name(), request.edits()));
+    }
+
+    @ApiResponse(responseCode = "204", description = "The Option and its values are deleted")
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
+    @ApiResponse(
+            responseCode = "409",
+            description = "CATALOG_OPTIONS_LOCKED: the Product already has a Variant",
+            content = @Content)
+    @DeleteMapping("/{id}/options/{optionId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteOption(@PathVariable UUID id, @PathVariable UUID optionId) {
+        optionService.delete(currentUser.id(), id, optionId);
+    }
+
+    @ApiResponse(responseCode = "204", description = "The Variant and its Stock are deleted")
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
+    @ApiResponse(
+            responseCode = "409",
+            description = "CATALOG_VARIANT_PUBLISHED: the Product has been published",
+            content = @Content)
+    @DeleteMapping("/{id}/variants/{variantId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteVariant(@PathVariable UUID id, @PathVariable UUID variantId) {
+        variantService.delete(currentUser.id(), id, variantId);
     }
 }

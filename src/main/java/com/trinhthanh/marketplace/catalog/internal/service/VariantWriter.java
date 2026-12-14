@@ -88,6 +88,19 @@ class VariantWriter {
         return view(variant, details.onHand());
     }
 
+    @Transactional
+    void delete(UserId caller, UUID productId, UUID variantId) {
+        Product product = locks.lock(caller, productId);
+        Variant variant =
+                variants.findByIdAndProductId(variantId, product.getId()).orElseThrow(ProductLocks::notFound);
+        if (product.getFirstPublishedAt() != null) {
+            throw new DomainException(CatalogErrorCode.CATALOG_VARIANT_PUBLISHED);
+        }
+        variants.delete(variant);
+        inventory.delete(variant.getId());
+        log.info("Variant {} deleted from Product {}", variant.getId(), product.getId());
+    }
+
     private static VariantView view(Variant variant, int onHand) {
         return new VariantView(
                 variant.getId(),

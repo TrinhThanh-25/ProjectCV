@@ -41,6 +41,11 @@ public class VariantService {
         }
     }
 
+    /** Deletes a Variant and its Stock, while its Product has never been published. */
+    public void delete(UserId caller, UUID productId, UUID variantId) {
+        writer.delete(caller, productId, variantId);
+    }
+
     private static Optional<DomainException> answer(DataIntegrityViolationException ex) {
         for (Throwable t = ex; t != null; t = t.getCause()) {
             if (t instanceof ConstraintViolationException c) {

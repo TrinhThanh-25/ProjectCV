@@ -35,6 +35,11 @@ public class ProductOptionValue {
         this.position = position;
     }
 
+    void edit(String value, int position) {
+        this.value = value;
+        this.position = position;
+    }
+
     @Override
     public boolean equals(Object other) {
         return this == other || (other instanceof ProductOptionValue that && id != null && id.equals(that.id));

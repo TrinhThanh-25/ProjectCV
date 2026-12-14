@@ -888,6 +888,76 @@ paths:
           description: "CATALOG_LIMIT_EXCEEDED: the Product already has 3 Options"
       tags:
       - product-controller
+  /api/v1/seller/products/{id}/options/{optionId}:
+    delete:
+      operationId: deleteOption
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: optionId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: The Option and its values are deleted
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: "CATALOG_OPTIONS_LOCKED: the Product already has a Variant"
+      tags:
+      - product-controller
+    put:
+      operationId: replaceOption
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: optionId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OptionEditRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OptionResponse"
+          description: The updated Option
+        "400":
+          description: "VALIDATION_FAILED, also for a value id that is not the Option's"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: "CATALOG_OPTION_VALUE_IN_USE: a Variant uses a value the request\
+            \ leaves out"
+      tags:
+      - product-controller
   /api/v1/seller/products/{id}/publish:
     post:
       operationId: publish
@@ -954,6 +1024,34 @@ paths:
       tags:
       - product-controller
   /api/v1/seller/products/{id}/variants/{variantId}:
+    delete:
+      operationId: deleteVariant
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: variantId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: The Variant and its Stock are deleted
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: "CATALOG_VARIANT_PUBLISHED: the Product has been published"
+      tags:
+      - product-controller
     put:
       operationId: replaceVariant
       parameters:
@@ -1427,6 +1525,22 @@ components:
             $ref: "#/components/schemas/ProductSummaryResponse"
         page:
           $ref: "#/components/schemas/PageInfo"
+    OptionEditRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 30
+          minLength: 0
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/Value"
+          maxItems: 20
+          minItems: 1
+      required:
+      - name
+      - values
     OptionRequest:
       type: object
       properties:
@@ -1500,9 +1614,11 @@ components:
           - CATALOG_COMBINATION_TAKEN
           - CATALOG_LIMIT_EXCEEDED
           - CATALOG_OPTIONS_LOCKED
+          - CATALOG_OPTION_VALUE_IN_USE
           - CATALOG_PRODUCT_NOT_FOUND
           - CATALOG_PRODUCT_NOT_PUBLISHABLE
           - CATALOG_SKU_TAKEN
+          - CATALOG_VARIANT_PUBLISHED
           - CONCURRENT_MODIFICATION
           - IDEMPOTENCY_KEY_REUSED
           - IDEMPOTENCY_REQUEST_IN_PROGRESS
@@ -1842,6 +1958,18 @@ components:
           type: string
         sm:
           type: string
+    Value:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        value:
+          type: string
+          maxLength: 50
+          minLength: 0
+      required:
+      - value
     ValueResponse:
       type: object
       properties:

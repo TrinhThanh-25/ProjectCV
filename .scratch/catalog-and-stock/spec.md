@@ -135,7 +135,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 ## Implementation Decisions
 
 ### Modules and edges
-- **`catalog`** is a new module. It owns Categories, Products, Product Images, Options, Option values, Variants and prices, and serves `GET /api/v1/categories` (`web.buyer`, where architecture.md puts public endpoints; the first public read) and `/api/v1/seller/products/**` (`web.seller`). It allows `shared`, `media::api`, `identity::api` (`CurrentUserApi`, how every module reads the caller), `identity::id`, `shop::api`, `shop::id` and `inventory::api` (ADR-0016, ADR-0037).
+- **`catalog`** is a new module. It owns Categories, Products, Product Images, Options, Option values, Variants and prices, and serves `GET /api/v1/categories` (`web.buyer`, where architecture.md puts public endpoints; the first public read) and `/api/v1/seller/products/**` (`web.seller`). It allows `shared`, `media::api`, `identity::api` (`CurrentUserApi`, how every module reads the caller), `identity::id`, `shop::api`, `shop::id`, `inventory::api` (ADR-0016, ADR-0037) and `platform::exception` (the 400 for an Option value that is not the Option's).
 - **`inventory`** is a new module. It owns Stock, serves no endpoint and depends only on `shared`. Its `InventoryApi` (`inventory::api`) takes plain Variant `UUID`s, since `inventory` can't see `catalog`'s types:
   - `create(UUID variantId, int onHand)`: inserts `available = onHand, reserved = 0`.
   - `setOnHand(UUID variantId, int onHand)`: the conditional UPDATE in the NFRs, throwing `INVENTORY_ON_HAND_BELOW_RESERVED`.
