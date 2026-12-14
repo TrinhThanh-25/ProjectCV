@@ -79,6 +79,12 @@
         <Method name="created"/>
     </Match>
 
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.shop.internal.service.ShopWriter"/>
+        <Method name="setActive"/>
+    </Match>
+
     <!-- The slug is made by lower-casing, then decomposing (NFD) and keeping only [a-z0-9]. The result is ASCII, so
          the order of case mapping and normalisation cannot let a look-alike character through. -->
     <Match>

@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -53,5 +54,35 @@ class ShopController {
     @GetMapping
     ShopResponse get() {
         return ShopResponse.from(queries.ownedBy(currentUser.id()), imageUrls);
+    }
+
+    @ApiResponse(responseCode = "200", description = "The updated Shop")
+    @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND", content = @Content)
+    @ApiResponse(responseCode = "409", description = "SHOP_NAME_TAKEN", content = @Content)
+    @ApiResponse(responseCode = "422", description = "MEDIA_IMAGE_NOT_USABLE", content = @Content)
+    @PutMapping
+    ShopResponse replace(@Valid @RequestBody ShopRequest request) {
+        return ShopResponse.from(shops.replace(currentUser.id(), request.details()), imageUrls);
+    }
+
+    @ApiResponse(responseCode = "200", description = "The Shop, now INACTIVE")
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND", content = @Content)
+    @PostMapping("/deactivate")
+    ShopResponse deactivate() {
+        return ShopResponse.from(shops.setActive(currentUser.id(), false), imageUrls);
+    }
+
+    @ApiResponse(responseCode = "200", description = "The Shop, now ACTIVE")
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND", content = @Content)
+    @PostMapping("/reactivate")
+    ShopResponse reactivate() {
+        return ShopResponse.from(shops.setActive(currentUser.id(), true), imageUrls);
     }
 }

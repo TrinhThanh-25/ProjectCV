@@ -45,6 +45,23 @@ public class ShopService {
         }
     }
 
+    /** Replaces the caller's profile. The only unique index a rename can hit is the name's. */
+    public ShopView replace(UserId owner, ShopDetails details) {
+        try {
+            return ShopView.from(writer.replace(owner, details));
+        } catch (DataIntegrityViolationException ex) {
+            if (violated(ex, "uk_shops_lower_name")) {
+                throw new DomainException(ShopErrorCode.SHOP_NAME_TAKEN);
+            }
+            throw ex;
+        }
+    }
+
+    /** Shop deactivation ({@code false}) or reactivation ({@code true}). */
+    public ShopView setActive(UserId owner, boolean active) {
+        return ShopView.from(writer.setActive(owner, active));
+    }
+
     private ShopView created(UserId owner, ShopDetails details) {
         ShopView view = ShopView.from(writer.insert(owner, details));
         log.info("Shop {} created for owner {}", view.id(), owner.value());

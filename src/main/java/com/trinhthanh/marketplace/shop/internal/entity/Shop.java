@@ -106,6 +106,25 @@ public class Shop {
         return new Shop(ownerId, name, slug, description, addressLine, logoImageId, bannerImageId);
     }
 
+    /** Replaces the profile. The slug stays. */
+    public void replaceProfile(
+            String name,
+            @Nullable String description,
+            String addressLine,
+            @Nullable UUID logoImageId,
+            @Nullable UUID bannerImageId) {
+        this.name = name;
+        this.description = description;
+        this.addressLine = addressLine;
+        this.logoImageId = logoImageId;
+        this.bannerImageId = bannerImageId;
+    }
+
+    /** Shop deactivation and reactivation: allowed from either state, so no guard. */
+    public void setActive(boolean active) {
+        this.status = active ? "ACTIVE" : "INACTIVE";
+    }
+
     @Override
     public boolean equals(Object other) {
         return this == other || (other instanceof Shop that && id != null && id.equals(that.id));

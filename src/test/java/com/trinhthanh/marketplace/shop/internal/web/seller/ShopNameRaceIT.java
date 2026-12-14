@@ -59,4 +59,40 @@ class ShopNameRaceIT {
         assertThat(jdbc.queryForObject("select count(*) from shops", Integer.class))
                 .isEqualTo(1);
     }
+
+    @Test
+    @DisplayName("Concurrent renames to one name give exactly one 200 and the rest 409 SHOP_NAME_TAKEN")
+    void concurrentRenames() throws Exception {
+        // given
+        List<Tokens> sellers = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            Tokens seller = SellerSupport.registerSeller(mvc, db, AuthSupport.newEmail());
+            assertThat(SellerSupport.createShop(mvc, seller, "Before " + i)).isEqualTo(201);
+            sellers.add(seller);
+        }
+
+        // when
+        List<String> results = RaceSupport.raceAll(sellers.stream()
+                .<java.util.concurrent.Callable<String>>map(seller -> () -> {
+                    var response = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                                            "/api/v1/seller/shop")
+                                    .header(org.springframework.http.HttpHeaders.AUTHORIZATION, seller.bearer())
+                                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                                    .content("""
+                                            {"name":"Target","addressLine":"%s"}""".formatted(SellerSupport.ADDRESS)))
+                            .andReturn()
+                            .getResponse();
+                    return response.getStatus() == 200
+                            ? "200"
+                            : response.getStatus() + " "
+                                    + response.getContentAsString().replaceAll(".*\"code\":\"(\\w+)\".*", "$1");
+                })
+                .toList());
+
+        // then
+        assertThat(results.stream().filter("200"::equals)).hasSize(1);
+        assertThat(results.stream().filter("409 SHOP_NAME_TAKEN"::equals)).hasSize(4);
+        assertThat(jdbc.queryForObject("select count(*) from shops where lower(name) = 'target'", Integer.class))
+                .isEqualTo(1);
+    }
 }

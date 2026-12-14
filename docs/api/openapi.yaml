@@ -327,7 +327,7 @@ paths:
       tags:
       - address-controller
     get:
-      operationId: get
+      operationId: get_1
       parameters:
       - in: path
         name: id
@@ -639,7 +639,7 @@ paths:
       - session-controller
   /api/v1/seller/shop:
     get:
-      operationId: get_1
+      operationId: get
       responses:
         "200":
           content:
@@ -680,6 +680,71 @@ paths:
           description: SHOP_ALREADY_EXISTS or SHOP_NAME_TAKEN
         "422":
           description: MEDIA_IMAGE_NOT_USABLE
+      tags:
+      - shop-controller
+    put:
+      operationId: replace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShopRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShopResponse"
+          description: The updated Shop
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+        "409":
+          description: SHOP_NAME_TAKEN
+        "422":
+          description: MEDIA_IMAGE_NOT_USABLE
+      tags:
+      - shop-controller
+  /api/v1/seller/shop/deactivate:
+    post:
+      operationId: deactivate
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShopResponse"
+          description: "The Shop, now INACTIVE"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+      tags:
+      - shop-controller
+  /api/v1/seller/shop/reactivate:
+    post:
+      operationId: reactivate
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShopResponse"
+          description: "The Shop, now ACTIVE"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
       tags:
       - shop-controller
 components:
