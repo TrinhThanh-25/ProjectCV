@@ -10,6 +10,7 @@ import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
 import com.trinhthanh.marketplace.shop.api.ShopApi;
 import java.util.HashSet;
+import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,12 +27,19 @@ public class ProductService {
     private final CategoryRepository categories;
     private final ShopApi shops;
     private final MediaApi media;
+    private final ProductViews views;
 
-    ProductService(ProductRepository products, CategoryRepository categories, ShopApi shops, MediaApi media) {
+    ProductService(
+            ProductRepository products,
+            CategoryRepository categories,
+            ShopApi shops,
+            MediaApi media,
+            ProductViews views) {
         this.products = products;
         this.categories = categories;
         this.shops = shops;
         this.media = media;
+        this.views = views;
     }
 
     /** Creates a {@code HIDDEN} Product in the caller's Shop. */
@@ -42,7 +50,7 @@ public class ProductService {
         Product product = products.saveAndFlush(Product.create(
                 shopId, details.name(), details.description(), details.categoryId(), details.imageIds()));
         log.info("Product {} created in Shop {}", product.getId(), shopId);
-        return ProductView.from(product);
+        return ProductView.from(product, List.of(), List.of());
     }
 
     /** Replaces the Product's name, description, Category and Images. */
@@ -55,7 +63,7 @@ public class ProductService {
                         CatalogErrorCode.CATALOG_PRODUCT_NOT_FOUND.description()));
         requireUsable(caller, details);
         product.replace(details.name(), details.description(), details.categoryId(), details.imageIds());
-        return ProductView.from(products.saveAndFlush(product));
+        return views.of(products.saveAndFlush(product));
     }
 
     /** The Category must exist and be a leaf, and every Image a confirmed one of the caller's. */

@@ -323,4 +323,45 @@ class SellerProductIT {
         // then
         assertThat(forMany).isEqualTo(forNone);
     }
+
+    @Test
+    @DisplayName("Reading a Product runs the same number of queries whatever its number of Options and Variants")
+    void detailRunsConstantQueriesWithVariants() throws Exception {
+        // given
+        Tokens seller = seller();
+        UUID none = SellerSupport.createProduct(mvc, seller, "None");
+        UUID many = SellerSupport.createProduct(mvc, seller, "Many");
+        List<UUID> colour = com.trinhthanh.marketplace.testsupport.CatalogSupport.valueIds(
+                com.trinhthanh.marketplace.testsupport.CatalogSupport.createOption(
+                        mvc, seller, many, "Colour", "a", "b", "c", "d", "e"));
+        List<UUID> size = com.trinhthanh.marketplace.testsupport.CatalogSupport.valueIds(
+                com.trinhthanh.marketplace.testsupport.CatalogSupport.createOption(
+                        mvc, seller, many, "Size", "S", "M"));
+        int made = 0;
+        for (UUID c : colour) {
+            for (UUID s : size) {
+                mvc.perform(com.trinhthanh.marketplace.testsupport.CatalogSupport.variantRequest(
+                                seller,
+                                many,
+                                com.trinhthanh.marketplace.testsupport.CatalogSupport.variantBody(
+                                        List.of(c, s), "S" + made++, "1000", images.confirmedJpeg(seller), 3)))
+                        .andExpect(status().isCreated());
+            }
+        }
+        UUID simple = SellerSupport.createProduct(mvc, seller, "Simple");
+        com.trinhthanh.marketplace.testsupport.CatalogSupport.createSimpleVariant(mvc, seller, simple, "ONE", 1);
+
+        // when
+        int forNone = QueryCounter.count(() -> mvc.perform(read(seller, none)).andExpect(status().isOk()));
+        int forSimple =
+                QueryCounter.count(() -> mvc.perform(read(seller, simple)).andExpect(status().isOk()));
+        int forMany = QueryCounter.count(() -> mvc.perform(read(seller, many))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.variants.length()").value(10))
+                .andExpect(jsonPath("$.options.length()").value(2)));
+
+        // then
+        assertThat(forMany).isEqualTo(forSimple);
+        assertThat(forSimple).isGreaterThanOrEqualTo(forNone);
+    }
 }

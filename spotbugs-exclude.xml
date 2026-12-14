@@ -159,4 +159,12 @@
         <Class name="com.trinhthanh.marketplace.catalog.internal.service.ProductService"/>
         <Method name="create"/>
     </Match>
+
+    <!-- The logged values are the Product's, Option's and Variant's IDs (UUIDs: hex digits and hyphens only) and the
+         Product's. No text from the request reaches the log: names, SKUs and prices are never logged. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="~com\.trinhthanh\.marketplace\.catalog\.internal\.service\.(ProductOptionService|VariantWriter)"/>
+        <Method name="~create"/>
+    </Match>
 </FindBugsFilter>

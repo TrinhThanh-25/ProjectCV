@@ -18,7 +18,8 @@ PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005](../ad
 | `identity` | `users`, `user_roles`, `sessions`, `refresh_tokens`, `google_accounts`, `email_verification_codes`, `email_change_codes`, `password_reset_tokens` |
 | `user` | `addresses` |
 | `shop` | `shops` |
-| `catalog` | `categories`, `products`, `product_images` |
+| `catalog` | `categories`, `products`, `product_images`, `product_options`, `product_option_values`, `variants`, `variant_option_values` |
+| `inventory` | `stocks` |
 | `media` | `images` |
 | `notification` | `recipients` |
 | `platform` | `event_publication`, `shedlock` |
@@ -88,11 +89,11 @@ Approved cross-module cascades: `addresses.user_id → users (id) ON DELETE CASC
 - A complex dynamic query goes in a custom repository fragment (Criteria API or `JdbcClient`), not in a long derived method name. *(review)*
 - `spring.jpa.open-in-view=false`. *(config: `application.yml`)*
 - `hibernate.jdbc.batch_size=50`, with ordered inserts and updates. *(config: `application.yml`)*
+- **Money:** `numeric(19,2)` plus `currency char(3)`, VND only, with the `currency` column kept for future currencies. `Money` stays a pure value object in `shared`, persisted through one `@Embeddable` type, `MoneyColumns`, that converts to and from it; an entity names the columns with `@AttributeOverride`. *(review)*
+- **Variant options:** normalised `product_options`, `product_option_values` and `variant_option_values` tables. *(review)*
 
 ## Planned
 
 - **Expand/contract**, from the first production deploy: each migration stays compatible with the previous application version, so rolling back to the previous image is safe. Until then a migration MAY change a schema in one step.
-- **Money:** `numeric(19,2)` plus `currency char(3)`, VND only, with the `currency` column kept for future currencies. `Money` stays a pure value object in `shared`, persisted through one `@Embeddable` type that converts to and from it. Added with the first feature that needs it.
-- **Variant options:** normalised `options`, `option_values` and `variant_option_values` tables.
 - **Search:** PostgreSQL full-text search with `unaccent`, plus `pg_trgm` for fuzzy matching. No external search engine.
 - **Business statuses** used instead of deletion: user `ACTIVE`/`SUSPENDED`, product `ACTIVE`/`HIDDEN`/`ARCHIVED`, shop `ACTIVE`/`INACTIVE` (`SUSPENDED` is planned with the admin Shop suspension). Cart items and expired reservations are hard-deleted.

@@ -28,6 +28,15 @@ Rationale: [ADR-0008](../adr/0008-database-enforced-concurrency-control.md), [AD
 - A job that claims rows and then works on them one by one claims them with `FOR UPDATE SKIP LOCKED`. *(review)*
 - A job that does its work in one set-based statement needs no claim. *(review)*
 
+## Inventory
+
+- Stock is `stocks(variant_id, available, reserved)`, with `available >= 0` and `reserved >= 0` checked by the database. The Seller's On-hand quantity is `available + reserved`. *(config: `V2026_12_15_0000__create_stocks.sql`)*
+- Setting the On-hand quantity is one conditional UPDATE, and a row count of 0 means the quantity is below what Reservations hold (409 `INVENTORY_ON_HAND_BELOW_RESERVED`): *(auto: `StockSetRaceIT`)*
+  ```sql
+  UPDATE stocks SET available = :onHand - reserved WHERE variant_id = :v AND reserved <= :onHand
+  ```
+- `InventoryApi` writes join the caller's transaction and fail without one, so a refusal rolls the caller's changes back too. *(review)*
+
 ## Planned
 
 These apply when the module or setting exists. None does yet.
@@ -41,7 +50,6 @@ These apply when the module or setting exists. None does yet.
   ```
 - A multi-variant reservation updates rows in ascending variant-ID order, to avoid deadlocks.
 - Reservations are rows (`reservations(checkout_id, variant_id, qty, expires_at, status)`), released or committed by ID.
-- Invariant under test: stock is never oversold and `available` never goes negative.
 
 ### Vouchers
 

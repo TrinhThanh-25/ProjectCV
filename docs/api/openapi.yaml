@@ -851,6 +851,123 @@ paths:
           description: CATALOG_CATEGORY_NOT_USABLE or MEDIA_IMAGE_NOT_USABLE
       tags:
       - product-controller
+  /api/v1/seller/products/{id}/options:
+    post:
+      operationId: createOption
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OptionRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OptionResponse"
+          description: The created Option
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: "CATALOG_OPTIONS_LOCKED: the Product already has a Variant"
+        "422":
+          description: "CATALOG_LIMIT_EXCEEDED: the Product already has 3 Options"
+      tags:
+      - product-controller
+  /api/v1/seller/products/{id}/variants:
+    post:
+      operationId: createVariant
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VariantRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VariantResponse"
+          description: The created Variant
+        "400":
+          description: VALIDATION_FAILED or MALFORMED_REQUEST
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: CATALOG_SKU_TAKEN or CATALOG_COMBINATION_TAKEN
+        "422":
+          description: "CATALOG_COMBINATION_INVALID, CATALOG_LIMIT_EXCEEDED or MEDIA_IMAGE_NOT_USABLE"
+      tags:
+      - product-controller
+  /api/v1/seller/products/{id}/variants/{variantId}:
+    put:
+      operationId: replaceVariant
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: variantId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VariantReplaceRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VariantResponse"
+          description: The updated Variant
+        "400":
+          description: VALIDATION_FAILED or MALFORMED_REQUEST
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: CATALOG_SKU_TAKEN or INVENTORY_ON_HAND_BELOW_RESERVED
+        "422":
+          description: MEDIA_IMAGE_NOT_USABLE
+      tags:
+      - product-controller
   /api/v1/seller/shop:
     get:
       operationId: get
@@ -1229,6 +1346,32 @@ components:
             - BUYER
             - SELLER
             - ADMIN
+    Money:
+      type: object
+      properties:
+        amount:
+          type: number
+        currency:
+          type: object
+          properties:
+            currencyCode:
+              type: string
+            defaultFractionDigits:
+              type: integer
+              format: int32
+            displayName:
+              type: string
+            numericCode:
+              type: integer
+              format: int32
+            numericCodeAsString:
+              type: string
+            symbol:
+              type: string
+        negative:
+          type: boolean
+        zero:
+          type: boolean
     OffsetPageAdminShopResponse:
       type: object
       properties:
@@ -1256,6 +1399,36 @@ components:
             $ref: "#/components/schemas/ProductSummaryResponse"
         page:
           $ref: "#/components/schemas/PageInfo"
+    OptionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 30
+          minLength: 0
+        values:
+          type: array
+          items:
+            type: string
+            maxLength: 50
+            minLength: 0
+          maxItems: 20
+          minItems: 1
+      required:
+      - name
+      - values
+    OptionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValueResponse"
     PageInfo:
       type: object
       properties:
@@ -1294,7 +1467,12 @@ components:
           - ACCESS_DENIED
           - AUTHENTICATION_REQUIRED
           - CATALOG_CATEGORY_NOT_USABLE
+          - CATALOG_COMBINATION_INVALID
+          - CATALOG_COMBINATION_TAKEN
+          - CATALOG_LIMIT_EXCEEDED
+          - CATALOG_OPTIONS_LOCKED
           - CATALOG_PRODUCT_NOT_FOUND
+          - CATALOG_SKU_TAKEN
           - CONCURRENT_MODIFICATION
           - IDEMPOTENCY_KEY_REUSED
           - IDEMPOTENCY_REQUEST_IN_PROGRESS
@@ -1318,6 +1496,7 @@ components:
           - IDENTITY_VERIFICATION_CODE_EXPIRED
           - IDENTITY_VERIFICATION_CODE_INVALID
           - INTERNAL_ERROR
+          - INVENTORY_ON_HAND_BELOW_RESERVED
           - MALFORMED_REQUEST
           - MEDIA_IMAGE_NOT_FOUND
           - MEDIA_IMAGE_NOT_UPLOADED
@@ -1394,7 +1573,8 @@ components:
           type: string
         options:
           type: array
-          items: {}
+          items:
+            $ref: "#/components/schemas/OptionResponse"
         status:
           type: string
         updatedAt:
@@ -1402,7 +1582,8 @@ components:
           format: date-time
         variants:
           type: array
-          items: {}
+          items:
+            $ref: "#/components/schemas/VariantResponse"
     ProductRequest:
       type: object
       properties:
@@ -1630,6 +1811,81 @@ components:
         md:
           type: string
         sm:
+          type: string
+    ValueResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        value:
+          type: string
+    VariantReplaceRequest:
+      type: object
+      properties:
+        imageId:
+          type: string
+          format: uuid
+        onHand:
+          type: integer
+          format: int32
+          maximum: 1000000
+          minimum: 0
+        price:
+          $ref: "#/components/schemas/Money"
+        sku:
+          type: string
+          maxLength: 64
+          minLength: 0
+      required:
+      - onHand
+      - price
+      - sku
+    VariantRequest:
+      type: object
+      properties:
+        imageId:
+          type: string
+          format: uuid
+        onHand:
+          type: integer
+          format: int32
+          maximum: 1000000
+          minimum: 0
+        optionValueIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        price:
+          $ref: "#/components/schemas/Money"
+        sku:
+          type: string
+          maxLength: 64
+          minLength: 0
+      required:
+      - optionValueIds
+      - price
+      - sku
+    VariantResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        onHand:
+          type: integer
+          format: int32
+        optionValueIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        price:
+          $ref: "#/components/schemas/Money"
+        sku:
           type: string
     VerifyEmailRequest:
       type: object

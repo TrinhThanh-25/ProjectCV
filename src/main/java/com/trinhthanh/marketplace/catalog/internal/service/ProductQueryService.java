@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.catalog.internal.service;
 import com.trinhthanh.marketplace.catalog.exception.CatalogErrorCode;
 import com.trinhthanh.marketplace.catalog.internal.entity.Product;
 import com.trinhthanh.marketplace.catalog.internal.repository.ProductRepository;
+import com.trinhthanh.marketplace.catalog.internal.repository.VariantRepository;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
 import com.trinhthanh.marketplace.shared.paging.OffsetPage;
@@ -24,17 +25,21 @@ public class ProductQueryService {
 
     private final ProductRepository products;
     private final ShopApi shops;
+    private final ProductViews views;
+    private final VariantRepository variants;
 
-    ProductQueryService(ProductRepository products, ShopApi shops) {
+    ProductQueryService(ProductRepository products, ShopApi shops, ProductViews views, VariantRepository variants) {
         this.products = products;
         this.shops = shops;
+        this.views = views;
+        this.variants = variants;
     }
 
     @Transactional(readOnly = true)
     public ProductView get(UserId caller, UUID productId) {
         UUID shopId = shops.sellerShop(caller).id().value();
         return products.findByIdAndShopId(productId, shopId)
-                .map(ProductView::from)
+                .map(views::of)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         CatalogErrorCode.CATALOG_PRODUCT_NOT_FOUND,
                         CatalogErrorCode.CATALOG_PRODUCT_NOT_FOUND.description()));
@@ -52,9 +57,14 @@ public class ProductQueryService {
                         page.size(),
                         Sort.by(direction, "createdAt").and(Sort.by(direction, "id"))));
         Map<UUID, UUID> firstImages = new HashMap<>();
+        Map<UUID, Integer> variantCounts = new HashMap<>();
         if (found.hasContent()) {
-            for (Object[] row : products.firstImages(found.map(Product::getId).getContent())) {
+            List<UUID> ids = found.map(Product::getId).getContent();
+            for (Object[] row : products.firstImages(ids)) {
                 firstImages.put((UUID) row[0], (UUID) row[1]);
+            }
+            for (Object[] row : variants.countsByProduct(ids)) {
+                variantCounts.put((UUID) row[0], ((Number) row[1]).intValue());
             }
         }
         List<ProductSummary> content = found.stream()
@@ -63,7 +73,7 @@ public class ProductQueryService {
                         p.getName(),
                         p.getStatus().name(),
                         firstImages.get(p.getId()),
-                        0,
+                        variantCounts.getOrDefault(p.getId(), 0),
                         p.getCreatedAt(),
                         p.getFirstPublishedAt()))
                 .toList();

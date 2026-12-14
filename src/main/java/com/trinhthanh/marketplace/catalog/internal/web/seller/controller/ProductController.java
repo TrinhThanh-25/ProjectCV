@@ -1,11 +1,18 @@
 package com.trinhthanh.marketplace.catalog.internal.web.seller.controller;
 
+import com.trinhthanh.marketplace.catalog.internal.service.ProductOptionService;
 import com.trinhthanh.marketplace.catalog.internal.service.ProductQueryService;
 import com.trinhthanh.marketplace.catalog.internal.service.ProductService;
+import com.trinhthanh.marketplace.catalog.internal.service.VariantService;
+import com.trinhthanh.marketplace.catalog.internal.web.seller.request.OptionRequest;
 import com.trinhthanh.marketplace.catalog.internal.web.seller.request.ProductListParams;
 import com.trinhthanh.marketplace.catalog.internal.web.seller.request.ProductRequest;
+import com.trinhthanh.marketplace.catalog.internal.web.seller.request.VariantReplaceRequest;
+import com.trinhthanh.marketplace.catalog.internal.web.seller.request.VariantRequest;
+import com.trinhthanh.marketplace.catalog.internal.web.seller.response.OptionResponse;
 import com.trinhthanh.marketplace.catalog.internal.web.seller.response.ProductDetailResponse;
 import com.trinhthanh.marketplace.catalog.internal.web.seller.response.ProductSummaryResponse;
+import com.trinhthanh.marketplace.catalog.internal.web.seller.response.VariantResponse;
 import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.shared.paging.OffsetPage;
@@ -32,12 +39,21 @@ class ProductController {
 
     private final ProductService products;
     private final ProductQueryService queries;
+    private final ProductOptionService optionService;
+    private final VariantService variantService;
     private final CurrentUserApi currentUser;
     private final ImageUrls imageUrls;
 
     ProductController(
-            ProductService products, ProductQueryService queries, CurrentUserApi currentUser, ImageUrls imageUrls) {
+            ProductService products,
+            ProductQueryService queries,
+            ProductOptionService optionService,
+            VariantService variantService,
+            CurrentUserApi currentUser,
+            ImageUrls imageUrls) {
         this.products = products;
+        this.optionService = optionService;
+        this.variantService = variantService;
         this.queries = queries;
         this.currentUser = currentUser;
         this.imageUrls = imageUrls;
@@ -91,5 +107,60 @@ class ProductController {
     @PutMapping("/{id}")
     ProductDetailResponse replace(@PathVariable UUID id, @Valid @RequestBody ProductRequest request) {
         return ProductDetailResponse.from(products.replace(currentUser.id(), id, request.details()), imageUrls);
+    }
+
+    @ApiResponse(responseCode = "201", description = "The created Option")
+    @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
+    @ApiResponse(
+            responseCode = "409",
+            description = "CATALOG_OPTIONS_LOCKED: the Product already has a Variant",
+            content = @Content)
+    @ApiResponse(
+            responseCode = "422",
+            description = "CATALOG_LIMIT_EXCEEDED: the Product already has 3 Options",
+            content = @Content)
+    @PostMapping("/{id}/options")
+    @ResponseStatus(HttpStatus.CREATED)
+    OptionResponse createOption(@PathVariable UUID id, @Valid @RequestBody OptionRequest request) {
+        return OptionResponse.from(optionService.create(currentUser.id(), id, request.name(), request.values()));
+    }
+
+    @ApiResponse(responseCode = "201", description = "The created Variant")
+    @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED or MALFORMED_REQUEST", content = @Content)
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
+    @ApiResponse(
+            responseCode = "409",
+            description = "CATALOG_SKU_TAKEN or CATALOG_COMBINATION_TAKEN",
+            content = @Content)
+    @ApiResponse(
+            responseCode = "422",
+            description = "CATALOG_COMBINATION_INVALID, CATALOG_LIMIT_EXCEEDED or MEDIA_IMAGE_NOT_USABLE",
+            content = @Content)
+    @PostMapping("/{id}/variants")
+    @ResponseStatus(HttpStatus.CREATED)
+    VariantResponse createVariant(@PathVariable UUID id, @Valid @RequestBody VariantRequest request) {
+        return VariantResponse.from(variantService.create(currentUser.id(), id, request.details()), imageUrls);
+    }
+
+    @ApiResponse(responseCode = "200", description = "The updated Variant")
+    @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED or MALFORMED_REQUEST", content = @Content)
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
+    @ApiResponse(
+            responseCode = "409",
+            description = "CATALOG_SKU_TAKEN or INVENTORY_ON_HAND_BELOW_RESERVED",
+            content = @Content)
+    @ApiResponse(responseCode = "422", description = "MEDIA_IMAGE_NOT_USABLE", content = @Content)
+    @PutMapping("/{id}/variants/{variantId}")
+    VariantResponse replaceVariant(
+            @PathVariable UUID id, @PathVariable UUID variantId, @Valid @RequestBody VariantReplaceRequest request) {
+        return VariantResponse.from(
+                variantService.replace(currentUser.id(), id, variantId, request.details()), imageUrls);
     }
 }
