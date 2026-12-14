@@ -33,11 +33,13 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Shop** | A Seller's storefront on the platform, owned by that one Seller (its owner). Owns Products. An Admin may put it under Shop suspension. There is no approval step. A Shop is visible to buyers only while it is active and has at least one active Product; visibility is not a status. | Store, vendor, shop member |
 | **Shop deactivation** | A Seller pausing their own Shop: hidden from Buyers and unable to sell until the Seller reactivates it. Distinct from Shop suspension, which only an Admin can lift. | Shop closure, shop suspension (when the Seller did it) |
 | **Shop suspension** | An Admin hiding a Shop from Buyers and blocking its selling. It has no effect on the owner's account, and an Admin can lift it. | Suspension (alone, which is for a User), shop ban, shop closure |
-| **Category** | A node in the platform-wide category tree. Each Product belongs to one. | |
-| **Product** | A sellable item listed by one Shop. | |
-| **Variant** | A purchasable combination of option values of a Product (e.g. red / M). Stock and price are per Variant. | SKU (as an entity name) |
+| **Category** | A node in the platform-wide category tree. Each Product belongs to one leaf Category. | |
+| **Product** | A sellable item listed by one Shop. It is `HIDDEN` until its Seller publishes it, `ACTIVE` while listed, and `ARCHIVED` once retired for good. A Product never published is simply hidden. | Draft (as a status), listing |
+| **Publishing** | A Seller making a Product `ACTIVE`. The first time sets its first publication time. | Listing, going live |
+| **Variant** | A purchasable combination of option values of a Product (e.g. red / M). Stock and price are per Variant. It may have one Image of its own, apart from its Product's Images. | SKU (as an entity name) |
 | **Option / Option value** | A variant dimension (colour) and one of its values (red). | Attribute (for variant dimensions) |
-| **Stock** | Available and reserved quantity per Variant. | |
+| **Stock** | A Variant's available quantity (for sale) and reserved quantity (held by Reservations). | Inventory (for the quantity) |
+| **On-hand quantity** | How many units of a Variant the Seller has: available plus reserved. The Seller sets it, never available or reserved directly. | Stock level, inventory count |
 | **Reservation** | Stock held for a Checkout until it is paid, expired or released. | Hold, lock |
 | **Cart** | A buyer's pending items, shown grouped by Shop. | Basket |
 | **Checkout** | One buyer purchase. It holds the total Payment and any platform voucher, and splits into one Order per Shop. | Parent order, order group |
