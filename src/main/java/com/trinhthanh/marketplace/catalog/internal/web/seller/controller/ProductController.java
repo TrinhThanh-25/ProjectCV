@@ -84,7 +84,7 @@ class ProductController {
     @GetMapping
     OffsetPage<ProductSummaryResponse> list(
             @Valid @ParameterObject ProductListParams params, @ParameterObject OffsetPageRequest page) {
-        return queries.list(currentUser.id(), params.sort().endsWith("asc"), page)
+        return queries.list(currentUser.id(), params.sort().endsWith("asc"), params.status(), params.name(), page)
                 .map(summary -> ProductSummaryResponse.from(summary, imageUrls));
     }
 
@@ -122,6 +122,25 @@ class ProductController {
     @PostMapping("/{id}/publish")
     ProductDetailResponse publish(@PathVariable UUID id) {
         return ProductDetailResponse.from(products.publish(currentUser.id(), id), imageUrls);
+    }
+
+    @ApiResponse(responseCode = "200", description = "The Product, HIDDEN (unchanged if it already was)")
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
+    @ApiResponse(responseCode = "409", description = "CATALOG_PRODUCT_ARCHIVED", content = @Content)
+    @PostMapping("/{id}/hide")
+    ProductDetailResponse hide(@PathVariable UUID id) {
+        return ProductDetailResponse.from(products.hide(currentUser.id(), id), imageUrls);
+    }
+
+    @ApiResponse(responseCode = "200", description = "The Product, ARCHIVED for good (unchanged if it already was)")
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
+    @PostMapping("/{id}/archive")
+    ProductDetailResponse archive(@PathVariable UUID id) {
+        return ProductDetailResponse.from(products.archive(currentUser.id(), id), imageUrls);
     }
 
     @ApiResponse(responseCode = "201", description = "The created Option")

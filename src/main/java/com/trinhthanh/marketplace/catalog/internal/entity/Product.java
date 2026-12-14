@@ -115,6 +115,14 @@ public class Product {
         this.status = ProductStatus.ACTIVE;
     }
 
+    public void hide() {
+        this.status = ProductStatus.HIDDEN;
+    }
+
+    public void archive() {
+        this.status = ProductStatus.ARCHIVED;
+    }
+
     @Override
     public boolean equals(Object other) {
         return this == other || (other instanceof Product that && id != null && id.equals(that.id));

@@ -157,7 +157,7 @@
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
         <Class name="com.trinhthanh.marketplace.catalog.internal.service.ProductService"/>
-        <Method name="~create|publish"/>
+        <Method name="~create|publish|archive"/>
     </Match>
 
     <!-- The logged values are the Product's, Option's and Variant's IDs (UUIDs: hex digits and hyphens only) and the

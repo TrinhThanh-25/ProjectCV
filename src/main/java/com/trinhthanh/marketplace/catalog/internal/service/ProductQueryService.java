@@ -2,6 +2,7 @@ package com.trinhthanh.marketplace.catalog.internal.service;
 
 import com.trinhthanh.marketplace.catalog.exception.CatalogErrorCode;
 import com.trinhthanh.marketplace.catalog.internal.entity.Product;
+import com.trinhthanh.marketplace.catalog.internal.entity.enums.ProductStatus;
 import com.trinhthanh.marketplace.catalog.internal.repository.ProductRepository;
 import com.trinhthanh.marketplace.catalog.internal.repository.VariantRepository;
 import com.trinhthanh.marketplace.identity.id.UserId;
@@ -13,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -47,11 +49,14 @@ public class ProductQueryService {
 
     /** One page of the caller's Products by creation time, newest first unless {@code ascending}. */
     @Transactional(readOnly = true)
-    public OffsetPage<ProductSummary> list(UserId caller, boolean ascending, OffsetPageRequest page) {
+    public OffsetPage<ProductSummary> list(
+            UserId caller, boolean ascending, @Nullable String status, @Nullable String name, OffsetPageRequest page) {
         UUID shopId = shops.sellerShop(caller).id().value();
         Sort.Direction direction = ascending ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Page<Product> found = products.findByShopId(
+        Page<Product> found = products.search(
                 shopId,
+                status == null ? null : ProductStatus.valueOf(status),
+                name,
                 PageRequest.of(
                         page.page(),
                         page.size(),

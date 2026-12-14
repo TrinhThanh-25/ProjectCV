@@ -9,7 +9,6 @@ import com.trinhthanh.marketplace.catalog.internal.repository.VariantRepository;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.media.api.MediaApi;
 import com.trinhthanh.marketplace.shared.error.DomainException;
-import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
 import com.trinhthanh.marketplace.shop.api.ShopApi;
 import java.time.Clock;
 import java.util.HashSet;
@@ -32,6 +31,7 @@ public class ProductService {
     private final MediaApi media;
     private final ProductViews views;
     private final VariantRepository variants;
+    private final ProductLocks locks;
     private final Clock clock;
 
     ProductService(
@@ -41,6 +41,7 @@ public class ProductService {
             MediaApi media,
             ProductViews views,
             VariantRepository variants,
+            ProductLocks locks,
             Clock clock) {
         this.products = products;
         this.categories = categories;
@@ -48,6 +49,7 @@ public class ProductService {
         this.media = media;
         this.views = views;
         this.variants = variants;
+        this.locks = locks;
         this.clock = clock;
     }
 
@@ -66,10 +68,8 @@ public class ProductService {
     @Transactional
     public ProductView replace(UserId caller, UUID productId, ProductDetails details) {
         UUID shopId = shops.sellerShop(caller).id().value();
-        Product product = products.lockByIdAndShopId(productId, shopId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        CatalogErrorCode.CATALOG_PRODUCT_NOT_FOUND,
-                        CatalogErrorCode.CATALOG_PRODUCT_NOT_FOUND.description()));
+        Product product = ProductLocks.requireNotArchived(
+                products.lockByIdAndShopId(productId, shopId).orElseThrow(ProductLocks::notFound));
         if (product.getStatus() == ProductStatus.ACTIVE && details.imageIds().isEmpty()) {
             throw new DomainException(CatalogErrorCode.CATALOG_ACTIVE_PRODUCT_NEEDS_IMAGE);
         }
@@ -83,7 +83,8 @@ public class ProductService {
     public ProductView publish(UserId caller, UUID productId) {
         var shop = shops.sellerShop(caller);
         UUID shopId = shop.id().value();
-        Product product = products.lockByIdAndShopId(productId, shopId).orElseThrow(ProductLocks::notFound);
+        Product product = ProductLocks.requireNotArchived(
+                products.lockByIdAndShopId(productId, shopId).orElseThrow(ProductLocks::notFound));
         if (product.getStatus() == ProductStatus.ACTIVE) {
             return views.of(product);
         }
@@ -101,6 +102,29 @@ public class ProductService {
         fresh.activate();
         log.info("Product {} published in Shop {}", productId, shopId);
         return views.of(products.saveAndFlush(fresh));
+    }
+
+    /** Hides the Product. Already {@code HIDDEN} changes nothing; an archived one is refused. */
+    @Transactional
+    public ProductView hide(UserId caller, UUID productId) {
+        Product product = locks.lock(caller, productId);
+        if (product.getStatus() == ProductStatus.ACTIVE) {
+            product.hide();
+            products.saveAndFlush(product);
+        }
+        return views.of(product);
+    }
+
+    /** Archives the Product for good. Already {@code ARCHIVED} changes nothing. */
+    @Transactional
+    public ProductView archive(UserId caller, UUID productId) {
+        Product product = locks.lockAny(caller, productId);
+        if (product.getStatus() != ProductStatus.ARCHIVED) {
+            product.archive();
+            products.saveAndFlush(product);
+            log.info("Product {} archived in Shop {}", productId, product.getShopId());
+        }
+        return views.of(product);
     }
 
     private static DomainException notPublishable(String todo) {

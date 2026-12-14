@@ -118,6 +118,38 @@ class SellerProductListIT {
         assertThat(forMany).isEqualTo(forOne);
     }
 
+    @Test
+    @DisplayName("status and a case-insensitive part of the name filter the list")
+    void filtersByStatusAndName() throws Exception {
+        Tokens seller = seller();
+        UUID red = SellerSupport.createProduct(mvc, seller, "Red Shirt");
+        SellerSupport.createProduct(mvc, seller, "Blue SHIRT");
+        SellerSupport.createProduct(mvc, seller, "Hat");
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
+                        "/api/v1/seller/products/" + red + "/archive")
+                .header(HttpHeaders.AUTHORIZATION, seller.bearer()));
+
+        mvc.perform(list(seller, "?status=ARCHIVED"))
+                .andExpect(jsonPath("$.content[*].name").value(contains("Red Shirt")));
+        mvc.perform(list(seller, "?status=HIDDEN&name=shirt"))
+                .andExpect(jsonPath("$.content[*].name").value(contains("Blue SHIRT")));
+        mvc.perform(list(seller, "?name= shirt "))
+                .andExpect(jsonPath("$.page.totalElements").value(2));
+        mvc.perform(list(seller, "?status=ACTIVE"))
+                .andExpect(jsonPath("$.page.totalElements").value(0));
+        mvc.perform(list(seller, "?name=%"))
+                .andExpect(jsonPath("$.page.totalElements").value(0));
+    }
+
+    @Test
+    @DisplayName("An unknown status and a blank or over-long name are 400")
+    void unknownStatusIs400() throws Exception {
+        Tokens seller = seller();
+        mvc.perform(list(seller, "?status=DELETED")).andExpect(status().isBadRequest());
+        mvc.perform(list(seller, "?name=  ")).andExpect(status().isBadRequest());
+        mvc.perform(list(seller, "?name=" + "a".repeat(201))).andExpect(status().isBadRequest());
+    }
+
     private static MockHttpServletRequestBuilder post(Tokens caller, String body) {
         return org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/seller/products")
                 .header(HttpHeaders.AUTHORIZATION, caller.bearer())

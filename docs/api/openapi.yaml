@@ -737,6 +737,23 @@ paths:
           type: string
           pattern: "createdAt,(asc|desc)"
       - in: query
+        name: status
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: ACTIVE|HIDDEN|ARCHIVED
+      - in: query
+        name: name
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 1
+      - in: query
         name: page
         required: false
         schema:
@@ -849,6 +866,58 @@ paths:
           description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
         "422":
           description: "CATALOG_CATEGORY_NOT_USABLE, MEDIA_IMAGE_NOT_USABLE or CATALOG_ACTIVE_PRODUCT_NEEDS_IMAGE"
+      tags:
+      - product-controller
+  /api/v1/seller/products/{id}/archive:
+    post:
+      operationId: archive
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+          description: "The Product, ARCHIVED for good (unchanged if it already was)"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+      tags:
+      - product-controller
+  /api/v1/seller/products/{id}/hide:
+    post:
+      operationId: hide
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+          description: "The Product, HIDDEN (unchanged if it already was)"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: CATALOG_PRODUCT_ARCHIVED
       tags:
       - product-controller
   /api/v1/seller/products/{id}/options:
@@ -1615,6 +1684,7 @@ components:
           - CATALOG_LIMIT_EXCEEDED
           - CATALOG_OPTIONS_LOCKED
           - CATALOG_OPTION_VALUE_IN_USE
+          - CATALOG_PRODUCT_ARCHIVED
           - CATALOG_PRODUCT_NOT_FOUND
           - CATALOG_PRODUCT_NOT_PUBLISHABLE
           - CATALOG_SKU_TAKEN

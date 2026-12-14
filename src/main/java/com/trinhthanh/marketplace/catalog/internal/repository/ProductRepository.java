@@ -1,12 +1,14 @@
 package com.trinhthanh.marketplace.catalog.internal.repository;
 
 import com.trinhthanh.marketplace.catalog.internal.entity.Product;
+import com.trinhthanh.marketplace.catalog.internal.entity.enums.ProductStatus;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -33,7 +35,16 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @Query("update Product p set p.firstPublishedAt = :at where p.id = :id and p.firstPublishedAt is null")
     int stampFirstPublication(@Param("id") UUID id, @Param("at") Instant at);
 
-    Page<Product> findByShopId(UUID shopId, Pageable pageable);
+    /** The Shop's Products, optionally of one status and with a case-insensitive part of the name (no wildcards). */
+    @Query("""
+            select p from Product p where p.shopId = :shopId
+              and (:status is null or p.status = :status)
+              and (:name is null or locate(lower(cast(:name as string)), lower(p.name)) > 0)""")
+    Page<Product> search(
+            @Param("shopId") UUID shopId,
+            @Param("status") @Nullable ProductStatus status,
+            @Param("name") @Nullable String name,
+            Pageable pageable);
 
     /** Each listed Product's first Image, as {@code [productId, imageId]}: one query for the whole page. */
     @Query("select p.id, i from Product p join p.imageIds i where index(i) = 0 and p.id in :ids")

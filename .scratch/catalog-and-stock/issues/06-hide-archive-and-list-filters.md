@@ -8,13 +8,13 @@
 
 Spec: [Catalog and stock](../spec.md) (Product rules, API contract)
 
-- [ ] `CatalogErrorCode` adds `CATALOG_PRODUCT_ARCHIVED` (409).
-- [ ] `POST /{id}/hide` (from `ACTIVE`) and `POST /{id}/archive` (from `HIDDEN` or `ACTIVE`), under the Product row lock, each returning 200 with the detail. Repeating the current status: 200, unchanged. Re-publishing a hidden Product keeps `first_published_at`.
-- [ ] Every write to an `ARCHIVED` Product returns 409 `CATALOG_PRODUCT_ARCHIVED`: `PUT /{id}`, `publish`, `hide`, every Option and Variant write, and setting on-hand. Reads still work. One check after the Product row lock covers them all.
-- [ ] Archiving logs the Product ID and Shop ID at INFO.
-- [ ] The list gains `status` (exact `ACTIVE`/`HIDDEN`/`ARCHIVED`, else 400) and `name` (case-insensitive part match, 1–200 characters after trimming).
-- [ ] No change to `shop`: a deactivated Shop already reaches `catalog` as `SellerShop.active = false`, and its deactivation touches no Product.
-- [ ] The committed OpenAPI spec is regenerated.
+- [x] `CatalogErrorCode` adds `CATALOG_PRODUCT_ARCHIVED` (409).
+- [x] `POST /{id}/hide` (from `ACTIVE`) and `POST /{id}/archive` (from `HIDDEN` or `ACTIVE`), under the Product row lock, each returning 200 with the detail. Repeating the current status: 200, unchanged. Re-publishing a hidden Product keeps `first_published_at`.
+- [x] Every write to an `ARCHIVED` Product returns 409 `CATALOG_PRODUCT_ARCHIVED`: `PUT /{id}`, `publish`, `hide`, every Option and Variant write, and setting on-hand. Reads still work. One check after the Product row lock covers them all.
+- [x] Archiving logs the Product ID and Shop ID at INFO.
+- [x] The list gains `status` (exact `ACTIVE`/`HIDDEN`/`ARCHIVED`, else 400) and `name` (case-insensitive part match, 1–200 characters after trimming).
+- [x] No change to `shop`: a deactivated Shop already reaches `catalog` as `SellerShop.active = false`, and its deactivation touches no Product.
+- [x] The committed OpenAPI spec is regenerated.
 
 **Contended writes:** none (status actions are unguarded sets under the Product row lock; the archived check runs after the lock)
 
