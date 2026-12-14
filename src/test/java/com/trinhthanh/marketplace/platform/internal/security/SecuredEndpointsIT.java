@@ -32,14 +32,15 @@ class SecuredEndpointsIT {
 
     private static final String OWN_PACKAGE = "com.trinhthanh.marketplace.";
 
-    /** The public endpoints: {@code AuthSecurityConfiguration} makes exactly these permitAll. */
+    /** The public endpoints: {@code AuthSecurityConfiguration} and the {@code apiFilterChain} make exactly these permitAll. */
     private static final Set<String> PUBLIC = Set.of(
             "POST /api/v1/auth/register",
             "POST /api/v1/auth/login",
             "POST /api/v1/auth/google",
             "POST /api/v1/auth/refresh",
             "POST /api/v1/auth/password-reset/request",
-            "POST /api/v1/auth/password-reset");
+            "POST /api/v1/auth/password-reset",
+            "GET /api/v1/categories");
 
     private final MockMvc mvc;
     private final RequestMappingHandlerMapping mappings;

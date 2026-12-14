@@ -325,6 +325,20 @@ paths:
           description: OK
       tags:
       - auth-controller
+  /api/v1/categories:
+    get:
+      operationId: tree
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryResponse"
+          description: OK
+      tags:
+      - category-controller
   /api/v1/me:
     get:
       operationId: me
@@ -991,6 +1005,18 @@ components:
           format: uuid
       required:
       - imageId
+    CategoryResponse:
+      type: object
+      properties:
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryResponse"
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
     ChangePasswordRequest:
       type: object
       properties:

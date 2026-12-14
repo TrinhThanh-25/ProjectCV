@@ -80,6 +80,8 @@ class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ERROR)
                         .permitAll()
                         // Public catalog reads are added here, by the feature that brings them. Deny by default.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/categories")
+                        .permitAll()
                         // /api/v1/auth/** and the admin, seller and me audiences are answered by chains that the
                         // identity module contributes, in front of this one.
                         .anyRequest()

@@ -58,7 +58,7 @@ Rationale:
   - `/api/v1/admin/**` → `ADMIN`
   - `/api/v1/seller/**` → `SELLER`
   - `/api/v1/me/**` → authenticated
-  - `/api/v1/auth/**` and public reads → `permitAll`
+  - `/api/v1/auth/**` and public reads (`GET /api/v1/categories`) → `permitAll`
 - `@PreAuthorize` is used for role checks only. *(review)*
 - Ownership is enforced by query scoping (`findByIdAndUserId`). A resource that belongs to someone else returns 404, never 403. *(review: each endpoint has the test, e.g. `AddressDetailIT`)*
 - Every ownership rule has a negative test where another user gets 404. *(review)*
