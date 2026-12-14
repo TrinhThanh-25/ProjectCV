@@ -9,7 +9,7 @@
 Spec: [Catalog and stock](../spec.md) (Option and Variant rules, API contract)
 
 - [ ] `CatalogErrorCode` adds `CATALOG_OPTION_VALUE_IN_USE` (409) and `CATALOG_VARIANT_PUBLISHED` (409).
-- [ ] `PUT /{id}/options/{optionId}` `{ name, values: [{ id?, value }] }`: full replace under the Product row lock. A value with an `id` of this Option is kept and may be renamed, one without is added, and one left out is removed. An `id` that isn't this Option's is 400. Removing a value a Variant uses is 409 `CATALOG_OPTION_VALUE_IN_USE`, nothing changed. 1–20 values, unique ignoring case. Allowed with Variants. Returns 200 with the Option.
+- [ ] `PUT /{id}/options/{optionId}` `{ name, values: [{ id?, value }] }`: full replace under the Product row lock. A value with an `id` of this Option is kept and may be renamed, one without is added, and one left out is removed. An `id` that isn't this Option's is 400. Removing a value a Variant uses is 409 `CATALOG_OPTION_VALUE_IN_USE`, nothing changed. Name 1–30, each value 1–50, 1–20 values unique ignoring case, else 400 `VALIDATION_FAILED`. Allowed with Variants. Returns 200 with the Option.
 - [ ] `DELETE /{id}/options/{optionId}`: 204, or 409 `CATALOG_OPTIONS_LOCKED` once a Variant exists. Its values go with it.
 - [ ] `DELETE /{id}/variants/{variantId}`: under the Product row lock, 204 while `first_published_at` is null, deleting the Variant, its option links and its `stocks` row (`InventoryApi.delete`) in one transaction. Otherwise 409 `CATALOG_VARIANT_PUBLISHED`.
 - [ ] The committed OpenAPI spec is regenerated.
@@ -21,6 +21,7 @@ Spec: [Catalog and stock](../spec.md) (Option and Variant rules, API contract)
 | Story 28 | `ProductOptionEditIT.renamesOptionAndValuesAndAddsValue` (Variants keep their value IDs) |
 | Story 29 | `ProductOptionEditIT.removingUsedValueIs409`, `ProductOptionEditIT.removesUnusedValue` |
 | Story 30 | `ProductOptionEditIT.deletesOptionWithoutVariants`, `ProductOptionEditIT.deletingOptionWithVariantsIsLocked` |
+| NFR: limits at each boundary (Option `PUT`) | `ProductOptionEditIT.invalidInputIsRejectedAtEachBoundary` (same cases as ticket 03's Option test) |
 | Stories 31, 32 | `VariantDeleteIT.deletesVariantOfNeverPublishedProduct` (`stocks` row gone), `VariantDeleteIT.publishedVariantCannotBeDeleted` (publish, then hide) |
 | Story 10 (these endpoints) / Required test: ownership rule | `ProductOptionEditIT.otherShopsOptionIs404`, `VariantDeleteIT.otherShopsVariantIs404` |
 | NFR: value removal vs Variant create under concurrency | `OptionsLockRaceIT.removeValueRacesVariantCreate` (extended) |

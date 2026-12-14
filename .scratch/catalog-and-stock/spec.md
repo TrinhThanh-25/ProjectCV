@@ -93,9 +93,9 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 | 16 | P1 | A Variant missing a value, with two values of one Option, or with another Product's value: 422 `CATALOG_COMBINATION_INVALID`. A repeated combination: 409 `CATALOG_COMBINATION_TAKEN`. |
 | 17 | P1 | A SKU used on another Product of the same Shop, in another case: 409 `CATALOG_SKU_TAKEN`. The same SKU in another Seller's Shop: 201. |
 | 18 | P1 | After one Variant exists, `POST /{id}/options` returns 409 `CATALOG_OPTIONS_LOCKED`. |
-| 19 | P1 | A 4th Option, an Option of 21 values and a 101st Variant each return 422 `CATALOG_LIMIT_EXCEEDED`. |
-| 20 | P1 | `PUT /{id}/variants/{variantId}` with a new SKU, price and no Image: 200, and the detail shows them. |
-| 21 | P1 | `PUT /{id}/variants/{variantId}/stock` with `{ onHand: 12 }`: 200, and the detail shows 12. |
+| 19 | P1 | A 4th Option and a 101st Variant each return 422 `CATALOG_LIMIT_EXCEEDED`. An Option sent with 21 values returns 400 `VALIDATION_FAILED`: the value count is the shape of one request, like the 9-Image limit (review finding F-04, 2026-12-14). |
+| 20 | P1 | `PUT /{id}/variants/{variantId}` with a new SKU, price, no Image and the same `onHand`: 200, and the detail shows them. |
+| 21 | P1 | `PUT /{id}/variants/{variantId}` with its SKU, price and Image unchanged and `onHand: 12`: 200, and the detail shows 12. |
 | 22 | P1 | `onHand: -1` returns 400. With `reserved` set to 4 by SQL arrangement, `onHand: 3` returns 409 `INVENTORY_ON_HAND_BELOW_RESERVED` and `onHand: 4` returns 200 with `available` 0. |
 | 23, 26 | P1 | With a Variant and an Image, `POST /{id}/publish`: 200 with `status: ACTIVE` and `firstPublishedAt` equal to the test `Clock`'s instant. |
 | 24 | P1 | Publishing with no Variant, with no Image, and with the Shop deactivated each return 409 `CATALOG_PRODUCT_NOT_PUBLISHABLE`, with a `detail` that names the reason, and the status stays `HIDDEN`. |
@@ -119,7 +119,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 | Security | `GET /api/v1/categories` is public (`permitAll`). Every `/api/v1/seller/products/**` endpoint needs `SELLER`. | `SecuredEndpointsIT` (401, with the categories endpoint added to its public list), story 12 test (403). |
 | Security | The Seller's Shop is always resolved from the caller (security.md, "Seller shop ID"). A Product is loaded scoped to that Shop, so another Shop's Product, Option or Variant returns 404 `CATALOG_PRODUCT_NOT_FOUND`, never 403. | Story 10 test. |
 | Security | A refused Product or Variant Image returns one code, `MEDIA_IMAGE_NOT_USABLE`, whether it is unknown, another User's or `PENDING`. | Story 6 test, and the Variant case in ticket 03. |
-| Limits | Name: trimmed, 1–200. Description: trimmed, at most 5000, optional, blank stored as null. Images: 0–9 per Product, no repeats. Option name: trimmed, 1–30. Option value: trimmed, 1–50, unique within its Option ignoring case. Options: at most 3. Values: at most 20 per Option. Variants: at most 100 per Product. SKU: trimmed, 1–64. Price: VND, above 0, whole đồng, at most 17 integer digits (`Money`). On-hand: 0 to 1,000,000. List `size` defaults to 20, maximum 100. | API tests on each boundary. |
+| Limits | Name: trimmed, 1–200. Description: trimmed, at most 5000, optional, blank stored as null. Images: 0–9 per Product, no repeats. Option name: trimmed, 1–30. Option value: trimmed, 1–50, unique within its Option ignoring case. Options: at most 3. Values: at most 20 per Option. Variants: at most 100 per Product. SKU: trimmed, 1–64. Price: VND, above 0, whole đồng, at most 17 integer digits (`Money`). On-hand: 0 to 1,000,000. List `size` defaults to 20, maximum 100. A field over its limit returns 400 `VALIDATION_FAILED`, and a price with a fraction of a đồng returns 400 `MALFORMED_REQUEST` (`Money` refuses it while the body is read). The Option and Variant counts are state rules: 422 `CATALOG_LIMIT_EXCEEDED`. | API tests on each boundary: story 5's test for Product fields, `ProductVariantIT.invalidInputIsRejectedAtEachBoundary` and `ProductOptionIT.invalidInputIsRejectedAtEachBoundary` for the rest. |
 | Timing | none | |
 | Concurrency | Every write to a Product, its Images, Options or Variants, its status, and every stock write, first locks the Product row (`SELECT … FOR UPDATE`, scoped to the caller's Shop). That serialises the limits, the Options-locked, value-in-use, Variant-published and publish rules on one Product. | Race tests below. |
 | Concurrency | SKU uniqueness is decided by the unique index on `(shop_id, lower(sku))`. Concurrent creates of one SKU on different Products of one Shop give one 201 and the rest 409 `CATALOG_SKU_TAKEN`. | `VariantSkuRaceIT` (story 17). |
@@ -135,7 +135,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 ## Implementation Decisions
 
 ### Modules and edges
-- **`catalog`** is a new module. It owns Categories, Products, Product Images, Options, Option values, Variants and prices, and serves `GET /api/v1/categories` (`web.publics`, the first public read) and `/api/v1/seller/products/**` (`web.seller`). It allows `shared`, `media::api`, `identity::api` (`CurrentUserApi`), `identity::id`, `shop::api`, `shop::id` and `inventory::api` (ADR-0016, ADR-0037).
+- **`catalog`** is a new module. It owns Categories, Products, Product Images, Options, Option values, Variants and prices, and serves `GET /api/v1/categories` (`web.buyer`, where architecture.md puts public endpoints; the first public read) and `/api/v1/seller/products/**` (`web.seller`). It allows `shared`, `media::api`, `identity::api` (`CurrentUserApi`, how every module reads the caller), `identity::id`, `shop::api`, `shop::id` and `inventory::api` (ADR-0016, ADR-0037).
 - **`inventory`** is a new module. It owns Stock, serves no endpoint and depends only on `shared`. Its `InventoryApi` (`inventory::api`) takes plain Variant `UUID`s, since `inventory` can't see `catalog`'s types:
   - `create(UUID variantId, int onHand)`: inserts `available = onHand, reserved = 0`.
   - `setOnHand(UUID variantId, int onHand)`: the conditional UPDATE in the NFRs, throwing `INVENTORY_ON_HAND_BELOW_RESERVED`.
@@ -163,8 +163,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 - `PUT /{id}/options/{optionId}` `{ name, values: [{ id?, value }] }` is a full replace: a value with an `id` keeps it and may rename it, one without adds it, and an existing value left out is removed. Removing a value a Variant uses is `CATALOG_OPTION_VALUE_IN_USE`. Allowed with Variants, since it never changes the set of Options.
 - `DELETE /{id}/options/{optionId}`: 204, refused with `CATALOG_OPTIONS_LOCKED` once a Variant exists.
 - `POST /{id}/variants` `{ optionValueIds: [uuid], sku, price, imageId?, onHand? }`: exactly one value of each of the Product's Options, else `CATALOG_COMBINATION_INVALID`. With no Options, `optionValueIds` is empty. `onHand` defaults to 0. The Variant and its `stocks` row are created in one transaction (`InventoryApi.create`). `imageId` is checked with `MediaApi.requireUsable` and is independent of the Product's Images.
-- `PUT /{id}/variants/{variantId}` `{ sku, price, imageId? }`: full replace. The combination never changes: a different combination is a new Variant.
-- `PUT /{id}/variants/{variantId}/stock` `{ onHand }`: 200 with the Variant.
+- `PUT /{id}/variants/{variantId}` `{ sku, price, imageId?, onHand }`: full replace, `onHand` required. The combination never changes: a different combination is a new Variant. The Variant row and `InventoryApi.setOnHand` run in one transaction, so a refused On-hand leaves the SKU, price and Image unchanged too. There is no separate stock endpoint: api.md allows one level of nesting (review finding F-02, option (a), 2026-12-14).
 - `DELETE /{id}/variants/{variantId}`: 204 while `first_published_at` is null, else `CATALOG_VARIANT_PUBLISHED`.
 - **Combination key:** each Variant stores `combination_key`, its option value IDs sorted and joined with `,` (empty for a Product with no Options). The unique index `(product_id, combination_key)` makes each combination unique, and makes a second Variant of a Product with no Options a `CATALOG_COMBINATION_TAKEN`.
 - **SKU:** unique per Shop ignoring case, archived Products included. A SKU stays taken after its Product is archived.
@@ -175,7 +174,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 
 ### Schema
 `catalog` migration folder (one Flyway history):
-- `categories`: `id uuid` PK, `parent_id uuid NULL` FK to `categories`, `name varchar(100) NOT NULL`, `position int NOT NULL`, unique `(parent_id, name)`. Reference data: no auditing columns and no `version`.
+- `categories`: `id uuid` PK, `parent_id uuid NULL` FK to `categories`, `name varchar(100) NOT NULL`, `position int NOT NULL`, unique `(parent_id, name)` `NULLS NOT DISTINCT`, so two roots can't share a name either. Reference data: no auditing columns and no `version`.
 - `products`: `id uuid` PK, `shop_id uuid NOT NULL` FK to `shops`, `category_id uuid NOT NULL` FK to `categories`, `name varchar(200) NOT NULL`, `description varchar(5000) NULL`, `status varchar(20) NOT NULL` with `CHECK (status IN ('ACTIVE','HIDDEN','ARCHIVED'))`, `first_published_at timestamptz NULL`, auditing columns and `version`. Index `(shop_id, created_at DESC)` for the seller list.
 - `product_images`: `product_id` FK `ON DELETE CASCADE`, `image_id uuid NOT NULL` (no FK, as `users.avatar_image_id`), `position int NOT NULL`, PK `(product_id, position)`, unique `(product_id, image_id)`.
 - `product_options`: `id`, `product_id` FK, `name varchar(30)`, `position`, unique `(product_id, lower(name))`.
@@ -202,8 +201,7 @@ All new tables join persistence.md's table ownership map and `TableOwnershipTest
 | `PUT /api/v1/seller/products/{id}/options/{optionId}` | catalog | `{ name, values: [{ id?, value }] }` | 200 option | 400, 404, 409 `CATALOG_OPTION_VALUE_IN_USE`, 409 archived, 422 limit |
 | `DELETE /api/v1/seller/products/{id}/options/{optionId}` | catalog | — | 204 | 404, 409 `CATALOG_OPTIONS_LOCKED`, 409 archived |
 | `POST /api/v1/seller/products/{id}/variants` | catalog | `{ optionValueIds, sku, price, imageId?, onHand? }` | 201 variant | 400, 404, 409 `CATALOG_SKU_TAKEN`, 409 `CATALOG_COMBINATION_TAKEN`, 409 archived, 422 `CATALOG_COMBINATION_INVALID`, 422 limit, 422 image |
-| `PUT /api/v1/seller/products/{id}/variants/{variantId}` | catalog | `{ sku, price, imageId? }` | 200 variant | 400, 404, 409 SKU, 409 archived, 422 image |
-| `PUT /api/v1/seller/products/{id}/variants/{variantId}/stock` | catalog | `{ onHand }` | 200 variant | 400, 404, 409 `INVENTORY_ON_HAND_BELOW_RESERVED`, 409 archived |
+| `PUT /api/v1/seller/products/{id}/variants/{variantId}` | catalog | `{ sku, price, imageId?, onHand }` | 200 variant | 400, 404, 409 SKU, 409 `INVENTORY_ON_HAND_BELOW_RESERVED`, 409 archived, 422 image |
 | `DELETE /api/v1/seller/products/{id}/variants/{variantId}` | catalog | — | 204 | 404, 409 `CATALOG_VARIANT_PUBLISHED`, 409 archived |
 
 - **Detail:** `{ id, name, description, categoryId, status, images: [ImageResponse], options: [option], variants: [variant], firstPublishedAt, createdAt, updatedAt }`.
@@ -215,7 +213,7 @@ All new tables join persistence.md's table ownership map and `TableOwnershipTest
 - **`CatalogErrorCode`** (new): `CATALOG_PRODUCT_NOT_FOUND` (404), `CATALOG_CATEGORY_NOT_USABLE` (422), `CATALOG_PRODUCT_ARCHIVED` (409), `CATALOG_PRODUCT_NOT_PUBLISHABLE` (409), `CATALOG_ACTIVE_PRODUCT_NEEDS_IMAGE` (422), `CATALOG_SKU_TAKEN` (409), `CATALOG_COMBINATION_TAKEN` (409), `CATALOG_COMBINATION_INVALID` (422), `CATALOG_OPTIONS_LOCKED` (409), `CATALOG_OPTION_VALUE_IN_USE` (409), `CATALOG_VARIANT_PUBLISHED` (409), `CATALOG_LIMIT_EXCEEDED` (422).
 - **`InventoryErrorCode`** (new): `INVENTORY_ON_HAND_BELOW_RESERVED` (409).
 - Reused: `SHOP_NOT_FOUND` (thrown by `ShopApi`), `MEDIA_IMAGE_NOT_USABLE`, `VALIDATION_FAILED`.
-- The API security chain gains the `permitAll` matcher for `GET /api/v1/categories`, and security.md's public-read line names it.
+- `platform`'s catch-all `apiFilterChain`, where its own comment says public catalog reads go, gains a `permitAll` matcher for `GET /api/v1/categories`, and security.md's public-read line names it. `SecuredEndpointsIT`'s comment that only `AuthSecurityConfiguration` makes endpoints public is corrected.
 - The committed OpenAPI spec is regenerated in each ticket that changes the API.
 
 ### Configuration
@@ -261,6 +259,7 @@ No unit-test seam: the rules sit behind the Product row lock and are cheapest to
 | `If-Match` on edits | Rejected: last-write-wins under the Product row lock (Q16). |
 | Reusing an archived Product's SKU | Rejected for now: one plain unique index; revisit if Sellers ask. |
 | Admin Product moderation | Not designed. |
+| A Product slug | `storefront-browse`, with the public product page (api.md planned slug addressing). |
 | Shop suspension's effect on Products | The planned Shop suspension: `SellerShop.active` already treats it as not active. |
 
 ## Issues
@@ -274,9 +273,9 @@ Tickets are in `issues/`, cut so that every P1 story comes before any P2 story. 
 | [03](issues/03-options-variants-and-stock.md) | Options, Variants and Stock (`inventory` is born) | 02 | 13–22 | SKU, combination, limits, Options lock, on-hand (`VariantSkuRaceIT`, `VariantLimitRaceIT`, `OptionsLockRaceIT`, `StockSetRaceIT`) |
 | [04](issues/04-publish-products.md) | Publish Products | 03 | 23–27 | first publication (`PublishRaceIT`) |
 | [05](issues/05-edit-options-and-delete-variants.md) | Edit Options and delete Variants | 04 | 28–32 | value in use, Variant published (under the Product lock: `OptionsLockRaceIT` and `PublishRaceIT`, extended) |
-| [06](issues/06-hide-archive-and-list-filters.md) | Hide, archive, list filters and Shop status | 04 | 33–39 | none (status actions are unguarded sets under the Product lock) |
+| [06](issues/06-hide-archive-and-list-filters.md) | Hide, archive, list filters and Shop status | 04, 05 | 33–39 | none (status actions are unguarded sets under the Product lock) |
 
-05 and 06 both depend only on 04, but they edit the same Product service and controller, so they run one after the other: 05, then 06.
+06 depends on 05: its archived-Product test covers 05's Option and Variant writes, and both edit the same Product service and controller.
 
 ## Further Notes
 

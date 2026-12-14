@@ -2,7 +2,7 @@
 
 **What to build:** a Seller hides a published Product and publishes it again later, or archives one for good, after which it can be read but never changed. The Seller filters their list by status and searches it by name. While their Shop is deactivated they keep building Products but can't publish, and deactivating the Shop leaves their Products' statuses alone. Covers stories 33–39 (P2).
 
-**Blocked by:** 04 (hide and archive act on published Products). Run after 05: both edit the Product service and controller.
+**Blocked by:** 04 (hide and archive act on published Products), 05 (the archived test covers 05's Option and Variant writes, and both edit the Product service and controller)
 
 **Status:** ready-for-agent
 
