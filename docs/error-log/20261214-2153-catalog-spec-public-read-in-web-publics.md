@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** catalog / catalog-and-stock
 - **Found by:** ticket-review of `.scratch/catalog-and-stock` on `feat/catalog-and-stock`
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `685249e` docs(catalog): apply the catalog-and-stock ticket review fixes
 
 ## What
 `.scratch/catalog-and-stock/spec.md:138` places `GET /api/v1/categories` in `web.publics`. architecture.md:72 says signed-out and public endpoints go in `web.buyer`, and :63 lists only `web.buyer`, `web.seller` and `web.admin`. `ArchitectureRulesTest.webClassesLiveInTheirFolder` would reject the package.

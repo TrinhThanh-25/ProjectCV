@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** catalog / catalog-and-stock
 - **Found by:** ticket-review of `.scratch/catalog-and-stock` on `feat/catalog-and-stock`
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `685249e` docs(catalog): apply the catalog-and-stock ticket review fixes
 
 ## What
 `.scratch/catalog-and-stock/spec.md:96` (story 19's test) expects an Option of 21 values to return 422 `CATALOG_LIMIT_EXCEEDED`. Ticket 03 line 15 lists "1–20 values, unique ignoring case (else 400)", which reads as 400 `VALIDATION_FAILED`, and a `@Size` on the request would give exactly that. Ticket 05's Option `PUT` gives no code for it.

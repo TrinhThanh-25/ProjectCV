@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** catalog / catalog-and-stock ticket 03
 - **Found by:** ticket-review of `.scratch/catalog-and-stock` on `feat/catalog-and-stock`
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `685249e` docs(catalog): apply the catalog-and-stock ticket review fixes
 
 ## What
 The spec's Limits NFR (`.scratch/catalog-and-stock/spec.md`, Non-Functional Requirements) says each limit has an API test on each boundary: SKU 1–64, price above 0 in whole đồng, Option name 1–30, Option value 1–50, On-hand 0 to 1,000,000. Ticket 03's requirements → tests table tests only a negative On-hand and the count limits. No test checks a blank or 65-character SKU, a price of 0 or with a fraction, a 31-character Option name, a 51-character value or an On-hand of 1,000,001.

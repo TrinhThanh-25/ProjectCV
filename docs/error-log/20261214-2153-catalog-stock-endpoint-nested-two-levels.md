@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** catalog / catalog-and-stock
 - **Found by:** ticket-review of `.scratch/catalog-and-stock` on `feat/catalog-and-stock`
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `685249e` docs(catalog): apply the catalog-and-stock ticket review fixes
 
 ## What
 `.scratch/catalog-and-stock/spec.md:167` and :206, and ticket 03 line 18, define `PUT /api/v1/seller/products/{id}/variants/{variantId}/stock`. api.md:15 allows nesting one level deep, for owned sub-resources (`/products/{id}/variants`). `/stock` under a Variant is a second level, and no ADR records the deviation.
