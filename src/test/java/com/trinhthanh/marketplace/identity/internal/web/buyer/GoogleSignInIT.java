@@ -402,23 +402,6 @@ class GoogleSignInIT {
 
     @Test
     @DisplayName(
-            "A suspended Google User is refused as at login: 403 IDENTITY_ACCOUNT_SUSPENDED, and no Session is opened")
-    void suspendedUserIsRefused() throws Exception {
-        // given
-        TestGoogleIdToken.Builder token = TestGoogleIdToken.token();
-        signIn(token, true);
-        db.suspend(token.email());
-        int sessionsBefore = db.sessionIds(token.email()).size();
-
-        // when / then
-        mvc.perform(google(token.build(), true))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("IDENTITY_ACCOUNT_SUSPENDED"));
-        assertThat(db.sessionIds(token.email())).hasSize(sessionsBefore);
-    }
-
-    @Test
-    @DisplayName(
             "A Google Session is in the sessions list with its user agent, and revoking it kills its refresh token")
     void googleSessionIsListedAndRevocable() throws Exception {
         // given

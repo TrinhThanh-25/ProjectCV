@@ -15,7 +15,7 @@ Rationale:
 - Claims: `sub` (User ID), `roles`, `sid` (the Session), `iss`, `iat`, `exp`. No email or other PII. *(auto: `JwtAccessTokenIssuerTest`)*
 - The decoder requires `iss` to equal the configured issuer under every profile, and refuses a token with none. The issuer is `marketplace.security.jwt.issuer`. It defaults to `marketplace` outside `prod`, and under `prod` the application does not start without it. *(auto: `KidJwtDecoderTest`, `JwtIssuerProfileTest`)*
 - The current Session is read from `sid`, because the refresh cookie never reaches logout, password change or the sessions list. *(review)*
-- Revocation is not checked per request: an access token, including a suspended User's, stays valid until it expires. This is an accepted risk. *(review)*
+- Revocation is not checked per request: an access token stays valid until it expires. This is an accepted risk. *(review)*
 
 ### Refresh token
 - Opaque and random, stored hashed. *(review)*
@@ -51,9 +51,8 @@ Rationale:
 
 - Roles are `BUYER`, `SELLER` and `ADMIN`, held by one `User` account. There is no separate seller account type. *(review)*
 - No API grants or removes `ADMIN`. *(review)*
-- An `ACTIVE` User whose verified email is listed in `marketplace.admin.bootstrap-emails` is granted `ADMIN` at startup, and when they complete Email verification or a Password reset. *(auto: `AdminBootstrapServiceIT`)*
+- A User whose verified email is listed in `marketplace.admin.bootstrap-emails` is granted `ADMIN` at startup, and when they complete Email verification or a Password reset. *(auto: `AdminBootstrapServiceIT`)*
 - Removing an email from the list keeps the role. An operator removes an Admin by hand: [docs/runbooks/admin.md](../runbooks/admin.md). *(review)*
-- An Admin can't be suspended, including by themselves (422 `IDENTITY_ADMIN_NOT_SUSPENDABLE`). *(auto: `AdminSuspensionIT`)*
 - `SecurityFilterChain` URL rules deny anything not matched. *(auto: `SecurityFilterChainIT`)*
   - `/api/v1/admin/**` → `ADMIN`
   - `/api/v1/seller/**` → `SELLER`

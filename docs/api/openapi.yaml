@@ -31,14 +31,6 @@ paths:
           - SELLER
           - ADMIN
       - in: query
-        name: status
-        required: false
-        schema:
-          type:
-          - string
-          - "null"
-          pattern: ACTIVE|SUSPENDED
-      - in: query
         name: emailVerified
         required: false
         schema:
@@ -88,42 +80,6 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/AdminUserDetailResponse"
-          description: OK
-      tags:
-      - admin-user-controller
-  /api/v1/admin/users/{id}/reinstate:
-    post:
-      operationId: reinstate
-      parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: string
-          format: uuid
-      responses:
-        "200":
-          description: OK
-      tags:
-      - admin-user-controller
-  /api/v1/admin/users/{id}/suspend:
-    post:
-      operationId: suspend
-      parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: string
-          format: uuid
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SuspendRequest"
-        required: true
-      responses:
-        "200":
           description: OK
       tags:
       - admin-user-controller
@@ -742,13 +698,6 @@ components:
             - BUYER
             - SELLER
             - ADMIN
-        status:
-          type: string
-        suspendedAt:
-          type: string
-          format: date-time
-        suspensionReason:
-          type: string
     AdminUserResponse:
       type: object
       properties:
@@ -772,8 +721,6 @@ components:
             - BUYER
             - SELLER
             - ADMIN
-        status:
-          type: string
     AvatarRequest:
       type: object
       properties:
@@ -918,9 +865,6 @@ components:
           - CONCURRENT_MODIFICATION
           - IDEMPOTENCY_KEY_REUSED
           - IDEMPOTENCY_REQUEST_IN_PROGRESS
-          - IDENTITY_ACCOUNT_SUSPENDED
-          - IDENTITY_ADMIN_NOT_SUSPENDABLE
-          - IDENTITY_ALREADY_SUSPENDED
           - IDENTITY_CURRENT_PASSWORD_INCORRECT
           - IDENTITY_EMAIL_ALREADY_VERIFIED
           - IDENTITY_EMAIL_NOT_VERIFIED
@@ -932,7 +876,6 @@ components:
           - IDENTITY_GOOGLE_UNAVAILABLE
           - IDENTITY_INVALID_CREDENTIALS
           - IDENTITY_LOGIN_LOCKED
-          - IDENTITY_NOT_SUSPENDED
           - IDENTITY_PASSWORD_NOT_SET
           - IDENTITY_REFRESH_TOKEN_INVALID
           - IDENTITY_RESET_TOKEN_INVALID
@@ -1075,15 +1018,6 @@ components:
       required:
       - currentPassword
       - newEmail
-    SuspendRequest:
-      type: object
-      properties:
-        reason:
-          type: string
-          maxLength: 500
-          minLength: 0
-      required:
-      - reason
     TokenResponse:
       type: object
       properties:

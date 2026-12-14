@@ -8,13 +8,7 @@ import java.util.UUID;
 
 /** One row of the Admin user list. */
 public record AdminUserResponse(
-        UUID id,
-        String email,
-        String displayName,
-        List<Role> roles,
-        String status,
-        boolean emailVerified,
-        Instant createdAt) {
+        UUID id, String email, String displayName, List<Role> roles, boolean emailVerified, Instant createdAt) {
 
     public AdminUserResponse {
         roles = List.copyOf(roles);
@@ -22,12 +16,6 @@ public record AdminUserResponse(
 
     public static AdminUserResponse from(AdminUserView view) {
         return new AdminUserResponse(
-                view.id(),
-                view.email(),
-                view.displayName(),
-                view.roles(),
-                view.status(),
-                view.emailVerified(),
-                view.createdAt());
+                view.id(), view.email(), view.displayName(), view.roles(), view.emailVerified(), view.createdAt());
     }
 }

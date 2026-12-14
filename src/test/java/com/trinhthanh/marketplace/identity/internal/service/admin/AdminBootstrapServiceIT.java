@@ -176,42 +176,4 @@ class AdminBootstrapServiceIT {
         // then
         assertThat(db.roles(email)).containsExactly("BUYER");
     }
-
-    @Test
-    @DisplayName("A suspended listed User who verifies their email is not granted ADMIN")
-    void suspendedIsSkippedOnVerify() throws Exception {
-        // given
-        String email = "bootstrap-suspended-verify@example.com";
-        Tokens signedIn = AuthSupport.register(mvc, email, true);
-        String code = mail.awaitTo(email).verificationCode();
-        db.suspend(email);
-
-        // when
-        mvc.perform(post("/api/v1/me/email-verification")
-                        .header(HttpHeaders.AUTHORIZATION, signedIn.bearer())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"code":"%s"}""".formatted(code)))
-                .andExpect(status().isNoContent());
-
-        // then
-        assertThat(db.emailVerified(email)).isTrue();
-        assertThat(db.roles(email)).containsExactly("BUYER");
-    }
-
-    @Test
-    @DisplayName("A suspended listed User is skipped")
-    void suspendedIsSkipped() throws Exception {
-        // given
-        String email = "bootstrap-suspended@example.com";
-        AuthSupport.register(mvc, email, true);
-        db.markEmailVerified(email);
-        db.suspend(email);
-
-        // when
-        bootstrap.grantAll();
-
-        // then
-        assertThat(db.roles(email)).containsExactly("BUYER");
-    }
 }

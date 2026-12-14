@@ -246,26 +246,6 @@ class GoogleLinkExistingUserIT {
     }
 
     @Test
-    @DisplayName("A suspended User matched by email is refused, and is neither linked nor changed")
-    void suspendedMatchedUserIsRefused() throws Exception {
-        // given
-        String email = AuthSupport.newEmail();
-        AuthSupport.register(mvc, email, true);
-        db.suspend(email);
-        TestGoogleIdToken.Builder token = TestGoogleIdToken.token().email(email);
-        int sessionsBefore = db.sessionIds(email).size();
-
-        // when / then
-        mvc.perform(google(token.build()))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("IDENTITY_ACCOUNT_SUSPENDED"));
-        assertThat(linkedAccounts(token.subject())).isZero();
-        assertThat(db.emailVerified(email)).isFalse();
-        assertThat(db.sessionIds(email)).hasSize(sessionsBefore);
-        assertThat(loginStatus(email, AuthSupport.PASSWORD)).isEqualTo(403);
-    }
-
-    @Test
     @DisplayName("Concurrent first sign-ins with one sub for an existing email give one link, and all succeed")
     void concurrentLinkingGivesOneLink() throws Exception {
         // given

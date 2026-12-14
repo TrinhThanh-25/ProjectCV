@@ -1,7 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.entity;
 
 import com.trinhthanh.marketplace.identity.api.Role;
-import com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -32,8 +31,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 /**
  * One account (CONTEXT.md: User). The email is stored trimmed and in lower case, and is unique. The password is kept
  * only as an Argon2id hash. The lockout columns change by atomic UPDATE statements in the repository, never by setters
- * on a loaded entity, so concurrent failed logins cannot undercount. The status and the Suspension fields change the
- * same way.
+ * on a loaded entity, so concurrent failed logins cannot undercount.
  */
 @Entity
 @Table(name = "users")
@@ -75,19 +73,9 @@ public class User {
     @Column(name = "locked_until")
     private @Nullable Instant lockedUntil;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private AccountStatus status = AccountStatus.ACTIVE;
-
-    /** Set once the User proves they own the email. It changes by an UPDATE in the repository, like the status. */
+    /** Set once the User proves they own the email. It changes by an UPDATE in the repository. */
     @Column(name = "email_verified_at")
     private @Nullable Instant emailVerifiedAt;
-
-    @Column(name = "suspended_at")
-    private @Nullable Instant suspendedAt;
-
-    @Column(name = "suspension_reason")
-    private @Nullable String suspensionReason;
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -136,10 +124,6 @@ public class User {
 
     public boolean isEmailVerified() {
         return emailVerifiedAt != null;
-    }
-
-    public boolean isSuspended() {
-        return status == AccountStatus.SUSPENDED;
     }
 
     public Set<Role> roles() {

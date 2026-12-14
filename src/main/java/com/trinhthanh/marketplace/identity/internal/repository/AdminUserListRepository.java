@@ -14,22 +14,14 @@ import org.jspecify.annotations.Nullable;
  */
 public interface AdminUserListRepository {
 
-    /** The filters of the list. {@code text} is already trimmed; {@code status} is an Account status name. */
+    /** The filters of the list. {@code text} is already trimmed. */
     record Filter(
             @Nullable String text,
             @Nullable Role role,
-            @Nullable String status,
             @Nullable Boolean emailVerified) {}
 
-    /** One row. {@code status} is the stored Account status name. */
-    record Row(
-            UUID id,
-            String email,
-            String displayName,
-            List<Role> roles,
-            String status,
-            boolean emailVerified,
-            Instant createdAt) {
+    /** One row. */
+    record Row(UUID id, String email, String displayName, List<Role> roles, boolean emailVerified, Instant createdAt) {
 
         public Row {
             roles = List.copyOf(roles);
@@ -39,8 +31,6 @@ public interface AdminUserListRepository {
     /** One User with what only the detail shows. {@code loginLockedUntil} is already null once the lock has run out. */
     record DetailRow(
             Row row,
-            @Nullable Instant suspendedAt,
-            @Nullable String suspensionReason,
             @Nullable Instant loginLockedUntil,
             @Nullable Instant lastActiveAt,
             @Nullable UUID avatarImageId) {}

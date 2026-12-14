@@ -2,7 +2,6 @@ package com.trinhthanh.marketplace.identity.internal.web.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -58,7 +57,7 @@ class AdminUserDetailIT {
     }
 
     @Test
-    @DisplayName("An ACTIVE User with no lockout shows the row fields, and null Suspension and lockout")
+    @DisplayName("A User with no lockout shows the row fields, no suspension fields and a null lockout")
     void activeUser() throws Exception {
         // given
         Tokens admin = admin();
@@ -72,60 +71,14 @@ class AdminUserDetailIT {
                 .andExpect(jsonPath("$.email").value(email))
                 .andExpect(jsonPath("$.displayName").isString())
                 .andExpect(jsonPath("$.roles[0]").value("BUYER"))
-                .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.emailVerified").value(false))
                 .andExpect(jsonPath("$.createdAt").isString())
-                .andExpect(jsonPath("$.suspendedAt").isEmpty())
-                .andExpect(jsonPath("$.suspensionReason").isEmpty())
+                .andExpect(jsonPath("$.status").doesNotExist())
+                .andExpect(jsonPath("$.suspendedAt").doesNotExist())
+                .andExpect(jsonPath("$.suspensionReason").doesNotExist())
                 .andExpect(jsonPath("$.loginLockedUntil").isEmpty())
                 .andExpect(jsonPath("$.lastActiveAt").value(TestInfrastructure.NOW.toString()))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
-    }
-
-    private void suspend(Tokens admin, String id) throws Exception {
-        mvc.perform(post("/api/v1/admin/users/" + id + "/suspend")
-                        .header(HttpHeaders.AUTHORIZATION, admin.bearer())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"reason\":\"Spam listings\"}"))
-                .andExpect(status().isNoContent());
-    }
-
-    @Test
-    @DisplayName("A suspended User shows the time and reason")
-    void suspensionIsShown() throws Exception {
-        // given
-        Tokens admin = admin();
-        String id = registered(AuthSupport.newEmail());
-
-        // when
-        suspend(admin, id);
-
-        // then
-        detail(admin, id)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("SUSPENDED"))
-                .andExpect(jsonPath("$.suspendedAt").value(TestInfrastructure.NOW.toString()))
-                .andExpect(jsonPath("$.suspensionReason").value("Spam listings"));
-    }
-
-    @Test
-    @DisplayName("After Reinstatement the time and reason are null again")
-    void reinstatementClearsTheSuspension() throws Exception {
-        // given
-        Tokens admin = admin();
-        String id = registered(AuthSupport.newEmail());
-        suspend(admin, id);
-
-        // when
-        mvc.perform(post("/api/v1/admin/users/" + id + "/reinstate").header(HttpHeaders.AUTHORIZATION, admin.bearer()))
-                .andExpect(status().isNoContent());
-
-        // then
-        detail(admin, id)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ACTIVE"))
-                .andExpect(jsonPath("$.suspendedAt").isEmpty())
-                .andExpect(jsonPath("$.suspensionReason").isEmpty());
     }
 
     @Test

@@ -1,7 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.repository;
 
 import com.trinhthanh.marketplace.identity.internal.entity.User;
-import com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Collection;
@@ -62,18 +61,14 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
             """)
     int resetFailedLogins(@Param("id") UUID id, @Param("now") Instant now);
 
-    /**
-     * Sets the password of an ACTIVE User. Zero rows means the User is suspended (or unknown): a Suspension that
-     * committed after the caller's check is seen here, and the row stays locked for the rest of the transaction, so
-     * one committing later waits (concurrency.md#conditional-updates).
-     */
+    /** Sets the password. The row stays locked for the rest of the transaction. Zero rows means the User is unknown. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update versioned User u
             set u.passwordHash = :hash, u.updatedAt = :now
-            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.ACTIVE
+            where u.id = :id
             """)
-    int updatePasswordHashIfActive(@Param("id") UUID id, @Param("hash") String hash, @Param("now") Instant now);
+    int updatePasswordHash(@Param("id") UUID id, @Param("hash") String hash, @Param("now") Instant now);
 
     /** Removes the password, so only a Password reset or Google can sign the User in. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
@@ -147,60 +142,14 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
     Optional<UUID> lockIfPasswordHashIs(@Param("id") UUID id, @Param("hash") String hash);
 
     /**
-     * Locks the User's row until the transaction ends, but only while the User is {@code ACTIVE}. Empty means the User
-     * is suspended, or was suspended by a transaction that committed while this one waited: Postgres re-checks the
-     * condition after the wait, so a Suspension is never missed (concurrency.md#conditional-updates). Call inside a
-     * transaction, before the write that must not happen to a suspended User.
-     */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            select u.id from User u
-            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.ACTIVE
-            """)
-    Optional<UUID> lockIfActive(@Param("id") UUID id);
-
-    /** {@link #lockIfActive}, and only while the password hash is still {@code hash}. */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            select u.id from User u
-            where u.id = :id and u.passwordHash = :hash
-              and u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.ACTIVE
-            """)
-    Optional<UUID> lockIfActiveWithPasswordHash(@Param("id") UUID id, @Param("hash") String hash);
-
-    boolean existsByIdAndStatus(UUID id, AccountStatus status);
-
-    /** Suspends an active User. Zero rows means the User is unknown or already suspended. */
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("""
-            update versioned User u
-            set u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.SUSPENDED,
-                u.suspendedAt = :now, u.suspensionReason = :reason, u.updatedAt = :now
-            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.ACTIVE
-            """)
-    int suspend(@Param("id") UUID id, @Param("reason") String reason, @Param("now") Instant now);
-
-    /** Reinstates a suspended User and clears the Suspension. It leaves the lockout alone. */
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("""
-            update versioned User u
-            set u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.ACTIVE,
-                u.suspendedAt = null, u.suspensionReason = null, u.updatedAt = :now
-            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.SUSPENDED
-            """)
-    int reinstate(@Param("id") UUID id, @Param("now") Instant now);
-
-    /**
-     * Grants {@code ADMIN} to every ACTIVE User with a verified email in {@code emails}. A repeat, or a parallel run,
-     * inserts nothing more. {@code emails} must not be empty and must be normalised. The share lock on the User row
-     * makes a grant and a suspend of the same User take turns, and an open suspend is re-checked once it commits, so
-     * no suspended User is ever made an Admin (error 0024).
+     * Grants {@code ADMIN} to every User with a verified email in {@code emails}. A repeat, or a parallel run,
+     * inserts nothing more. {@code emails} must not be empty and must be normalised.
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
             insert into user_roles (user_id, role)
             select u.id, 'ADMIN' from users u
-            where u.email in (:emails) and u.status = 'ACTIVE' and u.email_verified_at is not null
+            where u.email in (:emails) and u.email_verified_at is not null
             for share of u
             on conflict do nothing
             """, nativeQuery = true)
@@ -211,7 +160,7 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
     @Query(value = """
             insert into user_roles (user_id, role)
             select u.id, 'ADMIN' from users u
-            where u.id = :id and u.email in (:emails) and u.status = 'ACTIVE' and u.email_verified_at is not null
+            where u.id = :id and u.email in (:emails) and u.email_verified_at is not null
             for share of u
             on conflict do nothing
             """, nativeQuery = true)

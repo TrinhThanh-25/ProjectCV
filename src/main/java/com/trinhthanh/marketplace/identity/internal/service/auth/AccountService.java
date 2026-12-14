@@ -7,7 +7,6 @@ import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.id.SessionId;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
-import com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.service.session.IssuedTokens;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
@@ -66,19 +65,16 @@ public class AccountService {
     }
 
     /**
-     * A correct password: clears the failure count and opens a Session. The lock is taken only while the User is still
-     * active, so a Suspension that commits during the slow hash check cannot be followed by a new Session. {@code checkedHash} is the hash the password
+     * A correct password: clears the failure count and opens a Session. {@code checkedHash} is the hash the password
      * was checked against; if it is no longer the User's, the password was removed or replaced since, and the login is
      * refused as invalid credentials. The row lock keeps an unverified takeover from committing between the check and
      * the new Session, which its revocation would then miss.
      */
     @Transactional
     public IssuedTokens signIn(UserId userId, String checkedHash, Set<Role> roles, @Nullable String userAgent) {
-        if (users.lockIfActiveWithPasswordHash(userId.value(), checkedHash).isEmpty()) {
-            // Locked out by a Suspension that committed after the caller's check, or by a changed password.
-            throw users.existsByIdAndStatus(userId.value(), AccountStatus.SUSPENDED)
-                    ? new DomainException(IdentityErrorCode.IDENTITY_ACCOUNT_SUSPENDED)
-                    : AuthService.invalidCredentials();
+        if (users.lockIfPasswordHashIs(userId.value(), checkedHash).isEmpty()) {
+            // The password changed after the caller's check.
+            throw AuthService.invalidCredentials();
         }
         users.resetFailedLogins(userId.value(), clock.instant());
         return sessions.open(userId, roles, userAgent);
@@ -87,20 +83,16 @@ public class AccountService {
     /**
      * Sets the new password, clears the failure count and signs every other Session out. {@code checkedHash} is the
      * hash the current password was checked against; if it is no longer the User's, the current password the caller
-     * gave is not current any more, and nothing is written. The caller's Suspension check is only a fast path: the
-     * guard is in the UPDATE, and a refusal rolls all of it back.
+     * gave is not current any more, and nothing is written.
      *
-     * @throws DomainException {@code IDENTITY_CURRENT_PASSWORD_INCORRECT} if the password changed since it was checked,
-     *     or {@code IDENTITY_ACCOUNT_SUSPENDED} (403) if the User was suspended in the meantime
+     * @throws DomainException {@code IDENTITY_CURRENT_PASSWORD_INCORRECT} if the password changed since it was checked.
      */
     @Transactional
     public void changePassword(UserId userId, String checkedHash, String newPasswordHash, SessionId keep) {
         if (users.lockIfPasswordHashIs(userId.value(), checkedHash).isEmpty()) {
             throw new DomainException(IdentityErrorCode.IDENTITY_CURRENT_PASSWORD_INCORRECT);
         }
-        if (users.updatePasswordHashIfActive(userId.value(), newPasswordHash, clock.instant()) == 0) {
-            throw new DomainException(IdentityErrorCode.IDENTITY_ACCOUNT_SUSPENDED);
-        }
+        users.updatePasswordHash(userId.value(), newPasswordHash, clock.instant());
         users.resetFailedLogins(userId.value(), clock.instant());
         sessions.revokeAllExcept(userId, keep);
     }

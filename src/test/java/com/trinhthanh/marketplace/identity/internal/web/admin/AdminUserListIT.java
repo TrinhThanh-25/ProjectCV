@@ -110,28 +110,24 @@ class AdminUserListIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").isString())
                 .andExpect(jsonPath("$.content[0].roles[0]").value("BUYER"))
-                .andExpect(jsonPath("$.content[0].status").value("ACTIVE"))
+                .andExpect(jsonPath("$.content[0].status").doesNotExist())
                 .andExpect(jsonPath("$.content[0].emailVerified").value(false))
                 .andExpect(jsonPath("$.content[0].createdAt").isString())
                 .andExpect(jsonPath("$.content[0].displayName").isString())
                 .andExpect(jsonPath("$.content[0].passwordHash").doesNotExist());
     }
 
-    /** A plain User, a SELLER who is verified, a suspended User and a verified one, all under one marker. */
-    private record FilterUsers(String marker, String plain, String seller, String suspended, String verified) {}
+    /** A plain User, a SELLER who is verified and a verified one, all under one marker. */
+    private record FilterUsers(String marker, String plain, String seller, String verified) {}
 
     private FilterUsers filterUsers() throws Exception {
         String marker = marker();
         String plain = user(marker, "plain", "P");
         String seller = user(marker, "seller", "S");
-        String suspended = user(marker, "susp", "X");
         String verified = user(marker, "ver", "V");
         db.grantRole(seller, "SELLER");
-        jdbc.update(
-                "update users set status='SUSPENDED', suspended_at=now(), suspension_reason='r' where email=?",
-                suspended);
         jdbc.update("update users set email_verified_at=now() where email in (?, ?)", verified, seller);
-        return new FilterUsers(marker, plain, seller, suspended, verified);
+        return new FilterUsers(marker, plain, seller, verified);
     }
 
     @Test
@@ -149,19 +145,25 @@ class AdminUserListIT {
     }
 
     @Test
-    @DisplayName("status filters to the Users in it")
-    void filtersByStatus() throws Exception {
+    @DisplayName("A status parameter is ignored, and the suspend and reinstate routes are gone")
+    void suspensionEndpointsAreGone() throws Exception {
         // given
         Tokens admin = admin();
         FilterUsers users = filterUsers();
 
         // when
-        List<String> suspended = emails(admin, "q=" + users.marker() + "&status=SUSPENDED");
-        List<String> active = emails(admin, "q=" + users.marker() + "&status=ACTIVE");
+        List<String> withStatus = emails(admin, "q=" + users.marker() + "&status=SUSPENDED");
 
         // then
-        assertThat(suspended).containsExactly(users.suspended());
-        assertThat(active).containsExactlyInAnyOrder(users.plain(), users.seller(), users.verified());
+        assertThat(withStatus).containsExactlyInAnyOrder(users.plain(), users.seller(), users.verified());
+        for (String action : List.of("suspend", "reinstate")) {
+            mvc.perform(MockMvcRequestBuilders.post("/api/v1/admin/users/" + UUID.randomUUID() + "/" + action)
+                            .header(HttpHeaders.AUTHORIZATION, admin.bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"reason\":\"x\"}"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        }
     }
 
     @Test
@@ -177,7 +179,7 @@ class AdminUserListIT {
 
         // then
         assertThat(verified).containsExactlyInAnyOrder(users.seller(), users.verified());
-        assertThat(unverified).containsExactlyInAnyOrder(users.plain(), users.suspended());
+        assertThat(unverified).containsExactlyInAnyOrder(users.plain());
     }
 
     @Test
@@ -188,8 +190,8 @@ class AdminUserListIT {
         FilterUsers users = filterUsers();
 
         // when
-        List<String> match = emails(admin, "q=" + users.marker() + "&role=SELLER&status=ACTIVE&emailVerified=true");
-        List<String> none = emails(admin, "q=" + users.marker() + "&role=SELLER&status=SUSPENDED");
+        List<String> match = emails(admin, "q=" + users.marker() + "&role=SELLER&emailVerified=true");
+        List<String> none = emails(admin, "q=" + users.marker() + "&role=SELLER&emailVerified=false");
 
         // then
         assertThat(match).containsExactly(users.seller());
@@ -365,7 +367,6 @@ class AdminUserListIT {
                 "page=-1",
                 "q=   ",
                 "role=OWNER",
-                "status=BANNED",
                 "emailVerified=maybe"
             })
     @DisplayName("A bad sort, size, page, q or filter value is 400 VALIDATION_FAILED")

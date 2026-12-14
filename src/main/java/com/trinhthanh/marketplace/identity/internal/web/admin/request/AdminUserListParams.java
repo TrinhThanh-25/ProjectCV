@@ -13,8 +13,6 @@ public record AdminUserListParams(
         @Size(min = 1, max = 100) @Nullable String q,
         @Nullable Role role,
 
-        @Pattern(regexp = "ACTIVE|SUSPENDED", message = "must be ACTIVE or SUSPENDED") @Nullable String status,
-
         @Nullable Boolean emailVerified,
 
         @Pattern(

@@ -107,22 +107,6 @@ public final class IdentityDb {
         jdbc.update("update users set email_verified_at = now() where email = ?", email);
     }
 
-    /** Suspends the User directly, to arrange one without an Admin. */
-    public void suspend(String email) {
-        jdbc.update(
-                "update users set status = 'SUSPENDED', suspended_at = now(), suspension_reason = 'arranged'"
-                        + " where email = ?",
-                email);
-    }
-
-    /** Reinstates the User directly, the way an Admin's Reinstatement leaves the row. */
-    public void reinstate(String email) {
-        jdbc.update(
-                "update users set status = 'ACTIVE', suspended_at = null, suspension_reason = null"
-                        + " where email = ?",
-                email);
-    }
-
     public boolean emailVerified(String email) {
         Boolean verified = jdbc.queryForObject(
                 "select email_verified_at is not null from users where email = ?", Boolean.class, email);
@@ -220,10 +204,6 @@ public final class IdentityDb {
     public UUID resetTokenId(String email) {
         return jdbc.queryForObject(
                 "select id from password_reset_tokens where user_id = ?::uuid", UUID.class, userId(email));
-    }
-
-    public String accountStatus(String email) {
-        return jdbc.queryForObject("select status from users where email = ?", String.class, email);
     }
 
     /** Adds a user row directly, for tests of the cleanup job. Returns its ID. */

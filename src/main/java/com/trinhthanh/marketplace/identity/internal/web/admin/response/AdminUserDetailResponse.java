@@ -10,17 +10,14 @@ import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** One User for an Admin: the list row's fields, then the Suspension, the Login lockout and the last activity. */
+/** One User for an Admin: the list row's fields, then the Login lockout and the last activity. */
 public record AdminUserDetailResponse(
         UUID id,
         String email,
         String displayName,
         List<Role> roles,
-        String status,
         boolean emailVerified,
         Instant createdAt,
-        @Nullable Instant suspendedAt,
-        @Nullable String suspensionReason,
         @Nullable Instant loginLockedUntil,
         @Nullable Instant lastActiveAt,
         @Nullable ImageResponse avatar) {
@@ -37,11 +34,8 @@ public record AdminUserDetailResponse(
                 user.email(),
                 user.displayName(),
                 user.roles(),
-                user.status(),
                 user.emailVerified(),
                 user.createdAt(),
-                view.suspendedAt(),
-                view.suspensionReason(),
                 view.loginLockedUntil(),
                 view.lastActiveAt(),
                 imageUrls.ofNullable(view.avatarImageId()));

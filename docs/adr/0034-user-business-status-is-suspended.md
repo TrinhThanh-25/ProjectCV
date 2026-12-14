@@ -1,6 +1,6 @@
 # ADR-0034: A User's business status is `SUSPENDED`, not `DISABLED`
 
-- Status: Accepted
+- Status: Superseded by [User suspension removed until the admin features](draft-user-suspension-removed-until-the-admin-features.md)
 - Date: 2026-12-04
 
 ## Context

@@ -8,7 +8,6 @@ import com.trinhthanh.marketplace.identity.internal.entity.GoogleAccount;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
 import com.trinhthanh.marketplace.identity.internal.repository.GoogleAccountRepository;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
-import com.trinhthanh.marketplace.identity.internal.service.auth.AuthService;
 import com.trinhthanh.marketplace.identity.internal.service.session.IssuedTokens;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
 import com.trinhthanh.marketplace.shared.error.DomainException;
@@ -55,8 +54,6 @@ public class GoogleAccountService {
         Optional<GoogleAccount> linked = googleAccounts.findByGoogleSub(googleSub);
         if (linked.isPresent()) {
             User user = users.findWithRolesById(linked.get().getUserId()).orElseThrow();
-            AuthService.ensureNotSuspended(user);
-            AuthService.lockActive(users, user.getId());
             return sessions.open(new UserId(user.getId()), user.roles(), userAgent);
         }
         Optional<User> sameEmail = users.findByEmail(email);
@@ -76,15 +73,14 @@ public class GoogleAccountService {
      * email, the Google sign-in proves who owns the inbox, so whatever the first registrant set up is removed first:
      * the password, the Login lockout and every Session. All of it commits with the link, or none of it does.
      *
-     * <p>The User's row is locked first, and only while the User is active, so a password login, password change, Email verification or Password reset
+     * <p>The User's row is locked first, so a password login, password change, Email verification or Password reset
      * of the same User runs entirely before or after this. Whether the email was unverified is decided by the row
      * count of {@code markEmailVerified}, not by the User loaded earlier: an Email verification that committed in
      * between keeps the password (concurrency.md#conditional-updates).
      */
     private IssuedTokens linkExisting(User user, String googleSub, @Nullable String userAgent) {
-        AuthService.ensureNotSuspended(user);
         UUID id = user.getId();
-        AuthService.lockActive(users, id);
+        users.lockById(id);
         UserId userId = new UserId(id);
         Set<Role> roles = user.roles();
         Optional<GoogleAccount> existing = googleAccounts.findByUserId(id);

@@ -68,17 +68,7 @@ public class PasswordResetTokenService {
         if (user.isEmpty()) {
             return;
         }
-        if (user.get().isSuspended()) {
-            // A suspended User is treated like an unknown email: nothing is stored or sent, so a reset can't
-            // be used to get back in, and a link issued earlier is left as it was (ticket 05).
-            return;
-        }
         UUID userId = user.get().getId();
-        if (users.lockIfActive(userId).isEmpty()) {
-            // Suspended after the check above: the lock re-checked the status, so no token is stored and no email
-            // is sent (concurrency.md#conditional-updates).
-            return;
-        }
         tokens.upsert(UuidV7.at(now), userId, hash, expiresAt, now);
         events.publishEvent(
                 new PasswordResetRequestedEvent(new UserId(userId), user.get().getEmail(), token, expiresAt));
@@ -86,11 +76,10 @@ public class PasswordResetTokenService {
 
     /**
      * Uses the token up and sets the User's password. Signs every Session out, lifts the Login lockout, and counts as
-     * Email verification. Nothing changes unless the token is valid and the User is not suspended, because one transaction covers all of it.
+     * Email verification. Nothing changes unless the token is valid, because one transaction covers all of it.
      *
      * @throws DomainException {@code IDENTITY_RESET_TOKEN_INVALID} (422) for a token that is unknown, expired, used or
      *     replaced
-     * @throws DomainException {@code IDENTITY_ACCOUNT_SUSPENDED} (403) for a suspended User; the link stays unused
      */
     @Transactional
     public void complete(String token, String newPasswordHash) {
@@ -101,11 +90,8 @@ public class PasswordResetTokenService {
         // first because a proof locks it before the User row, and this takes the locks in the same order, so the two
         // cannot deadlock. A refusal below rolls the deletion back too.
         emailChangeCodes.discard(new UserId(userId));
-        // The refusal rolls this transaction back, so the consumed link is unused again and works after Reinstatement.
-        // The guard is in the UPDATE, and the row it touches stays locked, so the writes after it are safe too.
-        if (users.updatePasswordHashIfActive(userId, newPasswordHash, now) == 0) {
-            throw new DomainException(IdentityErrorCode.IDENTITY_ACCOUNT_SUSPENDED);
-        }
+        // The update keeps the row locked, so the writes after it are safe too.
+        users.updatePasswordHash(userId, newPasswordHash, now);
         users.resetFailedLogins(userId, now);
         users.markEmailVerified(userId, now);
         UserId user = new UserId(userId);
