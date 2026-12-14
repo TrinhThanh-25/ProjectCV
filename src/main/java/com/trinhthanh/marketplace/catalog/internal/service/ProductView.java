@@ -1,0 +1,37 @@
+package com.trinhthanh.marketplace.catalog.internal.service;
+
+import com.trinhthanh.marketplace.catalog.internal.entity.Product;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+/** A Product as the web layer sees it: no entity leaves the service layer. */
+public record ProductView(
+        UUID id,
+        String name,
+        @Nullable String description,
+        UUID categoryId,
+        String status,
+        List<UUID> imageIds,
+        @Nullable Instant firstPublishedAt,
+        Instant createdAt,
+        Instant updatedAt) {
+
+    public ProductView {
+        imageIds = List.copyOf(imageIds);
+    }
+
+    static ProductView from(Product product) {
+        return new ProductView(
+                product.getId(),
+                product.getName(),
+                product.getDescription(),
+                product.getCategoryId(),
+                product.getStatus().name(),
+                List.copyOf(product.getImageIds()),
+                product.getFirstPublishedAt(),
+                product.getCreatedAt(),
+                product.getUpdatedAt());
+    }
+}

@@ -8,7 +8,7 @@ servers:
 paths:
   /api/v1/admin/shops:
     get:
-      operationId: list_3
+      operationId: list_4
       parameters:
       - in: query
         name: name
@@ -75,7 +75,7 @@ paths:
       - admin-shop-controller
   /api/v1/admin/users:
     get:
-      operationId: list_2
+      operationId: list_3
       parameters:
       - in: query
         name: q
@@ -355,7 +355,7 @@ paths:
       - me-controller
   /api/v1/me/addresses:
     get:
-      operationId: list
+      operationId: list_1
       responses:
         "200":
           content:
@@ -370,7 +370,7 @@ paths:
       tags:
       - address-controller
     post:
-      operationId: create_1
+      operationId: create_2
       requestBody:
         content:
           application/json:
@@ -416,7 +416,7 @@ paths:
       tags:
       - address-controller
     get:
-      operationId: get_1
+      operationId: get_2
       parameters:
       - in: path
         name: id
@@ -699,7 +699,7 @@ paths:
       tags:
       - session-controller
     get:
-      operationId: list_1
+      operationId: list_2
       responses:
         "200":
           content:
@@ -726,6 +726,131 @@ paths:
           description: OK
       tags:
       - session-controller
+  /api/v1/seller/products:
+    get:
+      operationId: list
+      parameters:
+      - in: query
+        name: sort
+        required: false
+        schema:
+          type: string
+          pattern: "createdAt,(asc|desc)"
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OffsetPageProductSummaryResponse"
+          description: One page of the caller's Products
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+      tags:
+      - product-controller
+    post:
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+          description: "The created Product, HIDDEN"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+        "422":
+          description: CATALOG_CATEGORY_NOT_USABLE or MEDIA_IMAGE_NOT_USABLE
+      tags:
+      - product-controller
+  /api/v1/seller/products/{id}:
+    get:
+      operationId: get_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+          description: The Product
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+      tags:
+      - product-controller
+    put:
+      operationId: replace_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+          description: The updated Product
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "422":
+          description: CATALOG_CATEGORY_NOT_USABLE or MEDIA_IMAGE_NOT_USABLE
+      tags:
+      - product-controller
   /api/v1/seller/shop:
     get:
       operationId: get
@@ -1122,6 +1247,15 @@ components:
             $ref: "#/components/schemas/AdminUserResponse"
         page:
           $ref: "#/components/schemas/PageInfo"
+    OffsetPageProductSummaryResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductSummaryResponse"
+        page:
+          $ref: "#/components/schemas/PageInfo"
     PageInfo:
       type: object
       properties:
@@ -1159,6 +1293,8 @@ components:
           enum:
           - ACCESS_DENIED
           - AUTHENTICATION_REQUIRED
+          - CATALOG_CATEGORY_NOT_USABLE
+          - CATALOG_PRODUCT_NOT_FOUND
           - CONCURRENT_MODIFICATION
           - IDEMPOTENCY_KEY_REUSED
           - IDEMPOTENCY_REQUEST_IN_PROGRESS
@@ -1233,6 +1369,85 @@ components:
       - status
       - title
       - type
+    ProductDetailResponse:
+      type: object
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type: string
+        firstPublishedAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImageResponse"
+        name:
+          type: string
+        options:
+          type: array
+          items: {}
+        status:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        variants:
+          type: array
+          items: {}
+    ProductRequest:
+      type: object
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        description:
+          type: string
+          maxLength: 5000
+          minLength: 0
+        imageIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 9
+          minItems: 0
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - categoryId
+      - name
+    ProductSummaryResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        firstPublishedAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        name:
+          type: string
+        status:
+          type: string
+        variantCount:
+          type: integer
+          format: int32
     ProfileRequest:
       type: object
       properties:

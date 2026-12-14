@@ -11,5 +11,8 @@ public final class SeededCategories {
     /** A leaf under {@link #ROOT}: "Điện thoại thông minh". */
     public static final UUID LEAF = UUID.fromString("019b0000-0000-7002-8002-000000000002");
 
+    /** Another leaf under {@link #ROOT}: "Máy tính bảng". */
+    public static final UUID OTHER_LEAF = UUID.fromString("019b0000-0000-7003-8003-000000000003");
+
     private SeededCategories() {}
 }

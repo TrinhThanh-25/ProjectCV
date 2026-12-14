@@ -2,7 +2,9 @@ package com.trinhthanh.marketplace.testsupport;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.jayway.jsonpath.JsonPath;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
+import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -47,5 +49,25 @@ public final class SellerSupport {
                 .andReturn()
                 .getResponse()
                 .getStatus();
+    }
+
+    /** Registers a Seller who has a Shop. */
+    public static Tokens registerSellerWithShop(MockMvc mvc, IdentityDb db, String email) throws Exception {
+        Tokens seller = registerSeller(mvc, db, email);
+        createShop(mvc, seller, "Shop " + email);
+        return seller;
+    }
+
+    /** Creates a Product with this name in a seeded leaf Category, with no Images, and returns its ID. */
+    public static UUID createProduct(MockMvc mvc, Tokens seller, String name) throws Exception {
+        String body = mvc.perform(post("/api/v1/seller/products")
+                        .header(HttpHeaders.AUTHORIZATION, seller.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"%s","categoryId":"%s"}""".formatted(name, SeededCategories.LEAF)))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return UUID.fromString(JsonPath.read(body, "$.id"));
     }
 }

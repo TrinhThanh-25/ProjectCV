@@ -1,0 +1,95 @@
+package com.trinhthanh.marketplace.catalog.internal.web.seller.controller;
+
+import com.trinhthanh.marketplace.catalog.internal.service.ProductQueryService;
+import com.trinhthanh.marketplace.catalog.internal.service.ProductService;
+import com.trinhthanh.marketplace.catalog.internal.web.seller.request.ProductListParams;
+import com.trinhthanh.marketplace.catalog.internal.web.seller.request.ProductRequest;
+import com.trinhthanh.marketplace.catalog.internal.web.seller.response.ProductDetailResponse;
+import com.trinhthanh.marketplace.catalog.internal.web.seller.response.ProductSummaryResponse;
+import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
+import com.trinhthanh.marketplace.shared.image.ImageUrls;
+import com.trinhthanh.marketplace.shared.paging.OffsetPage;
+import com.trinhthanh.marketplace.shared.paging.OffsetPageRequest;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** The caller's Products. The Shop is always resolved from the caller, never from the request (security.md#authorization). */
+@RestController
+@RequestMapping("/api/v1/seller/products")
+class ProductController {
+
+    private final ProductService products;
+    private final ProductQueryService queries;
+    private final CurrentUserApi currentUser;
+    private final ImageUrls imageUrls;
+
+    ProductController(
+            ProductService products, ProductQueryService queries, CurrentUserApi currentUser, ImageUrls imageUrls) {
+        this.products = products;
+        this.queries = queries;
+        this.currentUser = currentUser;
+        this.imageUrls = imageUrls;
+    }
+
+    @ApiResponse(responseCode = "201", description = "The created Product, HIDDEN")
+    @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND", content = @Content)
+    @ApiResponse(
+            responseCode = "422",
+            description = "CATALOG_CATEGORY_NOT_USABLE or MEDIA_IMAGE_NOT_USABLE",
+            content = @Content)
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    ProductDetailResponse create(@Valid @RequestBody ProductRequest request) {
+        return ProductDetailResponse.from(products.create(currentUser.id(), request.details()), imageUrls);
+    }
+
+    @ApiResponse(responseCode = "200", description = "One page of the caller's Products")
+    @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND", content = @Content)
+    @GetMapping
+    OffsetPage<ProductSummaryResponse> list(
+            @Valid @ParameterObject ProductListParams params, @ParameterObject OffsetPageRequest page) {
+        return queries.list(currentUser.id(), params.sort().endsWith("asc"), page)
+                .map(summary -> ProductSummaryResponse.from(summary, imageUrls));
+    }
+
+    @ApiResponse(responseCode = "200", description = "The Product")
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
+    @GetMapping("/{id}")
+    ProductDetailResponse get(@PathVariable UUID id) {
+        return ProductDetailResponse.from(queries.get(currentUser.id(), id), imageUrls);
+    }
+
+    @ApiResponse(responseCode = "200", description = "The updated Product")
+    @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
+    @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
+    @ApiResponse(
+            responseCode = "422",
+            description = "CATALOG_CATEGORY_NOT_USABLE or MEDIA_IMAGE_NOT_USABLE",
+            content = @Content)
+    @PutMapping("/{id}")
+    ProductDetailResponse replace(@PathVariable UUID id, @Valid @RequestBody ProductRequest request) {
+        return ProductDetailResponse.from(products.replace(currentUser.id(), id, request.details()), imageUrls);
+    }
+}

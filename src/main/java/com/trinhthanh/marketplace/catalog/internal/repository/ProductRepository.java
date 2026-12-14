@@ -1,0 +1,34 @@
+package com.trinhthanh.marketplace.catalog.internal.repository;
+
+import com.trinhthanh.marketplace.catalog.internal.entity.Product;
+import jakarta.persistence.LockModeType;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/** Products. Every read and write is scoped to the caller's Shop, so another Shop's Product is simply not found. */
+public interface ProductRepository extends JpaRepository<Product, UUID> {
+
+    Optional<Product> findByIdAndShopId(UUID id, UUID shopId);
+
+    /**
+     * Locks the Product's row until the transaction ends, so writes to one Product run one at a time
+     * (concurrency.md#conditional-updates). Call inside a transaction.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Product p where p.id = :id and p.shopId = :shopId")
+    Optional<Product> lockByIdAndShopId(@Param("id") UUID id, @Param("shopId") UUID shopId);
+
+    Page<Product> findByShopId(UUID shopId, Pageable pageable);
+
+    /** Each listed Product's first Image, as {@code [productId, imageId]}: one query for the whole page. */
+    @Query("select p.id, i from Product p join p.imageIds i where index(i) = 0 and p.id in :ids")
+    List<Object[]> firstImages(@Param("ids") Collection<UUID> ids);
+}

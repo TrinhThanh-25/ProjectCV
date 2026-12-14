@@ -4,7 +4,10 @@ import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
 import com.trinhthanh.marketplace.shared.paging.OffsetPage;
 import com.trinhthanh.marketplace.shared.paging.OffsetPageRequest;
+import com.trinhthanh.marketplace.shop.api.SellerShop;
+import com.trinhthanh.marketplace.shop.api.ShopApi;
 import com.trinhthanh.marketplace.shop.exception.ShopErrorCode;
+import com.trinhthanh.marketplace.shop.id.ShopId;
 import com.trinhthanh.marketplace.shop.internal.entity.Shop;
 import com.trinhthanh.marketplace.shop.internal.entity.enums.ShopStatus;
 import com.trinhthanh.marketplace.shop.internal.repository.ShopRepository;
@@ -18,14 +21,23 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Reads of the Seller's own Shop. */
+/** Reads of the Seller's own Shop, and the answer other modules get ({@link ShopApi}). */
 @Service
-public class ShopQueryService {
+public class ShopQueryService implements ShopApi {
 
     private final ShopRepository shops;
 
     ShopQueryService(ShopRepository shops) {
         this.shops = shops;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SellerShop sellerShop(UserId owner) {
+        return shops.findByOwnerId(owner.value())
+                .map(shop -> new SellerShop(new ShopId(shop.getId()), shop.isActive()))
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        ShopErrorCode.SHOP_NOT_FOUND, ShopErrorCode.SHOP_NOT_FOUND.description()));
     }
 
     /** The caller's Shop, one query. */

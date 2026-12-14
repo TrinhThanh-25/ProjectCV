@@ -152,4 +152,11 @@
         <Class name="com.trinhthanh.marketplace.media.internal.service.PendingImageCleanupService"/>
         <Method name="deleteRawObject"/>
     </Match>
+
+    <!-- The logged values are the Product ID and the Shop ID, both UUIDs: hex digits and hyphens only. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.catalog.internal.service.ProductService"/>
+        <Method name="create"/>
+    </Match>
 </FindBugsFilter>
