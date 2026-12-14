@@ -7,8 +7,8 @@
 - **Module / feature:** catalog / create, edit and read Products
 - **Related issue / spec:** `.scratch/catalog-and-stock/issues/02-create-edit-and-read-products.md`
 - **Related commits:**
-  - Introduced by: uncommitted (ticket 02 work in progress)
-  - Fixed by: the ticket 02 commit
+  - Introduced by: 4602388 feat(catalog): create, edit and read a Seller's Products
+  - Fixed by: 4602388 (same commit)
 - **Related branch / PR:** feat/catalog-and-stock
 
 ## What occurred
