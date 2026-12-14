@@ -30,9 +30,9 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Address** | A delivery destination a User keeps for checkout: recipient name, phone and one free-text address line. An Order keeps its own copy, so editing or deleting an Address never changes a placed Order. | Shipping address (for the saved entry), location |
 | **Default address** | The one Address checkout preselects. A User with any Address always has exactly one: the first is the default, choosing another replaces it, and deleting it passes the role to the newest remaining Address. | Primary address |
 | **Recipient directory** | The platform's own list of who can be emailed, kept up to date as Users change. | Contacts, mailing list |
-| **Shop** | A seller's storefront on the platform. Owns Products. An Admin may put it under Shop suspension. There is no approval step. A Shop is visible to buyers only while it is active and has at least one active Product; visibility is not a status. | Store, vendor |
+| **Shop** | A Seller's storefront on the platform, owned by that one Seller (its owner). Owns Products. An Admin may put it under Shop suspension. There is no approval step. A Shop is visible to buyers only while it is active and has at least one active Product; visibility is not a status. | Store, vendor, shop member |
+| **Shop deactivation** | A Seller pausing their own Shop: hidden from Buyers and unable to sell until the Seller reactivates it. Distinct from Shop suspension, which only an Admin can lift. | Shop closure, shop suspension (when the Seller did it) |
 | **Shop suspension** | An Admin hiding a Shop from Buyers and blocking its selling. It has no effect on the owner's account, and an Admin can lift it. | Suspension (alone, which is for a User), shop ban, shop closure |
-| **Shop member** | A user linked to a Shop with a shop role. Only `OWNER` exists for now. | |
 | **Category** | A node in the platform-wide category tree. Each Product belongs to one. | |
 | **Product** | A sellable item listed by one Shop. | |
 | **Variant** | A purchasable combination of option values of a Product (e.g. red / M). Stock and price are per Variant. | SKU (as an entity name) |

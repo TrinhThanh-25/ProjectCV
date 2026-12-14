@@ -7,6 +7,7 @@ Map: [Backend rebuild](map.md)
 > - SonarQube Cloud is dropped ([ADR-0038](../../docs/adr/0038-quality-gate-stack.md)): §3 (the public repository for SonarQube) and step 5 of §5 no longer apply to the quality gate.
 > - MapStruct is dropped ([ADR-0039](../../docs/adr/0039-dto-mapping-by-record-factories.md)): the MapStruct spike in §3 is not needed.
 > - Open items are now tracked as `OD-NN` in [open-decisions.md](../../docs/standards/open-decisions.md). Step 6, `seller-shop`, still has to settle OD-04 (the seller registration endpoint). The other open item it lists, OD-09 (role changes and live tokens), is resolved.
+> - (2026-12-14) Admin features are planned for later, not built now ([seller-shop spec](../seller-shop/spec.md)). Step 6 drops admin shop suspend and reinstate, keeping only the read-only admin shop list and detail. User suspension and reinstatement (step 3) are removed. The Shop status is `ACTIVE`/`INACTIVE`, set by the Seller, and `SUSPENDED` is kept back for the planned admin feature.
 
 This roadmap takes the marketplace backend from the frozen legacy code to a greenfield rebuild on the approved stack and standards. It is the hand-off point for feature work. Each feature below is planned with grill-with-docs in its own `.scratch/<feature>/`, one step ahead of building it.
 
