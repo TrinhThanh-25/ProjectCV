@@ -40,7 +40,7 @@ Rationale:
 - The backend checks a Google ID token's signature, `iss`, `aud` (an allowlist of our client IDs), `exp` and `email_verified`, then issues our own tokens. *(review)*
 - A Linked Google account is matched by Google `sub`, never by email. *(auto: `GoogleSignInIT`)*
 - A verified Google email that matches an existing unverified User clears that User's password and Login lockout and revokes every Session before linking, which closes pre-account takeover. *(auto: `GoogleLinkExistingUserIT`, `GoogleTakeoverRaceIT`)*
-- Email verification is required before checkout and seller registration (403 `IDENTITY_EMAIL_NOT_VERIFIED`). *(review: neither is built yet)*
+- Email verification is required before checkout and seller registration (403 `IDENTITY_EMAIL_NOT_VERIFIED`). Seller registration is built *(auto: `SellerRegistrationIT.unverifiedUserIsRefused`)*; checkout is not yet *(review)*.
 - A Verification code is 6 digits, valid for 5 minutes, and burned after 5 wrong attempts. *(auto: `VerificationCodeRulesIT`, `EmailVerificationIT`)*
 - A Verification code is stored as HMAC-SHA256 with a server secret, never as a plain hash. *(review)*
 - Only the newest Verification code a User was sent is valid. *(auto: `VerificationCodeRulesIT`)*
@@ -49,6 +49,7 @@ Rationale:
 
 ## Authorization
 
+- **Seller registration:** `POST /api/v1/me/seller-registration`, owned by `identity`, with no body and no admin approval. It needs Email verification and answers 200 with a `TokenResponse`, delivered like login ([token delivery](#authentication)). It reissues the caller's Session tokens so they carry `SELLER`: the Session's unused Refresh tokens are deleted (not marked used, so the old token fails without Reuse detection) and the Session's expiry does not slide. Repeating it is harmless. *(auto: `SellerRegistrationIT`, `SellerRegistrationRaceIT`)*
 - Roles are `BUYER`, `SELLER` and `ADMIN`, held by one `User` account. There is no separate seller account type. *(review)*
 - No API grants or removes `ADMIN`. *(review)*
 - A User whose verified email is listed in `marketplace.admin.bootstrap-emails` is granted `ADMIN` at startup, and when they complete Email verification or a Password reset. *(auto: `AdminBootstrapServiceIT`)*
@@ -129,7 +130,6 @@ Images use presigned S3 uploads: the client requests a slot, uploads directly to
 
 These apply when the thing they describe is built.
 
-- **Seller registration:** an authenticated User is granted `SELLER` through an API owned by `identity`, with no admin approval. The response returns new tokens that carry the role ([OD-09](open-decisions.md)). The endpoint's shape is open ([OD-04](open-decisions.md)).
 - **Seller shop ID:** always resolved from the authenticated principal, never from a path, query or body parameter.
 - **Shop membership:** one shop per user (`shops.owner_id` unique), stored in `shop_members(shop_id, user_id, shop_role)` with `OWNER` as the only role.
 - **Rate limits** on review creation and checkout ([OD-05](open-decisions.md)).

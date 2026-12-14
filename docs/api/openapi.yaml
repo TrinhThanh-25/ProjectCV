@@ -219,7 +219,7 @@ paths:
       - auth-controller
   /api/v1/auth/register:
     post:
-      operationId: register
+      operationId: register_1
       parameters:
       - in: header
         name: X-Client-Type
@@ -577,6 +577,30 @@ paths:
             \ or not confirmed"
       tags:
       - profile-controller
+  /api/v1/me/seller-registration:
+    post:
+      operationId: register
+      parameters:
+      - in: header
+        name: X-Client-Type
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+          description: New tokens that carry SELLER
+        "401":
+          description: "AUTHENTICATION_REQUIRED, IDENTITY_REFRESH_TOKEN_INVALID"
+        "403":
+          description: IDENTITY_EMAIL_NOT_VERIFIED
+      tags:
+      - seller-registration-controller
   /api/v1/me/sessions:
     delete:
       operationId: revokeOthers

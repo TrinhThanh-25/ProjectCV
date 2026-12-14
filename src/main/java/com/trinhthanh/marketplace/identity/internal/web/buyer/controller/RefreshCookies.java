@@ -1,8 +1,13 @@
 package com.trinhthanh.marketplace.identity.internal.web.buyer.controller;
 
+import com.trinhthanh.marketplace.identity.internal.service.session.IssuedTokens;
+import com.trinhthanh.marketplace.identity.internal.web.buyer.response.TokenResponse;
 import java.time.Duration;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
 
 /** The refresh token cookie of a browser client (security.md#token-delivery) and the client-type switch. */
 final class RefreshCookies {
@@ -28,6 +33,15 @@ final class RefreshCookies {
     /** A {@code Set-Cookie} value that removes the cookie. */
     static String clear() {
         return cookie("", Duration.ZERO);
+    }
+
+    /** The response of a call that issues tokens: a browser gets the Refresh token as the cookie, a mobile client in the body. */
+    static ResponseEntity<TokenResponse> deliver(HttpStatus status, IssuedTokens tokens, boolean mobile) {
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(status);
+        if (!mobile) {
+            response.header(HttpHeaders.SET_COOKIE, issue(tokens.refreshToken()));
+        }
+        return response.body(TokenResponse.from(tokens, mobile));
     }
 
     private static String cookie(String value, Duration maxAge) {

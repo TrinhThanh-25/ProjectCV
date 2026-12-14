@@ -65,6 +65,13 @@
         <Method name="~suspend|reinstate"/>
     </Match>
 
+    <!-- The logged value is the caller's User ID, a UUID: hex digits and hyphens only. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.identity.internal.service.SellerRegistrationService"/>
+        <Method name="register"/>
+    </Match>
+
     <!-- The logged reason is one of our own fixed words (signature, issuer, audience, expiry, subject, email). Nothing
          from the ID token, which a caller controls, reaches the log. -->
     <Match>

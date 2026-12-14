@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.service.session;
 
 import com.trinhthanh.marketplace.identity.api.Role;
+import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.id.SessionId;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.RefreshToken;
@@ -11,6 +12,7 @@ import com.trinhthanh.marketplace.identity.internal.repository.SessionRepository
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.security.AccessToken;
 import com.trinhthanh.marketplace.identity.internal.security.IssuedAccessToken;
+import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -102,6 +104,25 @@ public class SessionService {
             return Optional.empty();
         }
         return Optional.of(issue(new UserId(userId), user.get().roles(), sessionId));
+    }
+
+    /**
+     * Issues new tokens for the caller's own Session after its roles changed. The Session's unused Refresh tokens are
+     * deleted, not marked used, so a client still holding one fails without triggering reuse detection. The expiry does
+     * not slide. Throws the 401 of a refresh when the Session is not the User's, or is revoked or expired.
+     */
+    @Transactional
+    public IssuedTokens reissue(UserId userId, SessionId sessionId) {
+        Instant now = clock.instant();
+        Session session = sessions.findById(sessionId.value())
+                .filter(s -> s.getUserId().equals(userId.value())
+                        && s.getRevokedAt() == null
+                        && s.getExpiresAt().isAfter(now))
+                .orElseThrow(() -> new DomainException(IdentityErrorCode.IDENTITY_REFRESH_TOKEN_INVALID));
+        tokens.deleteUnusedBySession(session.getId());
+        User user = users.findWithRolesById(userId.value())
+                .orElseThrow(() -> new DomainException(IdentityErrorCode.IDENTITY_REFRESH_TOKEN_INVALID));
+        return issue(userId, user.roles(), session.getId());
     }
 
     /** Revokes a Session. Revoking one that is already revoked changes nothing. */

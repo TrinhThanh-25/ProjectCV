@@ -165,4 +165,15 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
             on conflict do nothing
             """, nativeQuery = true)
     int grantAdminToVerifiedUser(@Param("id") UUID id, @Param("emails") Collection<String> emails);
+
+    /** Grants {@code SELLER} to a User with a verified email. A repeat, or a parallel call, inserts nothing more. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            insert into user_roles (user_id, role)
+            select u.id, 'SELLER' from users u
+            where u.id = :id and u.email_verified_at is not null
+            for share of u
+            on conflict do nothing
+            """, nativeQuery = true)
+    int grantSellerIfVerified(@Param("id") UUID id);
 }

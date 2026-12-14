@@ -25,4 +25,9 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
             where t.id = :id and t.usedAt is null
             """)
     int markUsed(@Param("id") UUID id, @Param("now") Instant now);
+
+    /** Deletes the Session's tokens that were never used. A used one stays, because reuse detection still needs it. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from RefreshToken t where t.sessionId = :sessionId and t.usedAt is null")
+    int deleteUnusedBySession(@Param("sessionId") UUID sessionId);
 }

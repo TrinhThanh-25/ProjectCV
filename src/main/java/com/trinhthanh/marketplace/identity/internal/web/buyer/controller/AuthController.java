@@ -48,7 +48,7 @@ class AuthController {
             @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) @Nullable String userAgent) {
         IssuedTokens tokens = auth.register(
                 request.email(), request.password(), request.displayName(), userAgent, http.getRemoteAddr());
-        return deliver(HttpStatus.CREATED, tokens, RefreshCookies.isMobile(clientType));
+        return RefreshCookies.deliver(HttpStatus.CREATED, tokens, RefreshCookies.isMobile(clientType));
     }
 
     @PostMapping("/login")
@@ -58,7 +58,7 @@ class AuthController {
             @RequestHeader(value = RefreshCookies.CLIENT_TYPE_HEADER, required = false) @Nullable String clientType,
             @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) @Nullable String userAgent) {
         IssuedTokens tokens = auth.login(request.email(), request.password(), userAgent, http.getRemoteAddr());
-        return deliver(HttpStatus.OK, tokens, RefreshCookies.isMobile(clientType));
+        return RefreshCookies.deliver(HttpStatus.OK, tokens, RefreshCookies.isMobile(clientType));
     }
 
     @PostMapping("/google")
@@ -68,7 +68,7 @@ class AuthController {
             @RequestHeader(value = RefreshCookies.CLIENT_TYPE_HEADER, required = false) @Nullable String clientType,
             @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) @Nullable String userAgent) {
         IssuedTokens tokens = googleSignIn.signIn(request.idToken(), userAgent, http.getRemoteAddr());
-        return deliver(HttpStatus.OK, tokens, RefreshCookies.isMobile(clientType));
+        return RefreshCookies.deliver(HttpStatus.OK, tokens, RefreshCookies.isMobile(clientType));
     }
 
     @PostMapping("/refresh")
@@ -80,7 +80,7 @@ class AuthController {
         boolean mobile = RefreshCookies.isMobile(clientType);
         String presented = mobile ? (body == null ? null : body.refreshToken()) : cookie;
         try {
-            return deliver(HttpStatus.OK, auth.refresh(presented, http.getRemoteAddr()), mobile);
+            return RefreshCookies.deliver(HttpStatus.OK, auth.refresh(presented, http.getRemoteAddr()), mobile);
         } catch (DomainException e) {
             if (e.code() == IdentityErrorCode.IDENTITY_REFRESH_TOKEN_INVALID) {
                 // A failed refresh also removes the cookie, so a browser stops sending a token that is dead.
@@ -96,13 +96,5 @@ class AuthController {
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, RefreshCookies.clear())
                 .build();
-    }
-
-    private static ResponseEntity<TokenResponse> deliver(HttpStatus status, IssuedTokens tokens, boolean mobile) {
-        ResponseEntity.BodyBuilder response = ResponseEntity.status(status);
-        if (!mobile) {
-            response.header(HttpHeaders.SET_COOKIE, RefreshCookies.issue(tokens.refreshToken()));
-        }
-        return response.body(TokenResponse.from(tokens, mobile));
     }
 }

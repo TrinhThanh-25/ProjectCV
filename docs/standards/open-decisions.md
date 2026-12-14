@@ -8,12 +8,12 @@ Engineering decisions not made yet. Before implementing anything that depends on
 
 ## Open
 
-- **OD-04 · Seller registration endpoint.** Its path and request body, and whether it is idempotent when the user is already a `SELLER`. Decided with the `shop` spec, because the shape depends on whether the Shop is created in the same call.
 - **OD-05 · Rate limit values.** The Bucket4j limits for review creation and checkout, and the Caddy per-IP limits. Decided with those features. (The auth values are in [security.md](security.md#abuse-protection).)
 - **OD-07 · CORS allowlist.** The production frontend origin(s). Decided once the frontend domain is known.
 
 ## Resolved
 
+- **OD-04 · Seller registration endpoint** → `POST /api/v1/me/seller-registration`, no body, idempotent ([security.md](security.md#authorization)).
 - **OD-01 · User table name** → `users` ([persistence.md](persistence.md#tables-and-columns), [ADR-0035](../adr/0035-plural-table-names.md)).
 - **OD-02 · Problem `type` URI and error code catalog** → [ADR-0019](../adr/0019-error-code-is-the-problem-identity.md).
 - **OD-03 · Path of the committed OpenAPI spec** → [ADR-0020](../adr/0020-committed-openapi-spec-and-drift-test.md).
