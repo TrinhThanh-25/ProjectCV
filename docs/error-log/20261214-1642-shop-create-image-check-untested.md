@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** shop / seller-shop ticket 03
 - **Found by:** ticket-review of `.scratch/seller-shop` on `refactor/module-kind-folders`
-- **Fixed by:** `uncommitted` (spec and ticket edits made after the review)
+- **Fixed by:** `e898d60` docs(shop): plan the seller-shop feature
 
 ## What
 Ticket 03 has `POST /api/v1/seller/shop` accept `logoImageId` and `bannerImageId` and check them with `MediaApi.requireUsable`. Its tests table had no row for it, and ticket 04's image tests (stories 19–21) use only `PUT`. A wrong check on create would have shipped untested.

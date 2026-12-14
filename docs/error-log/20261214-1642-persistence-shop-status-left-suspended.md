@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** shop / seller-shop ticket 03
 - **Found by:** ticket-review of `.scratch/seller-shop` on `refactor/module-kind-folders`
-- **Fixed by:** `uncommitted` (spec and ticket edits made after the review)
+- **Fixed by:** `e898d60` docs(shop): plan the seller-shop feature
 
 ## What
 persistence.md#deletion lists the business statuses, including "shop `SUSPENDED`". The seller-shop spec gives the Shop `ACTIVE`/`INACTIVE`, with `SUSPENDED` planned. Ticket 01 changes that list only for the User, and ticket 03 didn't change it, so the standard and the schema would disagree. CLAUDE.md's "Done means" list requires every invalidated document to be updated in the same commit.

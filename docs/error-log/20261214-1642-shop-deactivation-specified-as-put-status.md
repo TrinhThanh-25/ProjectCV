@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** shop / seller-shop spec, ticket 04
 - **Found by:** ticket-review of `.scratch/seller-shop` on `refactor/module-kind-folders`
-- **Fixed by:** `uncommitted` (spec and ticket edits made after the review)
+- **Fixed by:** `e898d60` docs(shop): plan the seller-shop feature
 
 ## What
 The spec and ticket 04 specified `PUT /api/v1/seller/shop/status {status}`. api.md (URL space) says a state transition is a `POST` sub-resource named after the action. No ADR records a deviation. This is the same mistake as [0073](0073-make-default-is-put-not-post-action.md).

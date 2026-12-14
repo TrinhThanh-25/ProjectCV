@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** shop / seller-shop spec, Schema
 - **Found by:** ticket-review of `.scratch/seller-shop` on `refactor/module-kind-folders`
-- **Fixed by:** `uncommitted` (spec and ticket edits made after the review)
+- **Fixed by:** `e898d60` docs(shop): plan the seller-shop feature
 
 ## What
 persistence.md says constraint names start with `pk_`, `fk_`, `uk_`, `ix_` or `ck_`. The spec named the unique index on `lower(name)` `ux_shops_lower_name`, and gave no name to the foreign key on `owner_id`.

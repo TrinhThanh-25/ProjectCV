@@ -5,7 +5,7 @@
 - **Severity:** high
 - **Module / feature:** identity / seller-shop spec, ticket 02
 - **Found by:** ticket-review of `.scratch/seller-shop` on `refactor/module-kind-folders`
-- **Fixed by:** `uncommitted` (spec and ticket edits made after the review)
+- **Fixed by:** `e898d60` docs(shop): plan the seller-shop feature
 
 ## What
 The spec's API contract and ticket 02 had `POST /api/v1/me/seller-registration` return the new `TokenResponse` in the body, and nothing more. security.md (Token delivery) requires a browser client to get the Refresh token only in the `HttpOnly` cookie scoped to `/api/v1/auth/refresh`, with `refreshToken: null` in the body. Registration also deletes the Session's unused Refresh tokens. So a browser's cookie would keep a deleted token, and its next refresh would answer 401 and sign the User out, which is the opposite of story 5.
