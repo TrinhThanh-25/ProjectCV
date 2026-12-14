@@ -72,6 +72,21 @@
         <Method name="register"/>
     </Match>
 
+    <!-- The logged values are the Shop ID and the owner's User ID, both UUIDs: hex digits and hyphens only. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.shop.internal.service.ShopService"/>
+        <Method name="created"/>
+    </Match>
+
+    <!-- The slug is made by lower-casing, then decomposing (NFD) and keeping only [a-z0-9]. The result is ASCII, so
+         the order of case mapping and normalisation cannot let a look-alike character through. -->
+    <Match>
+        <Bug pattern="IMPROPER_UNICODE"/>
+        <Class name="com.trinhthanh.marketplace.shop.internal.service.ShopSlugs"/>
+        <Method name="base"/>
+    </Match>
+
     <!-- The logged reason is one of our own fixed words (signature, issuer, audience, expiry, subject, email). Nothing
          from the ID token, which a caller controls, reaches the log. -->
     <Match>

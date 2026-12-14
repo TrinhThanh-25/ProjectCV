@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -23,5 +24,28 @@ public final class SellerSupport {
         db.markEmailVerified(email);
         return AuthSupport.tokensOf(
                 mvc.perform(registrationRequest(buyer, true)).andReturn().getResponse(), true);
+    }
+
+    public static final String ADDRESS = "12 Nguyen Hue, District 1, Ho Chi Minh City";
+
+    /** A request to create a Shop with just a name and an address line. */
+    public static MockHttpServletRequestBuilder createShopRequest(Tokens seller, String name) {
+        return createShopWithBody(seller, """
+                {"name":"%s","addressLine":"%s"}""".formatted(name, ADDRESS));
+    }
+
+    public static MockHttpServletRequestBuilder createShopWithBody(Tokens seller, String body) {
+        return post("/api/v1/seller/shop")
+                .header(HttpHeaders.AUTHORIZATION, seller.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+    }
+
+    /** Creates a Shop with this name for the Seller and returns the response status. */
+    public static int createShop(MockMvc mvc, Tokens seller, String name) throws Exception {
+        return mvc.perform(createShopRequest(seller, name))
+                .andReturn()
+                .getResponse()
+                .getStatus();
     }
 }

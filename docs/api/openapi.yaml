@@ -281,7 +281,7 @@ paths:
       tags:
       - address-controller
     post:
-      operationId: create
+      operationId: create_1
       requestBody:
         content:
           application/json:
@@ -637,6 +637,51 @@ paths:
           description: OK
       tags:
       - session-controller
+  /api/v1/seller/shop:
+    get:
+      operationId: get_1
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShopResponse"
+          description: The caller's Shop
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+      tags:
+      - shop-controller
+    post:
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShopRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShopResponse"
+          description: The created Shop
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "409":
+          description: SHOP_ALREADY_EXISTS or SHOP_NAME_TAKEN
+        "422":
+          description: MEDIA_IMAGE_NOT_USABLE
+      tags:
+      - shop-controller
 components:
   schemas:
     AddressCreateRequest:
@@ -920,6 +965,9 @@ components:
           - NOT_FOUND
           - PAYLOAD_TOO_LARGE
           - RATE_LIMITED
+          - SHOP_ALREADY_EXISTS
+          - SHOP_NAME_TAKEN
+          - SHOP_NOT_FOUND
           - UNSUPPORTED_MEDIA_TYPE
           - USER_ADDRESS_DEFAULT_CONFLICT
           - USER_ADDRESS_LIMIT_REACHED
@@ -1026,6 +1074,53 @@ components:
           type: string
           format: date-time
         userAgent:
+          type: string
+    ShopRequest:
+      type: object
+      properties:
+        addressLine:
+          type: string
+          maxLength: 255
+          minLength: 12
+        bannerImageId:
+          type: string
+          format: uuid
+        description:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        logoImageId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - addressLine
+      - name
+    ShopResponse:
+      type: object
+      properties:
+        addressLine:
+          type: string
+        banner:
+          $ref: "#/components/schemas/ImageResponse"
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type: string
+        id:
+          type: string
+          format: uuid
+        logo:
+          $ref: "#/components/schemas/ImageResponse"
+        name:
+          type: string
+        slug:
+          type: string
+        status:
           type: string
     StartEmailChangeRequest:
       type: object

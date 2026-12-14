@@ -17,6 +17,7 @@ PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005](../ad
 |---|---|
 | `identity` | `users`, `user_roles`, `sessions`, `refresh_tokens`, `google_accounts`, `email_verification_codes`, `email_change_codes`, `password_reset_tokens` |
 | `user` | `addresses` |
+| `shop` | `shops` |
 | `media` | `images` |
 | `notification` | `recipients` |
 | `platform` | `event_publication`, `shedlock` |
@@ -58,7 +59,7 @@ Approved cross-module cascades: `addresses.user_id → users (id) ON DELETE CASC
 
 ## Deletion
 
-- Where the domain has a business status, use it instead of deleting (shop `SUSPENDED`). *(review)*
+- Where the domain has a business status, use it instead of deleting (shop `INACTIVE`). *(review)*
 - Purely technical rows are hard-deleted. *(review)*
 - Orders, payments and reviews are never deleted. *(review)*
 - No generic soft-delete column. *(review)*
@@ -93,4 +94,4 @@ Approved cross-module cascades: `addresses.user_id → users (id) ON DELETE CASC
 - **Money:** `numeric(19,2)` plus `currency char(3)`, VND only, with the `currency` column kept for future currencies. `Money` stays a pure value object in `shared`, persisted through one `@Embeddable` type that converts to and from it. Added with the first feature that needs it.
 - **Variant options:** normalised `options`, `option_values` and `variant_option_values` tables.
 - **Search:** PostgreSQL full-text search with `unaccent`, plus `pg_trgm` for fuzzy matching. No external search engine.
-- **Business statuses** used instead of deletion: product `ACTIVE`/`HIDDEN`/`ARCHIVED`, shop `ACTIVE`/`INACTIVE`/`SUSPENDED`. Cart items and expired reservations are hard-deleted.
+- **Business statuses** used instead of deletion: product `ACTIVE`/`HIDDEN`/`ARCHIVED`, shop `ACTIVE`/`INACTIVE` (`SUSPENDED` is planned with the admin Shop suspension). Cart items and expired reservations are hard-deleted.

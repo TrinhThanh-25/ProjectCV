@@ -1,0 +1,62 @@
+package com.trinhthanh.marketplace.shop.internal.web.seller;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.trinhthanh.marketplace.testsupport.AuthSupport;
+import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
+import com.trinhthanh.marketplace.testsupport.IdentityDb;
+import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.RaceSupport;
+import com.trinhthanh.marketplace.testsupport.SellerSupport;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+
+/** Concurrent creates of one name by different Sellers (seller-shop, ticket 03, story 10). */
+@IntegrationTest
+@AutoConfigureMockMvc
+class ShopNameRaceIT {
+
+    private final MockMvc mvc;
+    private final IdentityDb db;
+    private final JdbcTemplate jdbc;
+
+    ShopNameRaceIT(MockMvc mvc, JdbcTemplate jdbc) {
+        this.mvc = mvc;
+        this.db = new IdentityDb(jdbc);
+        this.jdbc = jdbc;
+    }
+
+    @Test
+    @DisplayName("Concurrent creates of one name give exactly one 201 and the rest 409 SHOP_NAME_TAKEN")
+    void oneWinnerPerName() throws Exception {
+        // given
+        List<Tokens> sellers = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            sellers.add(SellerSupport.registerSeller(mvc, db, AuthSupport.newEmail()));
+        }
+
+        // when
+        List<String> results = RaceSupport.raceAll(sellers.stream()
+                .<java.util.concurrent.Callable<String>>map(seller -> () -> {
+                    var response = mvc.perform(SellerSupport.createShopRequest(seller, "Same Name"))
+                            .andReturn()
+                            .getResponse();
+                    return response.getStatus() == 201
+                            ? "201"
+                            : response.getStatus() + " "
+                                    + response.getContentAsString().replaceAll(".*\"code\":\"(\\w+)\".*", "$1");
+                })
+                .toList());
+
+        // then
+        assertThat(results.stream().filter("201"::equals)).hasSize(1);
+        assertThat(results.stream().filter("409 SHOP_NAME_TAKEN"::equals)).hasSize(4);
+        assertThat(jdbc.queryForObject("select count(*) from shops", Integer.class))
+                .isEqualTo(1);
+    }
+}

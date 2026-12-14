@@ -17,7 +17,7 @@
 - The auditor stays in `platform`. It reads the `sub` claim of the verified token as a UUID, so it needs no account type.
 - `UserId` is part of the `identity::events` named interface, because the events carry it.
 - A typed ID belongs to the module that owns the concept. `shared` keeps `TypedId` only.
-- New edges: `media → identity` (the caller and the owner's `UserId`), and `review → identity` (planned, the reviewer's name). Prohibited: `identity → user`, `platform → identity`, `shared → identity`.
+- New edges: `shop → identity` (the caller and the owner's `UserId`), `media → identity` (the caller and the owner's `UserId`), and `review → identity` (planned, the reviewer's name). Prohibited: `identity → user`, `platform → identity`, `shared → identity`.
 - ArchUnit rule 19 allows `platform` and `identity` to read the security context, and the root-package rule allows enums.
 - `AddressId` moves from `shared.id` to the `user` module with the Addresses.
 
