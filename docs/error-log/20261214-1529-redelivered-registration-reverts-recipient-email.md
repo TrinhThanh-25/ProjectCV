@@ -8,7 +8,7 @@
 - **Related issue / spec:** `.scratch/profile-and-avatar/issues/05-after-the-switch-and-recipient-directory.md` (story 25: a repeated delivery leaves the directory unchanged)
 - **Related commits:**
   - Introduced by: `6d61f0c` feat(identity): notice the old address after an Email change and keep the Recipient directory current (the change events made the stale overwrite reachable; the upsert itself dates from the directory's birth)
-  - Fixed by: `uncommitted`
+  - Fixed by: `da89817` fix(notification): keep a redelivered registration from reverting the Recipient directory
 - **Related branch / PR:** `feat/profile-and-avatar`
 
 ## What occurred

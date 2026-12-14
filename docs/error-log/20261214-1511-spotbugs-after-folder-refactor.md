@@ -7,8 +7,8 @@
 - **Module / feature:** platform, identity / package layout refactor
 - **Related issue / spec:** none (refactor asked for in chat; [the named-interface folders ADR](../adr/draft-public-types-in-named-interface-folders.md))
 - **Related commits:**
-  - Introduced by: `uncommitted` the folder refactor
-  - Fixed by: `uncommitted` the same change
+  - Introduced by: `bfd8fcb` refactor: move module public types and web classes into kind folders (caught before commit)
+  - Fixed by: `bfd8fcb` refactor: move module public types and web classes into kind folders
 - **Related branch / PR:** `feat/profile-and-avatar`
 
 ## What occurred
