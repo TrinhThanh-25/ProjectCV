@@ -130,6 +130,14 @@ The order is from [Decide the implementation order](issues/17-decide-implementat
 | 18 | `recommendations-and-feed` | Recommendations and the followed-shops feed | `recommendation` | recommendation algorithm |
 | 19 | `google-sign-in`, then `buy-now`, then `keyword-search` | One folder each | | Google: linking to an existing account with the same email |
 
+### Deferred refactors
+
+Not scheduled. Each one gets its own `.scratch/<folder>/` and goes through grill-with-docs when the user picks it up.
+
+| Folder (proposed) | Intent | Noted |
+|---|---|---|
+| `identity-user-decoupling` | `identity` and `user` are still tightly coupled after the [identity-module](../identity-module/spec.md) refactor. Make them more independent: rethink which module owns what and shrink the contract between them. | 2026-12-14 |
+
 ## 7. How a feature is planned
 
 From [Define the feature-level planning boundaries](issues/18-define-feature-planning-boundaries.md):
