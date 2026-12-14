@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 /** A Shop as the web layer sees it: no entity leaves the service layer. */
 public record ShopView(
         UUID id,
+        UUID ownerId,
         String name,
         String slug,
         @Nullable String description,
@@ -20,6 +21,7 @@ public record ShopView(
     static ShopView from(Shop shop) {
         return new ShopView(
                 shop.getId(),
+                shop.getOwnerId(),
                 shop.getName(),
                 shop.getSlug(),
                 shop.getDescription(),

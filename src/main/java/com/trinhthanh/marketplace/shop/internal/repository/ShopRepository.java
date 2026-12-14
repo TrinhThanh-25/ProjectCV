@@ -4,6 +4,8 @@ import com.trinhthanh.marketplace.shop.internal.entity.Shop;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,4 +20,11 @@ public interface ShopRepository extends JpaRepository<Shop, UUID> {
     /** Every slug that is {@code base} or {@code base-<something>}: one query to find the lowest free suffix. */
     @Query("select s.slug from Shop s where s.slug = :base or s.slug like concat(:base, '-%')")
     List<String> slugsOfBase(@Param("base") String base);
+
+    /** One page for the Admin. {@code pattern} is a LIKE pattern ('%' for any name), {@code status} is a LIKE too ('%' for any). */
+    @Query(
+            value = "select s from Shop s where lower(s.name) like :pattern escape '\\' and s.status like :status",
+            countQuery =
+                    "select count(s) from Shop s where lower(s.name) like :pattern escape '\\' and s.status like :status")
+    Page<Shop> search(@Param("pattern") String pattern, @Param("status") String status, Pageable pageable);
 }

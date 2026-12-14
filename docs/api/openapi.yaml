@@ -6,6 +6,73 @@ servers:
 - description: The server that serves this document.
   url: /
 paths:
+  /api/v1/admin/shops:
+    get:
+      operationId: list_3
+      parameters:
+      - in: query
+        name: name
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          maxLength: 100
+          minLength: 1
+      - in: query
+        name: status
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: ACTIVE|INACTIVE
+      - in: query
+        name: sort
+        required: false
+        schema:
+          type: string
+          pattern: "createdAt,(asc|desc)"
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OffsetPageAdminShopResponse"
+          description: OK
+      tags:
+      - admin-shop-controller
+  /api/v1/admin/shops/{id}:
+    get:
+      operationId: detail_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AdminShopDetailResponse"
+          description: OK
+      tags:
+      - admin-shop-controller
   /api/v1/admin/users:
     get:
       operationId: list_2
@@ -801,6 +868,50 @@ components:
           type: string
         recipientName:
           type: string
+    AdminShopDetailResponse:
+      type: object
+      properties:
+        addressLine:
+          type: string
+        banner:
+          $ref: "#/components/schemas/ImageResponse"
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type: string
+        id:
+          type: string
+          format: uuid
+        logo:
+          $ref: "#/components/schemas/ImageResponse"
+        name:
+          type: string
+        ownerId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        status:
+          type: string
+    AdminShopResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        ownerId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        status:
+          type: string
     AdminUserDetailResponse:
       type: object
       properties:
@@ -950,6 +1061,15 @@ components:
             - BUYER
             - SELLER
             - ADMIN
+    OffsetPageAdminShopResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminShopResponse"
+        page:
+          $ref: "#/components/schemas/PageInfo"
     OffsetPageAdminUserResponse:
       type: object
       properties:
