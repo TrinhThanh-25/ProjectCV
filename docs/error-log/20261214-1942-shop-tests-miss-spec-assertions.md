@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** shop / seller-shop tickets 03, 04
 - **Found by:** code-review Spec axis on `feat/seller-shop` (`7c96faa...HEAD`)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `0b8f1c0` fix(shop): apply the seller-shop review fixes
 
 ## What
 - Story 11: "Each invalid field returns 400 `VALIDATION_FAILED` on `POST` and on `PUT`, and nothing is stored." The `PUT` case is a blank name only, with no `code` or no-store assertion (`ShopProfileIT.java:83`). The boundaries are tested on `POST` only.

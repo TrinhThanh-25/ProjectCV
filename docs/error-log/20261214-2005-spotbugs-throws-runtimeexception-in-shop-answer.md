@@ -7,8 +7,8 @@
 - **Module / feature:** shop / seller-shop review fixes
 - **Related issue / spec:** `.scratch/seller-shop/issues/03-create-and-read-my-shop.md`
 - **Related commits:**
-  - Introduced by: `uncommitted` (review fix: `answer()` returns instead of throwing)
-  - Fixed by: `uncommitted`
+  - Introduced by: none committed (an intermediate edit of the review fix)
+  - Fixed by: `0b8f1c0` fix(shop): apply the seller-shop review fixes
 - **Related branch / PR:** `feat/seller-shop`
 
 ## What occurred

@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** shop / seller-shop ticket 03
 - **Found by:** code-review Spec axis on `feat/seller-shop` (`7c96faa...HEAD`)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `0b8f1c0` fix(shop): apply the seller-shop review fixes
 
 ## What
 `.scratch/seller-shop/issues/03-create-and-read-my-shop.md:39` maps story 11 to `SellerShopIT.invalidInputIs400`. The test is `invalidInputIsRejectedAtEachBoundary` (`SellerShopIT.java:161`).

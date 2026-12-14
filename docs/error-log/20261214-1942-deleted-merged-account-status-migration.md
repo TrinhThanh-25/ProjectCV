@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** identity / seller-shop ticket 01
 - **Found by:** code-review Standards axis on `feat/seller-shop` (`7c96faa...HEAD`)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `ba394d7` fix(identity): keep Account status, remove only suspend and reinstate
 
 ## What
 `bce3e37` deletes `db/migration/identity/V2026_12_01_1000__add_account_status.sql`. The migration first landed (as `user/V2026_12_01_1000__add_account_status.sql`, `a80fb7b`) on the `feat/admin-user-management` integration branch, which merged into `feat/marketplace-foundation` (`a5c0726`, pushed to origin). persistence.md#migrations: "A migration is never edited once it is merged into a shared branch"; git.md: "An integration branch is a shared branch: its migrations are frozen". The draft ADR justifies the delete with "nothing is deployed", which persistence.md does not allow. Its one-time exception covers only the schema drop.

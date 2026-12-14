@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** shop / seller-shop ticket 03
 - **Found by:** code-review Spec axis on `feat/seller-shop` (`7c96faa...HEAD`)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `0b8f1c0` fix(shop): apply the seller-shop review fixes
 
 ## What
 Spec (`.scratch/seller-shop/spec.md:156`): "The constraint name decides which error code is returned." `ShopService.answer` (`ShopService.java:76`) also calls `shops.existsByOwnerId(owner)` after a name or slug violation, to answer `SHOP_ALREADY_EXISTS`. The Javadoc's reason holds: Postgres reports only the first index it checks. But the spec does not record this.

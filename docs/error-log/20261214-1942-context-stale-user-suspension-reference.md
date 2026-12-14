@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** identity, shop / CONTEXT.md
 - **Found by:** code-review Standards axis on `feat/seller-shop` (`7c96faa...HEAD`)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `ba394d7` fix(identity): keep Account status, remove only suspend and reinstate
 
 ## What
 `bce3e37` removed User suspension from the glossary, but the avoid column of the **Shop suspension** row (CONTEXT.md:32) still reads "Suspension (alone, which is for a User)". That points to a term that no longer exists.
