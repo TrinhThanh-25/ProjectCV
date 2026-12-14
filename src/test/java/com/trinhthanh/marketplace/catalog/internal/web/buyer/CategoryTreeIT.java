@@ -106,11 +106,15 @@ class CategoryTreeIT {
                 "insert into categories (id, parent_id, name, position) values (gen_random_uuid(), ?::uuid, 'Extra', 99)",
                 SeededCategories.LEAF.toString());
 
-        // when
-        int after = QueryCounter.count(() -> tree(null));
+        try {
+            // when
+            int after = QueryCounter.count(() -> tree(null));
 
-        // then
-        assertThat(after).isEqualTo(before);
-        jdbc.update("delete from categories where name = 'Extra'");
+            // then
+            assertThat(after).isEqualTo(before);
+        } finally {
+            // categories is reference data: the between-test truncation keeps it, so remove the extra row here
+            jdbc.update("delete from categories where name = 'Extra'");
+        }
     }
 }
