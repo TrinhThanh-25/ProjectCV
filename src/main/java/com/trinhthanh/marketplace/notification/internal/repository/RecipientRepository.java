@@ -12,17 +12,17 @@ import org.springframework.data.repository.query.Param;
 public interface RecipientRepository extends JpaRepository<Recipient, UUID> {
 
     /**
-     * Stores the User's entry, replacing the last values. One statement keyed on the User, so a repeated or parallel
-     * delivery of the same event leaves one row.
+     * Creates the User's entry, or does nothing when it exists. The change events own the later values, so a late or
+     * repeated registration never overwrites them. One statement keyed on the User, so a parallel delivery leaves one
+     * row.
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
             insert into recipients (user_id, email, display_name, created_at, updated_at)
             values (:userId, :email, :displayName, :now, :now)
-            on conflict (user_id) do update
-            set email = excluded.email, display_name = excluded.display_name, updated_at = excluded.updated_at
+            on conflict (user_id) do nothing
             """, nativeQuery = true)
-    int upsert(
+    int insertIfAbsent(
             @Param("userId") UUID userId,
             @Param("email") String email,
             @Param("displayName") String displayName,

@@ -10,8 +10,8 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
 
 /**
- * Keeps the Recipient directory up to date from {@code identity}'s events. Delivery is at least once, so the write is an
- * upsert on the User: the same event twice leaves one row.
+ * Keeps the Recipient directory up to date from {@code identity}'s events. Delivery is at least once: registration only
+ * creates the entry, and each change event sets only its own field, so a repeated or late event leaves the row as it is.
  */
 @Slf4j
 @Service
@@ -27,7 +27,7 @@ public class RecipientDirectoryService {
 
     @ApplicationModuleListener
     void on(UserRegisteredEvent event) {
-        recipients.upsert(event.userId().value(), event.email(), event.displayName(), clock.instant());
+        recipients.insertIfAbsent(event.userId().value(), event.email(), event.displayName(), clock.instant());
     }
 
     /**

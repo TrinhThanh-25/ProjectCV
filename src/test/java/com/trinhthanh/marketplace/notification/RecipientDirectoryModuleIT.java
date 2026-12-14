@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.trinhthanh.marketplace.identity.event.UserDisplayNameChangedEvent;
 import com.trinhthanh.marketplace.identity.event.UserEmailChangedEvent;
-import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.event.UserRegisteredEvent;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
@@ -90,28 +90,25 @@ class RecipientDirectoryModuleIT {
     }
 
     @Test
-    @DisplayName("A second delivery with newer values updates the entry")
-    void laterDeliveryUpdatesTheEntry(Scenario scenario) {
+    @DisplayName("A second registration with other values leaves the entry from the first")
+    void laterRegistrationDoesNotOverwriteTheEntry(Scenario scenario) {
         // given
         UserId userId = new UserId(UUID.randomUUID());
-        String oldEmail = AuthSupport.newEmail();
-        scenario.publish(new UserRegisteredEvent(userId, oldEmail, "Old Name", TestInfrastructure.NOW))
-                .andWaitForStateChange(() -> rowsOf(userId), rows -> !rows.isEmpty())
-                .andVerify(rows -> {});
-        String newEmail = AuthSupport.newEmail();
+        String firstEmail = AuthSupport.newEmail();
+        register(scenario, userId, firstEmail, "First Name");
+        String otherEmail = AuthSupport.newEmail();
 
         // when
-        scenario.publish(new UserRegisteredEvent(userId, newEmail, "New Name", TestInfrastructure.NOW))
-                .andWaitForStateChange(
-                        () -> rowsOf(userId),
-                        rows -> rows.size() == 1
-                                && "New Name".equals(rows.get(0).get("display_name")))
-                .andVerify(rows -> {});
+        scenario.publish(new UserRegisteredEvent(userId, otherEmail, "Other Name", TestInfrastructure.NOW))
+                .andWaitForStateChange(() -> 0, n -> true)
+                .andVerify(n -> {});
+        awaitDelivered(otherEmail);
 
         // then
-        assertThat(rowsOf(userId))
-                .singleElement()
-                .satisfies(row -> assertThat(row).containsEntry("email", newEmail));
+        assertThat(rowsOf(userId)).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("email", firstEmail);
+            assertThat(row).containsEntry("display_name", "First Name");
+        });
     }
 
     private void register(Scenario scenario, UserId userId, String email, String name) {
@@ -176,6 +173,38 @@ class RecipientDirectoryModuleIT {
         });
         assertThat(mail.sentTo(oldEmail))
                 .allSatisfy(sent -> assertThat(sent.text()).doesNotContain(newEmail));
+    }
+
+    @Test
+    @DisplayName("A registration redelivered after an Email change and a rename leaves the new email and name")
+    void registrationRedeliveredAfterChangesKeepsTheirValues(Scenario scenario) {
+        // given
+        UserId userId = new UserId(UUID.randomUUID());
+        String oldEmail = AuthSupport.newEmail();
+        String newEmail = AuthSupport.newEmail();
+        var registered = new UserRegisteredEvent(userId, oldEmail, "Old Name", TestInfrastructure.NOW);
+        register(scenario, userId, oldEmail, "Old Name");
+        scenario.publish(new UserEmailChangedEvent(userId, oldEmail, newEmail, TestInfrastructure.NOW))
+                .andWaitForStateChange(
+                        () -> rowsOf(userId),
+                        rows -> rows.size() == 1 && newEmail.equals(rows.get(0).get("email")))
+                .andVerify(rows -> {});
+        scenario.publish(new UserDisplayNameChangedEvent(userId, "New Name", TestInfrastructure.NOW))
+                .andWaitForStateChange(
+                        () -> rowsOf(userId),
+                        rows -> rows.size() == 1
+                                && "New Name".equals(rows.get(0).get("display_name")))
+                .andVerify(rows -> {});
+
+        // when
+        scenario.publish(registered).andWaitForStateChange(() -> 0, n -> true).andVerify(n -> {});
+        awaitDelivered(oldEmail);
+
+        // then
+        assertThat(rowsOf(userId)).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("email", newEmail);
+            assertThat(row).containsEntry("display_name", "New Name");
+        });
     }
 
     @Test
