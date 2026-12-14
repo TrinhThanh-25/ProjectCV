@@ -1,8 +1,8 @@
 package com.trinhthanh.marketplace.notification.internal.service;
 
-import com.trinhthanh.marketplace.identity.UserDisplayNameChangedEvent;
-import com.trinhthanh.marketplace.identity.UserEmailChangedEvent;
-import com.trinhthanh.marketplace.identity.UserRegisteredEvent;
+import com.trinhthanh.marketplace.identity.event.UserDisplayNameChangedEvent;
+import com.trinhthanh.marketplace.identity.event.UserEmailChangedEvent;
+import com.trinhthanh.marketplace.identity.event.UserRegisteredEvent;
 import com.trinhthanh.marketplace.notification.internal.repository.RecipientRepository;
 import java.time.Clock;
 import lombok.extern.slf4j.Slf4j;

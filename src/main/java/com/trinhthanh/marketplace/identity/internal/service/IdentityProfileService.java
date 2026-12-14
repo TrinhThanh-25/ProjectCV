@@ -1,11 +1,11 @@
 package com.trinhthanh.marketplace.identity.internal.service;
 
-import com.trinhthanh.marketplace.identity.IdentityErrorCode;
-import com.trinhthanh.marketplace.identity.ProfileApi;
-import com.trinhthanh.marketplace.identity.ProfileView;
-import com.trinhthanh.marketplace.identity.UserDisplayNameChangedEvent;
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.event.UserDisplayNameChangedEvent;
+import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
+import com.trinhthanh.marketplace.identity.profile.ProfileApi;
+import com.trinhthanh.marketplace.identity.profile.ProfileView;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Clock;
 import java.time.Instant;

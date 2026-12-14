@@ -1,5 +1,8 @@
 package com.trinhthanh.marketplace.identity.internal.integration;
 
+import com.trinhthanh.marketplace.identity.internal.integration.exception.GoogleKeysUnavailableException;
+import com.trinhthanh.marketplace.identity.internal.integration.exception.GoogleTokenRejectedException;
+
 /** Checks the signature of a Google ID token against Google's published signing keys. */
 public interface GoogleIdTokenVerifier {
 

@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.entity;
 
-import com.trinhthanh.marketplace.identity.Role;
+import com.trinhthanh.marketplace.identity.api.Role;
+import com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;

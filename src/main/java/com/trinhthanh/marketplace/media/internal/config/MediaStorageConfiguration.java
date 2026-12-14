@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.media.internal.config;
 
+import com.trinhthanh.marketplace.media.internal.config.properties.MediaProperties;
 import com.trinhthanh.marketplace.media.internal.integration.BucketProvisioner;
 import com.trinhthanh.marketplace.media.internal.integration.ImageStorage;
 import com.trinhthanh.marketplace.media.internal.integration.S3ImageStorage;

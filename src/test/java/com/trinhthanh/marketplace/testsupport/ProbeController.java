@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.testsupport;
 
-import com.trinhthanh.marketplace.identity.CurrentUserApi;
+import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.error.ErrorCode;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;

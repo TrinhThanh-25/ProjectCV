@@ -58,15 +58,13 @@ class IdentityBoundariesTest {
                 .because("a typed ID lives in the module that owns it (architecture.md#module-structure)");
     }
 
-    /** Classes of {@code from} reach {@code module} only through its root package, never any sub-package of it. */
-    static ArchRule usesOnlyTheRootOf(String from, String module) {
-        DescribedPredicate<JavaClass> belowTheRoot = JavaClass.Predicates.resideInAPackage(module + "..")
-                .and(DescribedPredicate.not(JavaClass.Predicates.resideInAPackage(module)));
+    /** Classes of {@code from} never reach {@code module}'s {@code internal} package, only its named interfaces. */
+    static ArchRule usesOnlyThePublicSideOf(String from, String module) {
         return noClasses()
                 .that()
                 .resideInAPackage(from)
                 .should()
-                .dependOnClassesThat(belowTheRoot)
+                .dependOnClassesThat(JavaClass.Predicates.resideInAPackage(module + ".internal.."))
                 .because("another module's internals are never reachable (architecture.md#module-structure)");
     }
 
@@ -77,7 +75,7 @@ class IdentityBoundariesTest {
                 .resideOutsideOfPackages(allowedPackages)
                 .should()
                 .dependOnClassesThat()
-                .haveFullyQualifiedName(ROOT + ".identity.ProfileApi")
+                .haveFullyQualifiedName(ROOT + ".identity.profile.ProfileApi")
                 .because("ProfileApi trusts its caller to have validated what it passes (architecture.md#modules)");
     }
 
@@ -128,28 +126,21 @@ class IdentityBoundariesTest {
     @DisplayName("The shared.id rule fails on a deliberate violation: a package that holds UserId")
     void sharedIdRuleBites() {
         // when / then
-        assertViolated(onlyTypedIdIn(ROOT + ".identity"));
+        assertViolated(onlyTypedIdIn(ROOT + ".identity.id"));
     }
 
     @Test
-    @DisplayName("user reaches identity only through its root package")
-    void userUsesOnlyTheRootOfIdentity() {
+    @DisplayName("user reaches identity only through its named interfaces")
+    void userUsesOnlyThePublicSideOfIdentity() {
         // when / then
-        usesOnlyTheRootOf(ROOT + ".user..", ROOT + ".identity").check(production);
+        usesOnlyThePublicSideOf(ROOT + ".user..", ROOT + ".identity").check(production);
     }
 
     @Test
-    @DisplayName("The root-package rule fails on a deliberate violation: identity against its own internals")
-    void rootPackageRuleBites() {
+    @DisplayName("The named-interface rule fails on a deliberate violation: identity against its own internals")
+    void publicSideRuleBites() {
         // when / then
-        assertViolated(usesOnlyTheRootOf(ROOT + ".identity..", ROOT + ".identity"));
-    }
-
-    @Test
-    @DisplayName("The root-package rule also fails on a sub-package that is not internal")
-    void rootPackageRuleBitesOutsideInternal() {
-        // platform reads shared.error, a sub-package of shared that is not named internal
-        assertViolated(usesOnlyTheRootOf(ROOT + ".platform..", ROOT + ".shared"));
+        assertViolated(usesOnlyThePublicSideOf(ROOT + ".identity..", ROOT + ".identity"));
     }
 
     @Test

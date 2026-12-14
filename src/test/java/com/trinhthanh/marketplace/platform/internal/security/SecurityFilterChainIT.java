@@ -9,9 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.trinhthanh.marketplace.identity.Role;
-import com.trinhthanh.marketplace.identity.SessionId;
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.api.Role;
+import com.trinhthanh.marketplace.identity.id.SessionId;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.ProbeController;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;

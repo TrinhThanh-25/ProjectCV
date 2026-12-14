@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.user.internal.service;
 
-import com.trinhthanh.marketplace.identity.UserId;
-import com.trinhthanh.marketplace.user.AddressId;
+import com.trinhthanh.marketplace.identity.id.UserId;
+import com.trinhthanh.marketplace.user.id.AddressId;
 import com.trinhthanh.marketplace.user.internal.repository.AddressRepository;
 import java.util.List;
 import java.util.Optional;

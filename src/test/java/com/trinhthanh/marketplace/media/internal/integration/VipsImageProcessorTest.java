@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.trinhthanh.marketplace.media.internal.integration.ImageFixtures.Webp;
+import com.trinhthanh.marketplace.media.internal.integration.exception.ImageRejectedException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

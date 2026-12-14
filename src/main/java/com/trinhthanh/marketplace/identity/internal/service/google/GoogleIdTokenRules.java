@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.service.google;
 
-import com.trinhthanh.marketplace.identity.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.internal.integration.GoogleIdToken;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Duration;

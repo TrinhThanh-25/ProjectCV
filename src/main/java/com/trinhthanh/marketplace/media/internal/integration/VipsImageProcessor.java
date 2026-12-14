@@ -5,6 +5,7 @@ import app.photofox.vipsffm.VImage;
 import app.photofox.vipsffm.VipsError;
 import app.photofox.vipsffm.VipsOption;
 import app.photofox.vipsffm.enums.VipsSize;
+import com.trinhthanh.marketplace.media.internal.integration.exception.ImageRejectedException;
 import java.lang.foreign.Arena;
 import java.util.EnumMap;
 import java.util.Map;

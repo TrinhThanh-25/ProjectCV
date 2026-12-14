@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.media.internal.repository;
 
 import com.trinhthanh.marketplace.media.internal.entity.Image;
-import com.trinhthanh.marketplace.media.internal.entity.ImageStatus;
+import com.trinhthanh.marketplace.media.internal.entity.enums.ImageStatus;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -29,10 +29,10 @@ public interface ImageRepository extends JpaRepository<Image, UUID> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update Image i
-            set i.status = com.trinhthanh.marketplace.media.internal.entity.ImageStatus.CONFIRMED,
+            set i.status = com.trinhthanh.marketplace.media.internal.entity.enums.ImageStatus.CONFIRMED,
                 i.width = :width, i.height = :height, i.confirmedAt = :now, i.updatedAt = :now,
                 i.updatedBy = :by, i.version = i.version + 1
-            where i.id = :id and i.status = com.trinhthanh.marketplace.media.internal.entity.ImageStatus.PENDING
+            where i.id = :id and i.status = com.trinhthanh.marketplace.media.internal.entity.enums.ImageStatus.PENDING
             """)
     int confirm(
             @Param("id") UUID id,
@@ -45,7 +45,7 @@ public interface ImageRepository extends JpaRepository<Image, UUID> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             delete from Image i
-            where i.id = :id and i.status = com.trinhthanh.marketplace.media.internal.entity.ImageStatus.PENDING
+            where i.id = :id and i.status = com.trinhthanh.marketplace.media.internal.entity.enums.ImageStatus.PENDING
             """)
     int deletePending(@Param("id") UUID id);
 
@@ -53,7 +53,7 @@ public interface ImageRepository extends JpaRepository<Image, UUID> {
     @Query("""
             select count(i) from Image i
             where i.id in :ids and i.ownerId = :ownerId
-              and i.status = com.trinhthanh.marketplace.media.internal.entity.ImageStatus.CONFIRMED
+              and i.status = com.trinhthanh.marketplace.media.internal.entity.enums.ImageStatus.CONFIRMED
             """)
     long countConfirmedOwnedBy(@Param("ids") Collection<UUID> ids, @Param("ownerId") UUID ownerId);
 

@@ -1,9 +1,9 @@
 package com.trinhthanh.marketplace.user.internal.service;
 
-import com.trinhthanh.marketplace.identity.UserId;
-import com.trinhthanh.marketplace.user.AddressApi;
-import com.trinhthanh.marketplace.user.AddressCopy;
-import com.trinhthanh.marketplace.user.AddressId;
+import com.trinhthanh.marketplace.identity.id.UserId;
+import com.trinhthanh.marketplace.user.api.AddressApi;
+import com.trinhthanh.marketplace.user.api.AddressCopy;
+import com.trinhthanh.marketplace.user.id.AddressId;
 import com.trinhthanh.marketplace.user.internal.repository.AddressRepository;
 import java.util.Optional;
 import org.springframework.stereotype.Service;

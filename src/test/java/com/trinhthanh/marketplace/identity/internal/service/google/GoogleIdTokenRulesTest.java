@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.trinhthanh.marketplace.identity.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.internal.integration.GoogleIdToken;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;

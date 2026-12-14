@@ -18,10 +18,10 @@ A **planned** module is not built yet. Its row, including its edges, is design i
 |---|---|---|---|
 | `shared` | built | Money, `TypedId`, base exceptions, paging types, `Clock`, `ImageUrls` and the image response record (public Image URLs built from the ID and `marketplace.images.public-base-url`, [ADR-0030](../adr/0030-public-images-through-cloudfront-with-urls-derived-in-shared.md)). No business logic. | nothing |
 | `platform` | built | Request pipeline and app-wide infrastructure: the management, docs and deny-all `SecurityFilterChain`s, `SecurityChainApi`, rate limiting, the `ImageUrls` bean and its `marketplace.images.public-base-url` property ([ADR-0030](../adr/0030-public-images-through-cloudfront-with-urls-derived-in-shared.md)), the idempotency store (planned), global Problem Details advice, CORS, ShedLock and event publication tables | `shared` |
-| `identity` | built | Accounts, credentials, roles, profile, email verification, password reset, authentication (login, refresh tokens and the Sessions list, Google-linked identities, lockout) and its `/api/v1/auth/**` and audience filter chains, the access token (issue and verify), `UserId`, `SessionId`, `Role`, `CurrentUserApi`, admin user management and account status | `shared`; `platform` for rate limits and the API security chain ([ADR-0025](../adr/0025-user-depends-on-platform.md), [the identity-module ADR](../adr/draft-identity-owns-accounts-and-the-access-token.md)). It stores the Profile (display name and Avatar) on `users`, but the Profile endpoints live in `user`, which writes through `ProfileApi` (named interface `identity::profile`, `user` only). `identity` never depends on `media`: `media` already depends on `identity`, so the reverse edge would be a cycle ([the Profile placement ADR](../adr/draft-profile-stored-in-identity-managed-by-user.md)) |
-| `user` | built | The User's saved Addresses and the Address lookup for checkout (`AddressApi`). The Profile endpoints (display name and Avatar), which write through `identity`'s `ProfileApi` and check an Avatar Image through `media` ([the Profile placement ADR](../adr/draft-profile-stored-in-identity-managed-by-user.md)). | `shared`, `identity` (through its root package: `UserId`, `UserLockApi`, `CurrentUserApi`) `identity::profile` (`ProfileApi`, `ProfileView`), and `media` (`MediaApi`, to check an Avatar Image) |
-| `media` | built | Image upload/storage (S3), image metadata | `shared`; `platform` for rate limits ([ADR-0033](../adr/0033-media-depends-on-platform-for-rate-limits.md)); `identity` for the caller and the owner's `UserId` |
-| `notification` | built | Transactional emails, and its own recipient directory projected from `identity` and `shop` events | `shared`; events only from `identity`, declared as the named interface `identity::events` (registration, verification, reset, suspension and reinstatement, Email change and display name events). Planned: from `shop`, `order`, `payment` |
+| `identity` | built | Accounts, credentials, roles, profile, email verification, password reset, authentication (login, refresh tokens and the Sessions list, Google-linked identities, lockout) and its `/api/v1/auth/**` and audience filter chains, the access token (issue and verify), `UserId`, `SessionId`, `Role`, `CurrentUserApi`, admin user management and account status | `shared`; `platform::api` for rate limits and the API security chain ([ADR-0025](../adr/0025-user-depends-on-platform.md), [the identity-module ADR](../adr/draft-identity-owns-accounts-and-the-access-token.md)). It stores the Profile (display name and Avatar) on `users`, but the Profile endpoints live in `user`, which writes through `ProfileApi` (named interface `identity::profile`, `user` only). `identity` never depends on `media`: `media` already depends on `identity`, so the reverse edge would be a cycle ([the Profile placement ADR](../adr/draft-profile-stored-in-identity-managed-by-user.md)) |
+| `user` | built | The User's saved Addresses and the Address lookup for checkout (`AddressApi`). The Profile endpoints (display name and Avatar), which write through `identity`'s `ProfileApi` and check an Avatar Image through `media` ([the Profile placement ADR](../adr/draft-profile-stored-in-identity-managed-by-user.md)). | `shared`, `identity::api` (`UserLockApi`, `CurrentUserApi`), `identity::id` (`UserId`), `identity::profile` (`ProfileApi`, `ProfileView`), and `media::api` (`MediaApi`, to check an Avatar Image) |
+| `media` | built | Image upload/storage (S3), image metadata | `shared`; `platform::api` for rate limits ([ADR-0033](../adr/0033-media-depends-on-platform-for-rate-limits.md)); `identity::api` for the caller and `identity::id` for the owner's `UserId` |
+| `notification` | built | Transactional emails, and its own recipient directory projected from `identity` and `shop` events | `shared`; events only from `identity`, declared as the named interface `identity::event`, plus `identity::id` for the `UserId` they carry (registration, verification, reset, suspension and reinstatement, Email change and display name events). Planned: from `shop`, `order`, `payment` |
 | `shop` | planned | Seller shops: profile, owner (the sole member), status including admin suspend and reinstate, logo/banner | `shared`, `media` |
 | `catalog` | planned | Categories (including the public read-only category tree), products, product status and first publication time, variants, options, prices. Every product belongs to a shop. Product events carry the category's ancestor path. Seller stock edits go through it ([ADR-0016](../adr/0016-catalog-calls-inventory-for-seller-stock.md)). | `shared`, `media`, `shop`, `inventory` |
 | `inventory` | planned | Stock per variant, reservations. Publishes an availability-changed event per Variant. Serves no endpoint ([ADR-0016](../adr/0016-catalog-calls-inventory-for-seller-stock.md)). | `shared` |
@@ -43,26 +43,39 @@ A **planned** module is not built yet. Its row, including its edges, is design i
 
 ## Module structure
 
-- A module's **public API** lives in its root package: `*Api` interfaces, the records they use, and event records. *(auto: `ModularityTest`, which rejects access to another module's `internal` package)*
-- A module's root package holds only `*Api`, `*Event` and `*ErrorCode` types, `package-info`, and records. *(auto: `ArchitectureRulesTest.moduleRootHoldsOnlyPublicApiTypes`)*
+- A module's **public API** lives in sub-packages of its root, one per kind, each declared a named interface named after the folder in its `package-info.java` ([the named-interface folders ADR](../adr/draft-public-types-in-named-interface-folders.md)). *(auto: `ModularityTest`, which rejects access to another module's undeclared packages)*
+
+| Public folder | Contents | Named interface |
+|---|---|---|
+| `api` | `*Api` interfaces and the records and enums they take or return | `<module>::api` |
+| `event` | Event records | `<module>::event` |
+| `id` | Typed IDs: records implementing `TypedId` | `<module>::id` |
+| `exception` | The module's `*ErrorCode` enum | `<module>::exception` |
+| `profile` | `identity` only: `ProfileApi` and `ProfileView`, apart from `api` because only `user` may depend on it | `identity::profile` |
+
+- A module's root package holds only `package-info.java`. *(auto: `ArchitectureRulesTest.publicTypesLiveInTheirNamedInterface`)*
+- Each public type sits in the folder for its kind. *(auto: `ArchitectureRulesTest.publicTypesLiveInTheirNamedInterface`)*
+- `allowedDependencies` names the named interfaces a module uses (`identity::api`), never a bare module name. *(auto: `ModularityTest`)*
 - Everything else lives in the module's `internal` package, organised as layers. *(review)*
 
 | Package under `internal` | Contents | May depend on |
 |---|---|---|
-| `web.buyer`, `web.seller`, `web.admin` | Controllers and request/response DTO records, one package per audience the module serves | `service` |
+| `web.buyer`, `web.seller`, `web.admin` | One package per audience the module serves, each split into `controller` (controllers and their helpers), `request` (request DTO records, query-parameter records and their helpers) and `response` (response DTO records) | `service` |
 | `service` | `*Service` and `*QueryService` (transaction boundary), writers, and the records they return | `entity`, `repository`, `integration`, other modules' public API |
-| `entity` | JPA entities: the module's domain model | nothing else |
+| `entity` | JPA entities: the module's domain model, with the enums they map in `entity.enums` | nothing else |
 | `repository` | Spring Data repositories and custom repository fragments | `entity` |
-| `integration` | Clients and adapters for external systems (S3, MoMo, email, …) | nothing else |
-| `config` | `@Configuration` and `@ConfigurationProperties` classes | any package of its own module |
+| `integration` | Clients and adapters for external systems (S3, MoMo, email, …), with their exceptions in `integration.exception` | nothing else |
+| `config` | `@Configuration` classes, with the `@ConfigurationProperties` records in `config.properties` | any package of its own module |
 
 - Each package depends only on the packages in its row, plus `shared`. *(auto: `ArchitectureRulesTest.modulePackagesFollowTheLayeredStructure`)*
 - `@Configuration` classes live in `internal.config`. *(auto: `ArchitectureRulesTest.configurationOnlyInConfigPackages`)*
 - Signed-out and public endpoints (`/api/v1/auth/**`, public reads) go in `web.buyer`. *(review)*
+- Controllers live in `web.<audience>.controller`, `*Request` records in `web.<audience>.request` and `*Response` records in `web.<audience>.response`. *(auto: `ArchitectureRulesTest.webClassesLiveInTheirFolder`)*
+- An enum a JPA entity maps lives in `entity.enums`, and an exception an integration adapter throws lives in `integration.exception`. *(review)*
 - A service reads configuration through a value record that its `config` class builds, since `service` can't depend on `config`. *(auto: `ArchitectureRulesTest.modulePackagesFollowTheLayeredStructure`)*
 - A module MAY have one more package under `internal` when the code is a separate technical concern that no row above fits and several classes share it, such as `identity.internal.security` (the access token, its converter and the current-caller adapter). It depends only on its own module's packages and on `shared`, and nothing under `internal` outside the module reaches it. *(review)*
 - `service` MAY have feature sub-packages (`service.session`). Use them when the package passes about 15 files. *(review)*
-- A typed ID belongs to the module that owns the concept (`identity.UserId`, `user.AddressId`). A module that needs it takes it from the owner's public root package. `TypedId` alone lives in `shared`. *(review)*
+- A typed ID belongs to the module that owns the concept (`identity.id.UserId`, `user.id.AddressId`). A module that needs it takes it from the owner's `id` named interface. `TypedId` alone lives in `shared`. *(review)*
 - JPA entities are the domain model of their module and never leave it. *(auto: `ArchitectureRulesTest` rules 8, 10)*
 
 ## Cross-module communication
@@ -71,7 +84,7 @@ A **planned** module is not built yet. Its row, including its edges, is design i
 - **Domain event** for side effects after a state change. *(review)*
 - Publish with `ApplicationEventPublisher`. Handle with `@ApplicationModuleListener` (after commit, async, own transaction). *(review)*
 - Events are durable through the Spring Modulith Event Publication Registry on Postgres, and completed publications are deleted ([ADR-0026](../adr/0026-email-secrets-travel-in-events.md)). *(config: `spring.modulith.events.completion-mode: delete`)*
-- An event is an immutable record in the publisher's root package, named in the past tense with the `Event` suffix (`OrderPlacedEvent`). *(auto: `ArchitectureRulesTest.eventsAreRecords`; the name and tense: review)*
+- An event is an immutable record in the publisher's `event` package, named in the past tense with the `Event` suffix (`OrderPlacedEvent`). *(auto: `ArchitectureRulesTest.eventsAreRecords`; the name and tense: review)*
 - An event carries IDs and essential values, never entities. *(auto: `ArchitectureRulesTest` rule 10)*
 - Once an event record is merged into `main`, it changes only by adding fields, because a pending publication is stored as JSON and must still deserialize. A breaking change is a new event type. *(review)*
 - Every listener is idempotent, because delivery is at-least-once. *(review)*

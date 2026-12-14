@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.notification.internal.service;
 
-import com.trinhthanh.marketplace.identity.EmailVerificationRequestedEvent;
+import com.trinhthanh.marketplace.identity.event.EmailVerificationRequestedEvent;
 import com.trinhthanh.marketplace.notification.internal.integration.MailSender;
 import com.trinhthanh.marketplace.notification.internal.integration.OutgoingMail;
 import java.time.Clock;

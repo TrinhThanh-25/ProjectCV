@@ -1,6 +1,7 @@
 # ADR (draft): Identity owns accounts and the access token
 
 - Status: Accepted
+- Amended by: draft ADR "A module's public types live in named-interface folders" (`UserId` moves to `identity::id`; `identity::events` becomes `identity::event`)
 - Date: 2026-12-07
 - Related: [One schema and one Flyway history](draft-one-schema-and-one-flyway-history.md) and [Error codes may be renamed with approval](draft-error-codes-may-be-renamed-with-approval.md), decided in the same refactor (`.scratch/identity-module`).
 - Supersedes: the `CurrentUser` and JWT ownership parts of [ADR-0013](0013-platform-module-for-cross-cutting-infrastructure.md), and [ADR-0025](0025-user-depends-on-platform.md) in the part that gave `platform` the access token.

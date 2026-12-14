@@ -3,10 +3,10 @@ package com.trinhthanh.marketplace.identity.internal.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.nimbusds.jwt.SignedJWT;
-import com.trinhthanh.marketplace.identity.Role;
-import com.trinhthanh.marketplace.identity.SessionId;
-import com.trinhthanh.marketplace.identity.UserId;
-import com.trinhthanh.marketplace.identity.internal.config.JwtProperties;
+import com.trinhthanh.marketplace.identity.api.Role;
+import com.trinhthanh.marketplace.identity.id.SessionId;
+import com.trinhthanh.marketplace.identity.id.UserId;
+import com.trinhthanh.marketplace.identity.internal.config.properties.JwtProperties;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
 import com.trinhthanh.marketplace.testsupport.TestJwt;
 import java.text.ParseException;

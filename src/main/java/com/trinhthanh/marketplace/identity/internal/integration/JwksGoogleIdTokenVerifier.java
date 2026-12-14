@@ -1,5 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.integration;
 
+import com.trinhthanh.marketplace.identity.internal.integration.exception.GoogleKeysUnavailableException;
+import com.trinhthanh.marketplace.identity.internal.integration.exception.GoogleTokenRejectedException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;

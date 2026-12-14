@@ -1,14 +1,14 @@
 package com.trinhthanh.marketplace.media.internal.service;
 
-import com.trinhthanh.marketplace.identity.UserId;
-import com.trinhthanh.marketplace.media.MediaErrorCode;
-import com.trinhthanh.marketplace.media.internal.entity.ImageStatus;
+import com.trinhthanh.marketplace.identity.id.UserId;
+import com.trinhthanh.marketplace.media.exception.MediaErrorCode;
+import com.trinhthanh.marketplace.media.internal.entity.enums.ImageStatus;
 import com.trinhthanh.marketplace.media.internal.integration.ImageDimensions;
 import com.trinhthanh.marketplace.media.internal.integration.ImageProcessor;
-import com.trinhthanh.marketplace.media.internal.integration.ImageRejectedException;
 import com.trinhthanh.marketplace.media.internal.integration.ImageSize;
 import com.trinhthanh.marketplace.media.internal.integration.ImageStorage;
 import com.trinhthanh.marketplace.media.internal.integration.ProcessedImage;
+import com.trinhthanh.marketplace.media.internal.integration.exception.ImageRejectedException;
 import com.trinhthanh.marketplace.media.internal.service.ImageRecords.Snapshot;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;

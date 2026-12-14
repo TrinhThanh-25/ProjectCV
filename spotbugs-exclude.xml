@@ -31,7 +31,7 @@
          SecurityChainApi, which hands the HttpSecurity on. -->
     <Match>
         <Bug pattern="THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"/>
-        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.config\.SecurityConfiguration|platform\.SecurityChainApi|identity\.internal\.config\.(AuthSecurityConfiguration|AudienceSecurityConfiguration))"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.config\.SecurityConfiguration|platform\.api\.SecurityChainApi|identity\.internal\.config\.(AuthSecurityConfiguration|AudienceSecurityConfiguration))"/>
     </Match>
 
     <!-- Services and the API security helper keep a reference to Spring-managed singletons (other services,

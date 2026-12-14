@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.repository;
 
-import com.trinhthanh.marketplace.identity.internal.entity.AccountStatus;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
+import com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Collection;
@@ -71,7 +71,7 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
     @Query("""
             update versioned User u
             set u.passwordHash = :hash, u.updatedAt = :now
-            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.AccountStatus.ACTIVE
+            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.ACTIVE
             """)
     int updatePasswordHashIfActive(@Param("id") UUID id, @Param("hash") String hash, @Param("now") Instant now);
 
@@ -155,7 +155,7 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             select u.id from User u
-            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.AccountStatus.ACTIVE
+            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.ACTIVE
             """)
     Optional<UUID> lockIfActive(@Param("id") UUID id);
 
@@ -164,7 +164,7 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
     @Query("""
             select u.id from User u
             where u.id = :id and u.passwordHash = :hash
-              and u.status = com.trinhthanh.marketplace.identity.internal.entity.AccountStatus.ACTIVE
+              and u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.ACTIVE
             """)
     Optional<UUID> lockIfActiveWithPasswordHash(@Param("id") UUID id, @Param("hash") String hash);
 
@@ -174,9 +174,9 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update versioned User u
-            set u.status = com.trinhthanh.marketplace.identity.internal.entity.AccountStatus.SUSPENDED,
+            set u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.SUSPENDED,
                 u.suspendedAt = :now, u.suspensionReason = :reason, u.updatedAt = :now
-            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.AccountStatus.ACTIVE
+            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.ACTIVE
             """)
     int suspend(@Param("id") UUID id, @Param("reason") String reason, @Param("now") Instant now);
 
@@ -184,9 +184,9 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update versioned User u
-            set u.status = com.trinhthanh.marketplace.identity.internal.entity.AccountStatus.ACTIVE,
+            set u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.ACTIVE,
                 u.suspendedAt = null, u.suspensionReason = null, u.updatedAt = :now
-            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.AccountStatus.SUSPENDED
+            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.SUSPENDED
             """)
     int reinstate(@Param("id") UUID id, @Param("now") Instant now);
 

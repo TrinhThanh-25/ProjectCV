@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.service.reset;
 
 import com.trinhthanh.marketplace.identity.internal.service.auth.AuthRateLimit;
-import com.trinhthanh.marketplace.platform.RateLimitApi;
+import com.trinhthanh.marketplace.platform.api.RateLimitApi;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 

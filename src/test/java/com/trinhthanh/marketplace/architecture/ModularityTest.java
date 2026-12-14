@@ -2,15 +2,14 @@ package com.trinhthanh.marketplace.architecture;
 
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
-import com.tngtech.archunit.core.domain.properties.CanBeAnnotated;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.trinhthanh.marketplace.MarketplaceApplication;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.modulith.NamedInterface;
 import org.springframework.modulith.core.ApplicationModules;
 
 class ModularityTest {
@@ -28,7 +27,7 @@ class ModularityTest {
     }
 
     @Test
-    @DisplayName("notification reaches identity only through the events named interface")
+    @DisplayName("notification reaches identity only through the event and id named interfaces")
     void notificationDependsOnIdentityEventsOnly() {
         // given
         var production = new ClassFileImporter()
@@ -40,7 +39,7 @@ class ModularityTest {
                 .that(resideInAPackage(ROOT + ".notification.."))
                 .should()
                 .dependOnClassesThat(resideInAPackage(ROOT + ".identity..")
-                        .and(not(CanBeAnnotated.Predicates.annotatedWith(NamedInterface.class))))
+                        .and(not(resideInAnyPackage(ROOT + ".identity.event", ROOT + ".identity.id"))))
                 .because("notification depends on events only (architecture.md#modules, ADR-0037)")
                 .check(production);
     }

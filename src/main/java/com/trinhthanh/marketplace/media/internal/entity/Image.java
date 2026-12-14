@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.media.internal.entity;
 
+import com.trinhthanh.marketplace.media.internal.entity.enums.ImageStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;

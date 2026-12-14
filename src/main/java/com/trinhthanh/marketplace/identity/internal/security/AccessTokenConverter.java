@@ -1,8 +1,8 @@
 package com.trinhthanh.marketplace.identity.internal.security;
 
-import com.trinhthanh.marketplace.identity.Role;
-import com.trinhthanh.marketplace.identity.SessionId;
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.api.Role;
+import com.trinhthanh.marketplace.identity.id.SessionId;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;

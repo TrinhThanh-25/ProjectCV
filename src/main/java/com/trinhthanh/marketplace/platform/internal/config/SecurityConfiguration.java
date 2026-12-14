@@ -1,6 +1,9 @@
 package com.trinhthanh.marketplace.platform.internal.config;
 
-import com.trinhthanh.marketplace.platform.SecurityChainApi;
+import com.trinhthanh.marketplace.platform.api.SecurityChainApi;
+import com.trinhthanh.marketplace.platform.internal.config.properties.CorsProperties;
+import com.trinhthanh.marketplace.platform.internal.config.properties.HttpLimitsProperties;
+import com.trinhthanh.marketplace.platform.internal.config.properties.RateLimitProperties;
 import com.trinhthanh.marketplace.platform.internal.security.ProblemSecurityHandlers;
 import com.trinhthanh.marketplace.platform.internal.security.StatelessApiSecurity;
 import jakarta.servlet.DispatcherType;

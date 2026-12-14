@@ -1,14 +1,14 @@
 package com.trinhthanh.marketplace.identity.internal.service.google;
 
-import com.trinhthanh.marketplace.identity.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.internal.integration.GoogleIdToken;
 import com.trinhthanh.marketplace.identity.internal.integration.GoogleIdTokenVerifier;
-import com.trinhthanh.marketplace.identity.internal.integration.GoogleKeysUnavailableException;
-import com.trinhthanh.marketplace.identity.internal.integration.GoogleTokenRejectedException;
+import com.trinhthanh.marketplace.identity.internal.integration.exception.GoogleKeysUnavailableException;
+import com.trinhthanh.marketplace.identity.internal.integration.exception.GoogleTokenRejectedException;
 import com.trinhthanh.marketplace.identity.internal.service.auth.AuthRateLimit;
 import com.trinhthanh.marketplace.identity.internal.service.google.GoogleIdTokenRules.GoogleIdentity;
 import com.trinhthanh.marketplace.identity.internal.service.session.IssuedTokens;
-import com.trinhthanh.marketplace.platform.RateLimitApi;
+import com.trinhthanh.marketplace.platform.api.RateLimitApi;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Clock;
 import org.jspecify.annotations.Nullable;

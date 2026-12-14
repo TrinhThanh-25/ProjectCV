@@ -1,5 +1,7 @@
 package com.trinhthanh.marketplace.notification.internal.config;
 
+import com.trinhthanh.marketplace.notification.internal.config.properties.FrontendProperties;
+import com.trinhthanh.marketplace.notification.internal.config.properties.MailProperties;
 import com.trinhthanh.marketplace.notification.internal.integration.MailSender;
 import com.trinhthanh.marketplace.notification.internal.integration.SmtpMailSender;
 import com.trinhthanh.marketplace.notification.internal.service.ResetLinks;

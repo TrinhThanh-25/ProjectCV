@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.platform.internal.error;
 
-import com.trinhthanh.marketplace.platform.PlatformErrorCode;
+import com.trinhthanh.marketplace.platform.exception.PlatformErrorCode;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.error.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;

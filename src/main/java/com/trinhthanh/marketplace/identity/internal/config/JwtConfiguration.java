@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.config;
 
+import com.trinhthanh.marketplace.identity.internal.config.properties.JwtProperties;
 import com.trinhthanh.marketplace.identity.internal.security.AccessTokenConverter;
 import com.trinhthanh.marketplace.identity.internal.security.JwtAccessTokenIssuer;
 import com.trinhthanh.marketplace.identity.internal.security.JwtKeyRing;

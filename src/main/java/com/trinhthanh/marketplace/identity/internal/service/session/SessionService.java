@@ -1,8 +1,8 @@
 package com.trinhthanh.marketplace.identity.internal.service.session;
 
-import com.trinhthanh.marketplace.identity.Role;
-import com.trinhthanh.marketplace.identity.SessionId;
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.api.Role;
+import com.trinhthanh.marketplace.identity.id.SessionId;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.RefreshToken;
 import com.trinhthanh.marketplace.identity.internal.entity.Session;
 import com.trinhthanh.marketplace.identity.internal.entity.User;

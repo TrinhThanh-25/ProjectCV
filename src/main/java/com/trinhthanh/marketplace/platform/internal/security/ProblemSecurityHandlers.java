@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.platform.internal.security;
 
-import com.trinhthanh.marketplace.platform.PlatformErrorCode;
+import com.trinhthanh.marketplace.platform.exception.PlatformErrorCode;
 import com.trinhthanh.marketplace.platform.internal.error.ProblemResponseWriter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

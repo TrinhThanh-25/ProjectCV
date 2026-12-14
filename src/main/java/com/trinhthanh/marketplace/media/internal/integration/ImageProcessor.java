@@ -1,5 +1,7 @@
 package com.trinhthanh.marketplace.media.internal.integration;
 
+import com.trinhthanh.marketplace.media.internal.integration.exception.ImageRejectedException;
+
 /** Port: turns an uploaded picture into the stored WebP sizes. The library behind it is an adapter detail. */
 public interface ImageProcessor {
 

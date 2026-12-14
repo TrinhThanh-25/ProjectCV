@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.service.verification;
 
-import com.trinhthanh.marketplace.identity.IdentityErrorCode;
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.service.auth.AuthService;

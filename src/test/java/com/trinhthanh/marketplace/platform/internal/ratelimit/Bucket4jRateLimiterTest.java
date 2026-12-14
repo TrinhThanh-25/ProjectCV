@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
-import com.trinhthanh.marketplace.platform.PlatformErrorCode;
-import com.trinhthanh.marketplace.platform.internal.config.RateLimitProperties;
+import com.trinhthanh.marketplace.platform.exception.PlatformErrorCode;
+import com.trinhthanh.marketplace.platform.internal.config.properties.RateLimitProperties;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Duration;
 import java.util.Map;

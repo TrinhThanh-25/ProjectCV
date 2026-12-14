@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.config;
 
+import com.trinhthanh.marketplace.identity.internal.config.properties.VerificationProperties;
 import com.trinhthanh.marketplace.identity.internal.service.verification.VerificationCodes;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;

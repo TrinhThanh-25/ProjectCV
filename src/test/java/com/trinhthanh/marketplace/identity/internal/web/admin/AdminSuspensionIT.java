@@ -5,9 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.trinhthanh.marketplace.identity.UserId;
-import com.trinhthanh.marketplace.identity.UserReinstatedEvent;
-import com.trinhthanh.marketplace.identity.UserSuspendedEvent;
+import com.trinhthanh.marketplace.identity.event.UserReinstatedEvent;
+import com.trinhthanh.marketplace.identity.event.UserSuspendedEvent;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;

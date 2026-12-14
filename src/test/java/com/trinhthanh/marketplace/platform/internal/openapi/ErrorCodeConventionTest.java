@@ -169,7 +169,7 @@ class ErrorCodeConventionTest {
     void noCodeIsExempt() {
         // given
         List<Declared> declared =
-                List.of(new Declared("identity", com.trinhthanh.marketplace.user.UserErrorCode.class));
+                List.of(new Declared("identity", com.trinhthanh.marketplace.user.exception.UserErrorCode.class));
 
         // when
         List<String> violations = violationsOf(declared);

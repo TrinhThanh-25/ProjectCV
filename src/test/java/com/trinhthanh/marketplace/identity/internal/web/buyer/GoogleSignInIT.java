@@ -9,8 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.nimbusds.jwt.SignedJWT;
-import com.trinhthanh.marketplace.identity.EmailVerificationRequestedEvent;
-import com.trinhthanh.marketplace.identity.UserRegisteredEvent;
+import com.trinhthanh.marketplace.identity.event.EmailVerificationRequestedEvent;
+import com.trinhthanh.marketplace.identity.event.UserRegisteredEvent;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;

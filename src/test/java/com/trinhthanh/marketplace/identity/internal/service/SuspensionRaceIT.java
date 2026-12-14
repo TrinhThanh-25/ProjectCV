@@ -3,8 +3,8 @@ package com.trinhthanh.marketplace.identity.internal.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import com.trinhthanh.marketplace.identity.IdentityErrorCode;
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminUserService;
 import com.trinhthanh.marketplace.shared.error.DomainException;

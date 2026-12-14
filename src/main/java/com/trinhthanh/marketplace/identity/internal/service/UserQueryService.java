@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.service;
 
-import com.trinhthanh.marketplace.identity.IdentityApi;
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.api.IdentityApi;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

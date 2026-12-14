@@ -1,9 +1,9 @@
 package com.trinhthanh.marketplace.user.internal.service;
 
-import com.trinhthanh.marketplace.identity.ProfileApi;
-import com.trinhthanh.marketplace.identity.ProfileView;
-import com.trinhthanh.marketplace.identity.UserId;
-import com.trinhthanh.marketplace.media.MediaApi;
+import com.trinhthanh.marketplace.identity.id.UserId;
+import com.trinhthanh.marketplace.identity.profile.ProfileApi;
+import com.trinhthanh.marketplace.identity.profile.ProfileView;
+import com.trinhthanh.marketplace.media.api.MediaApi;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;

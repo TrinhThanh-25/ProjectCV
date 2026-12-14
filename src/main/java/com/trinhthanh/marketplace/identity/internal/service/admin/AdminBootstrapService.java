@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.service.admin;
 
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

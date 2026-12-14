@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.platform.internal.security;
 
-import com.trinhthanh.marketplace.platform.SecurityChainApi;
-import com.trinhthanh.marketplace.platform.internal.config.HttpLimitsProperties;
+import com.trinhthanh.marketplace.platform.api.SecurityChainApi;
+import com.trinhthanh.marketplace.platform.internal.config.properties.HttpLimitsProperties;
 import com.trinhthanh.marketplace.platform.internal.error.ProblemResponseWriter;
 import java.time.Duration;
 import org.springframework.core.convert.converter.Converter;

@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.service;
 
-import com.trinhthanh.marketplace.identity.Role;
+import com.trinhthanh.marketplace.identity.api.Role;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

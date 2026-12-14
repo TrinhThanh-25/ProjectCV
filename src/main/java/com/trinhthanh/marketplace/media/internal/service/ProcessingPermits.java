@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.media.internal.service;
 
-import com.trinhthanh.marketplace.media.MediaErrorCode;
+import com.trinhthanh.marketplace.media.exception.MediaErrorCode;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Duration;
 import java.util.Map;

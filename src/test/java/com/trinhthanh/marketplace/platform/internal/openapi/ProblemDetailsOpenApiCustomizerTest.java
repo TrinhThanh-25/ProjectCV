@@ -2,7 +2,7 @@ package com.trinhthanh.marketplace.platform.internal.openapi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.trinhthanh.marketplace.platform.PlatformErrorCode;
+import com.trinhthanh.marketplace.platform.exception.PlatformErrorCode;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.ObjectSchema;

@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.identity.internal.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.trinhthanh.marketplace.identity.internal.config.properties.JwtProperties;
 import com.trinhthanh.marketplace.identity.internal.security.JwtKeyRing;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
 import com.trinhthanh.marketplace.testsupport.TestJwt;

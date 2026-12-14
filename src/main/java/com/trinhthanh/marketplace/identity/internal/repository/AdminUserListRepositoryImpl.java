@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.repository;
 
-import com.trinhthanh.marketplace.identity.Role;
+import com.trinhthanh.marketplace.identity.api.Role;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;

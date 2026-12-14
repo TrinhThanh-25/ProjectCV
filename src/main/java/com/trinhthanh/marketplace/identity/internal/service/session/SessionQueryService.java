@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.service.session;
 
-import com.trinhthanh.marketplace.identity.SessionId;
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.id.SessionId;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.repository.SessionRepository;
 import java.time.Clock;
 import java.util.List;

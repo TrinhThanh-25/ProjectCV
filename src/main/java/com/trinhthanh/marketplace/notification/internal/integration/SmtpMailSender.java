@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.notification.internal.integration;
 
+import com.trinhthanh.marketplace.notification.internal.integration.exception.MailDeliveryException;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import java.nio.charset.StandardCharsets;

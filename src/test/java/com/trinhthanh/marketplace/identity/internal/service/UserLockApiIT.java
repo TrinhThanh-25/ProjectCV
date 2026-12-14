@@ -3,9 +3,9 @@ package com.trinhthanh.marketplace.identity.internal.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.trinhthanh.marketplace.identity.IdentityErrorCode;
-import com.trinhthanh.marketplace.identity.UserId;
-import com.trinhthanh.marketplace.identity.UserLockApi;
+import com.trinhthanh.marketplace.identity.api.UserLockApi;
+import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;

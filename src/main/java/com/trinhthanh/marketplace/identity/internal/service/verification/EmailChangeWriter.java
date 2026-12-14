@@ -1,8 +1,8 @@
 package com.trinhthanh.marketplace.identity.internal.service.verification;
 
-import com.trinhthanh.marketplace.identity.EmailChangeRequestedEvent;
-import com.trinhthanh.marketplace.identity.UserEmailChangedEvent;
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.event.EmailChangeRequestedEvent;
+import com.trinhthanh.marketplace.identity.event.UserEmailChangedEvent;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.EmailChangeCode;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
 import com.trinhthanh.marketplace.identity.internal.repository.EmailChangeCodeRepository;

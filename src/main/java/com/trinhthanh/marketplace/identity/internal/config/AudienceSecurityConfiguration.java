@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.config;
 
-import com.trinhthanh.marketplace.platform.SecurityChainApi;
+import com.trinhthanh.marketplace.platform.api.SecurityChainApi;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

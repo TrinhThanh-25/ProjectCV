@@ -1,9 +1,9 @@
 package com.trinhthanh.marketplace.media.internal.service;
 
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.media.internal.integration.ImageStorage;
 import com.trinhthanh.marketplace.media.internal.integration.PresignedUpload;
-import com.trinhthanh.marketplace.platform.RateLimitApi;
+import com.trinhthanh.marketplace.platform.api.RateLimitApi;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

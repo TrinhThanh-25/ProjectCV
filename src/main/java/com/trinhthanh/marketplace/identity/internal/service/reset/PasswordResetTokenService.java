@@ -1,8 +1,8 @@
 package com.trinhthanh.marketplace.identity.internal.service.reset;
 
-import com.trinhthanh.marketplace.identity.IdentityErrorCode;
-import com.trinhthanh.marketplace.identity.PasswordResetRequestedEvent;
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.event.PasswordResetRequestedEvent;
+import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
 import com.trinhthanh.marketplace.identity.internal.repository.PasswordResetTokenRepository;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;

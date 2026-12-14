@@ -1,10 +1,10 @@
 package com.trinhthanh.marketplace.user.internal.service;
 
-import com.trinhthanh.marketplace.identity.UserId;
-import com.trinhthanh.marketplace.identity.UserLockApi;
+import com.trinhthanh.marketplace.identity.api.UserLockApi;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.shared.error.DomainException;
-import com.trinhthanh.marketplace.user.AddressId;
-import com.trinhthanh.marketplace.user.UserErrorCode;
+import com.trinhthanh.marketplace.user.exception.UserErrorCode;
+import com.trinhthanh.marketplace.user.id.AddressId;
 import com.trinhthanh.marketplace.user.internal.entity.Address;
 import com.trinhthanh.marketplace.user.internal.repository.AddressRepository;
 import java.util.Optional;

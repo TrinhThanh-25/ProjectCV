@@ -24,6 +24,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import com.trinhthanh.marketplace.shared.id.TypedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
@@ -46,6 +47,12 @@ class ArchitectureRulesTest {
     // the web layer next to the controllers, and rule 7 is about them alone. Restricted to our own classes so that
     // library types never count as a layer.
     private static final DescribedPredicate<JavaClass> OWN = resideInAPackage(ROOT + "..");
+    /** A module's public side: everything outside its {@code internal} package. {@code shared} is the open kernel. */
+    private static final DescribedPredicate<JavaClass> PUBLIC_SIDE = OWN.and(not(resideInAPackage("..internal..")))
+            .and(not(resideInAPackage(ROOT + ".shared..")))
+            .and(not(resideInAPackage(ROOT)))
+            .as("a module's public types");
+
     private static final DescribedPredicate<JavaClass> CONTROLLERS =
             OWN.and(resideInAPackage("..internal.web..")).as("web classes");
     private static final DescribedPredicate<JavaClass> SERVICES =
@@ -117,8 +124,7 @@ class ArchitectureRulesTest {
 
     @ArchTest
     static final ArchRule rule10_publicApisDoNotExposePersistence = noClasses()
-            .that()
-            .resideInAPackage(ROOT + ".*")
+            .that(PUBLIC_SIDE)
             .should()
             .dependOnClassesThat(ENTITIES.or(REPOSITORIES))
             .as("10. Public module APIs don't expose JPA entities or repositories");
@@ -313,34 +319,63 @@ class ArchitectureRulesTest {
             .as("@Configuration classes live in internal.config");
 
     @ArchTest
-    static final ArchRule moduleRootHoldsOnlyPublicApiTypes = classes()
-            .that()
-            .resideInAPackage(ROOT + ".*")
-            .and()
-            .resideOutsideOfPackage(ROOT + ".shared")
+    static final ArchRule publicTypesLiveInTheirNamedInterface = classes()
+            .that(PUBLIC_SIDE)
             .and(DescribedPredicate.describe(
                     "not package-info", type -> !type.getSimpleName().equals("package-info")))
-            .should(new ArchCondition<JavaClass>("be an *Api, *Event or *ErrorCode type, an enum or a record") {
+            .should(new ArchCondition<JavaClass>("live in the named-interface folder that matches its kind") {
                 @Override
                 public void check(JavaClass item, ConditionEvents events) {
+                    String folder = item.getPackageName().substring(ROOT.length() + 1);
+                    folder = folder.contains(".") ? folder.substring(folder.indexOf('.') + 1) : "";
                     String name = item.getSimpleName();
-                    boolean allowed = name.endsWith("Api")
-                            || name.endsWith("Event")
-                            || name.endsWith("ErrorCode")
-                            || item.isRecord()
-                            || item.isEnum();
+                    boolean allowed = switch (folder) {
+                        case "api", "profile" -> name.endsWith("Api") || item.isRecord() || item.isEnum();
+                        case "event" -> name.endsWith("Event") && item.isRecord();
+                        case "id" -> item.isRecord() && item.isAssignableTo(TypedId.class);
+                        case "exception" -> name.endsWith("ErrorCode") && item.isEnum();
+                        default -> false;
+                    };
                     if (!allowed) {
                         events.add(SimpleConditionEvent.violated(
-                                item, item.getName() + " is not an *Api, *Event, *ErrorCode, enum or record"));
+                                item, item.getName() + " is not in the named-interface folder for its kind"));
                     }
                 }
             })
-            .as("A module's root package holds only *Api, *Event, *ErrorCode types, enums and the records they use");
+            .as("A module's public types live in api, profile, event, id or exception, never in the root package"
+                    + " (architecture.md#module-structure)");
+
+    @ArchTest
+    static final ArchRule webClassesLiveInTheirFolder = classes()
+            .that(OWN.and(resideInAPackage("..internal.web..")))
+            .and(DescribedPredicate.describe(
+                    "not package-info", type -> !type.getSimpleName().equals("package-info")))
+            .should(new ArchCondition<JavaClass>("live in the controller, request or response folder that fits it") {
+                @Override
+                public void check(JavaClass item, ConditionEvents events) {
+                    String pkg = item.getPackageName();
+                    String folder = pkg.substring(pkg.lastIndexOf('.') + 1);
+                    String name = item.getSimpleName();
+                    boolean controller =
+                            item.isAnnotatedWith(org.springframework.web.bind.annotation.RestController.class);
+                    boolean allowed = switch (folder) {
+                        case "controller" -> !name.endsWith("Request") && !name.endsWith("Response");
+                        case "request" -> !controller && !name.endsWith("Response");
+                        case "response" -> !controller && !name.endsWith("Request");
+                        default -> false;
+                    };
+                    if (!allowed) {
+                        events.add(SimpleConditionEvent.violated(
+                                item, item.getName() + " is not in the web folder for its kind"));
+                    }
+                }
+            })
+            .as("Web classes live in web.<audience>.controller, .request or .response"
+                    + " (architecture.md#module-structure)");
 
     @ArchTest
     static final ArchRule eventsAreRecords = classes()
-            .that()
-            .resideInAPackage(ROOT + ".*")
+            .that(PUBLIC_SIDE)
             .and()
             .haveSimpleNameEndingWith("Event")
             .should(new ArchCondition<JavaClass>("be a record") {

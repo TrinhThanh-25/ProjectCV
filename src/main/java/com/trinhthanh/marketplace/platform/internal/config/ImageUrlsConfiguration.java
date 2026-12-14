@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.platform.internal.config;
 
+import com.trinhthanh.marketplace.platform.internal.config.properties.ImageProperties;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;

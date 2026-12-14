@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.media.internal.service;
 
-import com.trinhthanh.marketplace.media.MediaApi;
-import com.trinhthanh.marketplace.media.MediaErrorCode;
+import com.trinhthanh.marketplace.media.api.MediaApi;
+import com.trinhthanh.marketplace.media.exception.MediaErrorCode;
 import com.trinhthanh.marketplace.media.internal.repository.ImageRepository;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.util.Set;

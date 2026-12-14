@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.config;
 
+import com.trinhthanh.marketplace.identity.internal.config.properties.GoogleProperties;
 import com.trinhthanh.marketplace.identity.internal.integration.GoogleIdTokenVerifier;
 import com.trinhthanh.marketplace.identity.internal.integration.JwksGoogleIdTokenVerifier;
 import com.trinhthanh.marketplace.identity.internal.service.google.GoogleClientIds;

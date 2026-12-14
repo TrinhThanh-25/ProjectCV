@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.media.internal.service;
 
 import com.trinhthanh.marketplace.media.internal.entity.Image;
-import com.trinhthanh.marketplace.media.internal.entity.ImageStatus;
+import com.trinhthanh.marketplace.media.internal.entity.enums.ImageStatus;
 import com.trinhthanh.marketplace.media.internal.repository.ImageRepository;
 import java.time.Clock;
 import java.util.Optional;

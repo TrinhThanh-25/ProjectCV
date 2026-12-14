@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.service.admin;
 
-import com.trinhthanh.marketplace.identity.IdentityErrorCode;
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.repository.AdminUserListRepository.DetailRow;
 import com.trinhthanh.marketplace.identity.internal.repository.AdminUserListRepository.Filter;
 import com.trinhthanh.marketplace.identity.internal.repository.AdminUserListRepository.Result;

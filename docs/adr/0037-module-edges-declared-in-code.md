@@ -1,6 +1,7 @@
 # ADR-0037: Module dependency edges are declared in code, not one ADR per edge
 
 - Status: Accepted
+- Amended by: draft ADR "A module's public types live in named-interface folders" (edges name named interfaces)
 - Amended by: draft ADR "Identity owns accounts and the access token" (new edges)
 - Date: 2026-12-04
 - Supersedes: the architecture.md rule "adding a module or a dependency edge MUST be recorded in a new ADR". ADR-0022, ADR-0025 and ADR-0033 stay as the record of the edges they added.

@@ -5,14 +5,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
-import com.trinhthanh.marketplace.user.AddressApi;
-import com.trinhthanh.marketplace.user.AddressCopy;
-import com.trinhthanh.marketplace.user.AddressId;
+import com.trinhthanh.marketplace.user.api.AddressApi;
+import com.trinhthanh.marketplace.user.api.AddressCopy;
+import com.trinhthanh.marketplace.user.id.AddressId;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -1,8 +1,8 @@
 package com.trinhthanh.marketplace.platform.internal.ratelimit;
 
-import com.trinhthanh.marketplace.platform.PlatformErrorCode;
-import com.trinhthanh.marketplace.platform.RateLimitApi;
-import com.trinhthanh.marketplace.platform.internal.config.RateLimitProperties;
+import com.trinhthanh.marketplace.platform.api.RateLimitApi;
+import com.trinhthanh.marketplace.platform.exception.PlatformErrorCode;
+import com.trinhthanh.marketplace.platform.internal.config.properties.RateLimitProperties;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;

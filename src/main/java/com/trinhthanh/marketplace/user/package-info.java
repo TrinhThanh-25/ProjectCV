@@ -1,14 +1,15 @@
 /**
  * The User's own data that is not an account: today the saved Addresses, with the public {@code AddressApi} that
- * checkout uses to copy one. Owns the table {@code addresses}. Depends on {@code shared} and on {@code identity}
- * through its public root package only ({@code UserId}, which is in the {@code events} named interface, {@code UserLockApi}, {@code CurrentUserApi}). It
- * also owns the Profile endpoints, which read and write the Profile through {@code ProfileApi} ({@code identity::profile}) and check an Avatar Image through {@code MediaApi}.
+ * checkout uses to copy one. Owns the table {@code addresses}. Depends on {@code shared} and on {@code identity} through
+ * its named interfaces {@code identity::api} ({@code UserLockApi}, {@code CurrentUserApi}) and {@code identity::id}
+ * ({@code UserId}). It also owns the Profile endpoints, which read and write the Profile through {@code ProfileApi}
+ * ({@code identity::profile}) and check an Avatar Image through {@code MediaApi} ({@code media::api}).
  */
 @NullMarked
 @ApplicationModule(
         id = "user",
         displayName = "User",
-        allowedDependencies = {"shared", "identity", "identity::events", "identity::profile", "media"})
+        allowedDependencies = {"shared", "identity::api", "identity::id", "identity::profile", "media::api"})
 package com.trinhthanh.marketplace.user;
 
 import org.jspecify.annotations.NullMarked;

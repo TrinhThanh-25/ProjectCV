@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.notification.internal.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.trinhthanh.marketplace.notification.internal.integration.exception.MailDeliveryException;
 import jakarta.mail.internet.MimeMessage;
 import java.io.PrintWriter;
 import java.io.StringWriter;

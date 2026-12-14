@@ -2,8 +2,8 @@ package com.trinhthanh.marketplace.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.trinhthanh.marketplace.identity.EmailChangeRequestedEvent;
-import com.trinhthanh.marketplace.identity.UserId;
+import com.trinhthanh.marketplace.identity.event.EmailChangeRequestedEvent;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
