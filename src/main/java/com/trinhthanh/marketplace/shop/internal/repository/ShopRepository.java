@@ -1,9 +1,11 @@
 package com.trinhthanh.marketplace.shop.internal.repository;
 
 import com.trinhthanh.marketplace.shop.internal.entity.Shop;
+import com.trinhthanh.marketplace.shop.internal.entity.enums.ShopStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -21,10 +23,12 @@ public interface ShopRepository extends JpaRepository<Shop, UUID> {
     @Query("select s.slug from Shop s where s.slug = :base or s.slug like concat(:base, '-%')")
     List<String> slugsOfBase(@Param("base") String base);
 
-    /** One page for the Admin. {@code pattern} is a LIKE pattern ('%' for any name), {@code status} is a LIKE too ('%' for any). */
+    /** One page for the Admin. {@code pattern} is a LIKE pattern ('%' for any name), A null {@code status} matches any. */
     @Query(
-            value = "select s from Shop s where lower(s.name) like :pattern escape '\\' and s.status like :status",
+            value =
+                    "select s from Shop s where lower(s.name) like :pattern escape '\\' and (:status is null or s.status = :status)",
             countQuery =
-                    "select count(s) from Shop s where lower(s.name) like :pattern escape '\\' and s.status like :status")
-    Page<Shop> search(@Param("pattern") String pattern, @Param("status") String status, Pageable pageable);
+                    "select count(s) from Shop s where lower(s.name) like :pattern escape '\\' and (:status is null or s.status = :status)")
+    Page<Shop> search(
+            @Param("pattern") String pattern, @Param("status") @Nullable ShopStatus status, Pageable pageable);
 }

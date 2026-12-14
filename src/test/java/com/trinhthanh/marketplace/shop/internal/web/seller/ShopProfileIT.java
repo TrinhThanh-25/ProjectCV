@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.ConfirmedImages;
@@ -32,8 +33,10 @@ class ShopProfileIT {
     private final IdentityDb db;
     private final ConfirmedImages images;
     private final JdbcTemplate jdbc;
+    private final ImageUrls imageUrls;
 
-    ShopProfileIT(MockMvc mvc, JdbcTemplate jdbc) {
+    ShopProfileIT(MockMvc mvc, JdbcTemplate jdbc, ImageUrls imageUrls) {
+        this.imageUrls = imageUrls;
         this.mvc = mvc;
         this.db = new IdentityDb(jdbc);
         this.images = new ConfirmedImages(mvc);
@@ -84,6 +87,40 @@ class ShopProfileIT {
     }
 
     @Test
+    @DisplayName("Each invalid field on PUT is 400 VALIDATION_FAILED and the profile is unchanged")
+    void invalidInputIsRejectedOnPut() throws Exception {
+        // given
+        Tokens seller = sellerWithShop("Valid Shop");
+        String before = mvc.perform(get("/api/v1/seller/shop").header(HttpHeaders.AUTHORIZATION, seller.bearer()))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String address = ",\"addressLine\":\"" + SellerSupport.ADDRESS + "\"";
+
+        // when / then
+        for (String bad : new String[] {
+            "{\"name\":\"\"" + address + "}",
+            "{\"name\":\"   \"" + address + "}",
+            "{\"name\":\"" + "n".repeat(101) + "\"" + address + "}",
+            "{\"name\":\"ok\",\"description\":\"" + "d".repeat(2001) + "\"" + address + "}",
+            "{\"name\":\"ok\",\"addressLine\":\"" + "a".repeat(11) + "\"}",
+            "{\"name\":\"ok\",\"addressLine\":\" " + "a".repeat(10) + " \"}",
+            "{\"name\":\"ok\",\"addressLine\":\"" + "a".repeat(256) + "\"}",
+            "{\"name\":\"ok\"}",
+            "{}",
+        }) {
+            mvc.perform(replace(seller, bad))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+        String after = mvc.perform(get("/api/v1/seller/shop").header(HttpHeaders.AUTHORIZATION, seller.bearer()))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertThat(after).isEqualTo(before);
+    }
+
+    @Test
     @DisplayName("Renaming to another Shop's name in any case is 409 SHOP_NAME_TAKEN and the profile is unchanged")
     void renameToTakenNameIsRefused() throws Exception {
         sellerWithShop("Taken Name");
@@ -109,7 +146,19 @@ class ShopProfileIT {
                         body("Pics", ",\"logoImageId\":\"%s\",\"bannerImageId\":\"%s\"".formatted(logo, banner))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.logo.id").value(logo.toString()))
-                .andExpect(jsonPath("$.banner.id").value(banner.toString()));
+                .andExpect(jsonPath("$.logo.urls.full")
+                        .value(imageUrls.of(logo).urls().full()))
+                .andExpect(jsonPath("$.logo.urls.md")
+                        .value(imageUrls.of(logo).urls().md()))
+                .andExpect(jsonPath("$.logo.urls.sm")
+                        .value(imageUrls.of(logo).urls().sm()))
+                .andExpect(jsonPath("$.banner.id").value(banner.toString()))
+                .andExpect(jsonPath("$.banner.urls.full")
+                        .value(imageUrls.of(banner).urls().full()))
+                .andExpect(jsonPath("$.banner.urls.md")
+                        .value(imageUrls.of(banner).urls().md()))
+                .andExpect(jsonPath("$.banner.urls.sm")
+                        .value(imageUrls.of(banner).urls().sm()));
         // omitting both clears them
         mvc.perform(replace(seller, body("Pics", "")))
                 .andExpect(status().isOk())

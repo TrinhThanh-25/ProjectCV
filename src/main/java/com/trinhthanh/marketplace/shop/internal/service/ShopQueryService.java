@@ -6,6 +6,7 @@ import com.trinhthanh.marketplace.shared.paging.OffsetPage;
 import com.trinhthanh.marketplace.shared.paging.OffsetPageRequest;
 import com.trinhthanh.marketplace.shop.exception.ShopErrorCode;
 import com.trinhthanh.marketplace.shop.internal.entity.Shop;
+import com.trinhthanh.marketplace.shop.internal.entity.enums.ShopStatus;
 import com.trinhthanh.marketplace.shop.internal.repository.ShopRepository;
 import java.util.Locale;
 import java.util.UUID;
@@ -45,7 +46,7 @@ public class ShopQueryService {
         Sort.Direction direction = ascending ? Sort.Direction.ASC : Sort.Direction.DESC;
         Pageable pageable = PageRequest.of(
                 page.page(), page.size(), Sort.by(direction, "createdAt").and(Sort.by(direction, "id")));
-        Page<Shop> found = shops.search(pattern, status == null ? "%" : status, pageable);
+        Page<Shop> found = shops.search(pattern, status == null ? null : ShopStatus.valueOf(status), pageable);
         return OffsetPage.of(found.map(ShopView::from).getContent(), page, found.getTotalElements());
     }
 

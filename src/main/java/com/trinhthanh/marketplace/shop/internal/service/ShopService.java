@@ -4,9 +4,10 @@ import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shop.exception.ShopErrorCode;
 import com.trinhthanh.marketplace.shop.internal.repository.ShopRepository;
+import java.util.Optional;
+import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
@@ -33,14 +34,14 @@ public class ShopService {
         try {
             return created(owner, details);
         } catch (DataIntegrityViolationException first) {
-            if (!violated(first, "uk_shops_slug") && !violated(first, "uk_shops_lower_name")) {
-                throw answer(first, owner);
+            if (!violated(first, "uk_shops_slug")) {
+                throw answer(first, owner).orElseThrow(() -> first);
             }
             // A slug conflict: retry once, so the next lowest suffix is chosen against the winner's slug.
             try {
                 return created(owner, details);
             } catch (DataIntegrityViolationException second) {
-                throw answer(second, owner);
+                throw answer(second, owner).orElseThrow(() -> second);
             }
         }
     }
@@ -69,21 +70,26 @@ public class ShopService {
     }
 
     /**
-     * What a unique violation means. A violation on one of several indexes reports only the first one the database
+     * What a unique violation means, or empty for a violation this service does not know. A violation on one of several indexes reports only the first one the database
      * checks, so an owner who already has a Shop is told so whichever index it was.
      */
-    private DomainException answer(DataIntegrityViolationException ex, UserId owner) {
+    private Optional<DomainException> answer(DataIntegrityViolationException ex, UserId owner) {
         if (violated(ex, "uk_shops_owner_id") || shops.existsByOwnerId(owner.value())) {
-            return new DomainException(ShopErrorCode.SHOP_ALREADY_EXISTS);
+            return Optional.of(new DomainException(ShopErrorCode.SHOP_ALREADY_EXISTS));
         }
         if (violated(ex, "uk_shops_lower_name") || violated(ex, "uk_shops_slug")) {
-            return new DomainException(ShopErrorCode.SHOP_NAME_TAKEN);
+            return Optional.of(new DomainException(ShopErrorCode.SHOP_NAME_TAKEN));
         }
-        throw ex;
+        return Optional.empty();
     }
 
+    /** Reads the constraint name Hibernate took from the driver's error, not the message text. */
     private static boolean violated(DataIntegrityViolationException ex, String constraint) {
-        String message = NestedExceptionUtils.getMostSpecificCause(ex).getMessage();
-        return message != null && message.contains("\"" + constraint + "\"");
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (t instanceof ConstraintViolationException c) {
+                return constraint.equals(c.getConstraintName());
+            }
+        }
+        return false;
     }
 }

@@ -36,7 +36,7 @@ Spec: [Seller shop](../spec.md) (Shop rules, Schema, API contract)
 | Story 9 | `SellerShopIT.secondShopIsRefused` |
 | Spec API contract: `POST` with images | `SellerShopIT.createWithLogoAndBanner`, `SellerShopIT.createWithUnusableImageIs422` (another User's, `PENDING`, unknown) |
 | Story 10 | `SellerShopIT.nameTakenInAnyCase` |
-| Story 11 | `SellerShopIT.invalidInputIs400` (each boundary) |
+| Story 11 | `SellerShopIT.invalidInputIsRejectedAtEachBoundary` (each boundary), `ShopProfileIT.invalidInputIsRejectedOnPut` |
 | Story 13 | `SellerShopIT.buyerWithoutSellerIs403` |
 | Story 14 | `ShopSlugsTest` (diacritics, `đ`, punctuation, separators, length, no letters), `SellerShopIT.slugFromVietnameseName` |
 | Story 15 | `SellerShopIT.foldedCollisionGetsSuffix` |

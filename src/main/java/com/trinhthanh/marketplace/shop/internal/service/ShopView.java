@@ -28,7 +28,7 @@ public record ShopView(
                 shop.getAddressLine(),
                 shop.getLogoImageId(),
                 shop.getBannerImageId(),
-                shop.getStatus(),
+                shop.getStatus().name(),
                 shop.getCreatedAt());
     }
 }

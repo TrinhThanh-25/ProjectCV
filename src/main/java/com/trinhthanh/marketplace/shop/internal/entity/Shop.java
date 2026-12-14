@@ -1,8 +1,11 @@
 package com.trinhthanh.marketplace.shop.internal.entity;
 
+import com.trinhthanh.marketplace.shop.internal.entity.enums.ShopStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -55,8 +58,9 @@ public class Shop {
     @Column(name = "banner_image_id")
     private @Nullable UUID bannerImageId;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String status;
+    private ShopStatus status;
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -92,7 +96,7 @@ public class Shop {
         this.addressLine = addressLine;
         this.logoImageId = logoImageId;
         this.bannerImageId = bannerImageId;
-        this.status = "ACTIVE";
+        this.status = ShopStatus.ACTIVE;
     }
 
     public static Shop create(
@@ -122,7 +126,11 @@ public class Shop {
 
     /** Shop deactivation and reactivation: allowed from either state, so no guard. */
     public void setActive(boolean active) {
-        this.status = active ? "ACTIVE" : "INACTIVE";
+        this.status = active ? ShopStatus.ACTIVE : ShopStatus.INACTIVE;
+    }
+
+    public boolean isActive() {
+        return status == ShopStatus.ACTIVE;
     }
 
     @Override

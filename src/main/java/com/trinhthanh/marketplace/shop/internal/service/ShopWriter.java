@@ -64,7 +64,7 @@ class ShopWriter {
     @Transactional
     Shop setActive(UserId owner, boolean active) {
         Shop shop = shops.findByOwnerId(owner.value()).orElseThrow(ShopWriter::notFound);
-        if (!"ACTIVE".equals(shop.getStatus()) == active) {
+        if (shop.isActive() != active) {
             shop.setActive(active);
             shops.saveAndFlush(shop);
             log.info("Shop {} is now {} (owner {})", shop.getId(), shop.getStatus(), owner.value());

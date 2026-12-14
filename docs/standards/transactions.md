@@ -6,7 +6,7 @@ Rationale: [ADR-0007](../adr/0007-single-local-transaction-for-checkout.md).
 
 - `@Transactional` goes on application service methods only (`internal.service`, and `platform`), one transaction per use case. *(auto: `ArchitectureRulesTest.transactionalOnlyInServicesAndPlatform`, rules 13, 14)*
 - Never on controllers, repositories, integration classes or private methods. *(auto: the same rules; private methods: review)*
-- A `*QueryService` is annotated `@Transactional(readOnly = true)` at class level and is read-only throughout. *(review)*
+- A `*QueryService` is read-only throughout. Every public method runs in a `@Transactional(readOnly = true)` transaction, declared on the class or on each method. *(review)*
 - A class never calls its own `@Transactional` method, because self-invocation bypasses the proxy. *(review)*
 
 ## No slow work inside a transaction

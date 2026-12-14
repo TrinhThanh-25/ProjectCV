@@ -155,7 +155,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 - **Create:** trim and validate, then compute the slug and insert the row with `status = ACTIVE`, all in one transaction.
   - A unique violation on `owner_id` means `SHOP_ALREADY_EXISTS`, and on `lower(name)` it means `SHOP_NAME_TAKEN`.
   - On `slug`, retry the whole transaction once with the next suffix, and if that also fails, return `SHOP_NAME_TAKEN`.
-  - The constraint name decides which error code is returned.
+  - The constraint name decides which error code is returned. Postgres names only the first index it checks, so after a name or slug violation one read of `owner_id` tells an owner who already has a Shop `SHOP_ALREADY_EXISTS`. The read only picks the code: uniqueness is still decided by `uk_shops_owner_id`.
 - **Slug:**
   1. Lower-case the name, decompose it (NFD) and drop the combining marks. Map `đ` to `d`.
   2. Replace each run of characters other than `[a-z0-9]` with one `-`, and trim `-` from both ends.
@@ -197,7 +197,7 @@ There is no `shop_members` table. One Shop per Seller is the unique `owner_id`, 
 
 - **Shop** (seller view): `{ id, name, slug, description, addressLine, logo, banner, status, createdAt }`. `logo` and `banner` are `ImageResponse` or null.
 - **Admin Shop detail:** the Shop view plus `ownerId`. It doesn't include the owner's email, so `shop` needs no lookup in `identity`.
-- **Admin list item:** `{ id, name, slug, status, ownerId, createdAt }`, offset pagination (api.md). The sort whitelist is `createdAt` only, and the default is `createdAt,desc`. `name` is a case-insensitive part match, and `status` is exact.
+- **Admin list item:** `{ id, name, slug, status, ownerId, createdAt }`, offset pagination (api.md). The sort whitelist is `createdAt` only, as `createdAt,asc` or `createdAt,desc` (the default); any other `sort`, including one without a direction, is 400 `VALIDATION_FAILED`. `name` is a case-insensitive part match of 1 to 100 characters after trimming, and `status` is exact: `ACTIVE` or `INACTIVE`, anything else is 400 `VALIDATION_FAILED`.
 - **`ShopErrorCode`** (new): `SHOP_NOT_FOUND` (404), `SHOP_ALREADY_EXISTS` (409), `SHOP_NAME_TAKEN` (409). No `IdentityErrorCode` value is added.
 - There is no idempotency key. Registration is idempotent by rule. A repeated create returns 409, and the edits are full replaces.
 - OD-04 is resolved by this spec: its decision moves into security.md and becomes a resolved line in open-decisions.md.

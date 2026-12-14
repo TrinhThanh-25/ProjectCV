@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.ConfirmedImages;
@@ -32,8 +33,10 @@ class SellerShopIT {
     private final MockMvc mvc;
     private final IdentityDb db;
     private final ConfirmedImages images;
+    private final ImageUrls imageUrls;
 
-    SellerShopIT(MockMvc mvc, JdbcTemplate jdbc) {
+    SellerShopIT(MockMvc mvc, JdbcTemplate jdbc, ImageUrls imageUrls) {
+        this.imageUrls = imageUrls;
         this.mvc = mvc;
         this.db = new IdentityDb(jdbc);
         this.images = new ConfirmedImages(mvc);
@@ -63,7 +66,7 @@ class SellerShopIT {
         Tokens seller = seller();
 
         // when / then
-        mvc.perform(SellerSupport.createShopWithBody(
+        String created = mvc.perform(SellerSupport.createShopWithBody(
                         seller, body("  My Shop ", "  Nice things ", SellerSupport.ADDRESS)))
                 .andExpect(status().isCreated())
                 .andExpect(header().doesNotExist(HttpHeaders.LOCATION))
@@ -74,11 +77,16 @@ class SellerShopIT {
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.logo").value(nullValue()))
                 .andExpect(jsonPath("$.banner").value(nullValue()))
-                .andExpect(jsonPath("$.createdAt").exists());
-        mvc.perform(read(seller))
+                .andExpect(jsonPath("$.createdAt").exists())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String read = mvc.perform(read(seller))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.slug").value("my-shop"))
-                .andExpect(jsonPath("$.status").value("ACTIVE"));
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertThat(read).isEqualTo(created);
     }
 
     @Test
@@ -118,8 +126,15 @@ class SellerShopIT {
                         {"name":"Pic Shop","addressLine":"%s","logoImageId":"%s","bannerImageId":"%s"}""".formatted(SellerSupport.ADDRESS, logo, banner)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.logo.id").value(logo.toString()))
-                .andExpect(jsonPath("$.logo.urls.md").exists())
-                .andExpect(jsonPath("$.banner.id").value(banner.toString()));
+                .andExpect(jsonPath("$.logo.urls.full")
+                        .value(imageUrls.of(logo).urls().full()))
+                .andExpect(jsonPath("$.logo.urls.md")
+                        .value(imageUrls.of(logo).urls().md()))
+                .andExpect(jsonPath("$.logo.urls.sm")
+                        .value(imageUrls.of(logo).urls().sm()))
+                .andExpect(jsonPath("$.banner.id").value(banner.toString()))
+                .andExpect(jsonPath("$.banner.urls.md")
+                        .value(imageUrls.of(banner).urls().md()));
         mvc.perform(read(seller)).andExpect(jsonPath("$.banner.id").value(banner.toString()));
     }
 
