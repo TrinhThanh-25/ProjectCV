@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** catalog / catalog-and-stock tickets 02-06
 - **Found by:** code-review Standards axis on `feat/catalog-and-stock` (`5678cad...HEAD`)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `0998257` fix(catalog): apply the catalog-and-stock review fixes
 
 ## What
 `SellerProductListIT`, `ProductVariantIT`, `ProductPublishIT` and `SellerProductIT` import `org.hamcrest` (for example `Matchers.contains` in `jsonPath` checks). testing.md: "Assertions use AssertJ only: no Hamcrest matchers, no JUnit `assertEquals`." Older tests use Hamcrest too, but code is not a source of conventions.

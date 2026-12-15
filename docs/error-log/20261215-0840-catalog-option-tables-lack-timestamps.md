@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** catalog / catalog-and-stock ticket 03
 - **Found by:** code-review Standards axis on `feat/catalog-and-stock` (`5678cad...HEAD`)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `0998257` fix(catalog): apply the catalog-and-stock review fixes
 
 ## What
 `product_options` and `product_option_values` in `V2026_12_15_0010__create_options_and_variants.sql` have no `created_at` or `updated_at`. persistence.md: "A child row carries `created_at` and `updated_at`." The spec's schema (spec.md:180-181) lists the columns without them, so the spec contradicts the standard, and the conflict was not raised before implementing.

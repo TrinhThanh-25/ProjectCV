@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** catalog / catalog-and-stock tickets 04, 06
 - **Found by:** code-review Standards axis on `feat/catalog-and-stock` (`5678cad...HEAD`)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `0998257` fix(catalog): apply the catalog-and-stock review fixes
 
 ## What
 `docs/standards/architecture.md:26`, the catalog row, still says Products are "always `HIDDEN` for now" and lists "Planned: product status actions and first publication time". Commits `e1bb49f` (publish) and `e3b2919` (hide and archive) built both and did not touch architecture.md. CLAUDE.md: every document the change invalidates is updated in the same commit.

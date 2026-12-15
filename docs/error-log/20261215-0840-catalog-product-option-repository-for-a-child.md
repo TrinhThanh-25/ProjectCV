@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** catalog / catalog-and-stock tickets 03, 05
 - **Found by:** code-review Standards axis on `feat/catalog-and-stock` (`5678cad...HEAD`)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `0998257` fix(catalog): apply the catalog-and-stock review fixes
 
 ## What
 spec.md:130 names Product and Variant as the aggregate roots, and `ProductOption` has no `@Version` or auditing columns, so it is a child of Product. Yet `ProductOptionRepository` exists, and `ProductOption.java:45` holds a unidirectional `@OneToMany(cascade = ALL, orphanRemoval = true)` to its values. persistence.md: "One Spring Data repository per aggregate root... Child entities are reached through their root" and "`@OneToMany(mappedBy, cascade, orphanRemoval)` only from an aggregate root to its own children."

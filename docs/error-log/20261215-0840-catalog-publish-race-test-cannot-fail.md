@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** catalog / catalog-and-stock ticket 04
 - **Found by:** code-review Spec axis on `feat/catalog-and-stock` (`5678cad...HEAD`)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `0998257` fix(catalog): apply the catalog-and-stock review fixes
 
 ## What
 `PublishRaceIT.firstPublicationIsSetOnce` (line 70) asserts `select count(distinct first_published_at) from products where first_published_at is not null` equals 1. The test `Clock` is fixed, so every racer stamps the same instant, and the count is 1 with or without the `first_published_at IS NULL` guard. The query also covers every Product, not `where id = ?`. The test cannot fail for the defect it names, so it does not prove the ticket's "set once" requirement (testing.md, test integrity).

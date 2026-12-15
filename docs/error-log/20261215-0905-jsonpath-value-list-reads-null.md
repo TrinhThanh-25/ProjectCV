@@ -6,7 +6,7 @@
 - **Severity:** low
 - **Module / feature:** catalog / tests (Hamcrest removal)
 - **Related issue / spec:** `.scratch/catalog-and-stock/spec.md`; review entry 20261215-0840-catalog-tests-use-hamcrest
-- **Related commits:** `uncommitted`
+- **Related commits:** `0998257` fix(catalog): apply the catalog-and-stock review fixes
 - **Related branch / PR:** `feat/catalog-and-stock`
 
 ## What occurred

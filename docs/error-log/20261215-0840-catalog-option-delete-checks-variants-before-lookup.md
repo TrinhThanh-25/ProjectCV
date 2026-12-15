@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** catalog / catalog-and-stock ticket 05
 - **Found by:** code-review Spec axis on `feat/catalog-and-stock` (`5678cad...HEAD`)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `0998257` fix(catalog): apply the catalog-and-stock review fixes
 
 ## What
 `ProductOptionService.delete` (`catalog/internal/service/ProductOptionService.java:93-97`) checks `variants.existsByProductId` before it looks up the Option. On a Product that has a Variant, an unknown `optionId`, or one of another Product, returns 409 `CATALOG_OPTIONS_LOCKED`. Spec line 211 says: "An unknown Option or Variant ID under a Product, or one of another Product, is 404 `CATALOG_PRODUCT_NOT_FOUND`. Limit and state checks report against the caller's own Product only." `replace` and `VariantWriter.delete` look the ID up first and are correct.

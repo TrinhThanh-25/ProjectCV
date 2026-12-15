@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** catalog / catalog-and-stock tickets 02-06
 - **Found by:** code-review Spec axis on `feat/catalog-and-stock` (`5678cad...HEAD`)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `0998257` fix(catalog): apply the catalog-and-stock review fixes
 
 ## What
 - Story 12: "A verified User without `SELLER` gets 403 on every `/api/v1/seller/products/**` endpoint." `SellerProductIT.buyerWithoutSellerIs403` (~line 283) covers POST, list, GET and PUT only. Options, Variants, publish, hide and archive have no 403 test.

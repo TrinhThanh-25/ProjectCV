@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** catalog / catalog-and-stock ticket 02
 - **Found by:** code-review Standards axis on `feat/catalog-and-stock` (`5678cad...HEAD`)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `0998257` fix(catalog): apply the catalog-and-stock review fixes
 
 ## What
 `V2026_12_14_2330__create_products.sql` declares `fk_products_category_id` but no `ix_products_category_id`, and no primary key or unique constraint covers `category_id`. persistence.md: "Every foreign-key column has an index (`ix_…`), unless a primary key or unique constraint already covers it." Every other foreign key in the feature's migrations has a covering index.
