@@ -90,11 +90,11 @@ public class ProductOptionService {
     @Transactional
     public void delete(UserId caller, UUID productId, UUID optionId) {
         Product product = locks.lock(caller, productId);
+        ProductOption option =
+                options.findByIdAndProductId(optionId, product.getId()).orElseThrow(ProductLocks::notFound);
         if (variants.existsByProductId(product.getId())) {
             throw new DomainException(CatalogErrorCode.CATALOG_OPTIONS_LOCKED);
         }
-        ProductOption option =
-                options.findByIdAndProductId(optionId, product.getId()).orElseThrow(ProductLocks::notFound);
         options.delete(option);
         options.flush();
         List<ProductOption> rest = options.findWithValues(product.getId());

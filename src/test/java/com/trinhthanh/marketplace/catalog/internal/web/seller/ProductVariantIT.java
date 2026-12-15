@@ -8,7 +8,6 @@ import static com.trinhthanh.marketplace.testsupport.CatalogSupport.variantPut;
 import static com.trinhthanh.marketplace.testsupport.CatalogSupport.variantPutBody;
 import static com.trinhthanh.marketplace.testsupport.CatalogSupport.variantRequest;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -109,7 +108,7 @@ class ProductVariantIT {
         mvc.perform(variantRequest(seller, product, variantBody(List.of(), "SKU-1", "1000", null, null)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.onHand").value(0))
-                .andExpect(jsonPath("$.image").value(nullValue()));
+                .andExpect(jsonPath("$.image").value((Object) null));
 
         // then
         mvc.perform(read(seller, product))
@@ -117,7 +116,8 @@ class ProductVariantIT {
     }
 
     @Test
-    @DisplayName("An Image that is not the caller's confirmed one is 422 MEDIA_IMAGE_NOT_USABLE, and nothing is stored")
+    @DisplayName(
+            "An Image that is another User's, PENDING or unknown is 422 MEDIA_IMAGE_NOT_USABLE, and nothing is stored")
     void unusableVariantImageIs422() throws Exception {
         // given
         Tokens seller = seller();
@@ -126,7 +126,7 @@ class ProductVariantIT {
         UUID foreign = images.confirmedJpeg(other);
 
         // when / then
-        for (UUID image : List.of(foreign, UUID.randomUUID())) {
+        for (UUID image : List.of(foreign, images.pendingJpeg(seller), UUID.randomUUID())) {
             mvc.perform(variantRequest(seller, product, variantBody(List.of(), "SKU-1", "1000", image, 1)))
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.code").value("MEDIA_IMAGE_NOT_USABLE"));
@@ -287,7 +287,7 @@ class ProductVariantIT {
         mvc.perform(read(seller, product))
                 .andExpect(jsonPath("$.variants[0].sku").value("NEW"))
                 .andExpect(jsonPath("$.variants[0].price.amount").value("2500"))
-                .andExpect(jsonPath("$.variants[0].image").value(nullValue()))
+                .andExpect(jsonPath("$.variants[0].image").value((Object) null))
                 .andExpect(jsonPath("$.variants[0].onHand").value(3))
                 .andExpect(jsonPath("$.variants[0].optionValueIds[0]")
                         .value(colour.get(0).toString()));

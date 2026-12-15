@@ -1,8 +1,6 @@
 package com.trinhthanh.marketplace.catalog.internal.web.seller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -64,19 +62,23 @@ class SellerProductListIT {
         // when / then
         mvc.perform(list(seller, ""))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[*].name").value(contains("Third", "Second", "First")))
+                .andExpect(jsonPath("$.content.length()").value(3))
+                .andExpect(jsonPath("$.content[0].name").value("Third"))
+                .andExpect(jsonPath("$.content[1].name").value("Second"))
+                .andExpect(jsonPath("$.content[2].name").value("First"))
                 .andExpect(jsonPath("$.content[0].status").value("HIDDEN"))
                 .andExpect(jsonPath("$.content[0].image.id").value(image.toString()))
                 .andExpect(jsonPath("$.content[0].variantCount").value(0))
-                .andExpect(jsonPath("$.content[0].firstPublishedAt").value(nullValue()))
+                .andExpect(jsonPath("$.content[0].firstPublishedAt").value((Object) null))
                 .andExpect(jsonPath("$.content[0].createdAt").exists())
-                .andExpect(jsonPath("$.content[1].image").value(nullValue()))
+                .andExpect(jsonPath("$.content[1].image").value((Object) null))
                 .andExpect(jsonPath("$.page.number").value(0))
                 .andExpect(jsonPath("$.page.size").value(20))
                 .andExpect(jsonPath("$.page.totalElements").value(3))
                 .andExpect(jsonPath("$.page.totalPages").value(1));
         mvc.perform(list(seller, "?size=2&page=1"))
-                .andExpect(jsonPath("$.content[*].name").value(contains("First")))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("First"))
                 .andExpect(jsonPath("$.page.totalPages").value(2));
     }
 
@@ -94,7 +96,9 @@ class SellerProductListIT {
         mvc.perform(list(seller, "?sort=name,asc")).andExpect(status().isBadRequest());
         mvc.perform(list(seller, "?sort=createdAt,asc"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[*].name").value(contains("First", "Second")));
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].name").value("First"))
+                .andExpect(jsonPath("$.content[1].name").value("Second"));
     }
 
     @Test
@@ -130,9 +134,11 @@ class SellerProductListIT {
                 .header(HttpHeaders.AUTHORIZATION, seller.bearer()));
 
         mvc.perform(list(seller, "?status=ARCHIVED"))
-                .andExpect(jsonPath("$.content[*].name").value(contains("Red Shirt")));
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Red Shirt"));
         mvc.perform(list(seller, "?status=HIDDEN&name=shirt"))
-                .andExpect(jsonPath("$.content[*].name").value(contains("Blue SHIRT")));
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Blue SHIRT"));
         mvc.perform(list(seller, "?name= shirt "))
                 .andExpect(jsonPath("$.page.totalElements").value(2));
         mvc.perform(list(seller, "?status=ACTIVE"))

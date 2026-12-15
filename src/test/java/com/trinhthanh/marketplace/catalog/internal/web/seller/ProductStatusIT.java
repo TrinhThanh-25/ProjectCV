@@ -161,7 +161,7 @@ class ProductStatusIT {
     }
 
     @Test
-    @DisplayName("While the Shop is deactivated the Seller can edit a Product but not publish it")
+    @DisplayName("While the Shop is deactivated the Seller can edit a Product and add a Variant but not publish it")
     void inactiveShopCanEditButNotPublish() throws Exception {
         Tokens seller = seller();
         UUID id = publishable(seller);
@@ -174,19 +174,25 @@ class ProductStatusIT {
                         .content("""
                                 {"name":"Renamed","categoryId":"%s"}""".formatted(SeededCategories.LEAF)))
                 .andExpect(status().isOk());
+        UUID fresh = SellerSupport.createProduct(mvc, seller, "Fresh");
+        mvc.perform(variantRequest(seller, fresh, variantBody(List.of(), "SKU-INACTIVE-" + fresh, "1000", null, 1)))
+                .andExpect(status().isCreated());
         mvc.perform(action(seller, id, "publish"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CATALOG_PRODUCT_NOT_PUBLISHABLE"));
     }
 
     @Test
-    @DisplayName("Deactivating the Shop leaves an ACTIVE Product ACTIVE")
+    @DisplayName("Deactivating and reactivating the Shop leaves an ACTIVE Product ACTIVE throughout")
     void shopDeactivationLeavesProductsActive() throws Exception {
         Tokens seller = seller();
         UUID id = publishable(seller);
         mvc.perform(action(seller, id, "publish")).andExpect(status().isOk());
 
         mvc.perform(post("/api/v1/seller/shop/deactivate").header(HttpHeaders.AUTHORIZATION, seller.bearer()))
+                .andExpect(status().isOk());
+        expectStatus(seller, id, "ACTIVE");
+        mvc.perform(post("/api/v1/seller/shop/reactivate").header(HttpHeaders.AUTHORIZATION, seller.bearer()))
                 .andExpect(status().isOk());
 
         expectStatus(seller, id, "ACTIVE");

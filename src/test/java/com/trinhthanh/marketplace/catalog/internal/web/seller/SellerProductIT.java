@@ -1,7 +1,17 @@
 package com.trinhthanh.marketplace.catalog.internal.web.seller;
 
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.add;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.optionBody;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.optionDelete;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.optionPut;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.optionPutBody;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.optionRequest;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.variantBody;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.variantDelete;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.variantPut;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.variantPutBody;
+import static com.trinhthanh.marketplace.testsupport.CatalogSupport.variantRequest;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -64,6 +74,13 @@ class SellerProductIT {
         return value == null ? "null" : "\"" + value + "\"";
     }
 
+    /** The caller's list still holds only the one Product, under its name: a refused write stored nothing. */
+    private void onlyProductIsUnchanged(Tokens seller, UUID id, String name) throws Exception {
+        mvc.perform(get("/api/v1/seller/products").header(HttpHeaders.AUTHORIZATION, seller.bearer()))
+                .andExpect(jsonPath("$.content.length()").value(1));
+        mvc.perform(read(seller, id)).andExpect(jsonPath("$.name").value(name));
+    }
+
     private static MockHttpServletRequestBuilder create(Tokens caller, String body) {
         return post("/api/v1/seller/products")
                 .header(HttpHeaders.AUTHORIZATION, caller.bearer())
@@ -98,7 +115,7 @@ class SellerProductIT {
                 .andExpect(jsonPath("$.description").value("Cotton"))
                 .andExpect(jsonPath("$.categoryId").value(SeededCategories.LEAF.toString()))
                 .andExpect(jsonPath("$.status").value("HIDDEN"))
-                .andExpect(jsonPath("$.firstPublishedAt").value(nullValue()))
+                .andExpect(jsonPath("$.firstPublishedAt").value((Object) null))
                 .andExpect(jsonPath("$.images.length()").value(2))
                 .andExpect(jsonPath("$.images[0].id").value(first.toString()))
                 .andExpect(jsonPath("$.images[0].urls.full")
@@ -139,6 +156,7 @@ class SellerProductIT {
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.code").value("CATALOG_CATEGORY_NOT_USABLE"));
         }
+        onlyProductIsUnchanged(seller, existing, "Existing");
     }
 
     @Test
@@ -170,6 +188,7 @@ class SellerProductIT {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         }
+        onlyProductIsUnchanged(seller, existing, "Existing");
         // the limits themselves are allowed
         mvc.perform(create(seller, body("x".repeat(200), "d".repeat(5000), SeededCategories.LEAF, List.of())))
                 .andExpect(status().isCreated());
@@ -219,17 +238,21 @@ class SellerProductIT {
                 .andExpect(jsonPath("$.description").value("New text"))
                 .andExpect(jsonPath("$.categoryId").value(SeededCategories.OTHER_LEAF.toString()))
                 .andExpect(jsonPath("$.status").value("HIDDEN"))
-                .andExpect(jsonPath("$.images[*].id")
-                        .value(org.hamcrest.Matchers.contains(b.toString(), c.toString(), a.toString())));
+                .andExpect(jsonPath("$.images.length()").value(3))
+                .andExpect(jsonPath("$.images[0].id").value(b.toString()))
+                .andExpect(jsonPath("$.images[1].id").value(c.toString()))
+                .andExpect(jsonPath("$.images[2].id").value(a.toString()));
         mvc.perform(read(seller, id))
-                .andExpect(jsonPath("$.images[*].id")
-                        .value(org.hamcrest.Matchers.contains(b.toString(), c.toString(), a.toString())));
+                .andExpect(jsonPath("$.images.length()").value(3))
+                .andExpect(jsonPath("$.images[0].id").value(b.toString()))
+                .andExpect(jsonPath("$.images[1].id").value(c.toString()))
+                .andExpect(jsonPath("$.images[2].id").value(a.toString()));
 
         // when: description and imageIds omitted
         mvc.perform(replace(seller, id, """
                         {"name":"Bare","categoryId":"%s"}""".formatted(SeededCategories.LEAF)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.description").value(nullValue()))
+                .andExpect(jsonPath("$.description").value((Object) null))
                 .andExpect(jsonPath("$.images.length()").value(0));
 
         // then
@@ -261,7 +284,7 @@ class SellerProductIT {
     }
 
     @Test
-    @DisplayName("A Seller with no Shop gets 404 SHOP_NOT_FOUND")
+    @DisplayName("A Seller with no Shop gets 404 SHOP_NOT_FOUND, including on the list")
     void sellerWithoutShopGetsShopNotFound() throws Exception {
         // given
         Tokens seller = SellerSupport.registerSeller(mvc, db, AuthSupport.newEmail());
@@ -274,6 +297,9 @@ class SellerProductIT {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("SHOP_NOT_FOUND"));
         mvc.perform(replace(seller, UUID.randomUUID(), body("Product", null, SeededCategories.LEAF, List.of())))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("SHOP_NOT_FOUND"));
+        mvc.perform(get("/api/v1/seller/products").header(HttpHeaders.AUTHORIZATION, seller.bearer()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("SHOP_NOT_FOUND"));
     }
@@ -295,6 +321,20 @@ class SellerProductIT {
         mvc.perform(read(buyer, id)).andExpect(status().isForbidden());
         mvc.perform(replace(buyer, id, body("Product", null, SeededCategories.LEAF, List.of())))
                 .andExpect(status().isForbidden());
+        UUID child = UUID.randomUUID();
+        List<MockHttpServletRequestBuilder> rest = List.of(
+                post("/api/v1/seller/products/" + id + "/publish").header(HttpHeaders.AUTHORIZATION, buyer.bearer()),
+                post("/api/v1/seller/products/" + id + "/hide").header(HttpHeaders.AUTHORIZATION, buyer.bearer()),
+                post("/api/v1/seller/products/" + id + "/archive").header(HttpHeaders.AUTHORIZATION, buyer.bearer()),
+                optionRequest(buyer, id, optionBody("Colour", "Red")),
+                optionPut(buyer, id, child, optionPutBody("Colour", add("Red"))),
+                optionDelete(buyer, id, child),
+                variantRequest(buyer, id, variantBody(List.of(), "SKU-1", "1000", null, 1)),
+                variantPut(buyer, id, child, variantPutBody("SKU-1", "1000", null, 1)),
+                variantDelete(buyer, id, child));
+        for (MockHttpServletRequestBuilder request : rest) {
+            mvc.perform(request).andExpect(status().isForbidden());
+        }
     }
 
     @Test

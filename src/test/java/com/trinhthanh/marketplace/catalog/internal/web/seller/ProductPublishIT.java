@@ -73,10 +73,13 @@ class ProductPublishIT {
     }
 
     private void refused(Tokens seller, UUID id, String reason) throws Exception {
-        mvc.perform(publish(seller, id))
+        String body = mvc.perform(publish(seller, id))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CATALOG_PRODUCT_NOT_PUBLISHABLE"))
-                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString(reason)));
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertThat(JsonPath.<String>read(body, "$.detail")).contains(reason);
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
                                 "/api/v1/seller/products/" + id)
                         .header(HttpHeaders.AUTHORIZATION, seller.bearer()))

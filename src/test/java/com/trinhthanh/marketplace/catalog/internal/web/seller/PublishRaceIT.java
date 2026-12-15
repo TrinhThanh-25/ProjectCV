@@ -4,6 +4,7 @@ import static com.trinhthanh.marketplace.testsupport.CatalogSupport.createSimple
 import static com.trinhthanh.marketplace.testsupport.CatalogSupport.variantDelete;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
@@ -14,6 +15,11 @@ import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.SeededCategories;
 import com.trinhthanh.marketplace.testsupport.SellerSupport;
+import com.trinhthanh.marketplace.testsupport.TestClock;
+import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -34,16 +40,18 @@ class PublishRaceIT {
     private final IdentityDb db;
     private final JdbcTemplate jdbc;
     private final ConfirmedImages images;
+    private final TestClock clock;
 
-    PublishRaceIT(MockMvc mvc, JdbcTemplate jdbc) {
+    PublishRaceIT(MockMvc mvc, JdbcTemplate jdbc, TestClock clock) {
         this.mvc = mvc;
+        this.clock = clock;
         this.jdbc = jdbc;
         this.db = new IdentityDb(jdbc);
         this.images = new ConfirmedImages(mvc);
     }
 
     @Test
-    @DisplayName("Concurrent publishes all answer 200 and leave one first publication time")
+    @DisplayName("Concurrent re-publishes of a hidden Product all answer 200 and keep the first publication time")
     void firstPublicationIsSetOnce() throws Exception {
         Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
         String created = mvc.perform(post("/api/v1/seller/products")
@@ -57,19 +65,28 @@ class PublishRaceIT {
         UUID id = UUID.fromString(JsonPath.read(created, "$.id"));
         createSimpleVariant(mvc, seller, id, "SKU-1", 3);
 
-        List<Integer> statuses = RaceSupport.raceAll(
+        mvc.perform(post("/api/v1/seller/products/" + id + "/publish")
+                        .header(HttpHeaders.AUTHORIZATION, seller.bearer()))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/seller/products/" + id + "/hide").header(HttpHeaders.AUTHORIZATION, seller.bearer()))
+                .andExpect(status().isOk());
+        // a later clock: a racer that stamped again would leave and report this time instead of the first one
+        clock.advance(Duration.ofMinutes(1));
+
+        List<String> bodies = RaceSupport.raceAll(
                 5,
                 () -> mvc.perform(post("/api/v1/seller/products/" + id + "/publish")
                                 .header(HttpHeaders.AUTHORIZATION, seller.bearer()))
+                        .andExpect(status().isOk())
                         .andReturn()
                         .getResponse()
-                        .getStatus());
+                        .getContentAsString());
 
-        assertThat(statuses).containsOnly(200);
-        assertThat(jdbc.queryForObject(
-                        "select count(distinct first_published_at) from products where first_published_at is not null",
-                        Integer.class))
-                .isEqualTo(1);
+        assertThat(bodies)
+                .extracting(body -> Instant.parse(JsonPath.read(body, "$.firstPublishedAt")))
+                .containsOnly(TestInfrastructure.NOW);
+        assertThat(jdbc.queryForObject("select first_published_at from products where id = ?", Timestamp.class, id))
+                .isEqualTo(Timestamp.from(TestInfrastructure.NOW));
         assertThat(jdbc.queryForObject("select status from products where id = ?", String.class, id))
                 .isEqualTo("ACTIVE");
     }

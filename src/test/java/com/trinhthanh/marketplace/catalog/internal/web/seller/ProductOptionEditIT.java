@@ -248,4 +248,23 @@ class ProductOptionEditIT {
                 .andExpect(status().isNotFound());
         mvc.perform(optionDelete(seller, product, unknown)).andExpect(status().isNotFound());
     }
+
+    @Test
+    @DisplayName("Deleting an unknown or another Product's Option on a Product with a Variant is 404, not 409")
+    void unknownOptionOnLockedProductIs404() throws Exception {
+        // given
+        Tokens seller = seller();
+        UUID product = SellerSupport.createProduct(mvc, seller, "Áo");
+        String option = createOption(mvc, seller, product, "Colour", "Red");
+        variantOn(seller, product, valueIds(option).get(0), "SKU-1");
+        UUID otherProduct = SellerSupport.createProduct(mvc, seller, "Quần");
+        UUID foreign = optionId(createOption(mvc, seller, otherProduct, "Size", "M"));
+
+        // when / then
+        for (UUID optionId : List.of(UUID.randomUUID(), foreign)) {
+            mvc.perform(optionDelete(seller, product, optionId))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("CATALOG_PRODUCT_NOT_FOUND"));
+        }
+    }
 }
