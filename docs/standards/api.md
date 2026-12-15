@@ -101,3 +101,4 @@ Cross-cutting codes (`platform`):
 
 - **Slug addressing:** public product and shop pages are addressed by slug (`/products/{slug}`), once `catalog` and `shop` exist.
 - **Keyset pagination** for buyer-facing feeds (catalog browsing, a shop's products, reviews): `?cursor=...&size=20`, answered with `content` plus `nextCursor`.
+- **`Idempotency-Key` header** on the endpoints [concurrency.md](concurrency.md#idempotent-requests) lists: required, a UUID, and a missing or malformed key returns 400 `VALIDATION_FAILED`. A replay returns the original status and body.

@@ -21,6 +21,8 @@ Rationale: [ADR-0008](../adr/0008-database-enforced-concurrency-control.md), [AD
 
 - State-machine transitions are idempotent: `PAID` → `PAID` is a no-op. *(review)*
 - Event listeners are idempotent ([architecture.md](architecture.md#cross-module-communication)). *(review)*
+- A state action (publish, hide, archive, make-default, deactivate, seller registration), a `PUT` and a `DELETE` are idempotent through their guard or their HTTP semantics, and take no `Idempotency-Key`. *(review)*
+- An endpoint whose response holds a credential or a secret (a token, a Reset link, a Verification code) never uses the idempotency store, because replay would store the secret in plain form. Today that is every `/api/v1/auth/...` endpoint, so a retried login opens a second Session ([the ADR on credential endpoints](../adr/draft-credential-endpoints-never-replay.md)). *(review)*
 
 ## Scheduled jobs
 
@@ -62,14 +64,20 @@ These apply when the module or setting exists. None does yet.
 
 ### Idempotent requests
 
-- `platform` owns the idempotency store. Its users: `POST /checkout` and payment initiation (the `Idempotency-Key` header is required), and review creation ([ADR-0022](../adr/0022-edges-from-the-module-table-recheck.md)).
-- Stored in `idempotency_keys(key, user_id, request_hash, status, response, expires_at)`, with a TTL of 24 hours.
+- `platform` owns the idempotency store. Its users, each with a required `Idempotency-Key` header ([api.md](api.md#planned)): `POST /checkout`, payment initiation, and review creation ([ADR-0022](../adr/0022-edges-from-the-module-table-recheck.md)). Only an endpoint whose duplicate costs money or is hard to undo joins the list.
+- Stored in `idempotency_keys(key, user_id, request_hash, status, response, expires_at)`, unique on `(user_id, key)`, with a TTL of 24 hours. The key is not tied to the Session, so a retry from a new Session still replays.
+- `request_hash` is SHA-256 over the method, the path and the raw body bytes, so a key reused on another endpoint or with a re-serialised body is a different request.
 
   | Case | Response |
   |---|---|
-  | Same key + same body | Replay the stored response |
-  | Same key + different body | 422 `IDEMPOTENCY_KEY_REUSED` |
+  | Same key + same request | Replay the stored status and body, with no marker header |
+  | Same key + different request | 422 `IDEMPOTENCY_KEY_REUSED` |
   | Same key, still in progress | 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS` |
+
+- Only a 2xx response is stored. Any other outcome deletes the key row, so a retry with the same key runs again.
+- The stored `response` holds only what the business tables already hold, never a credential or a secret.
+- An endpoint that works in one local transaction writes its key row in that transaction, so a crash leaves no row behind. An endpoint that calls an external service outside its transaction (payment initiation) holds the key under a lease (`locked_until`, 60 s), after which a retry takes it over.
+- A ShedLock job deletes rows past `expires_at` every hour.
 
 ### MoMo IPN
 
