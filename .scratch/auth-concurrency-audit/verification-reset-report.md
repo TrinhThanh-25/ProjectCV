@@ -18,34 +18,34 @@ Classes besides the prompt's: `MISSING_TARGET_BEHAVIOUR` (Idempotency-Key header
 
 | IDs | Invariant | Previous coverage | Classification | Test (class#method) | Result |
 |---|---|---|---|---|---|
-| EVR-01,03,04,05 | Same-key resend replays; code not replaced; one mail | none | MISSING_TARGET_BEHAVIOUR | Idem#sameKeyResendReplaysTheFirstResult | F |
-| EVR-02,03 | Concurrent same-key resends = one op | none | MISSING_TARGET_BEHAVIOUR | Idem#concurrentSameKeyResendsAreOneOperation | F |
+| EVR-01,03,04,05 | Same-key resend replays; code not replaced; one mail | none | MISSING_TARGET_BEHAVIOUR | Idem#sameKeyResendReplaysTheFirstResult | P (was F) **SOLVED** |
+| EVR-02,03 | Concurrent same-key resends = one op | none | MISSING_TARGET_BEHAVIOUR | Idem#concurrentSameKeyResendsAreOneOperation | P (was F) **SOLVED** |
 | EVR-06 | Different keys independent | none | NEW_FEATURE_SPECIFIC | Idem#differentKeysAreIndependentResends | P |
 | EVR-07 | Same key, two Users: no shared result | none | NEW_FEATURE_SPECIFIC | Idem#sameKeyFromAnotherUserIsItsOwnResend | P |
-| EVR-08 | Replay does not overwrite newer code | none | MISSING_TARGET_BEHAVIOUR | Idem#replayDoesNotOverwriteANewerCode | F |
+| EVR-08 | Replay does not overwrite newer code | none | MISSING_TARGET_BEHAVIOUR | Idem#replayDoesNotOverwriteANewerCode | P (was F) **SOLVED** |
 | EVR-09 | Replay after verification makes no code | none | NEW_FEATURE_SPECIFIC | Idem#replayAfterVerificationGeneratesNoCode | P |
-| EVR-10 | Replay does not extend expiry | none | MISSING_TARGET_BEHAVIOUR | Idem#replayDoesNotExtendTheExpiry | F |
+| EVR-10 | Replay does not extend expiry | none | MISSING_TARGET_BEHAVIOUR | Idem#replayDoesNotExtendTheExpiry | P (was F) **SOLVED** |
 | EVR-11 | Rolled-back op not replayed as success | none | NEW_FEATURE_SPECIFIC | VTX#failedKeyedResendIsNotReplayedAsASuccess | P |
 | EVR-12 | Replay needs authentication | none | NEW_FEATURE_SPECIFIC | Idem#replayCannotBypassAuthentication | P |
 | EVS-01,02,03,08 | Same-key verify success replays; already-verified independent | `EmailVerificationIT.verifyingTwice` (EVS-02) | PARTIALLY_COVERED | Idem#sameKeySuccessfulVerifyReplays | P |
-| EVS-04,09,10 | Same-key wrong code counts once, same answer | none | MISSING_TARGET_BEHAVIOUR | Idem#sequentialSameKeyWrongCodeCountsOnce (EVS-10 indistinguishable at the cap: folded here) | F |
-| EVS-05 | Concurrent same-key wrong code counts once | none | MISSING_TARGET_BEHAVIOUR | Idem#concurrentSameKeyWrongCodeCountsOnce | F (5 attempts) |
+| EVS-04,09,10 | Same-key wrong code counts once, same answer | none | MISSING_TARGET_BEHAVIOUR | Idem#sequentialSameKeyWrongCodeCountsOnce (EVS-10 indistinguishable at the cap: folded here) | P (was F) **SOLVED** |
+| EVS-05 | Concurrent same-key wrong code counts once | none | MISSING_TARGET_BEHAVIOUR | Idem#concurrentSameKeyWrongCodeCountsOnce | P (was F: 5 attempts) **SOLVED** |
 | EVS-06 | Different keys count separately | none | NEW_FEATURE_SPECIFIC | Idem#differentKeysCountSeparately | P |
-| EVS-07 | Same key other code: 422 `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH` | none | MISSING_TARGET_BEHAVIOUR | Idem#sameKeyDifferentCodeIsAMismatch | F |
-| EVS-11 | Old failed op retried after resend costs no attempt | none | MISSING_TARGET_BEHAVIOUR | Idem#oldFailedAttemptRetriedAfterAResendCountsNothing | F |
+| EVS-07 | Same key other code: 422 `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH` | none | MISSING_TARGET_BEHAVIOUR | Idem#sameKeyDifferentCodeIsAMismatch | P (was F) **SOLVED** |
+| EVS-11 | Old failed op retried after resend costs no attempt | none | MISSING_TARGET_BEHAVIOUR | Idem#oldFailedAttemptRetriedAfterAResendCountsNothing | P (was F) **SOLVED** |
 | EVS-12 | Replay after reset: no mutation | none | NEW_FEATURE_SPECIFIC | Idem#replayAfterResetPerformsNoMutation | P |
 | EVS-13 | Replay cannot restore expired code | none | NEW_FEATURE_SPECIFIC | Idem#replayCannotRestoreAnExpiredCode | P |
 | EVS-14 | Replay isolated across Users | none | NEW_FEATURE_SPECIFIC | Idem#verifyReplayIsIsolatedAcrossUsers | P |
 | EVS-15 | Rolled-back verify not a completed result | none | NEW_FEATURE_SPECIFIC | VTX#failedKeyedVerifyIsNotReplayedAsASuccess | P |
-| PRR-01,02,03,07,08 | Same-key Reset request: one token, one mail, token kept | none | MISSING_TARGET_BEHAVIOUR | Idem#sameKeyResetRequestKeepsTheCommittedToken, #concurrentSameKeyResetRequestsAreOneOperation | F, F |
+| PRR-01,02,03,07,08 | Same-key Reset request: one token, one mail, token kept | none | MISSING_TARGET_BEHAVIOUR | Idem#sameKeyResetRequestKeepsTheCommittedToken, #concurrentSameKeyResetRequestsAreOneOperation | P (was F, F) **SOLVED** |
 | PRR-04,05 | Anonymous scope / fingerprint | none | POLICY_DECISION_REQUIRED | settled part: Idem#sameKeyForAnotherEmailLeavesTheFirstTokenAlone | P |
 | PRR-06 | Different keys independent | none | NEW_FEATURE_SPECIFIC | Idem#differentKeysAreIndependentResetRequests | P |
-| PRR-09 | Replay after consumption: no new token | none | MISSING_TARGET_BEHAVIOUR | Idem#replayAfterConsumptionMakesNoToken | F |
-| PRR-10 | Replay does not extend token expiry | none | MISSING_TARGET_BEHAVIOUR | Idem#replayDoesNotExtendTheTokenExpiry | F |
-| PRR-11 | Replay does not overwrite newer token | none | MISSING_TARGET_BEHAVIOUR | Idem#replayDoesNotOverwriteANewerToken | F |
+| PRR-09 | Replay after consumption: no new token | none | MISSING_TARGET_BEHAVIOUR | Idem#replayAfterConsumptionMakesNoToken | P (was F) **SOLVED** |
+| PRR-10 | Replay does not extend token expiry | none | MISSING_TARGET_BEHAVIOUR | Idem#replayDoesNotExtendTheTokenExpiry | P (was F) **SOLVED** |
+| PRR-11 | Replay does not overwrite newer token | none | MISSING_TARGET_BEHAVIOUR | Idem#replayDoesNotOverwriteANewerToken | P (was F) **SOLVED** |
 | PRR-12,13 | Unknown email silent; identical answers | `PasswordResetIT.noAccountEnumeration` | PARTIALLY_COVERED | Idem#unknownEmailStaysSilentAndIdentical | P |
 | PRR-14 | Rolled-back request not replayed | none | NEW_FEATURE_SPECIFIC | VTX#failedKeyedResetRequestIsNotReplayedAsASuccess | P |
-| PRS-01,02,03,08 | Same-key submit replays (204), one reset | none | MISSING_TARGET_BEHAVIOUR | Idem#sameKeyResetSubmitReplays, #concurrentSameKeyResetSubmitsAreOneOperation | F, F (422s) |
+| PRS-01,02,03,08 | Same-key submit replays (204), one reset | none | MISSING_TARGET_BEHAVIOUR | Idem#sameKeyResetSubmitReplays, #concurrentSameKeyResetSubmitsAreOneOperation | P (was F, F (422s)) **SOLVED** |
 | PRS-04,05,15 | Different payload under a key | none | POLICY_DECISION_REQUIRED | settled part: Idem#sameKeyWithAnotherTokenLeavesTheFirstPasswordAlone | P |
 | PRS-06,07,16,17,18 | Different keys / many submits: one consumption | `PasswordResetTokenRaceIT.oneTokenSwitchesThePasswordOnce` | ALREADY_COVERED | reused, nothing added | P |
 | PRS-09,10,11 | Replay does not revoke later Sessions, overwrite later password, clear later failures | none | NEW_FEATURE_SPECIFIC | Idem#replayAfterLaterChangesPerformsNoMutation | P |
@@ -126,7 +126,7 @@ Classes besides the prompt's: `MISSING_TARGET_BEHAVIOUR` (Idempotency-Key header
 | VTX-05,06,21 | Attempt claimed / code consumed then failure; retry | none | NEW_FEATURE_SPECIFIC | VTX#verificationFailingLateRollsBackTheAttempt, #verificationFailingOnTheVerifiedMarkRestoresTheCode | P, P |
 | VTX-07 | Failure during commit | none | BLOCKED_BY_TEST_INFRASTRUCTURE | none (no seam below the transaction manager without replacing it) | |
 | VTX-08,09 | Wrong code keeps its attempt; burn | `EmailVerificationIT` (via HTTP only) | PARTIALLY_COVERED | VTX#wrongCodeKeepsItsAttemptEvenThoughTheResponseIsAnError (DB assertion) | P |
-| VTX-10,18 | Idempotency record persistence failure | none | MISSING_TARGET_BEHAVIOUR (no store, no seam) | none | |
+| VTX-10,18 | Idempotency record persistence failure | none | MISSING_TARGET_BEHAVIOUR (no store, no seam) | none | **SOLVED** (`VerificationResetIdempotencyFailureIT`) |
 | VTX-11,12 | Reset request replace/insert then failure | none | NEW_FEATURE_SPECIFIC | VTX#resetRequestFailingOnThePublicationKeepsTheOldToken, #resetRequestFailingAfterAnInsertLeavesNoToken | P, P |
 | VTX-13..17,22 | Reset fails at each step: all rolled back, token usable | none | NEW_FEATURE_SPECIFIC | VTX#resetFailingOnThePasswordUpdate, #...OnTheFailureCounter, #...OnTheVerifiedMark, #...OnTheSessionRevocation | P x4 |
 | VTX-19 | SMTP fails after producer committed | `failedSendIsRetried` (event level) | PARTIALLY_COVERED | VTX#smtpFailureAfterTheProducerCommitted | P |
@@ -386,3 +386,22 @@ What was done:
 - ADR `draft-credential-endpoints-never-replay` and `concurrency.md` / `api.md` amended as section F asked.
 
 Left open: the stored `request_hash` is plain SHA-256 (not HMAC) of method, path and body. For verify it covers a 6-digit code, so a leaked `idempotency_keys` row within its 24 hours could reveal it. Needs a server secret in `platform`; not done here. The keyed Reset submit hashes the password inside the transaction.
+
+
+## M. Re-run of the 14 audit classes (2026-12-17, after the idempotency fix)
+
+Command: `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./mvnw -o -q -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=<the 14 classes> verify`. **141 run, 24 failed, 0 errors, 0 skipped** (section J: 46 failed). The 22 that went green are the idempotency tests of section L. `Idempotency` and `IdempotencyFailure` are now 39/39 and 2/2.
+
+| Class | Run | Failed | Open failures (all assertion failures, none infrastructure) |
+|---|---|---|---|
+| `VerificationResetIdempotencyIT` | 39 | 0 | **SOLVED** |
+| `VerificationResetIdempotencyFailureIT` | 2 | 0 | **SOLVED** |
+| `LoginCredentialRaceIT` | 15 | 7 | R5 / D1-D4: `changeVerifiedBeforeTheLockoutIsRefused`, `loginVerifiedBeforeTheLockoutDoesNotClearIt`, `staleFailuresAfterAResetDoNotEstablishALockout`, `staleWrongCurrentPasswordAfterAResetDoesNotCount`, `staleWrongCurrentPasswordDoesNotCountAgainstTheNewCredential`, `staleWrongPasswordDoesNotCountAgainstTheNewCredential`, `staleWrongPasswordDoesNotCountAgainstTheResetCredential` |
+| `StaleEmailSuppressionIT` | 7 | 7 | listeners suppress nothing (section F) |
+| `VerificationCodeRaceIT` | 13 | 5 | R2/R3/R4: `manyResendsWaitingOnASuccessfulVerificationAreRefused`, `resendRacingACorrectVerificationLeavesNoLiveCode`, `resendWaitingOnASuccessfulVerificationIsRefused`, `resendsOnAMissingRowBothSucceed`, `secondCorrectSubmissionStillSucceeds` |
+| `PasswordChangeResetRaceIT` | 3 | 2 | R6: `changeRacingAResetSubmitHasOneWinner`, `resetLinkIsRefusedAfterAPasswordChange` |
+| `PasswordResetRaceIT` | 9 | 2 | R1: `consumptionAndReplacementDoNotDeadlock`, `manyReplacementsRacingAnOldTokenSubmit` |
+| `PasswordResetVerificationRaceIT` | 8 | 1 | R2: `staleResendAfterAResetIsRefused` |
+| `PasswordResetSessionRaceIT`, `VerificationResetTransactionIT`, `NotificationRedeliveryIT`, `RecipientDirectoryFailureIT`, `VerificationResetCleanupIT`, `VerificationResetRateLimitRaceIT` | 5+18+5+3+8+6 | 0 | pass |
+
+Not run: `./mvnw test` and full `verify` for this table (`./mvnw test` was run separately: only the known flaky `BucketLifecycleRaceTest` errored).
