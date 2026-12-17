@@ -18,7 +18,7 @@ public enum PlatformErrorCode implements ErrorCode {
     IDEMPOTENCY_REQUEST_IN_PROGRESS(409, "A request with this idempotency key is still in progress."),
     PAYLOAD_TOO_LARGE(413, "The request body is too large."),
     UNSUPPORTED_MEDIA_TYPE(415, "The request content type is not supported."),
-    IDEMPOTENCY_KEY_REUSED(422, "This idempotency key was already used with a different request."),
+    IDEMPOTENCY_KEY_PAYLOAD_MISMATCH(422, "This idempotency key was already used with a different request."),
     RATE_LIMITED(429, "Too many requests. Try again later."),
     INTERNAL_ERROR(500, "Something went wrong on our side.");
 

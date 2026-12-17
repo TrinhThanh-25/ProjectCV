@@ -24,7 +24,7 @@
          a List of records and a UserId, which are not Serializable, and making them so would add nothing. -->
     <Match>
         <Bug pattern="SE_BAD_FIELD"/>
-        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.error\.PageParameterException|identity\.internal\.security\.AccessTokenAuthentication)"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.error\.PageParameterException|platform\.internal\.error\.HeaderParameterException|identity\.internal\.security\.AccessTokenAuthentication)"/>
     </Match>
 
     <!-- HttpSecurity.build() declares "throws Exception", so the filter chain bean methods must too, and so must
@@ -166,5 +166,26 @@
         <Bug pattern="CRLF_INJECTION_LOGS"/>
         <Class name="~com\.trinhthanh\.marketplace\.catalog\.internal\.service\.(ProductOptionService|VariantWriter)"/>
         <Method name="~create|replace|delete"/>
+    </Match>
+
+    <!-- Same reason as the size limit filter above: the shared, stateless ProblemResponseWriter singleton. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="com.trinhthanh.marketplace.platform.internal.idempotency.IdempotencyBodyFilter"/>
+    </Match>
+
+    <!-- The filter only tests that Idempotency-Key is present. The value is parsed as a UUID by the resolver, which
+         answers 400 for anything else, and it is never used before that. -->
+    <Match>
+        <Bug pattern="SERVLET_HEADER"/>
+        <Class name="com.trinhthanh.marketplace.platform.internal.idempotency.IdempotencyBodyFilter"/>
+    </Match>
+
+    <!-- The logged values are the key and the User ID, both UUIDs: hex digits and hyphens only. The key was parsed by
+         the resolver, and no request body reaches the log. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.platform.internal.idempotency.IdempotencyStore"/>
+        <Method name="execute"/>
     </Match>
 </FindBugsFilter>

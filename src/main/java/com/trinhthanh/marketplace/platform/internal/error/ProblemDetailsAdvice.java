@@ -55,6 +55,11 @@ public final class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
                 PlatformErrorCode.VALIDATION_FAILED, 400, "Invalid paging parameters.", request, ex.violations());
     }
 
+    @ExceptionHandler(HeaderParameterException.class)
+    ResponseEntity<Object> handleHeaderParameter(HeaderParameterException ex, HttpServletRequest request) {
+        return respond(PlatformErrorCode.VALIDATION_FAILED, 400, "Invalid request header.", request, ex.violations());
+    }
+
     @ExceptionHandler(OptimisticLockingFailureException.class)
     ResponseEntity<Object> handleOptimisticLock(OptimisticLockingFailureException ex, HttpServletRequest request) {
         log.debug("Optimistic lock conflict", ex);

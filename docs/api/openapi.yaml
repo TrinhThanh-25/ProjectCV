@@ -235,6 +235,13 @@ paths:
   /api/v1/auth/password-reset:
     post:
       operationId: reset
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -249,6 +256,13 @@ paths:
   /api/v1/auth/password-reset/request:
     post:
       operationId: request
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -523,6 +537,13 @@ paths:
   /api/v1/me/email-verification:
     post:
       operationId: verify
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -537,6 +558,13 @@ paths:
   /api/v1/me/email-verification/code:
     post:
       operationId: requestCode
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "202":
           content:
@@ -1690,7 +1718,7 @@ components:
           - CATALOG_SKU_TAKEN
           - CATALOG_VARIANT_PUBLISHED
           - CONCURRENT_MODIFICATION
-          - IDEMPOTENCY_KEY_REUSED
+          - IDEMPOTENCY_KEY_PAYLOAD_MISMATCH
           - IDEMPOTENCY_REQUEST_IN_PROGRESS
           - IDENTITY_ACCOUNT_SUSPENDED
           - IDENTITY_CURRENT_PASSWORD_INCORRECT

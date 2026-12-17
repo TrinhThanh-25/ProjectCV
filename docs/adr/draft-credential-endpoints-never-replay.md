@@ -8,7 +8,9 @@
 An idempotency key lets a client retry a request and get the first response back instead of a second effect. Login is the obvious candidate for better UX: a retried login could return the first Session's tokens instead of opening another Session. Replaying a response means storing it, and a login response holds a live access token and refresh token. The rule is that confidential data is never stored in plain form, and refresh tokens are stored only as `token_hash`.
 
 ## Decision
-- An endpoint whose response holds a credential or a secret (a token, a Reset link, a Verification code) never uses the idempotency store. Today that is every `/api/v1/auth/...` endpoint.
+- An endpoint whose response holds a credential or a secret (a token, a Reset link, a Verification code) never uses the idempotency store. Today that is register, login, refresh and Google sign-in.
+- The two Password reset endpoints (`/api/v1/auth/password-reset/request` and `/api/v1/auth/password-reset`) and the two Email verification endpoints (`/api/v1/me/email-verification` and `.../code`) take an optional `Idempotency-Key` and replay. Their responses hold no secret: 202 or 204 with no body, or the expiry of a code. The stored result is that and nothing else (never the code or the link), so a retry of a lost response repeats no email, no counted guess and no reset.
+- A key is scoped by the operation, and by the User when there is one. The anonymous Password reset endpoints have no User, so their scope is the operation alone. The same key on another operation is another request.
 - A retried login, Google sign-in or registration simply runs again. A duplicate login leaves one extra Session, which expires by itself and which the User can revoke from the sessions list.
 - The idempotency store's stored `response` holds only what the business tables already hold.
 

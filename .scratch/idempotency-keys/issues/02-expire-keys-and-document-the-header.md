@@ -8,10 +8,10 @@
 
 Spec: [Idempotency keys](../spec.md) (The algorithm step 3, Cleanup job, Module and interface)
 
-- [ ] `IdempotencyApi` treats a matching row past `expires_at` as absent: it replaces the row and runs the work.
-- [ ] An hourly `@Scheduled` job under ShedLock deletes rows past `expires_at` in one statement, reading the time from the injected `Clock`.
-- [ ] The resolver documents the parameter for springdoc as a required header of format `uuid`.
-- [ ] concurrency.md's cleanup rule moves up from Planned with its real tag.
+- [x] `IdempotencyApi` treats a matching row past `expires_at` as absent: it replaces the row and runs the work.
+- [x] An hourly `@Scheduled` job under ShedLock deletes rows past `expires_at` in one statement, reading the time from the injected `Clock`.
+- [x] The resolver documents the parameter for springdoc as a required header of format `uuid`.
+- [x] concurrency.md's cleanup rule moves up from Planned with its real tag.
 - [ ] `./mvnw verify` is green.
 
 **Contended writes:** none (the cleanup is one set-based delete under ShedLock, and an expired-key takeover is the key insert of 01)

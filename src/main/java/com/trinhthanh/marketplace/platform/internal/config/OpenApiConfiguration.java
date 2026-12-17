@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.platform.internal.config;
 
+import com.trinhthanh.marketplace.platform.internal.idempotency.IdempotencyOpenApiCustomizer;
 import com.trinhthanh.marketplace.platform.internal.openapi.ErrorCodeCatalog;
 import com.trinhthanh.marketplace.platform.internal.openapi.ProblemDetailsOpenApiCustomizer;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -7,6 +8,7 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -25,6 +27,11 @@ class OpenApiConfiguration {
         return new OpenAPI()
                 .info(new Info().title("Marketplace API").version(API_VERSION))
                 .servers(List.of(new Server().url("/").description("The server that serves this document.")));
+    }
+
+    @Bean
+    OperationCustomizer idempotencyHeaderCustomizer() {
+        return new IdempotencyOpenApiCustomizer();
     }
 
     @Bean

@@ -72,7 +72,7 @@ Cross-cutting codes (`platform`):
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | The request content type isn't accepted. |
 | `RATE_LIMITED` | 429 | A rate limit was hit. |
 | `CONCURRENT_MODIFICATION` | 409 | Optimistic-lock conflict ([concurrency.md](concurrency.md#optimistic-locking)). |
-| `IDEMPOTENCY_KEY_REUSED` | 422 | Same idempotency key, different body ([concurrency.md](concurrency.md#idempotent-requests)). |
+| `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH` | 422 | Same idempotency key, different body ([concurrency.md](concurrency.md#idempotent-requests)). |
 | `IDEMPOTENCY_REQUEST_IN_PROGRESS` | 409 | Same idempotency key, still in progress. |
 | `INTERNAL_ERROR` | 500 | Any unexpected failure. |
 
@@ -81,6 +81,10 @@ Cross-cutting codes (`platform`):
 - Request DTOs are validated with Jakarta Bean Validation at the controller boundary. *(review)*
 - Business-rule validation lives in services and throws domain exceptions. *(review)*
 - Domain exceptions are unchecked: see [transactions.md](transactions.md#rollback).
+
+## Idempotency
+
+- An endpoint that [concurrency.md](concurrency.md#idempotent-requests) lists takes a required `Idempotency-Key` header (optional on the identity endpoints concurrency.md names, where the parameter is `@Nullable` and the spec shows `required: false`), a UUID. A missing or malformed key returns 400 `VALIDATION_FAILED` with an `errors[]` entry for the header. A replay returns the original status and body. A controller declares the platform's `IdempotentRequest` parameter for it, and the OpenAPI spec shows the header as required with format `uuid`. *(auto: `IdempotencyIT.missingKeyIs400`, `IdempotencyIT.malformedKeyIs400`, `IdempotencyIT.openApiShowsRequiredUuidHeader`)*
 
 ## Pagination
 
@@ -101,4 +105,3 @@ Cross-cutting codes (`platform`):
 
 - **Slug addressing:** public product and shop pages are addressed by slug (`/products/{slug}`), once `catalog` and `shop` exist.
 - **Keyset pagination** for buyer-facing feeds (catalog browsing, a shop's products, reviews): `?cursor=...&size=20`, answered with `content` plus `nextCursor`.
-- **`Idempotency-Key` header** on the endpoints [concurrency.md](concurrency.md#idempotent-requests) lists: required, a UUID, and a missing or malformed key returns 400 `VALIDATION_FAILED`. A replay returns the original status and body.

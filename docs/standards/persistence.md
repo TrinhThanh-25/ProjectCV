@@ -22,7 +22,7 @@ PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005](../ad
 | `inventory` | `stocks` |
 | `media` | `images` |
 | `notification` | `recipients` |
-| `platform` | `event_publication`, `shedlock` |
+| `platform` | `event_publication`, `shedlock`, `idempotency_keys` |
 
 Approved cross-module cascades: `addresses.user_id → users (id) ON DELETE CASCADE` (user decision, 2026-12-07). Users are suspended, not deleted ([ADR-0034](../adr/0034-user-business-status-is-suspended.md)), so the cascade only cleans up after a technical deletion.
 
@@ -48,6 +48,7 @@ Approved cross-module cascades: `addresses.user_id → users (id) ON DELETE CASC
 - An aggregate root carries `created_at`, `updated_at`, `created_by`, `updated_by` (Spring Data JPA auditing) and `version bigint` (`@Version`). `created_by` and `updated_by` are not an audit trail ([ADR-0009](../adr/0009-no-audit-trail.md)). *(review)*
 - A child row carries `created_at` and `updated_at`. *(review)*
 - A **credential row** (`refresh_tokens`, `email_verification_codes`, `email_change_codes`, `password_reset_tokens`) carries `created_at` and `updated_at` only: it is replaced or deleted by one guarded statement, so it has no `version`, `created_by` or `updated_by` ([the ADR on credential rows](../adr/draft-credential-rows-are-not-aggregate-roots.md)). *(review)*
+- `idempotency_keys` is a short-lived technical row like a credential row: it carries `created_at` only, with no `version`, `updated_by` or `created_by`, and no foreign key to `users` (Users are never deleted and a key expires within a day). *(config: `V2026_12_16_1700__create_idempotency_keys.sql`)*
 
 ### Types
 

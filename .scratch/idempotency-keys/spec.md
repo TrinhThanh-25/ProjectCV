@@ -28,8 +28,8 @@ A client sends an `Idempotency-Key` header, a UUID it makes once per user action
 
 ### Refusals
 
-6. As a client developer, I want the same key with a different body refused with 422 `IDEMPOTENCY_KEY_REUSED`, so that a bug that reuses keys can't replay the wrong result.
-7. As a client developer, I want the same key sent to another endpoint refused with 422 `IDEMPOTENCY_KEY_REUSED`, so that keys never cross between actions.
+6. As a client developer, I want the same key with a different body refused with 422 `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH`, so that a bug that reuses keys can't replay the wrong result.
+7. As a client developer, I want the same key sent to another endpoint refused with 422 `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH`, so that keys never cross between actions.
 8. As a client developer, I want a missing `Idempotency-Key` on an endpoint that requires it answered with 400 `VALIDATION_FAILED` naming the header, so that I learn the contract at once.
 9. As a client developer, I want a key that is not a UUID answered with 400 `VALIDATION_FAILED` naming the header, so that a malformed key never reaches the store.
 
@@ -57,8 +57,8 @@ All tests run against the test-only endpoint described in Testing Decisions.
 | 3 | P1 | 10 parallel POSTs with one key (`RaceSupport.raceAll`): all answer 201 with equal bodies, and one row exists. |
 | 4 | P1 | POST with a key, log the User in again, POST with the new access token and the same key: replayed, one row. |
 | 5 | P1 | POST with a body the endpoint rejects (422 domain error), then POST a valid body with the same key: 201 and one row. |
-| 6 | P1 | POST, then POST a different body with the same key: 422 `IDEMPOTENCY_KEY_REUSED`, one row. |
-| 7 | P1 | POST to the first test path, then POST the same body and key to the second test path: 422 `IDEMPOTENCY_KEY_REUSED`. |
+| 6 | P1 | POST, then POST a different body with the same key: 422 `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH`, one row. |
+| 7 | P1 | POST to the first test path, then POST the same body and key to the second test path: 422 `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH`. |
 | 8, 9 | P1 | POST without the header, then with `not-a-uuid`: both 400 `VALIDATION_FAILED` with an `errors[]` entry for `Idempotency-Key`, and no row. |
 | 10 | P1 | User A POSTs with key K, User B POSTs a different body with K: B gets 201 with its own body, two rows. |
 | 13 | P1 | Covered by stories 1–10: the test endpoint uses only the public API and the controller parameter. |
@@ -81,7 +81,7 @@ All tests run against the test-only endpoint described in Testing Decisions.
 ### Module and interface
 
 - All of it lives in `platform`, which already owns the store by [ADR-0013](../../docs/adr/0013-platform-module-for-cross-cutting-infrastructure.md). The future users (`order`, `payment`, `review`) already have their `→ platform` edges.
-- `platform`'s public API gains an `IdempotencyApi` next to `RateLimitApi`. Its one operation takes the User ID, the idempotent request (key and request hash), the response type, and the work to do. It returns the work's result, or the stored result on a replay, or throws `IDEMPOTENCY_KEY_REUSED`.
+- `platform`'s public API gains an `IdempotencyApi` next to `RateLimitApi`. Its one operation takes the User ID, the idempotent request (key and request hash), the response type, and the work to do. It returns the work's result, or the stored result on a replay, or throws `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH`.
 - The caller supplies the User ID it already has, because `platform` does not depend on `identity`.
 - The operation joins the caller's transaction and fails without one, like `InventoryApi` (concurrency.md#inventory). The key row is therefore written and committed with the business work, or rolled back with it.
 - A controller declares a platform-provided parameter type for the idempotent request, resolved by a `platform` argument resolver, the same pattern as paging. The resolver reads the `Idempotency-Key` header, validates it as a UUID, and attaches the request hash. A missing or malformed header throws a platform exception that the Problem Details advice maps to 400 `VALIDATION_FAILED` with an `errors[]` entry for the header, as it does for paging parameters.
@@ -91,7 +91,7 @@ All tests run against the test-only endpoint described in Testing Decisions.
 
 1. Insert the row `(user_id, key, request_hash, expires_at)`, ignoring a conflict on `(user_id, key)`. Postgres makes a concurrent insert of the same key wait until the first transaction ends, which serialises double taps without a 409.
 2. If the insert wrote a row: run the work, store its result serialised as JSON in `response`, and return it.
-3. If the insert hit a row: read it. A row past `expires_at` is replaced as if absent. A row whose `request_hash` differs answers 422 `IDEMPOTENCY_KEY_REUSED`. Otherwise deserialise `response` into the response type and return it without running the work.
+3. If the insert hit a row: read it. A row past `expires_at` is replaced as if absent. A row whose `request_hash` differs answers 422 `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH`. Otherwise deserialise `response` into the response type and return it without running the work.
 4. A work failure rolls back the whole transaction, key row included, so nothing is stored for a non-2xx outcome.
 
 The controller sets the status, so a replay goes through the same controller code and gets the same status.

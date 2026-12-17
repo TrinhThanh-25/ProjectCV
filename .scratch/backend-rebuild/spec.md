@@ -111,7 +111,7 @@ The order is from [Decide the implementation order](issues/17-decide-implementat
 | 8 | `storefront-browse` | Public product list, product detail, shop page, category reads | `storefront` | shop visibility details |
 | 9 | `cart` | Cart without vouchers | `cart` | add-item semantics; change-variant merge rules |
 | 10 | `addresses` | Buyer addresses | | default address rules |
-| 11–13 | `order-lifecycle` | 11: checkout with COD, the idempotency store, order-placed and new-order emails, read-only admin orders. 12: seller confirm and ship, auto-completion, shipped email. 13: buyer and seller cancel, cancelled email. | `order`, `payment` | order state machine (including MoMo's states); order history filters; auto-completion N; checkout rate limits |
+| 11–13 | `order-lifecycle` | 11: checkout with COD (adopts the idempotency store of the `idempotency-keys` feature), order-placed and new-order emails, read-only admin orders. 12: seller confirm and ship, auto-completion, shipped email. 13: buyer and seller cancel, cancelled email. | `order`, `payment` | order state machine (including MoMo's states); order history filters; auto-completion N; checkout rate limits |
 
 ### Milestones
 

@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.platform.internal.security;
 import com.trinhthanh.marketplace.platform.api.SecurityChainApi;
 import com.trinhthanh.marketplace.platform.internal.config.properties.HttpLimitsProperties;
 import com.trinhthanh.marketplace.platform.internal.error.ProblemResponseWriter;
+import com.trinhthanh.marketplace.platform.internal.idempotency.IdempotencyBodyFilter;
 import java.time.Duration;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
@@ -74,6 +75,7 @@ public final class StatelessApiSecurity implements SecurityChainApi {
                 .addFilterAfter(
                         new RequestSizeLimitFilter(limits.maxRequestBodySize().toBytes(), problemWriter),
                         CorsFilter.class)
+                .addFilterAfter(new IdempotencyBodyFilter(problemWriter), RequestSizeLimitFilter.class)
                 .exceptionHandling(exceptions ->
                         exceptions.authenticationEntryPoint(problemHandlers).accessDeniedHandler(problemHandlers));
     }

@@ -9,7 +9,7 @@
 Spec: [Idempotency keys](../spec.md) (Module and interface, The algorithm, Request hash, Schema)
 
 - [ ] A `platform` migration creates `idempotency_keys` (`user_id`, `key`, `request_hash`, `response` jsonb, `expires_at`, `created_at`), primary key `(user_id, key)`, index on `expires_at`. No `version`, `created_by` or `updated_by`, and persistence.md states the exception for it.
-- [ ] `IdempotencyApi` joins the caller's transaction and fails without one. It inserts the key ignoring a conflict, runs the work and stores its JSON result on a fresh insert, replays the stored result on a match, and throws `IDEMPOTENCY_KEY_REUSED` (422) on a different `request_hash`. `expires_at` is 24 hours after the time from the injected `Clock`.
+- [ ] `IdempotencyApi` joins the caller's transaction and fails without one. It inserts the key ignoring a conflict, runs the work and stores its JSON result on a fresh insert, replays the stored result on a match, and throws `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH` (422) on a different `request_hash`. `expires_at` is 24 hours after the time from the injected `Clock`.
 - [ ] A `platform` argument resolver supplies the idempotent request (key and hash) to a controller parameter. A missing or non-UUID header answers 400 `VALIDATION_FAILED` with an `errors[]` entry for `Idempotency-Key`, through the Problem Details advice.
 - [ ] A `platform` filter caches the raw body only for requests carrying `Idempotency-Key`. The hash is SHA-256 over method, path and raw body bytes.
 - [ ] Replays and refusals are logged at DEBUG with the key and User ID only. Body and stored response are never logged.

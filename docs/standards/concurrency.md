@@ -24,6 +24,25 @@ Rationale: [ADR-0008](../adr/0008-database-enforced-concurrency-control.md), [AD
 - A state action (publish, hide, archive, make-default, deactivate, seller registration), a `PUT` and a `DELETE` are idempotent through their guard or their HTTP semantics, and take no `Idempotency-Key`. *(review)*
 - An endpoint whose response holds a credential or a secret (a token, a Reset link, a Verification code) never uses the idempotency store, because replay would store the secret in plain form. Today that is every `/api/v1/auth/...` endpoint, so a retried login opens a second Session ([the ADR on credential endpoints](../adr/draft-credential-endpoints-never-replay.md)). *(review)*
 
+## Idempotent requests
+
+- `platform` owns the idempotency store. Its planned users, each with a required `Idempotency-Key` header ([api.md](api.md#methods-and-status-codes)): `POST /checkout`, payment initiation, and review creation ([ADR-0022](../adr/0022-edges-from-the-module-table-recheck.md)). Only an endpoint whose duplicate costs money or is hard to undo joins the list. *(review)*
+- Four identity endpoints also take the key, **optional** there, because a lost response would repeat an email or burn a guess: Email verification (`POST /me/email-verification`, `POST /me/email-verification/code`) and Password reset (`POST /auth/password-reset/request`, `POST /auth/password-reset`). They store the outcome (a wrong code too, so a retry counts no second guess) but never a code or a link. The key's scope is the operation, with the User when there is one: the anonymous Password reset endpoints use the operation alone, and the request is compared by its normalised email. Register, login, refresh and Google sign-in never replay ([ADR](../adr/draft-credential-endpoints-never-replay.md)). *(auto: `VerificationResetIdempotencyIT`, `VerificationResetIdempotencyFailureIT`)*
+- A service calls `IdempotencyApi.execute` inside its own transaction, and fails without one. The key row is written with the business work, so a failure of the work leaves no row. *(auto: `IdempotencyIT.failedRequestLeavesNoKey`)*
+- Stored in `idempotency_keys(user_id, key, request_hash, response, expires_at, created_at)`, primary key `(user_id, key)`, with a TTL of 24 hours. The key is not tied to the Session, so a retry from a new Session still replays. *(auto: `IdempotencyIT.retryFromNewSessionReplays`, `IdempotencyIT.keysAreSeparatePerUser`)*
+- The key is claimed by one `INSERT ... ON CONFLICT DO NOTHING`, so N parallel requests with one key do the work once. *(auto: `IdempotencyRaceIT`)*
+- `request_hash` is SHA-256 over the method, the path and the raw body bytes, so a key reused on another endpoint or with a re-serialised body is a different request.
+
+  | Case | Response |
+  |---|---|
+  | Same key + same request | Replay the stored status and body, with no marker header *(auto: `IdempotencyIT.retryReplaysStatusAndBody`)* |
+  | Same key + different request | 422 `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH` *(auto: `IdempotencyIT.sameKeyDifferentBodyIs422`, `sameKeyOtherPathIs422`)* |
+
+- Only a 2xx response is stored: any other outcome rolls the transaction back with its key row, so a retry with the same key runs again. *(auto: `IdempotencyIT.failedRequestLeavesNoKey`)*
+- The stored `response` holds only what the business tables already hold, never a credential or a secret. *(review)*
+- A key past `expires_at` counts as absent: the next request with it takes the row over and runs the work. *(auto: `IdempotencyIT.expiredKeyRunsAgain`)*
+- `IdempotencyKeyCleanup` deletes rows past `expires_at` every hour, in one set-based statement under ShedLock. *(auto: `IdempotencyKeyCleanupIT.deletesOnlyExpiredKeys`)*
+
 ## Scheduled jobs
 
 - Every `@Scheduled` job is guarded by ShedLock (Postgres provider). *(review)*
@@ -64,20 +83,8 @@ These apply when the module or setting exists. None does yet.
 
 ### Idempotent requests
 
-- `platform` owns the idempotency store. Its users, each with a required `Idempotency-Key` header ([api.md](api.md#planned)): `POST /checkout`, payment initiation, and review creation ([ADR-0022](../adr/0022-edges-from-the-module-table-recheck.md)). Only an endpoint whose duplicate costs money or is hard to undo joins the list.
-- Stored in `idempotency_keys(key, user_id, request_hash, status, response, expires_at)`, unique on `(user_id, key)`, with a TTL of 24 hours. The key is not tied to the Session, so a retry from a new Session still replays.
-- `request_hash` is SHA-256 over the method, the path and the raw body bytes, so a key reused on another endpoint or with a re-serialised body is a different request.
-
-  | Case | Response |
-  |---|---|
-  | Same key + same request | Replay the stored status and body, with no marker header |
-  | Same key + different request | 422 `IDEMPOTENCY_KEY_REUSED` |
-  | Same key, still in progress | 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS` |
-
-- Only a 2xx response is stored. Any other outcome deletes the key row, so a retry with the same key runs again.
-- The stored `response` holds only what the business tables already hold, never a credential or a secret.
-- An endpoint that works in one local transaction writes its key row in that transaction, so a crash leaves no row behind. An endpoint that calls an external service outside its transaction (payment initiation) holds the key under a lease (`locked_until`, 60 s), after which a retry takes it over.
-- A ShedLock job deletes rows past `expires_at` every hour.
+- Still in progress: the same key while the first request has not finished answers 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. It arrives with lease mode.
+- An endpoint that calls an external service outside its transaction (payment initiation) holds the key under a lease (`status`, `locked_until`, 60 s), after which a retry takes it over.
 
 ### MoMo IPN
 

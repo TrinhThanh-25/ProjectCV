@@ -26,7 +26,7 @@ class PlatformErrorCodeTest {
         expected.put("IDEMPOTENCY_REQUEST_IN_PROGRESS", 409);
         expected.put("PAYLOAD_TOO_LARGE", 413);
         expected.put("UNSUPPORTED_MEDIA_TYPE", 415);
-        expected.put("IDEMPOTENCY_KEY_REUSED", 422);
+        expected.put("IDEMPOTENCY_KEY_PAYLOAD_MISMATCH", 422);
         expected.put("RATE_LIMITED", 429);
         expected.put("INTERNAL_ERROR", 500);
 
