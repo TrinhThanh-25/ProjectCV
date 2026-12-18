@@ -51,18 +51,29 @@ public class UploadSlotService {
     }
 
     /**
-     * With a key, a retry answers the same Image and presigns a fresh URL: only the id is stored, never the URL, which
-     * is a credential and may have expired.
+     * With a key, a retry answers the same Image and the same slot while its URL is live; once the URL has expired it
+     * answers the same Image with a freshly presigned one.
      */
     public UploadSlotView issue(UserId owner, String contentType, int sizeBytes, @Nullable IdempotentRequest key) {
         rateLimits.check(SLOT_LIMIT, owner.value().toString());
-        UUID imageId = key == null
-                ? pendingImages.register(owner.value(), contentType, sizeBytes)
-                : Objects.requireNonNull(tx.execute(status -> idempotency.execute(
-                        IdempotencyApi.scope(owner.value(), "images"),
-                        key,
-                        UUID.class,
-                        () -> pendingImages.register(owner.value(), contentType, sizeBytes))));
+        if (key == null) {
+            return create(owner, contentType, sizeBytes);
+        }
+        UploadSlotView slot = Objects.requireNonNull(tx.execute(status -> idempotency.execute(
+                IdempotencyApi.scope(owner.value(), "images"),
+                key,
+                UploadSlotView.class,
+                () -> create(owner, contentType, sizeBytes))));
+        return slot.expiresAt().isAfter(clock.instant())
+                ? slot
+                : presign(owner, slot.imageId(), contentType, sizeBytes);
+    }
+
+    private UploadSlotView create(UserId owner, String contentType, int sizeBytes) {
+        return presign(owner, pendingImages.register(owner.value(), contentType, sizeBytes), contentType, sizeBytes);
+    }
+
+    private UploadSlotView presign(UserId owner, UUID imageId, String contentType, int sizeBytes) {
         Instant expiresAt = clock.instant().plus(presignTtl);
         PresignedUpload upload =
                 storage.presignUpload(ImageKeys.pending(owner.value(), imageId), contentType, sizeBytes, presignTtl);

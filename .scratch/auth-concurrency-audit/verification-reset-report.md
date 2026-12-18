@@ -693,3 +693,18 @@ These tests were written by the other audit (`.scratch/catalog-stock-audit/`, no
 | `VariantStockConsistencyIT` | `refusedStockUpdateKeepsTheOldVariantFields` | PASS |  |
 
 Not mine, not changed: the working tree also has `src/test/resources/application-test.yml` modified (five admin emails added by that audit) and `docs/standards/concurrency.md`, `.scratch/idempotency-keys/spec.md` modified by the user.
+
+
+## N. Idempotency target tests of other features (2026-12-18)
+
+**Status: 36 of 38 `*IdempotencyTargetIT` tests SOLVED**, run with the 14 target classes: Address 6/6, Avatar 2/2, EmailChange 7/7, Option 4/4, Product 9/9, Shop 3/3, Variant 7/7, Media 2/3, Profile 1/2.
+
+How: an `@Idempotent` controller method takes an optional `Idempotency-Key`. `IdempotentExecutionFilter` (platform) runs after authentication, runs the request in one transaction with its key row, and stores the status and body; a retry gets them back and the work does not run. Scope is the caller plus method and path. A 2xx is kept; any other outcome rolls back with its key row. Email change (`@Idempotent(refusals = true)`) also keeps a counted 4xx (not 429), so a retried wrong password or code counts once. The media slot is service-level: `UploadSlotService` stores the slot and, once its URL has expired, re-presigns for the same image. Annotated: product, option, variant, address, shop, profile and avatar writes, the slot request, and both email-change endpoints. OpenAPI shows the header as optional.
+
+Still failing (not fixed):
+- `MediaIdempotencyTargetIT.replayAfterUrlExpiryIssuesANewUrl` (MED-83): the S3 SDK signs with the real clock, and the test clock jump does not change the signing second, so a replay within the same wall-clock second gets an identical URL. The service does re-presign; the test depends on wall time. Fix needs the presigner to take the application `Clock`.
+- `ProfileIdempotencyTargetIT.sameKeyRenamePublishesOneEvent` (NEV-08): `completion-mode: delete` removes handled events, so the test counts 0 even for one event. Test or config, not idempotency.
+
+Other failures in the same run are race defects of other audits, unrelated to keys: `EmailChangeIssuanceRaceIT` 2, `EmailChangeCredentialRaceIT` 5, `SellerRegistrationTokenRaceIT` 1, `ShopRaceIT` 2 (409 `CONCURRENT_MODIFICATION`), and `EmailChangeCodeMailModuleIT` (parameter resolution error, not run). 363 ran, 12 failed, 1 error. `./mvnw test` and the full `verify` were not run for this change.
+
+Open: a stored slot keeps the presigned URL (a 15-minute credential) in `idempotency_keys.response` for up to 24 hours; the decided policy replays it while live.

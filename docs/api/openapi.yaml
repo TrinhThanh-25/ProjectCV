@@ -385,6 +385,13 @@ paths:
       - address-controller
     post:
       operationId: create_2
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -415,6 +422,12 @@ paths:
       - in: path
         name: id
         required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
         schema:
           type: string
           format: uuid
@@ -460,6 +473,12 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -491,6 +510,12 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "204":
           description: "The Address is the Default address now, or already was"
@@ -505,6 +530,13 @@ paths:
   /api/v1/me/email-change:
     post:
       operationId: start
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -519,6 +551,13 @@ paths:
   /api/v1/me/email-change/verify:
     post:
       operationId: verify_1
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -577,6 +616,13 @@ paths:
   /api/v1/me/images:
     post:
       operationId: requestSlot
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -641,6 +687,13 @@ paths:
       - profile-controller
     put:
       operationId: renameProfile
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -663,6 +716,13 @@ paths:
   /api/v1/me/profile/avatar:
     delete:
       operationId: removeAvatar
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "204":
           description: "The Avatar is removed, or there was none"
@@ -672,6 +732,13 @@ paths:
       - profile-controller
     put:
       operationId: setAvatar
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -812,6 +879,13 @@ paths:
       - product-controller
     post:
       operationId: create_1
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -871,6 +945,12 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -906,6 +986,12 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           content:
@@ -928,6 +1014,12 @@ paths:
       - in: path
         name: id
         required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
         schema:
           type: string
           format: uuid
@@ -955,6 +1047,12 @@ paths:
       - in: path
         name: id
         required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
         schema:
           type: string
           format: uuid
@@ -1001,6 +1099,12 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "204":
           description: The Option and its values are deleted
@@ -1026,6 +1130,12 @@ paths:
       - in: path
         name: optionId
         required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
         schema:
           type: string
           format: uuid
@@ -1065,6 +1175,12 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           content:
@@ -1090,6 +1206,12 @@ paths:
       - in: path
         name: id
         required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
         schema:
           type: string
           format: uuid
@@ -1136,6 +1258,12 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "204":
           description: The Variant and its Stock are deleted
@@ -1161,6 +1289,12 @@ paths:
       - in: path
         name: variantId
         required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
         schema:
           type: string
           format: uuid
@@ -1211,6 +1345,13 @@ paths:
       - shop-controller
     post:
       operationId: create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -1238,6 +1379,13 @@ paths:
       - shop-controller
     put:
       operationId: replace
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -1268,6 +1416,13 @@ paths:
   /api/v1/seller/shop/deactivate:
     post:
       operationId: deactivate
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           content:
@@ -1286,6 +1441,13 @@ paths:
   /api/v1/seller/shop/reactivate:
     post:
       operationId: reactivate
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           content:
