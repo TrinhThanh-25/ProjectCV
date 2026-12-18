@@ -42,3 +42,10 @@ marketplace:
       - bootstrap-parallel@example.com
       - bootstrap-suspended-verify@example.com
       - bootstrap-suspended@example.com
+      - bootstrap-race-verify@example.com
+      - bootstrap-race-reset@example.com
+      - bootstrap-race-refresh@example.com
+      - bootstrap-startup@example.com
+      - bootstrap-roles-kept@example.com
+      - bootstrap-google@example.com
+      - bootstrap-email-change@example.com

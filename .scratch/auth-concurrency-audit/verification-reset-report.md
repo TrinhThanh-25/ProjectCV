@@ -405,3 +405,291 @@ Command: `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./mvnw -o -q -Dtest=NONE 
 | `PasswordResetSessionRaceIT`, `VerificationResetTransactionIT`, `NotificationRedeliveryIT`, `RecipientDirectoryFailureIT`, `VerificationResetCleanupIT`, `VerificationResetRateLimitRaceIT` | 5+18+5+3+8+6 | 0 | pass |
 
 Not run: `./mvnw test` and full `verify` for this table (`./mvnw test` was run separately: only the known flaky `BucketLifecycleRaceTest` errored).
+
+## L. Update 2026-12-18: the two completion-failure tests
+
+New test seam `testsupport/FailCompletion` (a spy on `EventPublicationRepository` that throws, before the real call, when a publication's completion is registered for an event that mentions one address; every other call and publication runs for real).
+
+- **RCP-09** `RecipientDirectoryFailureIT#failedCompletionIsSafeUnderRedelivery`: the completion of a `UserRegisteredEvent` cannot be recorded; the publication stays pending; after the failure is gone and it is redelivered, the directory has exactly one entry with the registered name. **Passes.**
+- **NTF-19/20** `NotificationRedeliveryIT#sentButNotCompletedIsRepeatedWithTheSameCode`: registration's Verification email goes out, its completion cannot be recorded; after redelivery a second email with the same code arrives, the code hash is unchanged and nothing is pending. **Passes.** (ADR-0026 accepts the repeated email.)
+
+**Finding on the premise of RCP-09:** the completion is registered inside the listener's own transaction (Modulith `@ApplicationModuleListener`), so a failed completion rolls the listener's database work back with it: "work committed, completion failed" cannot be produced for a database-only listener. The test therefore asserts only what is observable (pending publication, one correct entry after redelivery) and does not assert whether the entry exists in between. For the email listener the external send is not rolled back, which is why NTF-19/20 repeats the email.
+
+Run (`-Dit.test=NotificationRedeliveryIT,RecipientDirectoryFailureIT`, JDK 25): 10 run, 0 failures. Spotless applied to the three touched files only. Tracked changes in the tree are not from this task (git shows 5 modified tracked files now; none under `src/test/`).
+
+
+## M. Pass/fail of the catalog-and-stock audit's tests (run 2026-12-18)
+
+These tests were written by the other audit (`.scratch/catalog-stock-audit/`, notes in its `report.md` and `inventory.md`); I did not write or edit them. I ran the 37 new classes once, together, to record a fresh result: `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./mvnw -o -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=<37 classes> verify`, exit 1 (failures). **219 run: 161 pass, 56 fail, 2 error, 0 skipped.** The 9 `*IdempotencyTargetIT` classes are 43 tests, 9 pass (controls: different keys stay independent) and 34 fail by design (no `Idempotency-Key` support outside the four identity endpoints, root cause RC-IDEM). The other 28 classes fail 24 tests, each a reproduced defect or an unresolved policy in that audit's report (root causes RC1..RC9 there).
+
+**Two results to check, both in the tests, not in production:**
+- `CatalogConcurrencyRaceIT#optionCreatesOfOneName` ERROR is a `ConcurrentModificationException` thrown by MockMvc (`AbstractMockHttpServletRequestBuilder.postProcessRequest`) because one request builder is shared by the racing threads (`RaceSupport.raceAll(n, task)` runs the same task, and the task reuses one builder). Its other report (OPT-22: 500 from the unique index) did not run to its assertion in this run. Fix the test by building the request inside the task; I did not change it.
+- `EmailChangeIdempotencyTargetIT#concurrentSameKeyStarts` ERROR is a 10 s await timeout (no key support, so the target never holds).
+
+### M1. Per class
+
+| Class | Tests | Pass | Fail/Error |
+|---|---|---|---|
+| `AddressIdempotencyTargetIT` | 6 | 0 | 6 |
+| `AddressRaceIT` | 11 | 11 | 0 |
+| `AdminBootstrapRaceIT` | 5 | 5 | 0 |
+| `AdminGrantPolicyIT` | 3 | 0 | 3 |
+| `AuditEventsAndRulesIT` | 7 | 7 | 0 |
+| `AvatarIdempotencyTargetIT` | 2 | 1 | 1 |
+| `CatalogConcurrencyRaceIT` | 25 | 23 | 2 |
+| `CatalogInvariantIT` | 13 | 13 | 0 |
+| `CatalogRulesIT` | 15 | 12 | 3 |
+| `EmailChangeCredentialRaceIT` | 5 | 0 | 5 |
+| `EmailChangeDirectoryIT` | 3 | 3 | 0 |
+| `EmailChangeFaultIT` | 5 | 5 | 0 |
+| `EmailChangeIdempotencyTargetIT` | 7 | 1 | 6 |
+| `EmailChangeIssuanceRaceIT` | 2 | 0 | 2 |
+| `EmailChangeProofRaceIT` | 2 | 2 | 0 |
+| `EmailChangeRacesIT` | 4 | 4 | 0 |
+| `GoogleLinkRaceIT` | 1 | 0 | 1 |
+| `GoogleRacesIT` | 6 | 6 | 0 |
+| `IdentityRulesIT` | 14 | 13 | 1 |
+| `MediaConfirmConsistencyIT` | 3 | 2 | 1 |
+| `MediaIdempotencyTargetIT` | 3 | 1 | 2 |
+| `MediaRulesIT` | 6 | 6 | 0 |
+| `MediaStorageFaultIT` | 8 | 8 | 0 |
+| `OptionIdempotencyTargetIT` | 4 | 0 | 4 |
+| `PendingImageCleanupRulesIT` | 5 | 5 | 0 |
+| `ProductIdempotencyTargetIT` | 9 | 3 | 6 |
+| `ProductPublishRaceIT` | 5 | 5 | 0 |
+| `ProfileAvatarRaceIT` | 7 | 7 | 0 |
+| `ProfileIdempotencyTargetIT` | 2 | 0 | 2 |
+| `RecipientEventOrderingIT` | 3 | 0 | 3 |
+| `SellerRegistrationRollbackIT` | 1 | 1 | 0 |
+| `SellerRegistrationTokenRaceIT` | 6 | 5 | 1 |
+| `ShopIdempotencyTargetIT` | 3 | 0 | 3 |
+| `ShopRaceIT` | 4 | 2 | 2 |
+| `StockReservedRaceIT` | 2 | 2 | 0 |
+| `VariantIdempotencyTargetIT` | 7 | 3 | 4 |
+| `VariantStockConsistencyIT` | 5 | 5 | 0 |
+
+### M2. Per test
+
+| Class | Test | Result | Message |
+|---|---|---|---|
+| `AddressIdempotencyTargetIT` | `concurrentSameKeyCreates` | FAIL |  expected: 1  but was: 2 |
+| `AddressIdempotencyTargetIT` | `createReplayedAfterTheAddressWasDeleted` | FAIL |  expected: "201 {"id":"01a28973-2670-724e-9272-708d0506dbf2","recipientName":"An","phone":"090123456 |
+| `AddressIdempotencyTargetIT` | `makeDefaultReplayedAfterANewerDefault` | FAIL |  expected: "01a28973-270d-79cd-9fbf-b377f83df1eb"  but was: "01a28973-2705-7edf-a9d5-742371dfcbf3" |
+| `AddressIdempotencyTargetIT` | `sameKeyCreate` | FAIL |  expected: "201 {"id":"01a28973-2798-7807-a8f8-bd89e1922539","recipientName":"An","phone":"090123456 |
+| `AddressIdempotencyTargetIT` | `sameKeyDelete` | FAIL |  Expecting actual:   [204, 404] to contain exactly (and in same order):   [204, 204] but some elemen |
+| `AddressIdempotencyTargetIT` | `updateReplayedAfterANewerUpdate` | FAIL |  expected: "Newer"  but was: "First" |
+| `AddressRaceIT` | `deleteDefaultRacingCreate` | PASS |  |
+| `AddressRaceIT` | `deleteDefaultRacingDeleteOther` | PASS |  |
+| `AddressRaceIT` | `failureWhileCreatingADefault` | PASS |  |
+| `AddressRaceIT` | `failureWhileDeletingTheDefault` | PASS |  |
+| `AddressRaceIT` | `failureWhileMakingDefault` | PASS |  |
+| `AddressRaceIT` | `makeDefaultRacingDelete` | PASS |  |
+| `AddressRaceIT` | `severalDefaultCreates` | PASS |  |
+| `AddressRaceIT` | `twoDeletes` | PASS |  |
+| `AddressRaceIT` | `twoFirstCreates` | PASS |  |
+| `AddressRaceIT` | `updateRacingDelete` | PASS |  |
+| `AddressRaceIT` | `updateRacingMakeDefault` | PASS |  |
+| `AdminBootstrapRaceIT` | `grantRacingPasswordReset` | PASS |  |
+| `AdminBootstrapRaceIT` | `grantRacingRefresh` | PASS |  |
+| `AdminBootstrapRaceIT` | `grantRacingVerification` | PASS |  |
+| `AdminBootstrapRaceIT` | `otherRolesKept` | PASS |  |
+| `AdminBootstrapRaceIT` | `startupGrantsAndLeavesTheOldToken` | PASS |  |
+| `AdminGrantPolicyIT` | `emailChangeProofGrantsAdmin` | FAIL |  Expecting actual:   ["BUYER"] to contain exactly in any order:   ["BUYER", "ADMIN"] but could not f |
+| `AdminGrantPolicyIT` | `googleSignInGrantsAdmin` | FAIL |  Expecting actual:   ["BUYER"] to contain exactly in any order:   ["BUYER", "ADMIN"] but could not f |
+| `AdminGrantPolicyIT` | `suspendedUserCannotRegisterAsSeller` | FAIL |  Expecting actual:   200 to be in:   [401, 403]  |
+| `AuditEventsAndRulesIT` | `identityEventsCarryTheRightData` | PASS |  |
+| `AuditEventsAndRulesIT` | `pendingImageIsNotAnAvatar` | PASS |  |
+| `AuditEventsAndRulesIT` | `registrationKeepsRolesAndOldClaims` | PASS |  |
+| `AuditEventsAndRulesIT` | `registrationRacingAnEmailChange` | PASS |  |
+| `AuditEventsAndRulesIT` | `rejectedRenamePublishesNothing` | PASS |  |
+| `AuditEventsAndRulesIT` | `rejectedTokensCreateNothing` | PASS |  |
+| `AuditEventsAndRulesIT` | `repeatedTakeover` | PASS |  |
+| `AvatarIdempotencyTargetIT` | `assignmentReplayedAfterANewerOne` | FAIL |  expected: 01a28973-5994-772c-8e70-fec73a89c9da  but was: 01a28973-595b-7d1c-bcd9-915a1d8a4b84 |
+| `AvatarIdempotencyTargetIT` | `sameKeyAssignment` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `concurrentOptionReplacements` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `concurrentReplacements` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `concurrentVariantUpdates` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `failedMultiValueReplacementChangesNothing` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `faultDuringCombinedUpdate` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `faultDuringVariantDelete` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `hideRacingArchive` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `optionCreatesAtTheLimit` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `optionCreatesOfOneName` | ERROR | java.util.ConcurrentModificationException |
+| `CatalogConcurrencyRaceIT` | `optionDeleteRacingVariantCreate` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `optionRacingArchive` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `optionRenameRacingPublish` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `publishRacingArchive` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `publishRacingHide` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `renamingTwoOptionsToOneName` | FAIL |  Expecting all elements of:   ["500 INTERNAL_ERROR"] to satisfy given requirements, but these elemen |
+| `CatalogConcurrencyRaceIT` | `replacementRacingArchive` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `replacementRacingPublish` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `stockUpdateRacingPublish` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `stockUpdateRacingVariantDelete` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `twoVariantsToOneSku` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `valueRemovalRacingVariantCreate` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `valueRemovalRacingVariantDelete` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `variantCreateRacingPublish` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `variantDeleteRacingArchive` | PASS |  |
+| `CatalogConcurrencyRaceIT` | `variantUpdateRacingArchive` | PASS |  |
+| `CatalogInvariantIT` | `archiveFromActiveAndFromHidden` | PASS |  |
+| `CatalogInvariantIT` | `archiveRacingOptionWrites` | PASS |  |
+| `CatalogInvariantIT` | `concurrentProductCreations` | PASS |  |
+| `CatalogInvariantIT` | `differentCombinationsBothCreate` | PASS |  |
+| `CatalogInvariantIT` | `failedPublishDoesNotSetFirstPublishedAt` | PASS |  |
+| `CatalogInvariantIT` | `onHandBoundaries` | PASS |  |
+| `CatalogInvariantIT` | `productCreateRollsBack` | PASS |  |
+| `CatalogInvariantIT` | `sameTransitionRaces` | PASS |  |
+| `CatalogInvariantIT` | `setOnHandOfAnUnknownVariant` | PASS |  |
+| `CatalogInvariantIT` | `unknownVariant` | PASS |  |
+| `CatalogInvariantIT` | `unrelatedStockUpdates` | PASS |  |
+| `CatalogInvariantIT` | `valueAddsNearTheLimit` | PASS |  |
+| `CatalogInvariantIT` | `zeroStockStillPublishes` | PASS |  |
+| `CatalogRulesIT` | `combinationRules` | PASS |  |
+| `CatalogRulesIT` | `concurrentDeactivations` | FAIL |  Expecting actual:   [409, 200] to contain exactly (and in same order):   [200, 200] but some elemen |
+| `CatalogRulesIT` | `concurrentReactivations` | FAIL |  Expecting actual:   [409, 200] to contain exactly (and in same order):   [200, 200] but some elemen |
+| `CatalogRulesIT` | `createRacingRenameToTheSameName` | PASS |  |
+| `CatalogRulesIT` | `duplicateOptionName` | FAIL |  expected: 409  but was: 500 |
+| `CatalogRulesIT` | `leafHasEmptyChildren` | PASS |  |
+| `CatalogRulesIT` | `optionNamesTrimmed` | PASS |  |
+| `CatalogRulesIT` | `optionOfAnotherProduct` | PASS |  |
+| `CatalogRulesIT` | `productBelongsToTheCallersShop` | PASS |  |
+| `CatalogRulesIT` | `replacementRacingOtherWrites` | PASS |  |
+| `CatalogRulesIT` | `reservedNeverNegative` | PASS |  |
+| `CatalogRulesIT` | `shopNameAndDescriptionNormalised` | PASS |  |
+| `CatalogRulesIT` | `skuStaysTakenAfterArchive` | PASS |  |
+| `CatalogRulesIT` | `skuTrimmed` | PASS |  |
+| `CatalogRulesIT` | `variantImageIndependentOfProductImages` | PASS |  |
+| `EmailChangeCredentialRaceIT` | `startVerifiedBeforeAGoogleTakeoverLeavesNoPendingEmail` | FAIL | [the start that verified a replaced credential]  Expecting actual:   202 not to be equal to:   202  |
+| `EmailChangeCredentialRaceIT` | `startVerifiedBeforeAPasswordChangeIsRefused` | FAIL | [the start that verified a replaced credential]  Expecting actual:   202 not to be equal to:   202  |
+| `EmailChangeCredentialRaceIT` | `startVerifiedBeforeAResetLeavesNoPendingEmail` | FAIL | [the start that verified a replaced credential]  Expecting actual:   202 not to be equal to:   202  |
+| `EmailChangeCredentialRaceIT` | `wrongPasswordStartRacingAPasswordChange` | FAIL | [failures counted against the new credential]  expected: 0  but was: 1 |
+| `EmailChangeCredentialRaceIT` | `wrongPasswordStartRacingAReset` | FAIL | [failures counted against the new credential]  expected: 0  but was: 1 |
+| `EmailChangeDirectoryIT` | `refusedChangeLeavesTheDirectoryAlone` | PASS |  |
+| `EmailChangeDirectoryIT` | `refusedStartSendsNoMail` | PASS |  |
+| `EmailChangeDirectoryIT` | `successfulChangeReachesTheDirectoryAndLaterMail` | PASS |  |
+| `EmailChangeFaultIT` | `faultDuringIssuance` | PASS |  |
+| `EmailChangeFaultIT` | `faultDuringTheAttemptUpdate` | PASS |  |
+| `EmailChangeFaultIT` | `faultDuringTheEmailUpdate` | PASS |  |
+| `EmailChangeFaultIT` | `faultRemovingThePendingRow` | PASS |  |
+| `EmailChangeFaultIT` | `uniqueViolationAtTheUpdate` | PASS |  |
+| `EmailChangeIdempotencyTargetIT` | `concurrentSameKeyProofs` | PASS |  |
+| `EmailChangeIdempotencyTargetIT` | `concurrentSameKeyStarts` | ERROR | Condition with Lambda expression in com.trinhthanh.marketplace.idempotencytarget.EmailChangeIdempote |
+| `EmailChangeIdempotencyTargetIT` | `sameKeyProof` | FAIL |  expected: "200 {"id":"01a28973-2912-7008-b4d0-f0c723186428","email":"user-8ec4b489-c026-4cfd-977c-f |
+| `EmailChangeIdempotencyTargetIT` | `sameKeyStart` | FAIL | [the stored code]  expected: "d172469ce40893ee7b063c2acc76c7751e343092c344c6f4856aa025b553abf9"  but |
+| `EmailChangeIdempotencyTargetIT` | `startReplayedAfterANewerStart` | FAIL |  expected: "user-2dce3bed-1db0-4ea2-b2f0-b2b283d7e2ac@example.com"  but was: "user-09f663d2-5283-461 |
+| `EmailChangeIdempotencyTargetIT` | `wrongCodeReplay` | FAIL | [attempts counted]  expected: 1  but was: 2 |
+| `EmailChangeIdempotencyTargetIT` | `wrongPasswordReplay` | FAIL | [failed attempts counted]  expected: 1  but was: 2 |
+| `EmailChangeIssuanceRaceIT` | `failedProofCleanupKeepsANewerIssuance` | FAIL | [rows after the cleanup]  expected: 1  but was: 0 |
+| `EmailChangeIssuanceRaceIT` | `staleWrongAttemptDoesNotCountAgainstTheNewIssuance` | FAIL | [attempts on the newer issuance]  expected: 0  but was: 1 |
+| `EmailChangeProofRaceIT` | `correctProofRacingAWrongProof` | PASS |  |
+| `EmailChangeProofRaceIT` | `startRacingAProof` | PASS |  |
+| `EmailChangeRacesIT` | `cleanupRacingANewIssuance` | PASS |  |
+| `EmailChangeRacesIT` | `proofRacingAnotherUsersStart` | PASS |  |
+| `EmailChangeRacesIT` | `proofRacingCleanup` | PASS |  |
+| `EmailChangeRacesIT` | `proofRacingRegistration` | PASS |  |
+| `GoogleLinkRaceIT` | `googleAccountIsNotLinkedToAUserWhoNoLongerOwnsTheEmail` | FAIL | [Google accounts linked to the User that moved to F]  expected: 0  but was: 1 |
+| `GoogleRacesIT` | `googleRacingEmailChangeProof` | PASS |  |
+| `GoogleRacesIT` | `googleRacingEmailVerification` | PASS |  |
+| `GoogleRacesIT` | `googleRacingPasswordReset` | PASS |  |
+| `GoogleRacesIT` | `googleRacingRefresh` | PASS |  |
+| `GoogleRacesIT` | `googleRacingRegistration` | PASS |  |
+| `GoogleRacesIT` | `oneSubjectForTwoUsers` | PASS |  |
+| `IdentityRulesIT` | `concurrentMakeDefaultOfOne` | PASS |  |
+| `IdentityRulesIT` | `concurrentUpdatesAreWholeRowLastWriteWins` | PASS |  |
+| `IdentityRulesIT` | `differentUsersAreIsolated` | PASS |  |
+| `IdentityRulesIT` | `googleUserGetsNoVerificationMail` | PASS |  |
+| `IdentityRulesIT` | `invalidDisplayNames` | PASS |  |
+| `IdentityRulesIT` | `malformedUserId` | PASS |  |
+| `IdentityRulesIT` | `missingAndMalformedCodes` | PASS |  |
+| `IdentityRulesIT` | `multiRoleUserListedOnceWithoutSecrets` | PASS |  |
+| `IdentityRulesIT` | `noSecretsInTheProfile` | PASS |  |
+| `IdentityRulesIT` | `reassignAndMalformed` | PASS |  |
+| `IdentityRulesIT` | `removeAbsentAvatar` | PASS |  |
+| `IdentityRulesIT` | `repeatedStartLastCodeWins` | PASS |  |
+| `IdentityRulesIT` | `searchTermTrimmed` | FAIL |  Expecting JSONArray:   [] to contain:   ["u-mkc32fee84875e-40940f56-b2a8-4c96-b8ef-78742bbe7112@exa |
+| `IdentityRulesIT` | `targetNormalised` | PASS |  |
+| `MediaConfirmConsistencyIT` | `laterConfirmCannotReplaceConfirmedContent` | FAIL | [confirmed full size width]  expected: 400  but was: 300 |
+| `MediaConfirmConsistencyIT` | `replacedRawUploadGivesOneConsistentSource` | PASS |  |
+| `MediaConfirmConsistencyIT` | `stagingObjectDeletedDuringConfirm` | PASS |  |
+| `MediaIdempotencyTargetIT` | `replayAfterUrlExpiryIssuesANewUrl` | FAIL |  expected: "01a28973-5ad6-7dbb-ac85-3189c11d2f02"  but was: "01a28973-5b02-7459-8338-d5231543202a" |
+| `MediaIdempotencyTargetIT` | `sameKeyConfirm` | PASS |  |
+| `MediaIdempotencyTargetIT` | `sameKeySlotRequest` | FAIL |  expected: "201 {"imageId":"01a28973-5a92-7e78-ac50-e62c2c3285d0","uploadUrl":"http://localhost:3304 |
+| `MediaRulesIT` | `concurrentConfirmsOfDifferentImages` | PASS |  |
+| `MediaRulesIT` | `confirmAfterUrlExpiry` | PASS |  |
+| `MediaRulesIT` | `malformedImageId` | PASS |  |
+| `MediaRulesIT` | `pendingCapIsPerUser` | PASS |  |
+| `MediaRulesIT` | `presignedUrlIsBoundToItsKey` | PASS |  |
+| `MediaRulesIT` | `slotRow` | PASS |  |
+| `MediaStorageFaultIT` | `cleanupAfterConfirmKeepsTheImage` | PASS |  |
+| `MediaStorageFaultIT` | `faultAfterAllOutputsBeforeTheUpdate` | PASS |  |
+| `MediaStorageFaultIT` | `faultBeforeTheFirstOutput` | PASS |  |
+| `MediaStorageFaultIT` | `faultBetweenOutputs` | PASS |  |
+| `MediaStorageFaultIT` | `faultDeletingTheStagingObject` | PASS |  |
+| `MediaStorageFaultIT` | `faultDuringTheRowUpdate` | PASS |  |
+| `MediaStorageFaultIT` | `retryAfterALostResponse` | PASS |  |
+| `MediaStorageFaultIT` | `storageUnavailableDuringConfirm` | PASS |  |
+| `OptionIdempotencyTargetIT` | `concurrentSameKeyCreates` | FAIL |  Expecting ArrayList:   [201, 500] to contain only:   [201] but the following element(s) were unexpe |
+| `OptionIdempotencyTargetIT` | `replacementReplayedAfterANewerChange` | FAIL |  expected: "200 {"id":"01a28973-49b8-794d-9da0-993c01a919bd","name":"First","values":[{"id":"01a2897 |
+| `OptionIdempotencyTargetIT` | `sameKeyCreate` | FAIL |  expected: "201 {"id":"01a28973-47f2-7bd9-a743-329374747b62","name":"Size","values":[{"id":"01a28973 |
+| `OptionIdempotencyTargetIT` | `sameKeyReplacement` | FAIL |  expected: "200 {"id":"01a28973-4886-7d56-bf80-da9c908ce09f","name":"Sizes","values":[{"id":"01a2897 |
+| `PendingImageCleanupRulesIT` | `concurrentRuns` | PASS |  |
+| `PendingImageCleanupRulesIT` | `exactlyAtTheBoundaryIsKept` | PASS |  |
+| `PendingImageCleanupRulesIT` | `missingRawObject` | PASS |  |
+| `PendingImageCleanupRulesIT` | `repeatedRunChangesNothing` | PASS |  |
+| `PendingImageCleanupRulesIT` | `uploadAfterCleanup` | PASS |  |
+| `ProductIdempotencyTargetIT` | `concurrentSameKeyCreates` | FAIL |  expected: 1  but was: 2 |
+| `ProductIdempotencyTargetIT` | `concurrentSameKeyPublishes` | PASS |  |
+| `ProductIdempotencyTargetIT` | `hideReplayedAfterAPublish` | FAIL |  expected: "ACTIVE"  but was: "HIDDEN" |
+| `ProductIdempotencyTargetIT` | `publishReplayedAfterAHide` | FAIL |  expected: "HIDDEN"  but was: "ACTIVE" |
+| `ProductIdempotencyTargetIT` | `publishReplayedAfterAnArchive` | FAIL |  expected: "200 {"id":"01a28973-5678-7bbb-9581-112dec78aed3","name":"Áo","description":null,"categor |
+| `ProductIdempotencyTargetIT` | `replacementReplayedAfterALaterEdit` | FAIL |  expected: "Later"  but was: "First" |
+| `ProductIdempotencyTargetIT` | `sameKeyCreate` | FAIL |  expected: "201 {"id":"01a28973-532f-7828-942c-bcdab225ebc1","name":"Áo","description":null,"categor |
+| `ProductIdempotencyTargetIT` | `sameKeyPublish` | PASS |  |
+| `ProductIdempotencyTargetIT` | `sameKeyReplacement` | PASS |  |
+| `ProductPublishRaceIT` | `imageRemovalAfterAPublishCommittedIsRefused` | PASS |  |
+| `ProductPublishRaceIT` | `publishAfterTheFinalVariantWasDeletedIsRefused` | PASS |  |
+| `ProductPublishRaceIT` | `publishAfterTheLastImageWasRemovedIsRefused` | PASS |  |
+| `ProductPublishRaceIT` | `publishRacingShopDeactivationLeavesACoherentState` | PASS |  |
+| `ProductPublishRaceIT` | `variantDeleteAfterAPublishCommittedIsRefused` | PASS |  |
+| `ProfileAvatarRaceIT` | `assignmentRacingRemoval` | PASS |  |
+| `ProfileAvatarRaceIT` | `concurrentRenames` | PASS |  |
+| `ProfileAvatarRaceIT` | `failedAvatarAssignmentChangesNothing` | PASS |  |
+| `ProfileAvatarRaceIT` | `failedRenameChangesNothing` | PASS |  |
+| `ProfileAvatarRaceIT` | `renameRacingAvatar` | PASS |  |
+| `ProfileAvatarRaceIT` | `renameRacingEmailChangeProof` | PASS |  |
+| `ProfileAvatarRaceIT` | `twoAvatars` | PASS |  |
+| `ProfileIdempotencyTargetIT` | `renameReplayedAfterANewerRename` | FAIL |  expected: "Newer Name"  but was: "First Name" |
+| `ProfileIdempotencyTargetIT` | `sameKeyRenamePublishesOneEvent` | FAIL | [events recorded for one logical rename]  expected: 1  but was: 0 |
+| `RecipientEventOrderingIT` | `mixedNameAndEmailEventsOutOfOrder(Scenario)` | FAIL |  [List check single element] (1 failure) -- failure 1 -- Expecting map:   {"display_name"="Newest Na |
+| `RecipientEventOrderingIT` | `olderEmailChangeDeliveredLateKeepsTheNewerEmail(Scenario)` | FAIL |  [List check single element] (1 failure) -- failure 1 -- Expecting map:   {"display_name"="An Nguyen |
+| `RecipientEventOrderingIT` | `severalRapidEmailChangesOutOfOrder(Scenario)` | FAIL |  [List check single element] (1 failure) -- failure 1 -- Expecting map:   {"display_name"="An Nguyen |
+| `SellerRegistrationRollbackIT` | `faultAfterTheRoleInsert` | PASS |  |
+| `SellerRegistrationTokenRaceIT` | `oneRegistrationLeavesOneUsableToken` | PASS |  |
+| `SellerRegistrationTokenRaceIT` | `registrationRacingAnAdminGrant` | PASS |  |
+| `SellerRegistrationTokenRaceIT` | `registrationRacingLogoutLeavesNoUsableToken` | PASS |  |
+| `SellerRegistrationTokenRaceIT` | `registrationRacingPasswordChange` | PASS |  |
+| `SellerRegistrationTokenRaceIT` | `registrationRacingPasswordReset` | PASS |  |
+| `SellerRegistrationTokenRaceIT` | `registrationRacingRefreshKeepsTheSessionAlive` | FAIL | [a stale token must not trigger a false Reuse revocation (refresh answered 401)]  expected: null  bu |
+| `ShopIdempotencyTargetIT` | `deactivationReplayedAfterAReactivation` | FAIL |  expected: "ACTIVE"  but was: "INACTIVE" |
+| `ShopIdempotencyTargetIT` | `replacementReplayedAfterANewerOne` | FAIL |  expected: "Newer Name"  but was: "First Name" |
+| `ShopIdempotencyTargetIT` | `sameKeyCreation` | FAIL |  expected: "201 {"id":"01a28973-580b-7a5f-9525-7a7d19b0b51c","name":"Keyed Shop","slug":"keyed-shop" |
+| `ShopRaceIT` | `concurrentReplacementsAreLastWriteWins` | FAIL |  Expecting actual:   ["200", "409 CONCURRENT_MODIFICATION"] to contain exactly (and in same order):  |
+| `ShopRaceIT` | `deactivationRacingReactivation` | PASS |  |
+| `ShopRaceIT` | `publishRacingReactivation` | PASS |  |
+| `ShopRaceIT` | `updateRacingDeactivation` | FAIL |  Expecting actual:   ["200", "409 CONCURRENT_MODIFICATION"] to contain exactly (and in same order):  |
+| `StockReservedRaceIT` | `setAboveTheNewReservedUsesTheCurrentReserved` | PASS |  |
+| `StockReservedRaceIT` | `setBelowTheNewReservedIsRefused` | PASS |  |
+| `VariantIdempotencyTargetIT` | `concurrentSameKeyStockUpdates` | PASS |  |
+| `VariantIdempotencyTargetIT` | `sameKeyCreate` | FAIL |  expected: "201 {"id":"01a28973-4dbb-7434-a9a7-0f92b9ae53fd","optionValueIds":[],"sku":"SKU-K","pric |
+| `VariantIdempotencyTargetIT` | `sameKeyDelete` | FAIL |  expected: 204  but was: 404 |
+| `VariantIdempotencyTargetIT` | `sameKeyStockUpdate` | PASS |  |
+| `VariantIdempotencyTargetIT` | `sameKeyUpdate` | PASS |  |
+| `VariantIdempotencyTargetIT` | `stockUpdateReplayedAfterANewerOne` | FAIL |  expected: 9  but was: 5 |
+| `VariantIdempotencyTargetIT` | `updateReplayedAfterANewerOne` | FAIL |  expected: "SKU-NEWER"  but was: "SKU-FIRST" |
+| `VariantStockConsistencyIT` | `faultAfterStockCreationLeavesNeither` | PASS |  |
+| `VariantStockConsistencyIT` | `faultAfterStockDeletionKeepsVariantAndStock` | PASS |  |
+| `VariantStockConsistencyIT` | `faultBeforeStockCreationLeavesNeither` | PASS |  |
+| `VariantStockConsistencyIT` | `faultDuringStockInsertLeavesNeither` | PASS |  |
+| `VariantStockConsistencyIT` | `refusedStockUpdateKeepsTheOldVariantFields` | PASS |  |
+
+Not mine, not changed: the working tree also has `src/test/resources/application-test.yml` modified (five admin emails added by that audit) and `docs/standards/concurrency.md`, `.scratch/idempotency-keys/spec.md` modified by the user.

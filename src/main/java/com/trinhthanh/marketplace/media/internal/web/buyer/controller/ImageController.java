@@ -6,10 +6,12 @@ import com.trinhthanh.marketplace.media.internal.service.UploadSlotService;
 import com.trinhthanh.marketplace.media.internal.service.UploadSlotView;
 import com.trinhthanh.marketplace.media.internal.web.buyer.request.UploadSlotRequest;
 import com.trinhthanh.marketplace.media.internal.web.buyer.response.UploadSlotResponse;
+import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.shared.image.ImageResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -35,9 +37,10 @@ class ImageController {
 
     @PostMapping
     @ApiResponse(responseCode = "201", description = "A PENDING Image and the presigned URL to PUT its file to")
-    ResponseEntity<UploadSlotResponse> requestSlot(@Valid @RequestBody UploadSlotRequest request) {
+    ResponseEntity<UploadSlotResponse> requestSlot(
+            @Valid @RequestBody UploadSlotRequest request, @Nullable IdempotentRequest key) {
         UploadSlotView slot =
-                slots.issue(currentUser.id(), request.contentType(), Math.toIntExact(request.sizeBytes()));
+                slots.issue(currentUser.id(), request.contentType(), Math.toIntExact(request.sizeBytes()), key);
         return ResponseEntity.status(HttpStatus.CREATED).body(UploadSlotResponse.from(slot));
     }
 

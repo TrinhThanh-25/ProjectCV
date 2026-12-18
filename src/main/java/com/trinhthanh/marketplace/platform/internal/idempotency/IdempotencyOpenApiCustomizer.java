@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.platform.internal.idempotency;
 
+import com.trinhthanh.marketplace.platform.api.Idempotent;
 import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.parameters.HeaderParameter;
@@ -25,6 +26,12 @@ public final class IdempotencyOpenApiCustomizer implements OperationCustomizer {
                         .required(!parameter.isOptional())
                         .schema(new io.swagger.v3.oas.models.media.UUIDSchema()));
             }
+        }
+        if (handlerMethod.hasMethodAnnotation(Idempotent.class)) {
+            operation.addParametersItem(new HeaderParameter()
+                    .name(IdempotencyBodyFilter.HEADER)
+                    .required(false)
+                    .schema(new io.swagger.v3.oas.models.media.UUIDSchema()));
         }
         return operation;
     }

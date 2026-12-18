@@ -15,11 +15,13 @@ import static org.mockito.Mockito.doThrow;
 
 import com.trinhthanh.marketplace.identity.event.EmailVerificationRequestedEvent;
 import com.trinhthanh.marketplace.identity.event.PasswordResetRequestedEvent;
+import com.trinhthanh.marketplace.identity.event.UserRegisteredEvent;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.notification.internal.integration.MailSender;
 import com.trinhthanh.marketplace.notification.internal.integration.OutgoingMail;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
+import com.trinhthanh.marketplace.testsupport.FailCompletion;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
@@ -40,6 +42,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
+import org.springframework.modulith.events.core.EventPublicationRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -47,7 +50,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Audit tests (verification-reset audit): the production Verification and Reset listeners under redelivery, concurrent
  * delivery, an ambiguous SMTP failure and a template failure, with the real templates and mail path. ADR-0026 accepts
- * a repeated email with the same secret, so nothing here asks for exactly-once delivery. Covers NTF-13..23, 33.
+ * a repeated email with the same secret, so nothing here asks for exactly-once delivery. Covers NTF-13..23, 33 (NTF-19/20: a failed send and a failed completion).
  * The registry's own retry, ordering and completion behaviour (EVT-P/C/O, EPR) is not repeated.
  */
 @IntegrationTest
@@ -69,6 +72,9 @@ class NotificationRedeliveryIT {
 
     @MockitoSpyBean
     MailTemplates templates;
+
+    @MockitoSpyBean
+    EventPublicationRepository eventPublications;
 
     NotificationRedeliveryIT(
             MockMvc mvc,
@@ -237,6 +243,46 @@ class NotificationRedeliveryIT {
                         && e.email().equals(email)));
 
         // then a second email with the same code arrives (accepted by ADR-0026), and the credential was not regenerated
+        Awaitility.await()
+                .atMost(Duration.ofSeconds(10))
+                .until(() -> verificationMails(mail, email).size() == 2);
+        assertThat(verificationMails(mail, email))
+                .extracting(m -> m.verificationCode())
+                .containsOnly(code);
+        assertThat(db.verificationCodeHash(email)).isEqualTo(hash);
+        Awaitility.await().atMost(Duration.ofSeconds(10)).until(() -> rows.incompletePublicationsLike(email) == 0);
+    }
+
+    @Test
+    @DisplayName(
+            "NTF-19/20: an email sent and the listener finished, but its completion could not be recorded: it is sent again with the same code")
+    void sentButNotCompletedIsRepeatedWithTheSameCode() throws Exception {
+        // given the completion of this address's publications cannot be recorded
+        String email = AuthSupport.newEmail();
+        FailCompletion.forEventsMentioning(eventPublications, jdbc, email);
+
+        // when registering: the email goes out, the publication stays pending
+        AuthSupport.register(mvc, email, true);
+        String code = nthCode(mail, email, 1);
+        String hash = db.verificationCodeHash(email);
+        Awaitility.await().atMost(Duration.ofSeconds(10)).until(() -> rows.incompletePublicationsLike(email) >= 1);
+
+        // and when the failure is gone and the pending publications are redelivered
+        org.mockito.Mockito.reset(eventPublications);
+        jdbc.update(
+                "update event_publication set status = 'FAILED' where completion_date is null and serialized_event like ?",
+                "%" + email + "%");
+        clock.advance(Duration.ofHours(1));
+        failed.resubmit(ResubmissionOptions.defaults()
+                .withMinAge(Duration.ZERO)
+                .withFilter(publication -> switch (publication.getEvent()) {
+                    case EmailVerificationRequestedEvent e -> e.email().equals(email);
+                    case UserRegisteredEvent e -> e.email().equals(email);
+                    default -> false;
+                }));
+
+        // then a second email with the same code arrives (accepted by ADR-0026), the credential was not regenerated,
+        // and nothing is pending any more
         Awaitility.await()
                 .atMost(Duration.ofSeconds(10))
                 .until(() -> verificationMails(mail, email).size() == 2);

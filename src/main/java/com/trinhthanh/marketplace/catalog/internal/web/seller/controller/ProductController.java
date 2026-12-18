@@ -15,6 +15,7 @@ import com.trinhthanh.marketplace.catalog.internal.web.seller.response.ProductDe
 import com.trinhthanh.marketplace.catalog.internal.web.seller.response.ProductSummaryResponse;
 import com.trinhthanh.marketplace.catalog.internal.web.seller.response.VariantResponse;
 import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
+import com.trinhthanh.marketplace.platform.api.Idempotent;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.shared.paging.OffsetPage;
 import com.trinhthanh.marketplace.shared.paging.OffsetPageRequest;
@@ -70,6 +71,7 @@ class ProductController {
             responseCode = "422",
             description = "CATALOG_CATEGORY_NOT_USABLE or MEDIA_IMAGE_NOT_USABLE",
             content = @Content)
+    @Idempotent
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     ProductDetailResponse create(@Valid @RequestBody ProductRequest request) {
@@ -106,6 +108,7 @@ class ProductController {
             responseCode = "422",
             description = "CATALOG_CATEGORY_NOT_USABLE, MEDIA_IMAGE_NOT_USABLE or CATALOG_ACTIVE_PRODUCT_NEEDS_IMAGE",
             content = @Content)
+    @Idempotent
     @PutMapping("/{id}")
     ProductDetailResponse replace(@PathVariable UUID id, @Valid @RequestBody ProductRequest request) {
         return ProductDetailResponse.from(products.replace(currentUser.id(), id, request.details()), imageUrls);
@@ -119,6 +122,7 @@ class ProductController {
             responseCode = "409",
             description = "CATALOG_PRODUCT_NOT_PUBLISHABLE: no Variant, no Image or the Shop is not active",
             content = @Content)
+    @Idempotent
     @PostMapping("/{id}/publish")
     ProductDetailResponse publish(@PathVariable UUID id) {
         return ProductDetailResponse.from(products.publish(currentUser.id(), id), imageUrls);
@@ -129,6 +133,7 @@ class ProductController {
     @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
     @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
     @ApiResponse(responseCode = "409", description = "CATALOG_PRODUCT_ARCHIVED", content = @Content)
+    @Idempotent
     @PostMapping("/{id}/hide")
     ProductDetailResponse hide(@PathVariable UUID id) {
         return ProductDetailResponse.from(products.hide(currentUser.id(), id), imageUrls);
@@ -138,6 +143,7 @@ class ProductController {
     @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
     @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
     @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
+    @Idempotent
     @PostMapping("/{id}/archive")
     ProductDetailResponse archive(@PathVariable UUID id) {
         return ProductDetailResponse.from(products.archive(currentUser.id(), id), imageUrls);
@@ -156,6 +162,7 @@ class ProductController {
             responseCode = "422",
             description = "CATALOG_LIMIT_EXCEEDED: the Product already has 3 Options",
             content = @Content)
+    @Idempotent
     @PostMapping("/{id}/options")
     @ResponseStatus(HttpStatus.CREATED)
     OptionResponse createOption(@PathVariable UUID id, @Valid @RequestBody OptionRequest request) {
@@ -175,6 +182,7 @@ class ProductController {
             responseCode = "422",
             description = "CATALOG_COMBINATION_INVALID, CATALOG_LIMIT_EXCEEDED or MEDIA_IMAGE_NOT_USABLE",
             content = @Content)
+    @Idempotent
     @PostMapping("/{id}/variants")
     @ResponseStatus(HttpStatus.CREATED)
     VariantResponse createVariant(@PathVariable UUID id, @Valid @RequestBody VariantRequest request) {
@@ -191,6 +199,7 @@ class ProductController {
             description = "CATALOG_SKU_TAKEN or INVENTORY_ON_HAND_BELOW_RESERVED",
             content = @Content)
     @ApiResponse(responseCode = "422", description = "MEDIA_IMAGE_NOT_USABLE", content = @Content)
+    @Idempotent
     @PutMapping("/{id}/variants/{variantId}")
     VariantResponse replaceVariant(
             @PathVariable UUID id, @PathVariable UUID variantId, @Valid @RequestBody VariantReplaceRequest request) {
@@ -210,6 +219,7 @@ class ProductController {
             responseCode = "409",
             description = "CATALOG_OPTION_VALUE_IN_USE: a Variant uses a value the request leaves out",
             content = @Content)
+    @Idempotent
     @PutMapping("/{id}/options/{optionId}")
     OptionResponse replaceOption(
             @PathVariable UUID id, @PathVariable UUID optionId, @Valid @RequestBody OptionEditRequest request) {
@@ -225,6 +235,7 @@ class ProductController {
             responseCode = "409",
             description = "CATALOG_OPTIONS_LOCKED: the Product already has a Variant",
             content = @Content)
+    @Idempotent
     @DeleteMapping("/{id}/options/{optionId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteOption(@PathVariable UUID id, @PathVariable UUID optionId) {
@@ -239,6 +250,7 @@ class ProductController {
             responseCode = "409",
             description = "CATALOG_VARIANT_PUBLISHED: the Product has been published",
             content = @Content)
+    @Idempotent
     @DeleteMapping("/{id}/variants/{variantId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteVariant(@PathVariable UUID id, @PathVariable UUID variantId) {

@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.user.internal.web.buyer.controller;
 
 import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
+import com.trinhthanh.marketplace.platform.api.Idempotent;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
 import com.trinhthanh.marketplace.user.exception.UserErrorCode;
 import com.trinhthanh.marketplace.user.id.AddressId;
@@ -55,6 +56,7 @@ class AddressController {
     @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
     @ApiResponse(responseCode = "409", description = "USER_ADDRESS_DEFAULT_CONFLICT", content = @Content)
     @ApiResponse(responseCode = "422", description = "USER_ADDRESS_LIMIT_REACHED", content = @Content)
+    @Idempotent
     @PostMapping
     ResponseEntity<AddressResponse> create(@Valid @RequestBody AddressCreateRequest request) {
         AddressView created = addresses.create(currentUser.id(), request.details(), request.makeDefault());
@@ -75,6 +77,7 @@ class AddressController {
     @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
     @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
     @ApiResponse(responseCode = "404", description = "USER_ADDRESS_NOT_FOUND", content = @Content)
+    @Idempotent
     @PutMapping("/{id}")
     AddressResponse edit(@PathVariable UUID id, @Valid @RequestBody AddressEditRequest request) {
         return addresses
@@ -87,6 +90,7 @@ class AddressController {
     @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
     @ApiResponse(responseCode = "404", description = "USER_ADDRESS_NOT_FOUND", content = @Content)
     @ApiResponse(responseCode = "409", description = "USER_ADDRESS_DEFAULT_CONFLICT", content = @Content)
+    @Idempotent
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(@PathVariable UUID id) {
         if (!addresses.delete(currentUser.id(), new AddressId(id))) {
@@ -99,6 +103,7 @@ class AddressController {
     @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
     @ApiResponse(responseCode = "404", description = "USER_ADDRESS_NOT_FOUND", content = @Content)
     @ApiResponse(responseCode = "409", description = "USER_ADDRESS_DEFAULT_CONFLICT", content = @Content)
+    @Idempotent
     @PostMapping("/{id}/make-default")
     ResponseEntity<Void> makeDefault(@PathVariable UUID id) {
         if (!addresses.makeDefault(currentUser.id(), new AddressId(id))) {

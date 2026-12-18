@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.user.internal.web.buyer.controller;
 
 import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
+import com.trinhthanh.marketplace.platform.api.Idempotent;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.user.internal.service.ProfileService;
 import com.trinhthanh.marketplace.user.internal.web.buyer.request.AvatarRequest;
@@ -43,6 +44,7 @@ class ProfileController {
     @ApiResponse(responseCode = "200", description = "The Profile with its new display name")
     @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
     @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @Idempotent
     @PutMapping
     ProfileResponse renameProfile(@Valid @RequestBody ProfileRequest request) {
         return ProfileResponse.from(profiles.rename(currentUser.id(), request.displayName()), imageUrls);
@@ -55,6 +57,7 @@ class ProfileController {
             responseCode = "422",
             description = "MEDIA_IMAGE_NOT_USABLE: the Image is unknown, not the caller's or not confirmed",
             content = @Content)
+    @Idempotent
     @PutMapping("/avatar")
     ProfileResponse setAvatar(@Valid @RequestBody AvatarRequest request) {
         return ProfileResponse.from(profiles.setAvatar(currentUser.id(), request.imageId()), imageUrls);
@@ -62,6 +65,7 @@ class ProfileController {
 
     @ApiResponse(responseCode = "204", description = "The Avatar is removed, or there was none")
     @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @Idempotent
     @DeleteMapping("/avatar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void removeAvatar() {

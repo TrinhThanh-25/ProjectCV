@@ -6,6 +6,7 @@ import com.trinhthanh.marketplace.identity.internal.service.verification.EmailCh
 import com.trinhthanh.marketplace.identity.internal.web.buyer.request.StartEmailChangeRequest;
 import com.trinhthanh.marketplace.identity.internal.web.buyer.request.VerifyEmailRequest;
 import com.trinhthanh.marketplace.identity.internal.web.buyer.response.MeResponse;
+import com.trinhthanh.marketplace.platform.api.Idempotent;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -30,6 +31,7 @@ class EmailChangeController {
         this.currentUser = currentUser;
     }
 
+    @Idempotent(refusals = true)
     @PostMapping
     @ApiResponse(responseCode = "202", description = "A code was sent to the new address")
     ResponseEntity<Void> start(@Valid @RequestBody StartEmailChangeRequest request, HttpServletRequest http) {
@@ -37,6 +39,7 @@ class EmailChangeController {
         return ResponseEntity.accepted().build();
     }
 
+    @Idempotent(refusals = true)
     @PostMapping("/verify")
     @ApiResponse(responseCode = "200", description = "The email switched; the caller's User")
     MeResponse verify(@Valid @RequestBody VerifyEmailRequest request) {

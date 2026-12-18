@@ -9,6 +9,7 @@ import com.trinhthanh.marketplace.identity.event.UserRegisteredEvent;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.notification.internal.repository.RecipientRepository;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
+import com.trinhthanh.marketplace.testsupport.FailCompletion;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
@@ -30,6 +31,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
+import org.springframework.modulith.events.core.EventPublicationRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -37,7 +39,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Audit tests (verification-reset audit): the Recipient directory listener under concurrent delivery and failure.
  * {@code RecipientDirectoryModuleIT.duplicateDeliveryLeavesOneEntry} and the other module cases are not repeated.
- * Covers RCP-02..08 and VTX-20.
+ * Covers RCP-02..09 and VTX-20.
  */
 @IntegrationTest
 @AutoConfigureMockMvc
@@ -54,6 +56,9 @@ class RecipientDirectoryFailureIT {
 
     @MockitoSpyBean
     RecipientRepository recipients;
+
+    @MockitoSpyBean
+    EventPublicationRepository eventPublications;
 
     RecipientDirectoryFailureIT(
             MockMvc mvc,
@@ -166,5 +171,41 @@ class RecipientDirectoryFailureIT {
         Awaitility.await().atMost(Duration.ofSeconds(10)).until(() -> rows.incompletePublicationsLike(email) == 0);
         assertThat(jdbc.queryForObject("select display_name from recipients where email = ?", String.class, email))
                 .isEqualTo("Test User");
+    }
+
+    @Test
+    @DisplayName(
+            "RCP-09: a completion that cannot be recorded leaves the publication pending, and its redelivery ends with exactly one correct entry")
+    void failedCompletionIsSafeUnderRedelivery() throws Exception {
+        // given the completion of this registration's publication cannot be recorded
+        String email = AuthSupport.newEmail();
+        var event = new UserRegisteredEvent(
+                new UserId(UUID.randomUUID()), email, "Completion Name", TestInfrastructure.NOW);
+        FailCompletion.forEventsMentioning(eventPublications, jdbc, email);
+
+        // when it is delivered
+        publish(event);
+
+        // then the publication is still pending. (Modulith registers the completion inside the listener's own
+        // transaction, so the entry is rolled back with it: whether it is 0 or 1 here is not asserted, only that a
+        // redelivery ends in exactly one correct entry.)
+        Awaitility.await().atMost(Duration.ofSeconds(10)).until(() -> rows.incompletePublicationsLike(email) == 1);
+
+        // when the failure is gone and the pending publication is redelivered
+        Mockito.reset(eventPublications);
+        jdbc.update(
+                "update event_publication set status = 'FAILED' where completion_date is null and serialized_event like ?",
+                "%" + email + "%");
+        clock.advance(Duration.ofHours(1));
+        failed.resubmit(ResubmissionOptions.defaults()
+                .withMinAge(Duration.ZERO)
+                .withFilter(publication -> publication.getEvent() instanceof UserRegisteredEvent e
+                        && e.email().equals(email)));
+
+        // then it completes, and the directory still has the one entry with the same values
+        Awaitility.await().atMost(Duration.ofSeconds(10)).until(() -> rows.incompletePublicationsLike(email) == 0);
+        assertThat(recipientRows(email)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select display_name from recipients where email = ?", String.class, email))
+                .isEqualTo("Completion Name");
     }
 }

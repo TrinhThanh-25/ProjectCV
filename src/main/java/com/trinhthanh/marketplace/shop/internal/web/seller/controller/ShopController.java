@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.shop.internal.web.seller.controller;
 
 import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
+import com.trinhthanh.marketplace.platform.api.Idempotent;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.shop.internal.service.ShopQueryService;
 import com.trinhthanh.marketplace.shop.internal.service.ShopService;
@@ -41,6 +42,7 @@ class ShopController {
     @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
     @ApiResponse(responseCode = "409", description = "SHOP_ALREADY_EXISTS or SHOP_NAME_TAKEN", content = @Content)
     @ApiResponse(responseCode = "422", description = "MEDIA_IMAGE_NOT_USABLE", content = @Content)
+    @Idempotent
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     ShopResponse create(@Valid @RequestBody ShopRequest request) {
@@ -63,6 +65,7 @@ class ShopController {
     @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND", content = @Content)
     @ApiResponse(responseCode = "409", description = "SHOP_NAME_TAKEN", content = @Content)
     @ApiResponse(responseCode = "422", description = "MEDIA_IMAGE_NOT_USABLE", content = @Content)
+    @Idempotent
     @PutMapping
     ShopResponse replace(@Valid @RequestBody ShopRequest request) {
         return ShopResponse.from(shops.replace(currentUser.id(), request.details()), imageUrls);
@@ -72,6 +75,7 @@ class ShopController {
     @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
     @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
     @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND", content = @Content)
+    @Idempotent
     @PostMapping("/deactivate")
     ShopResponse deactivate() {
         return ShopResponse.from(shops.setActive(currentUser.id(), false), imageUrls);
@@ -81,6 +85,7 @@ class ShopController {
     @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
     @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
     @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND", content = @Content)
+    @Idempotent
     @PostMapping("/reactivate")
     ShopResponse reactivate() {
         return ShopResponse.from(shops.setActive(currentUser.id(), true), imageUrls);

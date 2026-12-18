@@ -174,3 +174,7 @@ Tickets are in `issues/`, cut so that every P1 story comes before any P2 story. 
 - The roadmap's COD checkout step loses its "(idempotency store)" part: it now only adopts the API.
 - `IDEMPOTENCY_REQUEST_IN_PROGRESS` already exists in `PlatformErrorCode` and stays unused until lease mode. Its `ErrorCodeCatalog` entry needs no change.
 - The 1 MB request limit bounds the cached body, so caching it for keyed requests adds no new memory risk.
+
+## Amendment (2026-12-18)
+
+The optional `Idempotency-Key` also applies to the catalog, shop, address, profile, avatar, option, variant, stock, publication and media-slot writes, including state actions, `PUT` and `DELETE` (concurrency.md, Idempotent requests). Their stored response holds only what the business tables already hold, and a media slot replay issues a new presigned URL. Endpoints that return a token (login, register, refresh, Google sign-in, Seller registration) stay out: the credential rule is unchanged. The target tests are the `*IdempotencyTargetIT` classes; they fail until the rule is built. No ticket is cut yet.
