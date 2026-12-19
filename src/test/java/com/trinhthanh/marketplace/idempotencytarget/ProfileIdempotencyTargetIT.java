@@ -18,6 +18,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -25,6 +27,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @Tag("idempotency-target")
 @IntegrationTest
 @AutoConfigureMockMvc
+@RecordApplicationEvents
 class ProfileIdempotencyTargetIT {
 
     private final MockMvc mvc;
@@ -62,22 +65,17 @@ class ProfileIdempotencyTargetIT {
 
     @Test
     @DisplayName("NEV-08: a same-key rename sent twice publishes one display-name event")
-    void sameKeyRenamePublishesOneEvent() throws Exception {
+    void sameKeyRenamePublishesOneEvent(ApplicationEvents applicationEvents) throws Exception {
         String email = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
         MockHttpServletRequestBuilder request = key(rename(t, "Unique Event Name"), "nev08");
         send(mvc, request);
         send(mvc, request);
-        // a published event is kept until every listener has handled it, then deleted: count both states
-        Integer events = jdbc.queryForObject(
-                "select count(*) from event_publication where serialized_event like '%Unique Event Name%'",
-                Integer.class);
-        Integer handled = jdbc.queryForObject(
-                "select count(*) from event_publication where serialized_event like '%Unique Event Name%' and completion_date is not null",
-                Integer.class);
-        assertThat(Objects.requireNonNull(events))
-                .as("events recorded for one logical rename")
-                .isEqualTo(1);
-        assertThat(handled).isNotNull();
+        // the event row is deleted once handled (completion-mode: delete), so count what was published instead
+        long events = applicationEvents.stream(
+                        com.trinhthanh.marketplace.identity.event.UserDisplayNameChangedEvent.class)
+                .filter(event -> event.displayName().equals("Unique Event Name"))
+                .count();
+        assertThat(events).as("events published for one logical rename").isEqualTo(1);
     }
 }

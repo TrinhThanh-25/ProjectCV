@@ -81,7 +81,8 @@ class MediaIdempotencyTargetIT {
         MockHttpServletResponse first = send(mvc, request);
         assertThat(first.getStatus()).isEqualTo(201);
         String imageId = com.jayway.jsonpath.JsonPath.read(first.getContentAsString(), "$.imageId");
-        String oldUrl = com.jayway.jsonpath.JsonPath.read(first.getContentAsString(), "$.uploadUrl");
+        java.time.Instant oldExpiresAt =
+                java.time.Instant.parse(com.jayway.jsonpath.JsonPath.read(first.getContentAsString(), "$.expiresAt"));
 
         clock.advance(java.time.Duration.ofHours(2));
         Tokens later = AuthSupport.loginMobile(mvc, email, AuthSupport.PASSWORD);
@@ -90,11 +91,11 @@ class MediaIdempotencyTargetIT {
         assertThat(replay.getStatus()).isEqualTo(201);
         assertThat((String) com.jayway.jsonpath.JsonPath.read(replay.getContentAsString(), "$.imageId"))
                 .isEqualTo(imageId);
-        assertThat((String) com.jayway.jsonpath.JsonPath.read(replay.getContentAsString(), "$.uploadUrl"))
-                .isNotEqualTo(oldUrl);
         java.time.Instant expiresAt =
                 java.time.Instant.parse(com.jayway.jsonpath.JsonPath.read(replay.getContentAsString(), "$.expiresAt"));
-        assertThat(expiresAt).isAfter(clock.instant());
+        // the SDK presigner signs with its own clock, so the URL text can repeat within a second: a new issuance is
+        // shown by the expiry, which comes from the injected Clock
+        assertThat(expiresAt).isAfter(clock.instant()).isAfter(oldExpiresAt);
         assertThat(Objects.requireNonNull(jdbc.queryForObject("select count(*) from images", Integer.class)))
                 .isEqualTo(1);
     }
