@@ -31,24 +31,26 @@ public class RecipientDirectoryService {
     }
 
     /**
-     * Sets only the name, so redelivery changes nothing and an older event delivered late wins until the next change
-     * (accepted: the name is used only in greetings). A missing entry is not created: it is a delivery gap.
+     * Sets only the name, and only if the event is newer than the last one applied, so a repeated or late older event
+     * changes nothing. A missing entry is not created: it is a delivery gap, and a late older event is not one.
      */
     @ApplicationModuleListener
     void on(UserDisplayNameChangedEvent event) {
-        if (recipients.updateDisplayName(event.userId().value(), event.displayName(), clock.instant()) == 0) {
-            log.warn(
-                    "Recipient directory has no entry for user {}: display name not updated",
+        if (recipients.updateDisplayName(
+                        event.userId().value(), event.displayName(), event.changedAt(), clock.instant())
+                == 0) {
+            log.info(
+                    "Recipient display name of user {} not updated: no entry, or a newer change was applied",
                     event.userId().value());
         }
     }
 
-    /** Sets only the email. A missing entry is not created: it is a delivery gap. */
+    /** Sets only the email, under the same newer-only rule. */
     @ApplicationModuleListener
     void on(UserEmailChangedEvent event) {
-        if (recipients.updateEmail(event.userId().value(), event.newEmail(), clock.instant()) == 0) {
-            log.warn(
-                    "Recipient directory has no entry for user {}: email not updated",
+        if (recipients.updateEmail(event.userId().value(), event.newEmail(), event.changedAt(), clock.instant()) == 0) {
+            log.info(
+                    "Recipient email of user {} not updated: no entry, or a newer change was applied",
                     event.userId().value());
         }
     }

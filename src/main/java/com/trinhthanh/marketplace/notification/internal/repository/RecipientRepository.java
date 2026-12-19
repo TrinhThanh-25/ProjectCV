@@ -28,14 +28,30 @@ public interface RecipientRepository extends JpaRepository<Recipient, UUID> {
             @Param("displayName") String displayName,
             @Param("now") Instant now);
 
-    /** Sets only the display name. Zero rows means the User has no entry. */
+    /**
+     * Sets only the display name, and only if {@code changedAt} is newer than the change already applied. Zero rows
+     * means the User has no entry, or an older event arrived late.
+     */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("update Recipient r set r.displayName = :displayName, r.updatedAt = :now where r.userId = :userId")
+    @Query("""
+            update Recipient r set r.displayName = :displayName, r.displayNameChangedAt = :changedAt, r.updatedAt = :now
+            where r.userId = :userId and (r.displayNameChangedAt is null or r.displayNameChangedAt < :changedAt)
+            """)
     int updateDisplayName(
-            @Param("userId") UUID userId, @Param("displayName") String displayName, @Param("now") Instant now);
+            @Param("userId") UUID userId,
+            @Param("displayName") String displayName,
+            @Param("changedAt") Instant changedAt,
+            @Param("now") Instant now);
 
-    /** Sets only the email. Zero rows means the User has no entry. */
+    /** Sets only the email, under the same newer-only rule as {@link #updateDisplayName}. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("update Recipient r set r.email = :email, r.updatedAt = :now where r.userId = :userId")
-    int updateEmail(@Param("userId") UUID userId, @Param("email") String email, @Param("now") Instant now);
+    @Query("""
+            update Recipient r set r.email = :email, r.emailChangedAt = :changedAt, r.updatedAt = :now
+            where r.userId = :userId and (r.emailChangedAt is null or r.emailChangedAt < :changedAt)
+            """)
+    int updateEmail(
+            @Param("userId") UUID userId,
+            @Param("email") String email,
+            @Param("changedAt") Instant changedAt,
+            @Param("now") Instant now);
 }

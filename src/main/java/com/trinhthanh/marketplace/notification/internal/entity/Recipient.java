@@ -9,6 +9,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Who a User is to write to (CONTEXT.md, Recipient directory): one row per User, projected from {@code identity}'s events.
@@ -31,6 +32,13 @@ public class Recipient {
 
     @Column(name = "display_name", nullable = false)
     private String displayName;
+
+    /** When the event that set the email said it changed; null until a change event is applied. */
+    @Column(name = "email_changed_at")
+    private @Nullable Instant emailChangedAt;
+
+    @Column(name = "display_name_changed_at")
+    private @Nullable Instant displayNameChangedAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
