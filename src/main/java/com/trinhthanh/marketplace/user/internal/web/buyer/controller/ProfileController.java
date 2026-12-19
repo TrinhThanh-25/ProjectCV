@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.user.internal.web.buyer.controller;
 
 import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
-import com.trinhthanh.marketplace.platform.api.Idempotent;
+import com.trinhthanh.marketplace.shared.idempotency.Idempotent;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.user.internal.service.ProfileService;
 import com.trinhthanh.marketplace.user.internal.web.buyer.request.AvatarRequest;

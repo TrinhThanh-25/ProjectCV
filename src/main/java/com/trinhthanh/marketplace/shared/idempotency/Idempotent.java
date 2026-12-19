@@ -1,4 +1,4 @@
-package com.trinhthanh.marketplace.platform.api;
+package com.trinhthanh.marketplace.shared.idempotency;
 
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;

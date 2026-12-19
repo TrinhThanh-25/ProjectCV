@@ -1,8 +1,8 @@
 package com.trinhthanh.marketplace.user.internal.web.buyer.controller;
 
 import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
-import com.trinhthanh.marketplace.platform.api.Idempotent;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
+import com.trinhthanh.marketplace.shared.idempotency.Idempotent;
 import com.trinhthanh.marketplace.user.exception.UserErrorCode;
 import com.trinhthanh.marketplace.user.id.AddressId;
 import com.trinhthanh.marketplace.user.internal.service.AddressQueryService;

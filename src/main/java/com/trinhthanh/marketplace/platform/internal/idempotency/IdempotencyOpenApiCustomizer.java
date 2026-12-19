@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.platform.internal.idempotency;
 
-import com.trinhthanh.marketplace.platform.api.Idempotent;
 import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
+import com.trinhthanh.marketplace.shared.idempotency.Idempotent;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.parameters.HeaderParameter;
 import org.springdoc.core.customizers.OperationCustomizer;

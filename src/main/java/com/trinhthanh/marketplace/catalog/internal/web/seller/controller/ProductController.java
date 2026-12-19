@@ -15,7 +15,7 @@ import com.trinhthanh.marketplace.catalog.internal.web.seller.response.ProductDe
 import com.trinhthanh.marketplace.catalog.internal.web.seller.response.ProductSummaryResponse;
 import com.trinhthanh.marketplace.catalog.internal.web.seller.response.VariantResponse;
 import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
-import com.trinhthanh.marketplace.platform.api.Idempotent;
+import com.trinhthanh.marketplace.shared.idempotency.Idempotent;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.shared.paging.OffsetPage;
 import com.trinhthanh.marketplace.shared.paging.OffsetPageRequest;
@@ -156,7 +156,8 @@ class ProductController {
     @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
     @ApiResponse(
             responseCode = "409",
-            description = "CATALOG_OPTIONS_LOCKED: the Product already has a Variant",
+            description =
+                    "CATALOG_OPTIONS_LOCKED: the Product already has a Variant; CATALOG_OPTION_NAME_TAKEN: the Product has an Option of this name",
             content = @Content)
     @ApiResponse(
             responseCode = "422",
@@ -217,7 +218,8 @@ class ProductController {
     @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
     @ApiResponse(
             responseCode = "409",
-            description = "CATALOG_OPTION_VALUE_IN_USE: a Variant uses a value the request leaves out",
+            description =
+                    "CATALOG_OPTION_VALUE_IN_USE: a Variant uses a value the request leaves out; CATALOG_OPTION_NAME_TAKEN: the Product has another Option of this name",
             content = @Content)
     @Idempotent
     @PutMapping("/{id}/options/{optionId}")

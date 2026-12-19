@@ -188,4 +188,17 @@
         <Class name="com.trinhthanh.marketplace.platform.internal.idempotency.IdempotencyStore"/>
         <Method name="execute"/>
     </Match>
+    <!-- The key is parsed as a UUID right away (anything else answers 422), and only the UUID is used afterwards. -->
+    <Match>
+        <Bug pattern="SERVLET_HEADER"/>
+        <Class name="com.trinhthanh.marketplace.platform.internal.idempotency.IdempotentExecutionFilter"/>
+        <Method name="doFilterInternal"/>
+    </Match>
+
+    <!-- The replayed Location is the one our own controller wrote on the first answer (a path built from a generated
+         ID), stored in the key row. No request value is echoed into it and the client never supplies it. -->
+    <Match>
+        <Bug pattern="UNVALIDATED_REDIRECT"/>
+        <Class name="~com\.trinhthanh\.marketplace\.platform\.internal\.idempotency\.IdempotentExecutionFilter(\$Answer)?"/>
+    </Match>
 </FindBugsFilter>

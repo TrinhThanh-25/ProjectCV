@@ -6,7 +6,7 @@ import com.trinhthanh.marketplace.identity.internal.service.verification.EmailCh
 import com.trinhthanh.marketplace.identity.internal.web.buyer.request.StartEmailChangeRequest;
 import com.trinhthanh.marketplace.identity.internal.web.buyer.request.VerifyEmailRequest;
 import com.trinhthanh.marketplace.identity.internal.web.buyer.response.MeResponse;
-import com.trinhthanh.marketplace.platform.api.Idempotent;
+import com.trinhthanh.marketplace.shared.idempotency.Idempotent;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;

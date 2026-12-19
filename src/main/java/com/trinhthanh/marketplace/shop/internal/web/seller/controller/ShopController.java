@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.shop.internal.web.seller.controller;
 
 import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
-import com.trinhthanh.marketplace.platform.api.Idempotent;
+import com.trinhthanh.marketplace.shared.idempotency.Idempotent;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.shop.internal.service.ShopQueryService;
 import com.trinhthanh.marketplace.shop.internal.service.ShopService;

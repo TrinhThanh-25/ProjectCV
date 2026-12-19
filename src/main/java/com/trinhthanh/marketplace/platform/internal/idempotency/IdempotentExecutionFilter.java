@@ -1,11 +1,11 @@
 package com.trinhthanh.marketplace.platform.internal.idempotency;
 
 import com.trinhthanh.marketplace.platform.api.IdempotencyApi;
-import com.trinhthanh.marketplace.platform.api.Idempotent;
 import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.platform.exception.PlatformErrorCode;
 import com.trinhthanh.marketplace.platform.internal.error.ProblemResponseWriter;
 import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.shared.idempotency.Idempotent;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
