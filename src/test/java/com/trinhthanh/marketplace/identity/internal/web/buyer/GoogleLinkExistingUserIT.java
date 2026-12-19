@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.web.buyer;
 
+import static com.trinhthanh.marketplace.testsupport.EmailChangeRequests.start;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -145,6 +146,33 @@ class GoogleLinkExistingUserIT {
         assertThat(linkedSub(email)).isEqualTo(token.subject());
         mvc.perform(AuthSupport.mobileRefresh(viaGoogle.refreshToken())).andExpect(status().isOk());
         assertThat(db.sessionIds(email)).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("An unverified User: the takeover also drops the first registrant's Pending email and Reset link")
+    void takeoverDropsPendingEmailAndResetLink() throws Exception {
+        // given an unverified User with a Pending email, and an open Reset link
+        String email = AuthSupport.newEmail();
+        Tokens registered = AuthSupport.register(mvc, email, true);
+        mvc.perform(start(registered, AuthSupport.newEmail(), AuthSupport.PASSWORD))
+                .andExpect(status().isAccepted());
+        jdbc.update(
+                "insert into password_reset_tokens (id, user_id, token_hash, expires_at, created_at, updated_at)"
+                        + " select gen_random_uuid(), id, 'h', now() + interval '1 hour', now(), now()"
+                        + " from users where email = ?",
+                email);
+
+        // when the real owner signs in with Google
+        signIn(TestGoogleIdToken.token().email(email));
+
+        // then neither credential row is left, so the first registrant cannot move the account to their own address
+        String userId = db.userId(email);
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from email_change_codes where user_id = ?::uuid", Integer.class, userId))
+                .isZero();
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from password_reset_tokens where user_id = ?::uuid", Integer.class, userId))
+                .isZero();
     }
 
     @Test

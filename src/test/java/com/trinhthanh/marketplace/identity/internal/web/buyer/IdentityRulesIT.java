@@ -95,7 +95,8 @@ class IdentityRulesIT {
         Tokens admin = AuthSupport.registerAdmin(mvc, db, AuthSupport.newEmail());
         String marker = marker();
         String email = userWith(marker);
-        String found = body(auth(get("/api/v1/admin/users?q=%20%20" + marker + "%20%20"), admin));
+        // MockMvc encodes "%20" in a URL template again (to "%2520"), so the padding is sent as a parameter value
+        String found = body(auth(get("/api/v1/admin/users").param("q", "  " + marker + "  "), admin));
         assertThat(emailsIn(found)).contains(email);
     }
 

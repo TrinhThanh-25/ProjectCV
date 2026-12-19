@@ -168,6 +168,32 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
             """)
     Optional<UUID> lockIfActiveWithPasswordHash(@Param("id") UUID id, @Param("hash") String hash);
 
+    /** What {@link #lockRow} returns: the User's row as it is after the lock was granted. */
+    interface LockedRow {
+        UUID getId();
+
+        AccountStatus getStatus();
+
+        String getEmail();
+
+        @Nullable Instant getEmailVerifiedAt();
+
+        @Nullable String getPasswordHash();
+    }
+
+    /**
+     * Locks the User's row until the transaction ends and returns it as the last committed writer left it: Postgres
+     * re-reads the row after waiting. This is the one lock of the locking rule in concurrency.md, taken before any
+     * other row of that User. Call inside a transaction.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select u.id as id, u.status as status, u.email as email, u.emailVerifiedAt as emailVerifiedAt,
+                   u.passwordHash as passwordHash
+            from User u where u.id = :id
+            """)
+    Optional<LockedRow> lockRow(@Param("id") UUID id);
+
     boolean existsByIdAndStatus(UUID id, AccountStatus status);
 
     /**

@@ -101,7 +101,7 @@ class PasswordChangeResetRaceIT {
 
     @Test
     @DisplayName(
-            "XFC-12/16: a password change racing a Reset submit that already consumed its link: exactly one wins, no stale overwrite")
+            "XFC-12/16: a Reset submit that consumed its link locks the password hash: a racing change waits, then is refused (decided)")
     void changeRacingAResetSubmitHasOneWinner() throws Exception {
         // given a reset held after it consumed the link, before it writes the password
         String email = AuthSupport.newEmail();
@@ -113,25 +113,26 @@ class PasswordChangeResetRaceIT {
         Future<Integer> submit = pool.submit(() -> status(mvc, AuthSupport.resetSubmit(token, NEW_A)));
         gate.awaitParked();
 
-        // when the password change runs meanwhile (it may finish, or wait on a lock), then the reset goes on
+        // when the password change runs meanwhile, it must wait on the password hash the reset holds
         Future<Integer> change = pool.submit(() -> status(mvc, change(caller, AuthSupport.PASSWORD, NEW_B)));
-        try {
-            change.get(3, TimeUnit.SECONDS);
-        } catch (TimeoutException waiting) {
-            // it is waiting on the reset: fine, the release below lets both finish
-        }
+        assertThat(waitsFor(change)).as("the change did not wait for the reset").isTrue();
         gate.release();
-        int submitStatus = submit.get(30, TimeUnit.SECONDS);
-        int changeStatus = change.get(30, TimeUnit.SECONDS);
 
-        // then exactly one of them took effect, and the password is the winner's (not the loser's overwrite)
-        boolean submitWon = submitStatus == 204;
-        boolean changeWon = changeStatus == 204;
-        assertThat(submitWon ^ changeWon)
-                .as("reset %s, change %s: both succeeded or both failed", submitStatus, changeStatus)
-                .isTrue();
-        assertThat(login(email, NEW_A)).isEqualTo(submitWon ? 200 : 401);
-        assertThat(login(email, NEW_B)).isEqualTo(changeWon ? 200 : 401);
+        // then the reset wins, and the change (whose current password the reset replaced) is refused
+        assertThat(submit.get(30, TimeUnit.SECONDS)).isEqualTo(204);
+        assertThat(change.get(30, TimeUnit.SECONDS)).isEqualTo(422);
+        assertThat(login(email, NEW_A)).isEqualTo(200);
+        assertThat(login(email, NEW_B)).isEqualTo(401);
+    }
+
+    /** True when the request is still running after 3 s, that is, it is waiting on a lock. */
+    private static boolean waitsFor(Future<Integer> request) throws Exception {
+        try {
+            request.get(3, TimeUnit.SECONDS);
+            return false;
+        } catch (TimeoutException waiting) {
+            return true;
+        }
     }
 
     @Test

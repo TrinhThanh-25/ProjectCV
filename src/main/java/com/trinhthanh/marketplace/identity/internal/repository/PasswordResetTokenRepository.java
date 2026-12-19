@@ -1,10 +1,13 @@
 package com.trinhthanh.marketplace.identity.internal.repository;
 
 import com.trinhthanh.marketplace.identity.internal.entity.PasswordResetToken;
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -40,6 +43,19 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
             returning user_id
             """, nativeQuery = true)
     Optional<UUID> consume(@Param("hash") String hash, @Param("now") Instant now);
+
+    /**
+     * Locks the User's Reset token row, if there is one, until the transaction ends. A write that will lock the User row
+     * and may delete this row takes this lock first, because a Reset submit takes the two in that order.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t.id from PasswordResetToken t where t.userId = :userId")
+    List<UUID> lockByUserId(@Param("userId") UUID userId);
+
+    /** Drops the User's open Reset link: a credential change ends it. Call it with the User row locked. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from PasswordResetToken t where t.userId = :userId")
+    int deleteByUserId(@Param("userId") UUID userId);
 
     /**
      * Deletes one batch of rows that expired before {@code cutoff}, skipping rows another instance holds

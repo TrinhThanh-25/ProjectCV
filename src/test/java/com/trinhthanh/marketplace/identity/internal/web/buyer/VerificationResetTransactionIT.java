@@ -131,7 +131,7 @@ class VerificationResetTransactionIT {
     void registrationFailingOnTheCodeLeavesNothing() throws Exception {
         // given
         String email = AuthSupport.newEmail();
-        doThrow(boom()).when(codes).save(any());
+        doThrow(boom()).when(codes).upsert(any(), any(), any(), any(), any());
 
         // when
         int status = status(mvc, AuthSupport.registerRequest(email, AuthSupport.PASSWORD, true));

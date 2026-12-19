@@ -92,7 +92,12 @@ public class SessionService {
         UUID userId = session.get().getUserId();
         // Of two requests with one token, exactly one gets a row here. The other is reuse.
         if (tokens.markUsed(tokenId, now) == 0) {
-            sessions.revoke(sessionId, now);
+            // Zero rows is also a token a reissue deleted meanwhile (the update waited on its delete). Only a token
+            // that
+            // is still there, used, is reuse; a replaced one must not revoke the live Session.
+            if (tokens.existsById(tokenId)) {
+                sessions.revoke(sessionId, now);
+            }
             return Optional.empty();
         }
         Optional<User> user = users.findWithRolesById(userId);

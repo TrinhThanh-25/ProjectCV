@@ -4,6 +4,7 @@ import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.id.SessionId;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
+import com.trinhthanh.marketplace.identity.internal.service.auth.AuthService;
 import com.trinhthanh.marketplace.identity.internal.service.session.IssuedTokens;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
 import com.trinhthanh.marketplace.shared.error.DomainException;
@@ -29,6 +30,7 @@ public class SellerRegistrationService {
     /** Safe to repeat: a User who is already a Seller keeps their one role row and gets fresh tokens. */
     @Transactional
     public IssuedTokens register(UserId userId, SessionId sessionId) {
+        AuthService.lockActive(users, userId.value());
         // Zero rows is an unverified email, or a repeat that found the role in place: only the first is a refusal.
         if (users.grantSellerIfVerified(userId.value()) == 0
                 && !users.existsByIdAndEmailVerifiedAtIsNotNull(userId.value())) {

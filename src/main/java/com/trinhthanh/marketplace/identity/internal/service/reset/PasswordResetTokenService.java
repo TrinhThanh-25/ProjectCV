@@ -19,6 +19,7 @@ import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 /** The writes of Password reset, each one transaction: issue a Reset link, and use one up (see {@link PasswordResetService}). */
 @Service
@@ -74,12 +75,15 @@ public class PasswordResetTokenService {
             return;
         }
         UUID userId = user.get().getId();
+        // The token row first, then the User row (concurrency.md#locking-rule): a submit consumes the token before it
+        // touches the User, so taking them the other way round deadlocks with it.
+        tokens.upsert(UuidV7.at(now), userId, hash, expiresAt, now);
         if (users.lockIfActive(userId).isEmpty()) {
-            // Suspended after the check above: the lock re-checked the status, so no token is stored and no email
-            // is sent (concurrency.md#conditional-updates).
+            // Suspended after the check above: the lock re-checked the status. Nothing is stored or sent, so the
+            // upsert rolls back and an earlier link stays as it was (concurrency.md#conditional-updates).
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             return;
         }
-        tokens.upsert(UuidV7.at(now), userId, hash, expiresAt, now);
         events.publishEvent(
                 new PasswordResetRequestedEvent(new UserId(userId), user.get().getEmail(), token, expiresAt));
     }
@@ -100,7 +104,7 @@ public class PasswordResetTokenService {
         // A Pending email was asked for by whoever held the account before: it goes with the old password. It goes
         // first because a proof locks it before the User row, and this takes the locks in the same order, so the two
         // cannot deadlock. A refusal below rolls the deletion back too.
-        emailChangeCodes.discard(new UserId(userId));
+        emailChangeCodes.discard(EmailChangeWriter.Target.ofUser(new UserId(userId)));
         // The refusal rolls this transaction back, so the consumed link is unused again and works after Reinstatement.
         // The guard is in the UPDATE, and the row it touches stays locked, so the writes after it are safe too.
         if (users.updatePasswordHashIfActive(userId, newPasswordHash, now) == 0) {

@@ -8,7 +8,6 @@ import com.trinhthanh.marketplace.identity.internal.service.auth.AuthService;
 import com.trinhthanh.marketplace.identity.internal.service.auth.LoginAttemptService;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -65,7 +64,7 @@ public class EmailChangeService {
         if (users.existsByEmail(newEmail)) {
             throw new DomainException(IdentityErrorCode.IDENTITY_EMAIL_TAKEN);
         }
-        codes.issue(userId, newEmail);
+        codes.issue(userId, hash, newEmail);
     }
 
     /** Proves the code. The email switches to the Pending email, which counts as Email verification. */
@@ -73,9 +72,11 @@ public class EmailChangeService {
         EmailChangeWriter.Check result;
         try {
             result = codes.check(userId, code);
-        } catch (DataIntegrityViolationException e) {
-            // The address was taken since the start: the switch rolled back, so the Pending email is useless.
-            codes.discard(userId);
+        } catch (EmailChangeWriter.PendingEmailTakenException e) {
+            // The address was taken since the start: the switch rolled back, so that Pending email is useless. Only
+            // that
+            // row goes: a newer start of this User may have stored another since.
+            codes.discard(EmailChangeWriter.Target.ofIssued(e.rowId(), e.codeHash()));
             log.info("Email change proof for user {}: outcome=taken", userId.value());
             throw new DomainException(IdentityErrorCode.IDENTITY_EMAIL_TAKEN);
         }

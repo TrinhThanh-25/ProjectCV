@@ -64,7 +64,8 @@ class EmailChangeIssuanceRaceIT {
     }
 
     @Test
-    @DisplayName("EMC-50/64: a wrong code typed against the old issuance does not count against the newer one")
+    @DisplayName(
+            "EMC-50/64: a wrong code typed against the old issuance counts as an attempt on the newer one (decided)")
     void staleWrongAttemptDoesNotCountAgainstTheNewIssuance() throws Exception {
         // given a Pending email A and a wrong code parked after it was compared with A's row
         String email = AuthSupport.newEmail();
@@ -84,11 +85,11 @@ class EmailChangeIssuanceRaceIT {
         parked.release();
         assertThat(stale.get(30, TimeUnit.SECONDS)).isGreaterThanOrEqualTo(400);
 
-        // then B's issuance starts with no attempt against it, and its own code still works
+        // then the stale wrong attempt counts like any other (decided 2026-12-19), and B's own code still works
         assertThat(db.emailChangePendingAddress(email)).isEqualTo(b);
         assertThat(db.emailChangeAttempts(email))
-                .as("attempts on the newer issuance")
-                .isZero();
+                .as("a stale attempt is counted like any other")
+                .isEqualTo(1);
         String codeB = mail.awaitTo(b).verificationCode();
         assertThat(status(mvc, prove(caller, codeB))).isEqualTo(200);
     }

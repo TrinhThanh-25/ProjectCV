@@ -6,6 +6,9 @@ import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.EmailVerificationCode;
 import com.trinhthanh.marketplace.identity.internal.repository.EmailVerificationCodeRepository;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
+import com.trinhthanh.marketplace.identity.internal.service.LockedUser;
+import com.trinhthanh.marketplace.identity.internal.service.UserLocks;
+import com.trinhthanh.marketplace.identity.internal.service.UuidV7;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Clock;
@@ -41,6 +44,7 @@ public class VerificationCodeService {
 
     private final EmailVerificationCodeRepository codes;
     private final UserRepository users;
+    private final UserLocks locks;
     private final VerificationCodes verificationCodes;
     private final ApplicationEventPublisher events;
     private final AdminBootstrapService adminBootstrap;
@@ -49,12 +53,14 @@ public class VerificationCodeService {
     public VerificationCodeService(
             EmailVerificationCodeRepository codes,
             UserRepository users,
+            UserLocks locks,
             VerificationCodes verificationCodes,
             ApplicationEventPublisher events,
             AdminBootstrapService adminBootstrap,
             Clock clock) {
         this.codes = codes;
         this.users = users;
+        this.locks = locks;
         this.verificationCodes = verificationCodes;
         this.events = events;
         this.adminBootstrap = adminBootstrap;
@@ -71,13 +77,16 @@ public class VerificationCodeService {
     }
 
     private IssuedCode storeAndPublish(UserId userId, String email) {
+        IssuedCode issued = store(userId);
+        events.publishEvent(new EmailVerificationRequestedEvent(userId, email, issued.code(), issued.expiresAt()));
+        return issued;
+    }
+
+    private IssuedCode store(UserId userId) {
         String code = verificationCodes.generate();
-        Instant expiresAt = clock.instant().plus(LIFETIME);
-        String hash = verificationCodes.hash(code);
-        if (codes.replaceCode(userId.value(), hash, expiresAt, clock.instant()) == 0) {
-            codes.save(EmailVerificationCode.issue(userId.value(), hash, expiresAt));
-        }
-        events.publishEvent(new EmailVerificationRequestedEvent(userId, email, code, expiresAt));
+        Instant now = clock.instant();
+        Instant expiresAt = now.plus(LIFETIME);
+        codes.upsert(UuidV7.at(now), userId.value(), verificationCodes.hash(code), expiresAt, now);
         return new IssuedCode(code, expiresAt);
     }
 
@@ -95,12 +104,17 @@ public class VerificationCodeService {
      */
     @Transactional
     public IssuedCode request(UserId userId) {
-        var user = users.findById(userId.value())
-                .orElseThrow(() -> new DomainException(IdentityErrorCode.IDENTITY_USER_NOT_FOUND));
-        if (user.isEmailVerified()) {
+        // The code row first, as a proof takes it before the User row (concurrency.md#locking-rule). Then the User row:
+        // a verification or a Reset that verified the email while this waited is seen on the locked row, and the
+        // refusal rolls the stored code back, so no code is left (or mailed) for a verified User.
+        IssuedCode issued = store(userId);
+        LockedUser user = locks.lock(userId.value());
+        if (user.verified()) {
             throw new DomainException(IdentityErrorCode.IDENTITY_EMAIL_ALREADY_VERIFIED);
         }
-        return storeAndPublish(userId, user.getEmail());
+        events.publishEvent(
+                new EmailVerificationRequestedEvent(userId, user.email(), issued.code(), issued.expiresAt()));
+        return issued;
     }
 
     /**
@@ -116,11 +130,11 @@ public class VerificationCodeService {
         }
         Instant now = clock.instant();
         if (codes.claimAttempt(userId.value(), MAX_ATTEMPTS, now) == 0) {
-            return Check.EXPIRED;
+            return verifiedMeanwhile(userId);
         }
         Optional<EmailVerificationCode> stored = codes.findByUserId(userId.value());
         if (stored.isEmpty()) {
-            return Check.EXPIRED;
+            return verifiedMeanwhile(userId);
         }
         if (!verificationCodes.matches(typed, stored.get().getCodeHash())) {
             // The guess that used the last attempt burned the code, so no attempt remains to answer WRONG with.
@@ -130,6 +144,14 @@ public class VerificationCodeService {
         users.markEmailVerified(userId.value(), now);
         adminBootstrap.grantIfListed(userId);
         return Check.VERIFIED;
+    }
+
+    /**
+     * No guess was left to count, or the code is gone. A correct check that held the code row verified the email and
+     * deleted the code while this waited: that is the already-verified success, not an expired code.
+     */
+    private Check verifiedMeanwhile(UserId userId) {
+        return users.existsByIdAndEmailVerifiedAtIsNotNull(userId.value()) ? Check.VERIFIED : Check.EXPIRED;
     }
 
     /** Deletes one batch of Verification codes that expired before {@code cutoff}. Returns how many went. */

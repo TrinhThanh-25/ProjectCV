@@ -11,6 +11,16 @@ Rationale: [ADR-0008](../adr/0008-database-enforced-concurrency-control.md), [AD
 - A check on an entity loaded earlier only picks the error response. It never replaces the guard in the write. *(review)*
 - The UPDATE's row count decides whether the write happened. *(review)*
 
+## Locking rule
+
+- A write on a User's account takes the rows it needs in one order: the credential rows first (`password_reset_tokens`, then `email_change_codes`, then `email_verification_codes`), then the User row through `UserLocks.lock`, then `sessions` and `refresh_tokens`. The User row comes last because every credential write ends there, so a write that takes a credential row after the User row deadlocks with one that takes them the other way. *(review; deadlock tests: `PasswordResetRaceIT`, `EmailChangeProofRaceIT`, `VerificationCodeRaceIT`)*
+- The write decides on the User row `UserLocks.lock` returns, never on a value read before the lock. `SELECT ... FOR UPDATE` re-reads the row after waiting, so the returned row is what the last committed writer left. *(review; race tests: `PasswordChangeResetRaceIT`, `EmailChangeCredentialRaceIT`, `GoogleLinkRaceIT`)*
+- A write that only might delete a credential row (an unverified Google takeover) locks those rows first (`lockByUserId`, `EmailChangeWriter.lockPending`) and then the User row. *(review)*
+- A credential change ends the credentials issued against the old one: a password change deletes the User's open Reset link, and a Reset submit or an unverified Google takeover deletes the Pending email. *(review)*
+- The cleanup after a failed write deletes the row it read, with the code it read, never "the User's row of that kind", so a newer issuance survives. *(review)*
+- A refresh that finds its token gone is not reuse: only a token that is still there, used, revokes the Session. *(review; `SellerRegistrationTokenRaceIT`)*
+- Not yet on `UserLocks`: `lockIfActive`, `lockIfActiveWithPasswordHash` and `lockById` still guard sign-in, Seller registration and Addresses. Each takes only the User row, so they follow the order. *(review)*
+
 ## Optimistic locking
 
 - Every aggregate root carries `@Version` ([persistence.md](persistence.md#tables-and-columns)). *(review)*

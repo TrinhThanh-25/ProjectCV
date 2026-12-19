@@ -8,7 +8,9 @@ import com.trinhthanh.marketplace.identity.id.SessionId;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
 import com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus;
+import com.trinhthanh.marketplace.identity.internal.repository.PasswordResetTokenRepository;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
+import com.trinhthanh.marketplace.identity.internal.service.UserLocks;
 import com.trinhthanh.marketplace.identity.internal.service.session.IssuedTokens;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
 import com.trinhthanh.marketplace.identity.internal.service.verification.VerificationCodeService;
@@ -26,6 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class AccountService {
 
     private final UserRepository users;
+    private final UserLocks locks;
+    private final PasswordResetTokenRepository resetTokens;
     private final SessionService sessions;
     private final VerificationCodeService verificationCodes;
     private final VerificationSendLimits sendLimits;
@@ -34,12 +38,16 @@ public class AccountService {
 
     public AccountService(
             UserRepository users,
+            UserLocks locks,
+            PasswordResetTokenRepository resetTokens,
             SessionService sessions,
             VerificationCodeService verificationCodes,
             VerificationSendLimits sendLimits,
             ApplicationEventPublisher events,
             Clock clock) {
         this.users = users;
+        this.locks = locks;
+        this.resetTokens = resetTokens;
         this.sessions = sessions;
         this.verificationCodes = verificationCodes;
         this.sendLimits = sendLimits;
@@ -95,7 +103,12 @@ public class AccountService {
      */
     @Transactional
     public void changePassword(UserId userId, String checkedHash, String newPasswordHash, SessionId keep) {
-        if (users.lockIfPasswordHashIs(userId.value(), checkedHash).isEmpty()) {
+        // The Reset token first, then the User row (concurrency.md#locking-rule): an open Reset link was issued against
+        // the
+        // old password and ends with it, and a submit that consumed it makes this wait for its commit. The decision is
+        // then made on the User row the lock returned.
+        resetTokens.deleteByUserId(userId.value());
+        if (!locks.lock(userId.value()).passwordHashIs(checkedHash)) {
             throw new DomainException(IdentityErrorCode.IDENTITY_CURRENT_PASSWORD_INCORRECT);
         }
         if (users.updatePasswordHashIfActive(userId.value(), newPasswordHash, clock.instant()) == 0) {

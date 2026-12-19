@@ -28,16 +28,19 @@ public interface EmailVerificationCodeRepository extends JpaRepository<EmailVeri
     int claimAttempt(@Param("userId") UUID userId, @Param("max") int max, @Param("now") Instant now);
 
     /**
-     * Replaces the User's code in place, with no guesses against it. One UPDATE, so two parallel requests cannot collide
-     * on the one-row-per-User key. Zero rows means the User has no code yet.
+     * Stores the User's code, replacing the last one, with no guesses against it. One statement, so two parallel requests
+     * cannot collide on the one-row-per-User key whether or not a row exists yet.
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("""
-            update EmailVerificationCode c
-            set c.codeHash = :hash, c.expiresAt = :expiresAt, c.attempts = 0, c.updatedAt = :now
-            where c.userId = :userId
-            """)
-    int replaceCode(
+    @Query(value = """
+            insert into email_verification_codes (id, user_id, code_hash, expires_at, attempts, created_at, updated_at)
+            values (:id, :userId, :hash, :expiresAt, 0, :now, :now)
+            on conflict (user_id) do update
+            set code_hash = excluded.code_hash, expires_at = excluded.expires_at, attempts = 0,
+                updated_at = excluded.updated_at
+            """, nativeQuery = true)
+    int upsert(
+            @Param("id") UUID id,
             @Param("userId") UUID userId,
             @Param("hash") String hash,
             @Param("expiresAt") Instant expiresAt,

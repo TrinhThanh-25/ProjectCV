@@ -29,6 +29,7 @@ import java.util.function.BooleanSupplier;
 import org.awaitility.Awaitility;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -48,6 +49,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>An event is held back by parking the listener at its first read of the clock (a spy on {@link TestClock} that
  * only waits), which is before any check a fix could add. Covers NTF-24..32, XFC-36.
  */
+@Disabled("Decided 2026-12-19: a late, replaced or used event still sends its email, so NTF-24..32 are not required")
 @IntegrationTest
 @AutoConfigureMockMvc
 class StaleEmailSuppressionIT {

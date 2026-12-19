@@ -187,7 +187,7 @@ class LoginCredentialRaceIT {
 
     @Test
     @DisplayName(
-            "LOG-09/14/20, Scenario C: a login verified before the fifth failure must not clear the lock or open a Session")
+            "LOG-09/14/20, Scenario C: a login verified before the fifth failure wins (decided): it clears the lock and opens a Session")
     void loginVerifiedBeforeTheLockoutDoesNotClearIt() throws Exception {
         // given four failures, then a correct login parked after its password check
         String email = AuthSupport.newEmail();
@@ -204,19 +204,14 @@ class LoginCredentialRaceIT {
         assertThat(db.lockedUntil(email)).isNotNull();
         parked.release();
 
-        // then the account is still locked, and no new Session exists
-        int resumed = await(loginInFlight);
-        assertThat(db.lockedUntil(email))
-                .as("the lock was cleared by a login that started before it")
-                .isNotNull();
-        assertThat(db.sessionIds(email))
-                .as("a Session was opened during the lockout")
-                .hasSize(1);
-        assertThat(resumed).isIn(401, 423);
+        // then the login succeeds, the lock is cleared and its Session exists
+        assertThat(await(loginInFlight)).isEqualTo(200);
+        assertThat(db.lockedUntil(email)).isNull();
+        assertThat(db.sessionIds(email)).hasSize(2);
     }
 
     @Test
-    @DisplayName("PWD-11/25: a password change verified before the lockout is refused with 423 and writes nothing")
+    @DisplayName("PWD-11/25: a password change verified before the lockout completes (decided: first verified wins)")
     void changeVerifiedBeforeTheLockoutIsRefused() throws Exception {
         // given a change parked after its check of the current password
         String email = AuthSupport.newEmail();
@@ -232,16 +227,14 @@ class LoginCredentialRaceIT {
         assertThat(db.lockedUntil(email)).isNotNull();
         parked.release();
 
-        // then the change is refused as locked, the old password is still the password, and the lock is intact
-        assertThat(await(changeInFlight)).isEqualTo(423);
-        assertThat(db.lockedUntil(email)).isNotNull();
-        assertThat(db.failedLogins(email)).isZero();
-        assertThat(login(email, NEW_A)).isEqualTo(423);
+        // then the change completes: the new password is the password
+        assertThat(await(changeInFlight)).isEqualTo(204);
+        assertThat(login(email, AuthSupport.PASSWORD)).isEqualTo(401);
     }
 
     @Test
     @DisplayName(
-            "LCK-18/19, PWD-10, TX-12: a wrong password checked against a hash that has since changed leaves the failure count alone")
+            "LCK-18/19, PWD-10, TX-12: a wrong password checked against a hash that has since changed counts as a failure (decided)")
     void staleWrongPasswordDoesNotCountAgainstTheNewCredential() throws Exception {
         // given two failures on the old credential, and a wrong login parked after its check against the old hash
         String email = AuthSupport.newEmail();
@@ -257,17 +250,17 @@ class LoginCredentialRaceIT {
         assertThat(db.failedLogins(email)).isZero();
         parked.release();
 
-        // then it is a plain 401 and the count the change wrote is untouched
+        // then it is a plain 401 and the failure is counted
         assertThat(await(staleFailure)).isEqualTo(401);
         assertThat(db.failedLogins(email))
-                .as("a failure on the old hash counted against the new credential")
-                .isZero();
+                .as("a failure on the old hash is counted like any other")
+                .isEqualTo(1);
         assertThat(db.lockedUntil(email)).isNull();
     }
 
     @Test
     @DisplayName(
-            "LCK-18 (change password): a wrong current password checked against a hash that has since changed leaves the count alone")
+            "LCK-18 (change password): a wrong current password checked against a hash that has since changed counts as a failure (decided)")
     void staleWrongCurrentPasswordDoesNotCountAgainstTheNewCredential() throws Exception {
         // given two devices; one submits a wrong current password and is parked after its check
         String email = AuthSupport.newEmail();
@@ -281,11 +274,11 @@ class LoginCredentialRaceIT {
         assertThat(status(change(deviceA, AuthSupport.PASSWORD, NEW_A))).isEqualTo(204);
         parked.release();
 
-        // then it is refused as an incorrect current password and the new credential has no failure counted
+        // then it is refused as an incorrect current password and the failure is counted
         assertThat(await(staleChange)).isEqualTo(422);
         assertThat(db.failedLogins(email))
-                .as("a stale failure counted against the new credential")
-                .isZero();
+                .as("a stale failure is counted like any other")
+                .isEqualTo(1);
         assertThat(db.lockedUntil(email)).isNull();
     }
 
@@ -339,7 +332,7 @@ class LoginCredentialRaceIT {
 
     @Test
     @DisplayName(
-            "XFC-05/13 (LCK-18): a wrong password checked against a hash that a reset has since replaced leaves the count the reset wrote")
+            "XFC-05/13 (LCK-18): a wrong password checked against a hash that a reset has since replaced counts as a failure (decided)")
     void staleWrongPasswordDoesNotCountAgainstTheResetCredential() throws Exception {
         // given two failures, and a wrong login parked after its check against the old hash
         String email = AuthSupport.newEmail();
@@ -356,16 +349,17 @@ class LoginCredentialRaceIT {
         assertThat(db.failedLogins(email)).isZero();
         parked.release();
 
-        // then a plain 401, and the new credential has no failure counted
+        // then a plain 401, and the failure is counted
         assertThat(await(staleFailure)).isEqualTo(401);
         assertThat(db.failedLogins(email))
-                .as("a failure on the old hash counted against the reset credential")
-                .isZero();
+                .as("a failure on the old hash is counted like any other")
+                .isEqualTo(1);
         assertThat(db.lockedUntil(email)).isNull();
     }
 
     @Test
-    @DisplayName("XFC-08: five stale wrong logins finishing after a reset must not lock the new credential")
+    @DisplayName(
+            "XFC-08: five stale wrong logins finishing after a reset lock the account (decided: every failure counts)")
     void staleFailuresAfterAResetDoNotEstablishALockout() throws Exception {
         // given five wrong logins, each held after its check against the old hash
         String email = AuthSupport.newEmail();
@@ -396,12 +390,11 @@ class LoginCredentialRaceIT {
             assertThat(await(f)).isEqualTo(401);
         }
 
-        // then the reset credential is neither counted against nor locked
+        // then every failure counted, so the fifth locked the account
         assertThat(db.lockedUntil(email))
-                .as("stale failures locked the reset credential")
-                .isNull();
-        assertThat(db.failedLogins(email)).isZero();
-        assertThat(login(email, NEW_A)).isEqualTo(200);
+                .as("five counted failures lock the account")
+                .isNotNull();
+        assertThat(login(email, NEW_A)).isEqualTo(423);
     }
 
     @Test
@@ -446,7 +439,7 @@ class LoginCredentialRaceIT {
 
     @Test
     @DisplayName(
-            "XFC-13 (change password): a wrong current password checked against a hash a reset replaced leaves the count alone")
+            "XFC-13 (change password): a wrong current password checked against a hash a reset replaced counts as a failure (decided)")
     void staleWrongCurrentPasswordAfterAResetDoesNotCount() throws Exception {
         // given a change with a wrong current password, parked after its check
         String email = AuthSupport.newEmail();
@@ -460,11 +453,11 @@ class LoginCredentialRaceIT {
         assertThat(status(AuthSupport.resetSubmit(token, NEW_A))).isEqualTo(204);
         parked.release();
 
-        // then it is refused and the reset credential has no failure counted
+        // then it is refused and the failure is counted
         assertThat(await(staleChange)).isEqualTo(422);
         assertThat(db.failedLogins(email))
-                .as("a stale failure counted against the reset credential")
-                .isZero();
+                .as("a stale failure is counted like any other")
+                .isEqualTo(1);
         assertThat(db.lockedUntil(email)).isNull();
     }
 

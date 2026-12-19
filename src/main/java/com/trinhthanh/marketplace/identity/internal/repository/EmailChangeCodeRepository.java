@@ -1,10 +1,13 @@
 package com.trinhthanh.marketplace.identity.internal.repository;
 
 import com.trinhthanh.marketplace.identity.internal.entity.EmailChangeCode;
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -53,6 +56,23 @@ public interface EmailChangeCodeRepository extends JpaRepository<EmailChangeCode
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from EmailChangeCode c where c.id = :id and c.expiresAt > :now")
     int deleteIfUnexpired(@Param("id") UUID id, @Param("now") Instant now);
+
+    /**
+     * Locks the User's Pending email row, if there is one, until the transaction ends. A write that will lock the User
+     * row and may then delete this row takes this lock first, because a proof takes the two in that order. Call inside a
+     * transaction.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c.id from EmailChangeCode c where c.userId = :userId")
+    List<UUID> lockByUserId(@Param("userId") UUID userId);
+
+    /**
+     * Deletes the row only while it still holds this code. A newer start replaces the code in place and keeps the row
+     * id, so the id alone would delete the newer issuance too.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from EmailChangeCode c where c.id = :id and c.codeHash = :codeHash")
+    int deleteIssued(@Param("id") UUID id, @Param("codeHash") String codeHash);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from EmailChangeCode c where c.userId = :userId")

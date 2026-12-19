@@ -158,7 +158,7 @@ class EmailChangeCredentialRaceIT {
 
     @Test
     @DisplayName(
-            "EMC-25: a wrong-password start parked after its check, then a password change, adds no failure to the new credential")
+            "EMC-25: a wrong-password start parked after its check, then a password change, counts as a failure (decided)")
     void wrongPasswordStartRacingAPasswordChange() throws Exception {
         String email = AuthSupport.newEmail();
         Tokens caller = AuthSupport.register(mvc, email, true);
@@ -180,14 +180,14 @@ class EmailChangeCredentialRaceIT {
 
         assertThat(wrongStart.get(30, TimeUnit.SECONDS)).isGreaterThanOrEqualTo(400);
         assertThat(db.failedLogins(email))
-                .as("failures counted against the new credential")
-                .isZero();
+                .as("a failure is counted like any other (decided 2026-12-19)")
+                .isEqualTo(1);
         assertThat(db.emailChangeRows(email)).isZero();
     }
 
     @Test
     @DisplayName(
-            "EMC-24: a wrong-password start parked after its check, then a Password reset, adds no failure to the new credential")
+            "EMC-24: a wrong-password start parked after its check, then a Password reset, counts as a failure (decided)")
     void wrongPasswordStartRacingAReset() throws Exception {
         String email = AuthSupport.newEmail();
         Tokens caller = AuthSupport.register(mvc, email, true);
@@ -204,7 +204,7 @@ class EmailChangeCredentialRaceIT {
 
         assertThat(wrongStart.get(30, TimeUnit.SECONDS)).isGreaterThanOrEqualTo(400);
         assertThat(db.failedLogins(email))
-                .as("failures counted against the new credential")
-                .isZero();
+                .as("a failure is counted like any other (decided 2026-12-19)")
+                .isEqualTo(1);
     }
 }
