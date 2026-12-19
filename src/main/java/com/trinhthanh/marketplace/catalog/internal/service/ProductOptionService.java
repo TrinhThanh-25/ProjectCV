@@ -44,6 +44,10 @@ public class ProductOptionService {
         if (variants.existsByProductId(product.getId())) {
             throw new DomainException(CatalogErrorCode.CATALOG_OPTIONS_LOCKED);
         }
+        // The Product row is locked, so no other Option of this Product is written between this check and the insert.
+        if (options.existsByProductIdAndNameIgnoreCase(product.getId(), name)) {
+            throw new DomainException(CatalogErrorCode.CATALOG_OPTION_NAME_TAKEN);
+        }
         long count = options.countByProductId(product.getId());
         if (count >= MAX_OPTIONS) {
             throw new DomainException(CatalogErrorCode.CATALOG_LIMIT_EXCEEDED);
@@ -59,6 +63,9 @@ public class ProductOptionService {
         Product product = locks.lock(caller, productId);
         ProductOption option =
                 options.findByIdAndProductId(optionId, product.getId()).orElseThrow(ProductLocks::notFound);
+        if (options.existsByProductIdAndNameIgnoreCaseAndIdNot(product.getId(), name, optionId)) {
+            throw new DomainException(CatalogErrorCode.CATALOG_OPTION_NAME_TAKEN);
+        }
         Set<UUID> existing =
                 option.getValues().stream().map(ProductOptionValue::getId).collect(Collectors.toSet());
         Set<UUID> kept = new HashSet<>();

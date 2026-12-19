@@ -20,6 +20,11 @@ public interface ProductOptionRepository extends JpaRepository<ProductOption, UU
 
     long countByProductId(UUID productId);
 
+    /** Whether the Product has an Option of this name in any case, other than {@code id}. The unique index is on lower(name). */
+    boolean existsByProductIdAndNameIgnoreCaseAndIdNot(UUID productId, String name, UUID id);
+
+    boolean existsByProductIdAndNameIgnoreCase(UUID productId, String name);
+
     /** The Option, only if it belongs to the Product. */
     Optional<ProductOption> findByIdAndProductId(UUID id, UUID productId);
 }
