@@ -106,6 +106,13 @@ public class ConfirmImageService {
             permits.release();
         }
 
+        // A Confirm that finished while this one processed already published its sizes: do not write over them.
+        // shortcut: this check is not atomic with the writes below, so a Confirm that wins in between can still be
+        // overwritten; claim the Image (PENDING to PROCESSING) before publishing to close it (error log 20261219-1741).
+        if (records.isConfirmed(imageId)) {
+            log.info("Confirm image={} outcome=already-confirmed processingMs={}", imageId, elapsedMs(started));
+            return imageUrls.of(imageId);
+        }
         // The keys are deterministic, so a concurrent duplicate Confirm writes the same bytes to the same places.
         for (ImageSize size : ImageSize.values()) {
             storage.write(ImageKeys.image(imageId, size), WEBP, processed.bytes(size));
