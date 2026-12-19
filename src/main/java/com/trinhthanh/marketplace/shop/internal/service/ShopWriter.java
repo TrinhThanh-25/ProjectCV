@@ -47,10 +47,10 @@ class ShopWriter {
                 details.bannerImageId()));
     }
 
-    /** Replaces the owner's profile, last write wins. The flush makes a name clash surface here. */
+    /** Replaces the owner's profile, last write wins: the row lock makes a racing write wait. The flush makes a name clash surface here. */
     @Transactional
     Shop replace(UserId owner, ShopDetails details) {
-        Shop shop = shops.findByOwnerId(owner.value()).orElseThrow(ShopWriter::notFound);
+        Shop shop = shops.findLockedByOwnerId(owner.value()).orElseThrow(ShopWriter::notFound);
         requireUsable(owner, details);
         shop.replaceProfile(
                 details.name(),
@@ -63,7 +63,7 @@ class ShopWriter {
 
     @Transactional
     Shop setActive(UserId owner, boolean active) {
-        Shop shop = shops.findByOwnerId(owner.value()).orElseThrow(ShopWriter::notFound);
+        Shop shop = shops.findLockedByOwnerId(owner.value()).orElseThrow(ShopWriter::notFound);
         if (shop.isActive() != active) {
             shop.setActive(active);
             shops.saveAndFlush(shop);

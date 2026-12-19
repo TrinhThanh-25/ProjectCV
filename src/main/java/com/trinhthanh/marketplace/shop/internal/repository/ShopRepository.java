@@ -2,6 +2,7 @@ package com.trinhthanh.marketplace.shop.internal.repository;
 
 import com.trinhthanh.marketplace.shop.internal.entity.Shop;
 import com.trinhthanh.marketplace.shop.internal.entity.enums.ShopStatus;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -9,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -16,6 +18,11 @@ import org.springframework.data.repository.query.Param;
 public interface ShopRepository extends JpaRepository<Shop, UUID> {
 
     Optional<Shop> findByOwnerId(UUID ownerId);
+
+    /** Like {@link #findByOwnerId}, locking the row until the transaction ends: a write that follows runs after any other write to this Shop. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Shop s where s.ownerId = :ownerId")
+    Optional<Shop> findLockedByOwnerId(@Param("ownerId") UUID ownerId);
 
     boolean existsByOwnerId(UUID ownerId);
 
