@@ -14,6 +14,7 @@ Rationale: [ADR-0007](../adr/0007-single-local-transaction-for-checkout.md).
 - A transaction performs no network I/O (MoMo, S3, Google, email) and no slow CPU work (password hashing, image processing). *(review)*
 - An external call follows commit, call, record: commit local state first, call the provider outside any transaction, then record the result in a second short transaction or let the provider's callback finish it. *(review)*
 - A use case with slow work is split into an orchestrator, with no `@Transactional`, that does the slow work, and a writer whose short `@Transactional` methods do the database work. Naming: [architecture.md](architecture.md#naming). *(review)*
+- `@Idempotent` runs the whole request, orchestrator included, in one transaction. Which endpoints may use it: [concurrency.md](concurrency.md#idempotent-requests). *(review)*
 - A write that relies on a check made before the slow work follows [concurrency.md](concurrency.md#conditional-updates). *(review)*
 - **Exception: email listeners.** An `@ApplicationModuleListener` whose only database work is the event registry's own bookkeeping MAY send email inside its transaction. It holds no row locks, and sending inside the transaction is what marks the publication complete only after the send, which gives at-least-once delivery. *(review)*
 - A listener that writes business rows follows the orchestrator/writer split like any other use case. *(review)*

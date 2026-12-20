@@ -28,9 +28,9 @@ JaCoCo merges both runs into one coverage report.
 ## Test rules
 
 - Most coverage SHOULD come from integration and API tests.
-- Mockito mocks only at module API boundaries. Queries are tested against real Postgres, never with mocked repositories. *(review)*
-- A fault-injection or interleaving test (fail a step, or hold it while a competing request runs) MAY spy an internal bean, but only through the shared set of fault seams declared on the `IntegrationTest` base, so every integration test shares one Spring context. A test never declares its own `@MockitoSpyBean`. *(review)*
-- Test data owned by `identity` is seeded with SQL only through `testsupport/IdentityDb`, so `identity`'s column names live in one test file. Seeding over HTTP (register, captured mail, verify) was rejected because it slows every integration test (decided 2026-12-20). *(review)*
+- Mockito mocks only at module API boundaries, and spies only through a fault seam. Queries are tested against real Postgres, never with mocked repositories. *(review)*
+- A **fault seam** is a `@MockitoSpyBean` declared once on the `IntegrationTest` base, so every integration test shares one Spring context. A fault-injection or interleaving test (fail a step, or hold it while a competing request runs) MAY spy an internal bean through one. *(review)*
+- Test data owned by `identity` is seeded with SQL only through `testsupport/IdentityDb`, so `identity`'s column names live in one test file. *(review)*
 - The test database is always Postgres via Testcontainers. No H2. *(review)*
 - Assertions use AssertJ only: no Hamcrest matchers, no JUnit `assertEquals`. *(review)*
 - An asynchronous outcome is awaited with Awaitility, never with `Thread.sleep`. *(review)*
