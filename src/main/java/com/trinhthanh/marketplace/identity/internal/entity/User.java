@@ -1,7 +1,9 @@
 package com.trinhthanh.marketplace.identity.internal.entity;
 
 import com.trinhthanh.marketplace.identity.api.Role;
+import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus;
+import com.trinhthanh.marketplace.shared.error.DomainException;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -140,6 +142,17 @@ public class User {
 
     public boolean isSuspended() {
         return status == AccountStatus.SUSPENDED;
+    }
+
+    /**
+     * Refuses a suspended User on the row as loaded, before any lock: a fast path that the locked check backs up.
+     *
+     * @throws DomainException {@code IDENTITY_ACCOUNT_SUSPENDED} (403)
+     */
+    public void requireNotSuspended() {
+        if (isSuspended()) {
+            throw new DomainException(IdentityErrorCode.IDENTITY_ACCOUNT_SUSPENDED);
+        }
     }
 
     public Set<Role> roles() {

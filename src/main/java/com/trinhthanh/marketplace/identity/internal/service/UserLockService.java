@@ -1,10 +1,7 @@
 package com.trinhthanh.marketplace.identity.internal.service;
 
 import com.trinhthanh.marketplace.identity.api.UserLockApi;
-import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.id.UserId;
-import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
-import com.trinhthanh.marketplace.shared.error.DomainException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,17 +14,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UserLockService implements UserLockApi {
 
-    private final UserRepository users;
+    private final UserLocks locks;
 
-    public UserLockService(UserRepository users) {
-        this.users = users;
+    public UserLockService(UserLocks locks) {
+        this.locks = locks;
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void lockUser(UserId userId) {
-        if (users.lockById(userId.value()).isEmpty()) {
-            throw new DomainException(IdentityErrorCode.IDENTITY_USER_NOT_FOUND);
-        }
+        locks.lock(userId.value());
     }
 }

@@ -19,7 +19,6 @@ Rationale: [ADR-0008](../adr/0008-database-enforced-concurrency-control.md), [AD
 - A credential change ends the credentials issued against the old one: a password change deletes the User's open Reset link, and a Reset submit or an unverified Google takeover deletes the Pending email. *(review)*
 - The cleanup after a failed write deletes the row it read, with the code it read, never "the User's row of that kind", so a newer issuance survives. *(review)*
 - A refresh that finds its token gone is not reuse: only a token that is still there, used, revokes the Session. *(review; `SellerRegistrationTokenRaceIT`)*
-- Not yet on `UserLocks`: `lockIfActive`, `lockIfActiveWithPasswordHash` and `lockById` still guard sign-in, Seller registration and Addresses. Each takes only the User row, so they follow the order. *(review)*
 
 ## Optimistic locking
 

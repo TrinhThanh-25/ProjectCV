@@ -4,8 +4,10 @@ import com.trinhthanh.marketplace.identity.event.PasswordResetRequestedEvent;
 import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
+import com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus;
 import com.trinhthanh.marketplace.identity.internal.repository.PasswordResetTokenRepository;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
+import com.trinhthanh.marketplace.identity.internal.service.UserLocks;
 import com.trinhthanh.marketplace.identity.internal.service.UuidV7;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
@@ -30,6 +32,7 @@ public class PasswordResetTokenService {
 
     private final PasswordResetTokenRepository tokens;
     private final UserRepository users;
+    private final UserLocks locks;
     private final SessionService sessions;
     private final EmailChangeWriter emailChangeCodes;
     private final ApplicationEventPublisher events;
@@ -39,6 +42,7 @@ public class PasswordResetTokenService {
     public PasswordResetTokenService(
             PasswordResetTokenRepository tokens,
             UserRepository users,
+            UserLocks locks,
             SessionService sessions,
             EmailChangeWriter emailChangeCodes,
             ApplicationEventPublisher events,
@@ -46,6 +50,7 @@ public class PasswordResetTokenService {
             Clock clock) {
         this.tokens = tokens;
         this.users = users;
+        this.locks = locks;
         this.sessions = sessions;
         this.emailChangeCodes = emailChangeCodes;
         this.events = events;
@@ -78,7 +83,7 @@ public class PasswordResetTokenService {
         // The token row first, then the User row (concurrency.md#locking-rule): a submit consumes the token before it
         // touches the User, so taking them the other way round deadlocks with it.
         tokens.upsert(UuidV7.at(now), userId, hash, expiresAt, now);
-        if (users.lockIfActive(userId).isEmpty()) {
+        if (locks.lock(userId).status() != AccountStatus.ACTIVE) {
             // Suspended after the check above: the lock re-checked the status. Nothing is stored or sent, so the
             // upsert rolls back and an earlier link stays as it was (concurrency.md#conditional-updates).
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();

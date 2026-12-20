@@ -4,16 +4,16 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Architecture review refactor](../spec.md)
 
 Decisions: [decisions.md](../decisions.md) Q3.
 
-- [ ] Active and password-hash guards become `LockedUser` checks (`requireActive()`, `passwordHashIs()`).
-- [ ] `UserLockService` (behind `UserLockApi`) delegates to `UserLocks`.
-- [ ] Delete `UserRepository.lockById`, `lockIfActive`, `lockIfActiveWithPasswordHash` and the dead `lockIfPasswordHashIs`; delete `AuthService.lockActive` and `ensureNotSuspended`.
-- [ ] Remove concurrency.md "Not yet on `UserLocks`" in the same commit.
+- [x] Active and password-hash guards become `LockedUser` checks (`requireActive()`, `passwordHashIs()`).
+- [x] `UserLockService` (behind `UserLockApi`) delegates to `UserLocks`.
+- [x] Delete `UserRepository.lockById`, `lockIfActive`, `lockIfActiveWithPasswordHash` and the dead `lockIfPasswordHashIs`; delete `AuthService.lockActive` and `ensureNotSuspended`.
+- [x] Remove concurrency.md "Not yet on `UserLocks`" in the same commit.
 
 **Contended writes:** sign-in, Seller registration, Address writes, password change and reset (existing race tests).
 

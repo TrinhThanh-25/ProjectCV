@@ -7,9 +7,9 @@ import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.id.SessionId;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
-import com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus;
 import com.trinhthanh.marketplace.identity.internal.repository.PasswordResetTokenRepository;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
+import com.trinhthanh.marketplace.identity.internal.service.LockedUser;
 import com.trinhthanh.marketplace.identity.internal.service.UserLocks;
 import com.trinhthanh.marketplace.identity.internal.service.session.IssuedTokens;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
@@ -82,11 +82,11 @@ public class AccountService {
      */
     @Transactional
     public IssuedTokens signIn(UserId userId, String checkedHash, Set<Role> roles, @Nullable String userAgent) {
-        if (users.lockIfActiveWithPasswordHash(userId.value(), checkedHash).isEmpty()) {
-            // Locked out by a Suspension that committed after the caller's check, or by a changed password.
-            throw users.existsByIdAndStatus(userId.value(), AccountStatus.SUSPENDED)
-                    ? new DomainException(IdentityErrorCode.IDENTITY_ACCOUNT_SUSPENDED)
-                    : AuthService.invalidCredentials();
+        LockedUser locked = locks.lock(userId.value());
+        // Refused by a Suspension that committed after the caller's check, or by a changed password.
+        locked.requireActive();
+        if (!locked.passwordHashIs(checkedHash)) {
+            throw AuthService.invalidCredentials();
         }
         users.resetFailedLogins(userId.value(), clock.instant());
         return sessions.open(userId, roles, userAgent);

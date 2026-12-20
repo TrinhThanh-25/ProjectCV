@@ -128,46 +128,6 @@ public interface UserRepository extends JpaRepository<User, UUID>, AdminUserList
             """)
     int markEmailVerified(@Param("id") UUID id, @Param("now") Instant now);
 
-    /**
-     * Locks the User's row until the transaction ends, so writes that count or move a User's Addresses run one at a
-     * time (concurrency.md#conditional-updates). Call inside a transaction.
-     */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select u.id from User u where u.id = :id")
-    Optional<UUID> lockById(@Param("id") UUID id);
-
-    /**
-     * Locks the User's row until the transaction ends, but only while its password hash is still {@code hash}. Empty
-     * means the password was removed or replaced after the caller checked it, for example by the unverified takeover of
-     * a Google sign-in. Postgres re-checks the condition after waiting for a concurrent writer, so the answer reflects
-     * that writer's commit (concurrency.md#conditional-updates). Call inside a transaction.
-     */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select u.id from User u where u.id = :id and u.passwordHash = :hash")
-    Optional<UUID> lockIfPasswordHashIs(@Param("id") UUID id, @Param("hash") String hash);
-
-    /**
-     * Locks the User's row until the transaction ends, but only while the User is {@code ACTIVE}. Empty means the User
-     * is suspended, or was suspended by a transaction that committed while this one waited: Postgres re-checks the
-     * condition after the wait, so a Suspension is never missed (concurrency.md#conditional-updates). Call inside a
-     * transaction, before the write that must not happen to a suspended User.
-     */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            select u.id from User u
-            where u.id = :id and u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.ACTIVE
-            """)
-    Optional<UUID> lockIfActive(@Param("id") UUID id);
-
-    /** {@link #lockIfActive}, and only while the password hash is still {@code hash}. */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            select u.id from User u
-            where u.id = :id and u.passwordHash = :hash
-              and u.status = com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus.ACTIVE
-            """)
-    Optional<UUID> lockIfActiveWithPasswordHash(@Param("id") UUID id, @Param("hash") String hash);
-
     /** What {@link #lockRow} returns: the User's row as it is after the lock was granted. */
     interface LockedRow {
         UUID getId();

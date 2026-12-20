@@ -12,7 +12,6 @@ import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.service.LockedUser;
 import com.trinhthanh.marketplace.identity.internal.service.UserLocks;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService;
-import com.trinhthanh.marketplace.identity.internal.service.auth.AuthService;
 import com.trinhthanh.marketplace.identity.internal.service.session.IssuedTokens;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
 import com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeWriter;
@@ -72,8 +71,7 @@ public class GoogleAccountService {
         Optional<GoogleAccount> linked = googleAccounts.findByGoogleSub(googleSub);
         if (linked.isPresent()) {
             User user = users.findWithRolesById(linked.get().getUserId()).orElseThrow();
-            AuthService.ensureNotSuspended(user);
-            AuthService.lockActive(users, user.getId());
+            locks.lock(user.getId()).requireActive();
             return sessions.open(new UserId(user.getId()), user.roles(), userAgent);
         }
         Optional<User> sameEmail = users.findByEmail(email);
@@ -107,7 +105,7 @@ public class GoogleAccountService {
      * between keeps the password (concurrency.md#conditional-updates).
      */
     private Optional<IssuedTokens> linkExisting(User user, String email, String googleSub, @Nullable String userAgent) {
-        AuthService.ensureNotSuspended(user);
+        user.requireNotSuspended();
         UUID id = user.getId();
         // The User row first, and the decision on the locked row (concurrency.md#locking-rule). Empty when the email
         // moved to another address meanwhile: this User no longer owns it, so nothing is linked to them.
