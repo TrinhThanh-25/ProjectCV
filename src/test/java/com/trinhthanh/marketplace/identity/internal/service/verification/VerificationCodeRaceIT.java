@@ -21,7 +21,6 @@ import com.trinhthanh.marketplace.testsupport.MethodGate;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
 import com.trinhthanh.marketplace.testsupport.TestClock;
-import com.trinhthanh.marketplace.testsupport.VerifyResetDb;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,7 +56,7 @@ class VerificationCodeRaceIT {
     private final TestClock clock;
     private final JdbcTemplate jdbc;
     private final IdentityDb db;
-    private final VerifyResetDb rows;
+    private final IdentityDb rows;
 
     private final DataSource dataSource;
 
@@ -82,7 +81,7 @@ class VerificationCodeRaceIT {
         this.clock = clock;
         this.jdbc = jdbc;
         this.db = new IdentityDb(jdbc);
-        this.rows = new VerifyResetDb(jdbc);
+        this.rows = new IdentityDb(jdbc);
     }
 
     @AfterEach

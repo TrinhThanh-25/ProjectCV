@@ -9,10 +9,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
-import com.trinhthanh.marketplace.testsupport.CapturedMail;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -36,10 +36,6 @@ class EmailChangeClearedIT {
         this.db = new IdentityDb(jdbc);
     }
 
-    private static boolean isResetMail(CapturedMail m) {
-        return m.text() != null && m.text().contains("/reset-password?token=");
-    }
-
     @Test
     @DisplayName("A Password reset clears the Pending email: the row is gone and the old code is expired")
     void passwordResetClearsPendingEmail() throws Exception {
@@ -50,7 +46,7 @@ class EmailChangeClearedIT {
         mvc.perform(start(caller, next, AuthSupport.PASSWORD)).andExpect(status().isAccepted());
         String code = mail.awaitTo(next).verificationCode();
         mvc.perform(AuthSupport.resetRequest(email)).andExpect(status().isAccepted());
-        String token = mail.awaitTo(email, EmailChangeClearedIT::isResetMail).resetToken();
+        String token = mail.awaitTo(email, VerifyResetSupport::isResetMail).resetToken();
 
         // when
         mvc.perform(AuthSupport.resetSubmit(token, NEW_PASSWORD)).andExpect(status().isNoContent());

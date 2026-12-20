@@ -17,7 +17,6 @@ import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
-import com.trinhthanh.marketplace.testsupport.VerifyResetDb;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -42,7 +41,7 @@ class VerificationResetIdempotencyFailureIT {
     private final MockMvc mvc;
     private final RecordingMailSender mail;
     private final IdentityDb db;
-    private final VerifyResetDb rows;
+    private final IdentityDb rows;
 
     @Autowired
     IdempotencyKeyRepository keys;
@@ -51,7 +50,7 @@ class VerificationResetIdempotencyFailureIT {
         this.mvc = mvc;
         this.mail = mail;
         this.db = new IdentityDb(jdbc);
-        this.rows = new VerifyResetDb(jdbc);
+        this.rows = new IdentityDb(jdbc);
     }
 
     @AfterEach

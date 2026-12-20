@@ -27,7 +27,6 @@ import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
 import com.trinhthanh.marketplace.testsupport.TestClock;
-import com.trinhthanh.marketplace.testsupport.VerifyResetDb;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,7 +64,7 @@ class NotificationRedeliveryIT {
     private final TestClock clock;
     private final JdbcTemplate jdbc;
     private final IdentityDb db;
-    private final VerifyResetDb rows;
+    private final IdentityDb rows;
 
     @Autowired
     MailSender sender;
@@ -92,7 +91,7 @@ class NotificationRedeliveryIT {
         this.failed = failed;
         this.jdbc = jdbc;
         this.db = new IdentityDb(jdbc);
-        this.rows = new VerifyResetDb(jdbc);
+        this.rows = new IdentityDb(jdbc);
     }
 
     private void publish(Object event) {

@@ -54,11 +54,6 @@ class EmailChangeDirectoryIT {
         Mockito.reset(users);
     }
 
-    private int status(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request)
-            throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
-    }
-
     private String directoryEmail(String userId) {
         return Objects.requireNonNull(
                 jdbc.queryForObject("select email from recipients where user_id = ?::uuid", String.class, userId));
@@ -72,12 +67,14 @@ class EmailChangeDirectoryIT {
         String target = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
         String userId = db.userId(email);
-        assertThat(status(start(t, target, AuthSupport.PASSWORD))).isEqualTo(202);
+        assertThat(VerifyResetSupport.status(mvc, start(t, target, AuthSupport.PASSWORD)))
+                .isEqualTo(202);
         String code = mail.awaitTo(target).verificationCode();
-        assertThat(status(prove(t, code))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, prove(t, code))).isEqualTo(200);
         Awaitility.await().atMost(Duration.ofSeconds(10)).until(() -> target.equals(directoryEmail(userId)));
 
-        assertThat(status(AuthSupport.resetRequest(target))).isEqualTo(202);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.resetRequest(target)))
+                .isEqualTo(202);
         assertThat(mail.awaitTo(target, VerifyResetSupport::isResetMail)).isNotNull();
     }
 
@@ -89,12 +86,13 @@ class EmailChangeDirectoryIT {
         Tokens t = AuthSupport.register(mvc, email, true);
         String userId = db.userId(email);
         Awaitility.await().atMost(Duration.ofSeconds(10)).until(() -> email.equals(directoryEmail(userId)));
-        assertThat(status(start(t, target, AuthSupport.PASSWORD))).isEqualTo(202);
+        assertThat(VerifyResetSupport.status(mvc, start(t, target, AuthSupport.PASSWORD)))
+                .isEqualTo(202);
         String code = mail.awaitTo(target).verificationCode();
         doThrow(new DataIntegrityViolationException("duplicate key"))
                 .when(users)
                 .updateEmailVerified(any(), any(), any());
-        assertThat(status(prove(t, code))).isEqualTo(409);
+        assertThat(VerifyResetSupport.status(mvc, prove(t, code))).isEqualTo(409);
         Awaitility.await()
                 .during(Duration.ofSeconds(1))
                 .atMost(Duration.ofSeconds(5))
@@ -106,7 +104,8 @@ class EmailChangeDirectoryIT {
     void refusedStartSendsNoMail() throws Exception {
         Tokens t = AuthSupport.register(mvc, AuthSupport.newEmail(), true);
         String target = AuthSupport.newEmail();
-        assertThat(status(start(t, target, "not the password"))).isGreaterThanOrEqualTo(400);
+        assertThat(VerifyResetSupport.status(mvc, start(t, target, "not the password")))
+                .isGreaterThanOrEqualTo(400);
         Awaitility.await()
                 .during(Duration.ofSeconds(1))
                 .atMost(Duration.ofSeconds(5))

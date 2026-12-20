@@ -10,6 +10,7 @@ import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.MethodGate;
 import com.trinhthanh.marketplace.testsupport.SellerSupport;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -85,11 +86,6 @@ class SellerRegistrationTokenRaceIT {
         return registration;
     }
 
-    private int status(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request)
-            throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
-    }
-
     @Test
     @DisplayName("SLR-15/23: a registration that read a live Session, then a committed logout, resurrects nothing")
     void registrationRacingLogoutLeavesNoUsableToken() throws Exception {
@@ -101,7 +97,8 @@ class SellerRegistrationTokenRaceIT {
         Future<MockHttpServletResponse> registration = registrationParkedAtTokenDelete(buyer, sessionId);
 
         // when the User logs out (the Session is revoked and committed), then the registration resumes
-        assertThat(status(post("/api/v1/auth/logout").header(HttpHeaders.AUTHORIZATION, buyer.bearer())))
+        assertThat(VerifyResetSupport.status(
+                        mvc, post("/api/v1/auth/logout").header(HttpHeaders.AUTHORIZATION, buyer.bearer())))
                 .isEqualTo(204);
         release();
         MockHttpServletResponse response = registration.get(30, TimeUnit.SECONDS);
@@ -110,13 +107,14 @@ class SellerRegistrationTokenRaceIT {
         assertThat(db.sessionRevokedAt(sessionId)).as("revoked_at").isNotNull();
         if (response.getStatus() == 200) {
             Tokens issued = AuthSupport.tokensOf(response, true);
-            assertThat(status(AuthSupport.mobileRefresh(issued.refreshToken())))
+            assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(issued.refreshToken())))
                     .as("a refresh token issued for a revoked Session")
                     .isEqualTo(401);
         } else {
             assertThat(response.getStatus()).isEqualTo(401);
         }
-        assertThat(status(AuthSupport.mobileRefresh(buyer.refreshToken()))).isEqualTo(401);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(buyer.refreshToken())))
+                .isEqualTo(401);
     }
 
     @Test
@@ -130,7 +128,8 @@ class SellerRegistrationTokenRaceIT {
         Future<MockHttpServletResponse> registration = registrationParkedAtTokenDelete(buyer, sessionId);
 
         // when a refresh with T0 runs meanwhile (it may wait on the locked row), then the registration commits
-        Future<Integer> refresh = pool.submit(() -> status(AuthSupport.mobileRefresh(buyer.refreshToken())));
+        Future<Integer> refresh =
+                pool.submit(() -> VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(buyer.refreshToken())));
         try {
             refresh.get(3, TimeUnit.SECONDS);
         } catch (TimeoutException waiting) {
@@ -147,7 +146,7 @@ class SellerRegistrationTokenRaceIT {
                 .as("a stale token must not trigger a false Reuse revocation (refresh answered %s)", refreshStatus)
                 .isNull();
         Tokens issued = AuthSupport.tokensOf(response, true);
-        assertThat(status(AuthSupport.mobileRefresh(issued.refreshToken())))
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(issued.refreshToken())))
                 .as("the token the registration issued")
                 .isEqualTo(200);
         assertThat(jdbc.queryForObject("select count(*) from user_roles where role = 'SELLER'", Integer.class))
@@ -167,10 +166,12 @@ class SellerRegistrationTokenRaceIT {
 
         // when the password changes (committed, sessions revoked per the credential policy), then the registration
         // resumes
-        Future<Integer> change = pool.submit(() -> status(post("/api/v1/me/password")
-                .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
-                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                .content("""
+        Future<Integer> change = pool.submit(() -> VerifyResetSupport.status(
+                mvc,
+                post("/api/v1/me/password")
+                        .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("""
                         {"currentPassword":"%s","newPassword":"a brand new passphrase"}""".formatted(AuthSupport.PASSWORD))));
         try {
             change.get(3, TimeUnit.SECONDS);
@@ -185,11 +186,11 @@ class SellerRegistrationTokenRaceIT {
         boolean revoked = db.sessionRevokedAt(sessionId) != null;
         if (response.getStatus() == 200 && revoked) {
             Tokens issued = AuthSupport.tokensOf(response, true);
-            assertThat(status(AuthSupport.mobileRefresh(issued.refreshToken())))
+            assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(issued.refreshToken())))
                     .as("a refresh token issued for a revoked Session")
                     .isEqualTo(401);
         }
-        assertThat(status(AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true)))
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true)))
                 .isEqualTo(401);
         assertThat(db.roles(email)).containsOnlyOnce("BUYER");
     }
@@ -202,11 +203,13 @@ class SellerRegistrationTokenRaceIT {
         Tokens buyer = AuthSupport.register(mvc, email, true);
         db.markEmailVerified(email);
         String sessionId = IdentityDb.sessionIdOf(buyer.accessToken());
-        assertThat(status(AuthSupport.resetRequest(email))).isEqualTo(202);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.resetRequest(email)))
+                .isEqualTo(202);
         String link = com.trinhthanh.marketplace.testsupport.VerifyResetSupport.nthToken(mail, email, 1);
         Future<MockHttpServletResponse> registration = registrationParkedAtTokenDelete(buyer, sessionId);
 
-        Future<Integer> reset = pool.submit(() -> status(AuthSupport.resetSubmit(link, "a brand new passphrase")));
+        Future<Integer> reset = pool.submit(
+                () -> VerifyResetSupport.status(mvc, AuthSupport.resetSubmit(link, "a brand new passphrase")));
         try {
             reset.get(3, TimeUnit.SECONDS);
         } catch (TimeoutException waiting) {
@@ -218,11 +221,11 @@ class SellerRegistrationTokenRaceIT {
 
         if (response.getStatus() == 200 && db.sessionRevokedAt(sessionId) != null) {
             Tokens issued = AuthSupport.tokensOf(response, true);
-            assertThat(status(AuthSupport.mobileRefresh(issued.refreshToken())))
+            assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(issued.refreshToken())))
                     .as("a refresh token issued for a revoked Session")
                     .isEqualTo(401);
         }
-        assertThat(status(AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true)))
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true)))
                 .isEqualTo(401);
     }
 
@@ -271,8 +274,10 @@ class SellerRegistrationTokenRaceIT {
                         Integer.class,
                         sessionId))
                 .isEqualTo(1);
-        assertThat(status(AuthSupport.mobileRefresh(
-                        AuthSupport.tokensOf(response, true).refreshToken())))
+        assertThat(VerifyResetSupport.status(
+                        mvc,
+                        AuthSupport.mobileRefresh(
+                                AuthSupport.tokensOf(response, true).refreshToken())))
                 .isEqualTo(200);
     }
 }

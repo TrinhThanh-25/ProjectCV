@@ -7,13 +7,13 @@ import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * Audit tests (auth-concurrency-audit): the credential-endpoint contract of the accepted rules
@@ -32,10 +32,6 @@ class AuthIdempotencyKeyContractIT {
     AuthIdempotencyKeyContractIT(MockMvc mvc, JdbcTemplate jdbc) {
         this.mvc = mvc;
         this.db = new IdentityDb(jdbc);
-    }
-
-    private int status(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
     }
 
     @Test
@@ -70,9 +66,11 @@ class AuthIdempotencyKeyContractIT {
         String email = AuthSupport.newEmail();
 
         // when
-        int first = status(
+        int first = VerifyResetSupport.status(
+                mvc,
                 AuthSupport.registerRequest(email, AuthSupport.PASSWORD, true).header("Idempotency-Key", "k-2"));
-        int second = status(
+        int second = VerifyResetSupport.status(
+                mvc,
                 AuthSupport.registerRequest(email, AuthSupport.PASSWORD, true).header("Idempotency-Key", "k-2"));
 
         // then
@@ -90,8 +88,10 @@ class AuthIdempotencyKeyContractIT {
         String sessionId = db.sessionIds(email).get(0);
 
         // when
-        int first = status(AuthSupport.mobileRefresh(tokens.refreshToken()).header("Idempotency-Key", "k-3"));
-        int second = status(AuthSupport.mobileRefresh(tokens.refreshToken()).header("Idempotency-Key", "k-3"));
+        int first = VerifyResetSupport.status(
+                mvc, AuthSupport.mobileRefresh(tokens.refreshToken()).header("Idempotency-Key", "k-3"));
+        int second = VerifyResetSupport.status(
+                mvc, AuthSupport.mobileRefresh(tokens.refreshToken()).header("Idempotency-Key", "k-3"));
 
         // then
         assertThat(first).isEqualTo(200);
@@ -109,8 +109,10 @@ class AuthIdempotencyKeyContractIT {
         // when
         List<Integer> statuses = RaceSupport.raceAll(
                 4,
-                () -> status(AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true)
-                        .header("Idempotency-Key", "same")));
+                () -> VerifyResetSupport.status(
+                        mvc,
+                        AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true)
+                                .header("Idempotency-Key", "same")));
 
         // then
         assertThat(statuses).containsOnly(200);

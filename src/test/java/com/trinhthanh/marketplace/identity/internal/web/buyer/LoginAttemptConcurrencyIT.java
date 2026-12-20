@@ -10,6 +10,7 @@ import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.TestClock;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,12 +46,8 @@ class LoginAttemptConcurrencyIT {
         this.clock = clock;
     }
 
-    private int status(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
-    }
-
     private int login(String email, String password) throws Exception {
-        return status(AuthSupport.loginRequest(email, password, true));
+        return VerifyResetSupport.status(mvc, AuthSupport.loginRequest(email, password, true));
     }
 
     private static MockHttpServletRequestBuilder change(Tokens caller, String current) {
@@ -69,7 +66,7 @@ class LoginAttemptConcurrencyIT {
         Tokens caller = AuthSupport.register(mvc, email, true);
 
         // when four wrong changes arrive together
-        List<Integer> statuses = RaceSupport.raceAll(4, () -> status(change(caller, WRONG)));
+        List<Integer> statuses = RaceSupport.raceAll(4, () -> VerifyResetSupport.status(mvc, change(caller, WRONG)));
 
         // then
         assertThat(statuses).containsOnly(422);
@@ -89,7 +86,7 @@ class LoginAttemptConcurrencyIT {
             calls.add(() -> login(email, WRONG));
         }
         for (int i = 0; i < 2; i++) {
-            calls.add(() -> status(change(caller, WRONG)));
+            calls.add(() -> VerifyResetSupport.status(mvc, change(caller, WRONG)));
         }
 
         // when five failures from two endpoints arrive together
@@ -99,7 +96,8 @@ class LoginAttemptConcurrencyIT {
         assertThat(statuses).doesNotContain(500);
         assertThat(db.lockedUntil(email)).isEqualTo(TestInfrastructure.NOW.plus(LOCK));
         assertThat(db.failedLogins(email)).isZero();
-        assertThat(status(change(caller, AuthSupport.PASSWORD))).isEqualTo(423);
+        assertThat(VerifyResetSupport.status(mvc, change(caller, AuthSupport.PASSWORD)))
+                .isEqualTo(423);
     }
 
     @Test

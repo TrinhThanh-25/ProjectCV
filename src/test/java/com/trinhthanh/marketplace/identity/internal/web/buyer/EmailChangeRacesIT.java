@@ -47,12 +47,8 @@ class EmailChangeRacesIT {
         this.writer = writer;
     }
 
-    private int status(MockHttpServletRequestBuilder request) throws Exception {
-        return VerifyResetSupport.status(mvc, request);
-    }
-
     private Callable<Integer> call(MockHttpServletRequestBuilder request) {
-        return () -> status(request);
+        return () -> VerifyResetSupport.status(mvc, request);
     }
 
     private int users(String email) {
@@ -69,7 +65,7 @@ class EmailChangeRacesIT {
         Tokens t = AuthSupport.register(mvc, email, true);
         db.insertEmailChangeCode(email, target, TestInfrastructure.NOW.minus(Duration.ofDays(2)));
         List<Object> r = RaceSupport.raceAll(List.<Callable<Object>>of(
-                () -> status(prove(t, "123456")),
+                () -> VerifyResetSupport.status(mvc, prove(t, "123456")),
                 () -> writer.deleteExpiredBatch(TestInfrastructure.NOW.minus(Duration.ofDays(1)), 100)));
         assertThat((Integer) r.get(0)).isBetween(400, 499);
         assertThat(db.emailChangeRows(email)).isZero();
@@ -85,7 +81,7 @@ class EmailChangeRacesIT {
         Tokens t = AuthSupport.register(mvc, email, true);
         db.insertEmailChangeCode(email, AuthSupport.newEmail(), TestInfrastructure.NOW.minus(Duration.ofDays(2)));
         List<Object> r = RaceSupport.raceAll(List.<Callable<Object>>of(
-                () -> status(start(t, target, AuthSupport.PASSWORD)),
+                () -> VerifyResetSupport.status(mvc, start(t, target, AuthSupport.PASSWORD)),
                 () -> writer.deleteExpiredBatch(TestInfrastructure.NOW.minus(Duration.ofDays(1)), 100)));
         assertThat((Integer) r.get(0)).isEqualTo(202);
         assertThat(db.emailChangeRows(email)).isEqualTo(1);
@@ -98,7 +94,8 @@ class EmailChangeRacesIT {
         String email = AuthSupport.newEmail();
         String target = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
-        assertThat(status(start(t, target, AuthSupport.PASSWORD))).isEqualTo(202);
+        assertThat(VerifyResetSupport.status(mvc, start(t, target, AuthSupport.PASSWORD)))
+                .isEqualTo(202);
         String code = mail.awaitTo(target).verificationCode();
         List<Integer> r = RaceSupport.raceAll(
                 List.of(call(prove(t, code)), call(AuthSupport.registerRequest(target, AuthSupport.PASSWORD, true))));
@@ -114,7 +111,8 @@ class EmailChangeRacesIT {
         String target = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
         Tokens o = AuthSupport.register(mvc, other, true);
-        assertThat(status(start(t, target, AuthSupport.PASSWORD))).isEqualTo(202);
+        assertThat(VerifyResetSupport.status(mvc, start(t, target, AuthSupport.PASSWORD)))
+                .isEqualTo(202);
         String code = mail.awaitTo(target).verificationCode();
         List<Integer> r =
                 RaceSupport.raceAll(List.of(call(prove(t, code)), call(start(o, target, AuthSupport.PASSWORD))));

@@ -13,6 +13,7 @@ import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
 import com.trinhthanh.marketplace.testsupport.TestGoogleIdToken;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -39,10 +40,6 @@ class IdentityRulesIT {
         this.mvc = mvc;
         this.db = new IdentityDb(jdbc);
         this.mail = mail;
-    }
-
-    private int status(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
     }
 
     private static MockHttpServletRequestBuilder auth(MockHttpServletRequestBuilder r, Tokens t) {
@@ -83,7 +80,8 @@ class IdentityRulesIT {
     @DisplayName("ADM-41: a malformed User id on the detail is a 400, not a 500")
     void malformedUserId() throws Exception {
         Tokens admin = AuthSupport.registerAdmin(mvc, db, AuthSupport.newEmail());
-        assertThat(status(auth(get("/api/v1/admin/users/not-a-uuid"), admin))).isEqualTo(400);
+        assertThat(VerifyResetSupport.status(mvc, auth(get("/api/v1/admin/users/not-a-uuid"), admin)))
+                .isEqualTo(400);
     }
 
     @Test
@@ -106,7 +104,8 @@ class IdentityRulesIT {
         String email = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
         String target = AuthSupport.newEmail();
-        assertThat(status(start(t, "  " + target.toUpperCase(java.util.Locale.ROOT) + " ", AuthSupport.PASSWORD)))
+        assertThat(VerifyResetSupport.status(
+                        mvc, start(t, "  " + target.toUpperCase(java.util.Locale.ROOT) + " ", AuthSupport.PASSWORD)))
                 .isEqualTo(202);
         assertThat(db.emailChangePendingAddress(email)).isEqualTo(target.toLowerCase(java.util.Locale.ROOT));
     }
@@ -118,11 +117,13 @@ class IdentityRulesIT {
         String email = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
         String target = AuthSupport.newEmail();
-        assertThat(status(start(t, target, AuthSupport.PASSWORD))).isEqualTo(202);
+        assertThat(VerifyResetSupport.status(mvc, start(t, target, AuthSupport.PASSWORD)))
+                .isEqualTo(202);
         Awaitility.await()
                 .atMost(Duration.ofSeconds(10))
                 .until(() -> mail.sentTo(target).size() == 1);
-        assertThat(status(start(t, target, AuthSupport.PASSWORD))).isEqualTo(202);
+        assertThat(VerifyResetSupport.status(mvc, start(t, target, AuthSupport.PASSWORD)))
+                .isEqualTo(202);
         Awaitility.await()
                 .atMost(Duration.ofSeconds(10))
                 .until(() -> mail.sentTo(target).size() == 2);
@@ -130,17 +131,17 @@ class IdentityRulesIT {
         String second = mail.sentTo(target).get(1).verificationCode();
         assertThat(db.emailChangeRows(email)).isEqualTo(1);
         if (!first.equals(second)) {
-            assertThat(status(prove(t, first))).isBetween(400, 499);
+            assertThat(VerifyResetSupport.status(mvc, prove(t, first))).isBetween(400, 499);
         }
-        assertThat(status(prove(t, second))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, prove(t, second))).isEqualTo(200);
     }
 
     @Test
     @DisplayName("EMC-33/34: a missing or malformed code is a 400")
     void missingAndMalformedCodes() throws Exception {
         Tokens t = AuthSupport.register(mvc, AuthSupport.newEmail(), true);
-        assertThat(status(prove(t, ""))).isEqualTo(400);
-        assertThat(status(prove(t, "abc"))).isEqualTo(400);
+        assertThat(VerifyResetSupport.status(mvc, prove(t, ""))).isEqualTo(400);
+        assertThat(VerifyResetSupport.status(mvc, prove(t, "abc"))).isEqualTo(400);
     }
 
     @Test
@@ -148,9 +149,11 @@ class IdentityRulesIT {
     void googleUserGetsNoVerificationMail() throws Exception {
         String email = AuthSupport.newEmail();
         String idToken = TestGoogleIdToken.token().email(email).build();
-        assertThat(status(AuthSupport.client(post("/api/v1/auth/google"), true)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        assertThat(VerifyResetSupport.status(
+                        mvc,
+                        AuthSupport.client(post("/api/v1/auth/google"), true)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
                                 {"idToken":"%s"}""".formatted(idToken))))
                 .isEqualTo(200);
         assertThat(db.verificationCodeHash(email)).isNull();

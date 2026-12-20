@@ -14,7 +14,6 @@ import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.SellerSupport;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,12 +40,8 @@ class VariantIdempotencyIT {
         this.images = new ConfirmedImages(mvc);
     }
 
-    private int count(String sql, Object... args) {
-        return Objects.requireNonNull(jdbc.queryForObject(sql, Integer.class, args));
-    }
-
     private int stock(UUID variant) {
-        return count("select available + reserved from stocks where variant_id = ?", variant);
+        return IdentityDb.count(jdbc, "select available + reserved from stocks where variant_id = ?", variant);
     }
 
     @Test
@@ -63,9 +58,10 @@ class VariantIdempotencyIT {
         MockHttpServletResponse first = response(mvc, request);
         assertThat(first.getStatus()).isEqualTo(201);
         assertThat(seen(response(mvc, request))).isEqualTo(seen(first));
-        assertThat(count("select count(*) from variants where product_id = ?", product))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from variants where product_id = ?", product))
                 .isEqualTo(1);
-        assertThat(count(
+        assertThat(IdentityDb.count(
+                        jdbc,
                         "select count(*) from stocks s join variants v on v.id = s.variant_id where v.product_id = ?",
                         product))
                 .isEqualTo(1);
@@ -92,7 +88,7 @@ class VariantIdempotencyIT {
                 keyed(CatalogSupport.variantDelete(s.seller(), s.product(), s.variant()), "var65");
         assertThat(response(mvc, request).getStatus()).isEqualTo(204);
         assertThat(response(mvc, request).getStatus()).isEqualTo(204);
-        assertThat(count("select count(*) from variants where id = ?", s.variant()))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from variants where id = ?", s.variant()))
                 .isZero();
     }
 

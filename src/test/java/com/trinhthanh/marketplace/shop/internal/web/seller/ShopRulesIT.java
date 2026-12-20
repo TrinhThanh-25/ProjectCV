@@ -10,8 +10,8 @@ import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.SellerSupport;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.Callable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,20 +37,8 @@ class ShopRulesIT {
         this.db = new IdentityDb(jdbc);
     }
 
-    private int status(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
-    }
-
     private Callable<Integer> call(MockHttpServletRequestBuilder request) {
-        return () -> status(request);
-    }
-
-    private String text(String sql, Object... args) {
-        return Objects.requireNonNull(jdbc.queryForObject(sql, String.class, args));
-    }
-
-    private int count(String sql, Object... args) {
-        return Objects.requireNonNull(jdbc.queryForObject(sql, Integer.class, args));
+        return () -> VerifyResetSupport.status(mvc, request);
     }
 
     private MockHttpServletRequestBuilder shopAction(Tokens seller, String action) {
@@ -62,10 +50,11 @@ class ShopRulesIT {
     @DisplayName("SHP-06/15: a Shop name is trimmed and a blank description is stored as null")
     void shopNameAndDescriptionNormalised() throws Exception {
         Tokens seller = SellerSupport.registerSeller(mvc, db, AuthSupport.newEmail());
-        assertThat(status(SellerSupport.createShopWithBody(seller, """
+        assertThat(VerifyResetSupport.status(
+                        mvc, SellerSupport.createShopWithBody(seller, """
                 {"name":"  Cửa Hàng Mới  ","description":"   ","addressLine":"%s"}""".formatted(SellerSupport.ADDRESS))))
                 .isEqualTo(201);
-        assertThat(text("select name from shops")).isEqualTo("Cửa Hàng Mới");
+        assertThat(IdentityDb.text(jdbc, "select name from shops")).isEqualTo("Cửa Hàng Mới");
         assertThat(jdbc.queryForObject("select description from shops", String.class))
                 .isNull();
     }
@@ -84,7 +73,7 @@ class ShopRulesIT {
                                 {"name":"Gamma","addressLine":"%s"}""".formatted(SellerSupport.ADDRESS))),
                 call(SellerSupport.createShopRequest(other, "Gamma"))));
         assertThat(r).allSatisfy(c -> assertThat(c).isLessThan(500).isNotEqualTo(0));
-        assertThat(count("select count(*) from shops where lower(name) = 'gamma'"))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from shops where lower(name) = 'gamma'"))
                 .isEqualTo(1);
     }
 
@@ -95,17 +84,18 @@ class ShopRulesIT {
         assertThat(RaceSupport.raceAll(
                         List.of(call(shopAction(seller, "deactivate")), call(shopAction(seller, "deactivate")))))
                 .containsExactly(200, 200);
-        assertThat(text("select status from shops")).isEqualTo("INACTIVE");
+        assertThat(IdentityDb.text(jdbc, "select status from shops")).isEqualTo("INACTIVE");
     }
 
     @Test
     @DisplayName("SHP-44: concurrent reactivations of an INACTIVE Shop all answer 200")
     void concurrentReactivations() throws Exception {
         Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
-        assertThat(status(shopAction(seller, "deactivate"))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, shopAction(seller, "deactivate")))
+                .isEqualTo(200);
         assertThat(RaceSupport.raceAll(
                         List.of(call(shopAction(seller, "reactivate")), call(shopAction(seller, "reactivate")))))
                 .containsExactly(200, 200);
-        assertThat(text("select status from shops")).isEqualTo("ACTIVE");
+        assertThat(IdentityDb.text(jdbc, "select status from shops")).isEqualTo("ACTIVE");
     }
 }

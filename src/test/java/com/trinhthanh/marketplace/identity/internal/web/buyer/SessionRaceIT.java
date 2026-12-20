@@ -9,6 +9,7 @@ import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -41,10 +42,6 @@ class SessionRaceIT {
         this.mvc = mvc;
         this.jdbc = jdbc;
         this.db = new IdentityDb(jdbc);
-    }
-
-    private int status(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
     }
 
     private static MockHttpServletRequestBuilder revokeOne(Tokens caller, String sessionId) {
@@ -82,8 +79,8 @@ class SessionRaceIT {
             String sessionId = db.sessionIds(email).get(0);
 
             // when eight requests present the same token together
-            List<Integer> statuses =
-                    RaceSupport.raceAll(8, () -> status(AuthSupport.mobileRefresh(tokens.refreshToken())));
+            List<Integer> statuses = RaceSupport.raceAll(
+                    8, () -> VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(tokens.refreshToken())));
 
             // then at most one rotated, none failed with a 5xx, the Session ended revoked when any lost
             assertThat(statuses).as("round %d", round).doesNotContain(500);
@@ -119,8 +116,8 @@ class SessionRaceIT {
 
             // when the reuse of R0 and the rotation of R1 race
             List<Callable<Integer>> calls = List.of(
-                    () -> status(AuthSupport.mobileRefresh(r0.refreshToken())),
-                    () -> status(AuthSupport.mobileRefresh(r1)));
+                    () -> VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(r0.refreshToken())),
+                    () -> VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(r1)));
             List<Integer> statuses = RaceSupport.raceAll(calls);
 
             // then no 5xx and the Session is revoked, so nothing rotates it again
@@ -145,7 +142,7 @@ class SessionRaceIT {
                     () -> mvc.perform(AuthSupport.mobileRefresh(deviceB.refreshToken()))
                             .andReturn()
                             .getResponse(),
-                    () -> status(revokeOne(deviceA, sessionB)));
+                    () -> VerifyResetSupport.status(mvc, revokeOne(deviceA, sessionB)));
             List<Object> results = RaceSupport.raceAll(calls);
 
             // then whatever tokens the refresh handed out cannot rotate any more
@@ -154,7 +151,7 @@ class SessionRaceIT {
             assertThat(results.get(1)).as("round %d", round).isEqualTo(204);
             if (refreshResponse.getStatus() == 200) {
                 String issued = AuthSupport.tokensOf(refreshResponse, true).refreshToken();
-                assertThat(status(AuthSupport.mobileRefresh(issued)))
+                assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(issued)))
                         .as("round %d: a revoked Session was restored by the refresh", round)
                         .isEqualTo(401);
             }
@@ -176,7 +173,7 @@ class SessionRaceIT {
                     () -> mvc.perform(AuthSupport.mobileRefresh(deviceB.refreshToken()))
                             .andReturn()
                             .getResponse(),
-                    () -> status(change(deviceA, NEW_PASSWORD)));
+                    () -> VerifyResetSupport.status(mvc, change(deviceA, NEW_PASSWORD)));
             List<Object> results = RaceSupport.raceAll(calls);
 
             // then the change worked, and whatever token device B holds now cannot refresh
@@ -185,11 +182,11 @@ class SessionRaceIT {
             String latest = refreshResponse.getStatus() == 200
                     ? AuthSupport.tokensOf(refreshResponse, true).refreshToken()
                     : deviceB.refreshToken();
-            assertThat(status(AuthSupport.mobileRefresh(latest)))
+            assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(latest)))
                     .as("round %d: device B survived the password change", round)
                     .isEqualTo(401);
             // REF-21: the changing device is untouched
-            assertThat(status(AuthSupport.mobileRefresh(deviceA.refreshToken())))
+            assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(deviceA.refreshToken())))
                     .isEqualTo(200);
         }
     }
@@ -207,7 +204,8 @@ class SessionRaceIT {
 
         // when each refreshes at once
         List<Callable<Integer>> calls = devices.stream()
-                .<Callable<Integer>>map(d -> () -> status(AuthSupport.mobileRefresh(d.refreshToken())))
+                .<Callable<Integer>>map(
+                        d -> () -> VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(d.refreshToken())))
                 .toList();
 
         // then all succeed and none is revoked
@@ -229,12 +227,14 @@ class SessionRaceIT {
             String victimSession = db.sessionIds(email).get(1);
 
             // when six requests revoke it together
-            List<Integer> statuses = RaceSupport.raceAll(6, () -> status(revokeOne(caller, victimSession)));
+            List<Integer> statuses =
+                    RaceSupport.raceAll(6, () -> VerifyResetSupport.status(mvc, revokeOne(caller, victimSession)));
 
             // then
             assertThat(statuses).as("round %d", round).containsOnlyOnce(204);
             assertThat(statuses.stream().filter(s -> s == 404).count()).isEqualTo(5);
-            assertThat(status(AuthSupport.mobileRefresh(victim.refreshToken()))).isEqualTo(401);
+            assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(victim.refreshToken())))
+                    .isEqualTo(401);
         }
     }
 
@@ -252,15 +252,18 @@ class SessionRaceIT {
             List<String> ids = db.sessionIds(email);
 
             // when S1 and S2 each revoke everything but themselves, together
-            List<Integer> statuses =
-                    RaceSupport.raceAll(List.of(() -> status(revokeOthers(s1)), () -> status(revokeOthers(s2))));
+            List<Integer> statuses = RaceSupport.raceAll(List.of(
+                    () -> VerifyResetSupport.status(mvc, revokeOthers(s1)),
+                    () -> VerifyResetSupport.status(mvc, revokeOthers(s2))));
 
             // then both answered 204, S3 and S4 are revoked, and a revoked Session was never un-revoked
             assertThat(statuses).as("round %d", round).containsExactly(204, 204);
             assertThat(db.sessionRevokedAt(ids.get(2))).isNotNull();
             assertThat(db.sessionRevokedAt(ids.get(3))).isNotNull();
-            assertThat(status(AuthSupport.mobileRefresh(s3.refreshToken()))).isEqualTo(401);
-            assertThat(status(AuthSupport.mobileRefresh(s4.refreshToken()))).isEqualTo(401);
+            assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(s3.refreshToken())))
+                    .isEqualTo(401);
+            assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(s4.refreshToken())))
+                    .isEqualTo(401);
         }
     }
 
@@ -274,11 +277,13 @@ class SessionRaceIT {
         Tokens attacker = AuthSupport.registerMobile(mvc);
 
         // when
-        List<Integer> statuses = RaceSupport.raceAll(4, () -> status(revokeOne(attacker, victimSession)));
+        List<Integer> statuses =
+                RaceSupport.raceAll(4, () -> VerifyResetSupport.status(mvc, revokeOne(attacker, victimSession)));
 
         // then
         assertThat(statuses).containsOnly(404);
         assertThat(db.sessionRevokedAt(victimSession)).isNull();
-        assertThat(status(AuthSupport.mobileRefresh(victim.refreshToken()))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(victim.refreshToken())))
+                .isEqualTo(200);
     }
 }

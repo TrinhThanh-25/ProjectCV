@@ -28,7 +28,6 @@ import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.MethodGate;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
 import com.trinhthanh.marketplace.testsupport.TestClock;
-import com.trinhthanh.marketplace.testsupport.VerifyResetDb;
 import java.time.Duration;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.DisplayName;
@@ -63,7 +62,7 @@ class VerificationResetTransactionIT {
     private final TestClock clock;
     private final JdbcTemplate jdbc;
     private final IdentityDb db;
-    private final VerifyResetDb rows;
+    private final IdentityDb rows;
 
     @Autowired
     EmailVerificationCodeRepository codes;
@@ -88,7 +87,7 @@ class VerificationResetTransactionIT {
         this.failed = failed;
         this.jdbc = jdbc;
         this.db = new IdentityDb(jdbc);
-        this.rows = new VerifyResetDb(jdbc);
+        this.rows = new IdentityDb(jdbc);
     }
 
     private static DataAccessResourceFailureException boom() {

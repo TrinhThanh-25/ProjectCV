@@ -7,11 +7,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
-import com.trinhthanh.marketplace.testsupport.CapturedMail;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.RepeatedTest;
@@ -34,10 +34,6 @@ class EmailChangeClearedRaceIT {
         this.db = new IdentityDb(jdbc);
     }
 
-    private static boolean isResetMail(CapturedMail m) {
-        return m.text() != null && m.text().contains("/reset-password?token=");
-    }
-
     @RepeatedTest(5)
     @DisplayName("A Password reset against a proof: the row is gone, and the email matches the proof")
     void passwordResetAgainstProof() throws Exception {
@@ -48,8 +44,7 @@ class EmailChangeClearedRaceIT {
         mvc.perform(start(caller, next, AuthSupport.PASSWORD)).andExpect(status().isAccepted());
         String code = mail.awaitTo(next).verificationCode();
         mvc.perform(AuthSupport.resetRequest(email)).andExpect(status().isAccepted());
-        String token =
-                mail.awaitTo(email, EmailChangeClearedRaceIT::isResetMail).resetToken();
+        String token = mail.awaitTo(email, VerifyResetSupport::isResetMail).resetToken();
 
         // when
         List<Integer> statuses = RaceSupport.raceAll(List.of(

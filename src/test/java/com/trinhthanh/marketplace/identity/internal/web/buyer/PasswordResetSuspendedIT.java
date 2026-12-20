@@ -6,10 +6,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.trinhthanh.marketplace.identity.event.PasswordResetRequestedEvent;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
-import com.trinhthanh.marketplace.testsupport.CapturedMail;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -36,13 +36,9 @@ class PasswordResetSuspendedIT {
         this.db = new IdentityDb(jdbc);
     }
 
-    private static boolean isResetMail(CapturedMail m) {
-        return m.text() != null && m.text().contains("/reset-password?token=");
-    }
-
     private String requestToken(String email) throws Exception {
         mvc.perform(AuthSupport.resetRequest(email)).andExpect(status().isAccepted());
-        return mail.awaitTo(email, PasswordResetSuspendedIT::isResetMail).resetToken();
+        return mail.awaitTo(email, VerifyResetSupport::isResetMail).resetToken();
     }
 
     private int loginStatus(String email, String password) throws Exception {
@@ -74,8 +70,8 @@ class PasswordResetSuspendedIT {
         assertThat(forSuspended.getStatus()).isEqualTo(202).isEqualTo(forUnknown.getStatus());
         assertThat(forSuspended.getContentAsString()).isEqualTo(forUnknown.getContentAsString());
         assertThat(forSuspended.getHeaderNames()).containsExactlyInAnyOrderElementsOf(forUnknown.getHeaderNames());
-        mail.awaitTo(control, PasswordResetSuspendedIT::isResetMail);
-        assertThat(mail.sentTo(suspended)).noneMatch(PasswordResetSuspendedIT::isResetMail);
+        mail.awaitTo(control, VerifyResetSupport::isResetMail);
+        assertThat(mail.sentTo(suspended)).noneMatch(VerifyResetSupport::isResetMail);
         assertThat(db.resetTokenHash(suspended)).isNull();
         assertThat(events.stream(PasswordResetRequestedEvent.class))
                 .noneMatch(e -> e.userId().value().toString().equals(db.userId(suspended)))

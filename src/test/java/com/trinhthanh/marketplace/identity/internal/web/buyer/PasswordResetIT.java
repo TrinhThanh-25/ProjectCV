@@ -11,6 +11,7 @@ import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
 import com.trinhthanh.marketplace.testsupport.TestClock;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -40,20 +41,17 @@ class PasswordResetIT {
         this.db = new IdentityDb(jdbc);
     }
 
-    private static boolean isResetMail(CapturedMail m) {
-        return m.text() != null && m.text().contains("/reset-password?token=");
-    }
-
     /** Asks for a Reset link, and returns the token from the email that arrives. Gets the newest such email. */
     private String requestToken(String email) throws Exception {
-        int before = (int)
-                mail.sentTo(email).stream().filter(PasswordResetIT::isResetMail).count();
+        int before = (int) mail.sentTo(email).stream()
+                .filter(VerifyResetSupport::isResetMail)
+                .count();
         mvc.perform(AuthSupport.resetRequest(email)).andExpect(status().isAccepted());
         return mail.awaitTo(
                         email,
-                        m -> isResetMail(m)
+                        m -> VerifyResetSupport.isResetMail(m)
                                 && mail.sentTo(email).stream()
-                                                .filter(PasswordResetIT::isResetMail)
+                                                .filter(VerifyResetSupport::isResetMail)
                                                 .toList()
                                                 .indexOf(m)
                                         >= before)
@@ -246,7 +244,7 @@ class PasswordResetIT {
         assertThat(forUnknown.getStatus()).isEqualTo(202).isEqualTo(forKnown.getStatus());
         assertThat(forUnknown.getContentAsString()).isEqualTo(forKnown.getContentAsString());
         assertThat(forUnknown.getHeaderNames()).containsExactlyInAnyOrderElementsOf(forKnown.getHeaderNames());
-        mail.awaitTo(known, PasswordResetIT::isResetMail);
+        mail.awaitTo(known, VerifyResetSupport::isResetMail);
         assertThat(mail.sentTo(unknown)).isEmpty();
     }
 
@@ -262,7 +260,7 @@ class PasswordResetIT {
                 .andExpect(status().isAccepted());
 
         // then
-        assertThat(mail.awaitTo(email, PasswordResetIT::isResetMail).resetToken())
+        assertThat(mail.awaitTo(email, VerifyResetSupport::isResetMail).resetToken())
                 .isNotBlank();
     }
 
@@ -277,7 +275,7 @@ class PasswordResetIT {
         mvc.perform(AuthSupport.resetRequest(email)).andExpect(status().isAccepted());
 
         // then
-        CapturedMail reset = mail.awaitTo(email, PasswordResetIT::isResetMail);
+        CapturedMail reset = mail.awaitTo(email, VerifyResetSupport::isResetMail);
         assertThat(reset.from()).isEqualTo("no-reply@marketplace.test");
         assertThat(reset.resetLink()).startsWith("http://localhost:3000/reset-password?token=");
         assertThat(reset.resetTokenInHtml()).isEqualTo(reset.resetToken());

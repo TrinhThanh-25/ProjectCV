@@ -17,7 +17,6 @@ import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.SeededCategories;
 import com.trinhthanh.marketplace.testsupport.SellerSupport;
-import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -46,14 +45,6 @@ class ProductIdempotencyIT {
         this.images = new ConfirmedImages(mvc);
     }
 
-    private int count(String sql, Object... args) {
-        return Objects.requireNonNull(jdbc.queryForObject(sql, Integer.class, args));
-    }
-
-    private String text(String sql, Object... args) {
-        return Objects.requireNonNull(jdbc.queryForObject(sql, String.class, args));
-    }
-
     private static MockHttpServletRequestBuilder createProduct(Tokens t, UUID image, String name) {
         return post("/api/v1/seller/products")
                 .header(HttpHeaders.AUTHORIZATION, t.bearer())
@@ -71,7 +62,7 @@ class ProductIdempotencyIT {
     }
 
     private String status(Setup s) {
-        return text("select status from products where id = ?", s.product());
+        return IdentityDb.text(jdbc, "select status from products where id = ?", s.product());
     }
 
     @Test
@@ -83,8 +74,9 @@ class ProductIdempotencyIT {
         MockHttpServletResponse second = response(mvc, request);
         assertThat(first.getStatus()).isEqualTo(201);
         assertThat(seen(second)).isEqualTo(seen(first));
-        assertThat(count("select count(*) from products")).isEqualTo(1);
-        assertThat(count("select count(*) from product_images")).isEqualTo(1);
+        assertThat(IdentityDb.count(jdbc, "select count(*) from products")).isEqualTo(1);
+        assertThat(IdentityDb.count(jdbc, "select count(*) from product_images"))
+                .isEqualTo(1);
     }
 
     @Test

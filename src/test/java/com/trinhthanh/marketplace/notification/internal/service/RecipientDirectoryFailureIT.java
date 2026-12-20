@@ -10,12 +10,12 @@ import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.notification.internal.repository.RecipientRepository;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.FailCompletion;
+import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
 import com.trinhthanh.marketplace.testsupport.TestClock;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
-import com.trinhthanh.marketplace.testsupport.VerifyResetDb;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,7 +52,7 @@ class RecipientDirectoryFailureIT {
     private final FailedEventPublications failed;
     private final TestClock clock;
     private final JdbcTemplate jdbc;
-    private final VerifyResetDb rows;
+    private final IdentityDb rows;
 
     @Autowired
     RecipientRepository recipients;
@@ -75,7 +75,7 @@ class RecipientDirectoryFailureIT {
         this.transaction = transaction;
         this.failed = failed;
         this.jdbc = jdbc;
-        this.rows = new VerifyResetDb(jdbc);
+        this.rows = new IdentityDb(jdbc);
     }
 
     private void publish(Object event) {

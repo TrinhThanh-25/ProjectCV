@@ -56,11 +56,6 @@ class AuthTransactionIT {
         }
     }
 
-    private int count(String sql, Object... args) {
-        Integer n = jdbc.queryForObject(sql, Integer.class, args);
-        return n == null ? 0 : n;
-    }
-
     private static DataAccessResourceFailureException boom() {
         return new DataAccessResourceFailureException("injected");
     }
@@ -78,11 +73,13 @@ class AuthTransactionIT {
 
         // then
         assertThat(status).isEqualTo(500);
-        assertThat(count("select count(*) from users where email = ?", email)).isZero();
-        assertThat(count("select count(*) from sessions")).isZero();
-        assertThat(count("select count(*) from user_roles")).isZero();
-        assertThat(count("select count(*) from event_publication")).isZero();
-        assertThat(count("select count(*) from recipients where email = ?", email))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from users where email = ?", email))
+                .isZero();
+        assertThat(IdentityDb.count(jdbc, "select count(*) from sessions")).isZero();
+        assertThat(IdentityDb.count(jdbc, "select count(*) from user_roles")).isZero();
+        assertThat(IdentityDb.count(jdbc, "select count(*) from event_publication"))
+                .isZero();
+        assertThat(IdentityDb.count(jdbc, "select count(*) from recipients where email = ?", email))
                 .isZero();
     }
 
@@ -129,7 +126,7 @@ class AuthTransactionIT {
 
         // then nothing was consumed: no used token, no extra token, expiry unchanged, and the same token still rotates
         assertThat(failed).isEqualTo(500);
-        assertThat(count("select count(*) from refresh_tokens where used_at is not null"))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from refresh_tokens where used_at is not null"))
                 .isZero();
         assertThat(db.tokenCount(sessionId)).isEqualTo(1);
         assertThat(db.sessionExpiry(sessionId)).isEqualTo(before);

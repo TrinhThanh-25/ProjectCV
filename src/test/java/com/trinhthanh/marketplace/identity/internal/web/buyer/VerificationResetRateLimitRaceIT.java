@@ -16,7 +16,6 @@ import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
-import com.trinhthanh.marketplace.testsupport.VerifyResetDb;
 import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,13 +51,13 @@ class VerificationResetRateLimitRaceIT {
     private final MockMvc mvc;
     private final RecordingMailSender mail;
     private final IdentityDb db;
-    private final VerifyResetDb rows;
+    private final IdentityDb rows;
 
     VerificationResetRateLimitRaceIT(MockMvc mvc, RecordingMailSender mail, JdbcTemplate jdbc) {
         this.mvc = mvc;
         this.mail = mail;
         this.db = new IdentityDb(jdbc);
-        this.rows = new VerifyResetDb(jdbc);
+        this.rows = new IdentityDb(jdbc);
     }
 
     private record Account(String email, Tokens tokens, String firstCode) {}

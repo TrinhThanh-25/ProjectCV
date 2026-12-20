@@ -6,9 +6,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
-import com.trinhthanh.marketplace.testsupport.CapturedMail;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.time.Duration;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.DisplayName;
@@ -46,10 +46,6 @@ class VerificationAndResetLoggingIT {
                         {"code":"%s"}""".formatted(code)));
     }
 
-    private static boolean isResetMail(CapturedMail m) {
-        return m.text() != null && m.text().contains("/reset-password?token=");
-    }
-
     @Test
     @DisplayName("A log capture of verify, reset and a failed send holds no code, token or email address")
     void noSecretsInLogs(CapturedOutput output) throws Exception {
@@ -63,8 +59,7 @@ class VerificationAndResetLoggingIT {
         verify(caller, code);
         // and a Reset link is asked for and used
         mvc.perform(AuthSupport.resetRequest(email)).andExpect(status().isAccepted());
-        String token =
-                mail.awaitTo(email, VerificationAndResetLoggingIT::isResetMail).resetToken();
+        String token = mail.awaitTo(email, VerifyResetSupport::isResetMail).resetToken();
         mvc.perform(AuthSupport.resetSubmit(token, "a brand new passphrase")).andExpect(status().isNoContent());
         // and the next send fails, with an error that names the address
         mail.failSends(true);

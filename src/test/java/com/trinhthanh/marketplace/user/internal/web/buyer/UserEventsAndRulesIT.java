@@ -40,19 +40,17 @@ class UserEventsAndRulesIT {
         this.uploads = new ImageUploadsAccess(mvc);
     }
 
-    private int status(MockHttpServletRequestBuilder request) throws Exception {
-        return VerifyResetSupport.status(mvc, request);
-    }
-
     @Test
     @DisplayName("PRO-20: a rejected rename publishes no display-name event")
     void rejectedRenamePublishesNothing() throws Exception {
         Tokens t = AuthSupport.register(mvc, AuthSupport.newEmail(), true);
         long before = events.stream(UserDisplayNameChangedEvent.class).count();
-        assertThat(status(put("/api/v1/me/profile")
-                        .header(HttpHeaders.AUTHORIZATION, t.bearer())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        assertThat(VerifyResetSupport.status(
+                        mvc,
+                        put("/api/v1/me/profile")
+                                .header(HttpHeaders.AUTHORIZATION, t.bearer())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
                                 {"displayName":"   "}""")))
                 .isEqualTo(400);
         assertThat(events.stream(UserDisplayNameChangedEvent.class).count()).isEqualTo(before);
@@ -70,10 +68,10 @@ class UserEventsAndRulesIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"imageId":"%s"}""".formatted(image));
-        assertThat(status(assign)).isEqualTo(422);
+        assertThat(VerifyResetSupport.status(mvc, assign)).isEqualTo(422);
         assertThat(jdbc.queryForObject("select avatar_image_id from users where email = ?", String.class, email))
                 .isNull();
         uploads.confirm(t, image);
-        assertThat(status(assign)).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, assign)).isEqualTo(200);
     }
 }

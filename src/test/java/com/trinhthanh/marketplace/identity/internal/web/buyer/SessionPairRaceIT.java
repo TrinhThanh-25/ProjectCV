@@ -13,6 +13,7 @@ import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.util.List;
 import java.util.concurrent.Callable;
 import org.junit.jupiter.api.DisplayName;
@@ -49,10 +50,6 @@ class SessionPairRaceIT {
         this.cleanup = cleanup;
     }
 
-    private int status(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
-    }
-
     private static MockHttpServletRequestBuilder revokeOne(Tokens caller, String sessionId) {
         return delete("/api/v1/me/sessions/" + sessionId).header(HttpHeaders.AUTHORIZATION, caller.bearer());
     }
@@ -74,7 +71,7 @@ class SessionPairRaceIT {
     }
 
     private int refresh(String token) throws Exception {
-        return status(AuthSupport.mobileRefresh(token));
+        return VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(token));
     }
 
     @Test
@@ -87,8 +84,9 @@ class SessionPairRaceIT {
             Tokens deviceB = AuthSupport.loginMobile(mvc, email, AuthSupport.PASSWORD);
 
             // when A changes the password and logs out together
-            List<Integer> statuses =
-                    RaceSupport.raceAll(List.of(() -> status(change(deviceA)), () -> status(logout(deviceA))));
+            List<Integer> statuses = RaceSupport.raceAll(List.of(
+                    () -> VerifyResetSupport.status(mvc, change(deviceA)),
+                    () -> VerifyResetSupport.status(mvc, logout(deviceA))));
 
             // then both answered, nothing is refreshable any more, and the new password is the current one
             assertThat(statuses).as("round %d", round).containsExactly(204, 204);
@@ -98,7 +96,7 @@ class SessionPairRaceIT {
             assertThat(refresh(deviceB.refreshToken()))
                     .as("round %d: B survived", round)
                     .isEqualTo(401);
-            assertThat(status(AuthSupport.loginRequest(email, NEW_PASSWORD, true)))
+            assertThat(VerifyResetSupport.status(mvc, AuthSupport.loginRequest(email, NEW_PASSWORD, true)))
                     .isEqualTo(200);
         }
     }
@@ -115,8 +113,9 @@ class SessionPairRaceIT {
             Tokens deviceC = AuthSupport.loginMobile(mvc, email, AuthSupport.PASSWORD);
 
             // when A changes the password while B revokes every Session but its own
-            List<Integer> statuses =
-                    RaceSupport.raceAll(List.of(() -> status(change(deviceA)), () -> status(revokeOthers(deviceB))));
+            List<Integer> statuses = RaceSupport.raceAll(List.of(
+                    () -> VerifyResetSupport.status(mvc, change(deviceA)),
+                    () -> VerifyResetSupport.status(mvc, revokeOthers(deviceB))));
 
             // then both worked, B and C are revoked (the change revokes B whatever the order), nothing restored
             assertThat(statuses).as("round %d", round).containsExactly(204, 204);
@@ -139,7 +138,7 @@ class SessionPairRaceIT {
                     () -> mvc.perform(AuthSupport.mobileRefresh(deviceB.refreshToken()))
                             .andReturn()
                             .getResponse(),
-                    () -> status(revokeOthers(deviceA)));
+                    () -> VerifyResetSupport.status(mvc, revokeOthers(deviceA)));
             List<Object> results = RaceSupport.raceAll(calls);
 
             // then whatever token B holds now is dead, and A is untouched
@@ -165,8 +164,9 @@ class SessionPairRaceIT {
             String victimSession = db.sessionIds(email).get(1);
 
             // when
-            List<Integer> statuses = RaceSupport.raceAll(
-                    List.of(() -> status(revokeOne(caller, victimSession)), () -> status(revokeOthers(caller))));
+            List<Integer> statuses = RaceSupport.raceAll(List.of(
+                    () -> VerifyResetSupport.status(mvc, revokeOne(caller, victimSession)),
+                    () -> VerifyResetSupport.status(mvc, revokeOthers(caller))));
 
             // then the single revoke is 204 (first) or 404 (revoke-all got there first), revoke-all is 204
             assertThat(statuses.get(0)).as("round %d", round).isIn(204, 404);
@@ -191,7 +191,7 @@ class SessionPairRaceIT {
                     () -> mvc.perform(AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true))
                             .andReturn()
                             .getResponse(),
-                    () -> status(revokeOthers(caller))));
+                    () -> VerifyResetSupport.status(mvc, revokeOthers(caller))));
 
             // then
             var login = (MockHttpServletResponse) results.get(0);
@@ -216,13 +216,14 @@ class SessionPairRaceIT {
             String email = AuthSupport.newEmail();
             AuthSupport.register(mvc, email, true);
             for (int i = 0; i < 2; i++) {
-                assertThat(status(AuthSupport.loginRequest(email, WRONG, true))).isEqualTo(401);
+                assertThat(VerifyResetSupport.status(mvc, AuthSupport.loginRequest(email, WRONG, true)))
+                        .isEqualTo(401);
             }
 
             // when a correct and a wrong login race
             List<Integer> statuses = RaceSupport.raceAll(List.of(
-                    () -> status(AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true)),
-                    () -> status(AuthSupport.loginRequest(email, WRONG, true))));
+                    () -> VerifyResetSupport.status(mvc, AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true)),
+                    () -> VerifyResetSupport.status(mvc, AuthSupport.loginRequest(email, WRONG, true))));
 
             // then success then failure leaves 1, failure then success leaves 0; 2 or 3 would be a lost reset
             assertThat(statuses).as("round %d", round).containsExactly(200, 401);
@@ -247,8 +248,8 @@ class SessionPairRaceIT {
                     () -> mvc.perform(get("/api/v1/me/sessions").header(HttpHeaders.AUTHORIZATION, caller.bearer()))
                             .andReturn()
                             .getResponse(),
-                    () -> status(AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true)),
-                    () -> status(revokeOne(caller, otherSession))));
+                    () -> VerifyResetSupport.status(mvc, AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true)),
+                    () -> VerifyResetSupport.status(mvc, revokeOne(caller, otherSession))));
 
             // then the list answered, every listed Session exists and belongs to the caller, exactly one is current
             var list = (MockHttpServletResponse) results.get(0);
@@ -278,8 +279,8 @@ class SessionPairRaceIT {
 
             // when logout of it, revoke-one of it and the cleanup job race
             List<Object> results = RaceSupport.raceAll(List.<Callable<Object>>of(
-                    () -> status(logout(expiring)),
-                    () -> status(revokeOne(caller, expiredSession)),
+                    () -> VerifyResetSupport.status(mvc, logout(expiring)),
+                    () -> VerifyResetSupport.status(mvc, revokeOne(caller, expiredSession)),
                     cleanup::deleteUnusableSessions));
 
             assertThat(results.get(0)).as("round %d", round).isEqualTo(204);
@@ -314,9 +315,9 @@ class SessionPairRaceIT {
 
             // when B logs out, A revokes C, and the cleanup job runs, while A also changes the password
             List<Object> results = RaceSupport.raceAll(List.<Callable<Object>>of(
-                    () -> status(logout(deviceB)),
-                    () -> status(revokeOne(deviceA, ids.get(2))),
-                    () -> status(change(deviceA)),
+                    () -> VerifyResetSupport.status(mvc, logout(deviceB)),
+                    () -> VerifyResetSupport.status(mvc, revokeOne(deviceA, ids.get(2))),
+                    () -> VerifyResetSupport.status(mvc, change(deviceA)),
                     cleanup::deleteUnusableSessions));
 
             // then revoked less than 30 days ago stays: all three rows and their tokens exist, B and C are revoked

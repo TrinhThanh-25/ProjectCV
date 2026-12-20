@@ -17,7 +17,6 @@ import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
-import com.trinhthanh.marketplace.testsupport.VerifyResetDb;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -52,7 +51,7 @@ class VerificationResetCleanupIT {
     private final JdbcTemplate jdbc;
     private final DataSource dataSource;
     private final IdentityDb db;
-    private final VerifyResetDb rows;
+    private final IdentityDb rows;
     private final ExecutorService pool = Executors.newCachedThreadPool();
 
     VerificationResetCleanupIT(
@@ -67,7 +66,7 @@ class VerificationResetCleanupIT {
         this.jdbc = jdbc;
         this.dataSource = dataSource;
         this.db = new IdentityDb(jdbc);
-        this.rows = new VerifyResetDb(jdbc);
+        this.rows = new IdentityDb(jdbc);
     }
 
     private void setCodeExpiry(String email, Instant expiresAt) {

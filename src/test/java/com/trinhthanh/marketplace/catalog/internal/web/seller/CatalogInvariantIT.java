@@ -28,6 +28,7 @@ import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.SeededCategories;
 import com.trinhthanh.marketplace.testsupport.SellerSupport;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -73,16 +74,8 @@ class CatalogInvariantIT {
         this.tx = tx;
     }
 
-    private int status(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
-    }
-
     private Callable<Integer> call(MockHttpServletRequestBuilder request) {
-        return () -> status(request);
-    }
-
-    private int count(String sql, Object... args) {
-        return Objects.requireNonNull(jdbc.queryForObject(sql, Integer.class, args));
+        return () -> VerifyResetSupport.status(mvc, request);
     }
 
     private String productStatus(UUID id) {
@@ -91,7 +84,7 @@ class CatalogInvariantIT {
     }
 
     private int onHand(UUID variant) {
-        return count("select available + reserved from stocks where variant_id = ?", variant);
+        return IdentityDb.count(jdbc, "select available + reserved from stocks where variant_id = ?", variant);
     }
 
     private Setup setup() throws Exception {
@@ -105,10 +98,10 @@ class CatalogInvariantIT {
     @Test
     @DisplayName("STK-16: InventoryApi.setOnHand for an unknown Variant fails and creates no Stock row")
     void setOnHandOfAnUnknownVariant() {
-        int before = count("select count(*) from stocks");
+        int before = IdentityDb.count(jdbc, "select count(*) from stocks");
         assertThatThrownBy(() -> tx.executeWithoutResult(t -> inventory.setOnHand(UUID.randomUUID(), 5)))
                 .isInstanceOf(RuntimeException.class);
-        assertThat(count("select count(*) from stocks")).isEqualTo(before);
+        assertThat(IdentityDb.count(jdbc, "select count(*) from stocks")).isEqualTo(before);
     }
 
     @Test
@@ -116,13 +109,16 @@ class CatalogInvariantIT {
             "STK-04/06/07: On-hand 0 and 1,000,000 are stored; 1,000,001 and the int maximum are refused unchanged")
     void onHandBoundaries() throws Exception {
         Setup s = setup();
-        assertThat(status(setStock(s, s.variant(), 0))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, setStock(s, s.variant(), 0))).isEqualTo(200);
         assertThat(onHand(s.variant())).isZero();
-        assertThat(status(setStock(s, s.variant(), 1_000_000))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, setStock(s, s.variant(), 1_000_000)))
+                .isEqualTo(200);
         assertThat(onHand(s.variant())).isEqualTo(1_000_000);
-        assertThat(status(setStock(s, s.variant(), 1_000_001))).isBetween(400, 499);
-        assertThat(status(setStock(s, s.variant(), Integer.MAX_VALUE))).isBetween(400, 499);
-        assertThat(status(setStock(s, s.variant(), -1))).isBetween(400, 499);
+        assertThat(VerifyResetSupport.status(mvc, setStock(s, s.variant(), 1_000_001)))
+                .isBetween(400, 499);
+        assertThat(VerifyResetSupport.status(mvc, setStock(s, s.variant(), Integer.MAX_VALUE)))
+                .isBetween(400, 499);
+        assertThat(VerifyResetSupport.status(mvc, setStock(s, s.variant(), -1))).isBetween(400, 499);
         assertThat(onHand(s.variant())).isEqualTo(1_000_000);
     }
 
@@ -130,8 +126,8 @@ class CatalogInvariantIT {
     @DisplayName("PUB-18: a Product whose Variants all have zero Available stock still publishes")
     void zeroStockStillPublishes() throws Exception {
         Setup s = setup();
-        assertThat(status(setStock(s, s.variant(), 0))).isEqualTo(200);
-        assertThat(status(action(s, "publish"))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, setStock(s, s.variant(), 0))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, action(s, "publish"))).isEqualTo(200);
         assertThat(productStatus(s.product())).isEqualTo("ACTIVE");
     }
 
@@ -140,11 +136,14 @@ class CatalogInvariantIT {
     void failedPublishDoesNotSetFirstPublishedAt() throws Exception {
         Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
         UUID bare = SellerSupport.createProduct(mvc, seller, "Bare");
-        int code = status(MockMvcRequestBuilders.post("/api/v1/seller/products/" + bare + "/publish")
-                .header(HttpHeaders.AUTHORIZATION, seller.bearer()));
+        int code = VerifyResetSupport.status(
+                mvc,
+                MockMvcRequestBuilders.post("/api/v1/seller/products/" + bare + "/publish")
+                        .header(HttpHeaders.AUTHORIZATION, seller.bearer()));
         assertThat(code).isBetween(400, 499);
         assertThat(productStatus(bare)).isEqualTo("HIDDEN");
-        assertThat(count("select count(*) from products where id = ? and first_published_at is not null", bare))
+        assertThat(IdentityDb.count(
+                        jdbc, "select count(*) from products where id = ? and first_published_at is not null", bare))
                 .isZero();
     }
 
@@ -152,13 +151,13 @@ class CatalogInvariantIT {
     @DisplayName("PUB-07/08: an ACTIVE and a HIDDEN Product can be archived, and ARCHIVED stays")
     void archiveFromActiveAndFromHidden() throws Exception {
         Setup active = setup();
-        assertThat(status(action(active, "publish"))).isEqualTo(200);
-        assertThat(status(action(active, "archive"))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, action(active, "publish"))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, action(active, "archive"))).isEqualTo(200);
         assertThat(productStatus(active.product())).isEqualTo("ARCHIVED");
         Setup hidden = setup();
-        assertThat(status(action(hidden, "archive"))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, action(hidden, "archive"))).isEqualTo(200);
         assertThat(productStatus(hidden.product())).isEqualTo("ARCHIVED");
-        assertThat(status(action(hidden, "publish"))).isBetween(400, 499);
+        assertThat(VerifyResetSupport.status(mvc, action(hidden, "publish"))).isBetween(400, 499);
         assertThat(productStatus(hidden.product())).isEqualTo("ARCHIVED");
     }
 
@@ -166,7 +165,7 @@ class CatalogInvariantIT {
     @DisplayName("PUB-32/33: hide racing hide, and archive racing archive, never answer 5xx and end in the one state")
     void sameTransitionRaces() throws Exception {
         Setup a = setup();
-        assertThat(status(action(a, "publish"))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, action(a, "publish"))).isEqualTo(200);
         assertThat(RaceSupport.raceAll(List.of(call(action(a, "hide")), call(action(a, "hide")))))
                 .allSatisfy(c -> assertThat(c).isLessThan(500));
         assertThat(productStatus(a.product())).isEqualTo("HIDDEN");
@@ -191,10 +190,11 @@ class CatalogInvariantIT {
                 call(optionPut(seller, product, optionId, optionPutBody("Sizes", add("a"), add("b"))))));
         assertThat(r).allSatisfy(c -> assertThat(c).isLessThan(500));
         assertThat(productStatus(product)).isEqualTo("ARCHIVED");
-        int options = count("select count(*) from product_options where product_id = ?", product);
-        assertThat(status(optionRequest(seller, product, CatalogSupport.optionBody("Late", "y"))))
+        int options = IdentityDb.count(jdbc, "select count(*) from product_options where product_id = ?", product);
+        assertThat(VerifyResetSupport.status(
+                        mvc, optionRequest(seller, product, CatalogSupport.optionBody("Late", "y"))))
                 .isBetween(400, 499);
-        assertThat(count("select count(*) from product_options where product_id = ?", product))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from product_options where product_id = ?", product))
                 .isEqualTo(options);
     }
 
@@ -218,7 +218,8 @@ class CatalogInvariantIT {
         };
         List<Integer> r = RaceSupport.raceAll(List.of(call(put.apply("new1")), call(put.apply("new2"))));
         assertThat(r).allSatisfy(c -> assertThat(c).isLessThan(500));
-        assertThat(count("select count(*) from product_option_values where option_id = ?::uuid", optionId))
+        assertThat(IdentityDb.count(
+                        jdbc, "select count(*) from product_option_values where option_id = ?::uuid", optionId))
                 .isLessThanOrEqualTo(20);
     }
 
@@ -226,13 +227,15 @@ class CatalogInvariantIT {
     @DisplayName("PRD-26: concurrent Product creations by one Seller create both Products")
     void concurrentProductCreations() throws Exception {
         Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
-        Callable<Integer> create = () -> status(MockMvcRequestBuilders.post("/api/v1/seller/products")
-                .header(HttpHeaders.AUTHORIZATION, seller.bearer())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
+        Callable<Integer> create = () -> VerifyResetSupport.status(
+                mvc,
+                MockMvcRequestBuilders.post("/api/v1/seller/products")
+                        .header(HttpHeaders.AUTHORIZATION, seller.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
                         {"name":"Áo","categoryId":"%s"}""".formatted(SeededCategories.LEAF)));
         assertThat(RaceSupport.raceAll(List.of(create, create))).containsExactly(201, 201);
-        assertThat(count("select count(*) from products")).isGreaterThanOrEqualTo(2);
+        assertThat(IdentityDb.count(jdbc, "select count(*) from products")).isGreaterThanOrEqualTo(2);
     }
 
     @Test
@@ -240,7 +243,7 @@ class CatalogInvariantIT {
     void productCreateRollsBack() throws Exception {
         Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
         UUID image = images.confirmedJpeg(seller);
-        int before = count("select count(*) from products");
+        int before = IdentityDb.count(jdbc, "select count(*) from products");
         doThrow(new IllegalStateException("injected")).when(products).saveAndFlush(any());
         try {
             int code = mvc.perform(MockMvcRequestBuilders.post("/api/v1/seller/products")
@@ -255,8 +258,8 @@ class CatalogInvariantIT {
         } finally {
             Mockito.reset(products);
         }
-        assertThat(count("select count(*) from products")).isEqualTo(before);
-        assertThat(count("select count(*) from product_images where image_id = ?", image))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from products")).isEqualTo(before);
+        assertThat(IdentityDb.count(jdbc, "select count(*) from product_images where image_id = ?", image))
                 .isZero();
     }
 
@@ -273,7 +276,7 @@ class CatalogInvariantIT {
                 call(variantRequest(
                         seller, product, variantBody(List.of(v.get(1)), "SKU-B" + product, "100", null, 1)))));
         assertThat(r).containsExactly(201, 201);
-        assertThat(count("select count(*) from variants where product_id = ?", product))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from variants where product_id = ?", product))
                 .isEqualTo(2);
     }
 
@@ -281,7 +284,8 @@ class CatalogInvariantIT {
     @DisplayName("VAR-39: a replacement of an unknown Variant is 404 and changes nothing")
     void unknownVariant() throws Exception {
         Setup s = setup();
-        assertThat(status(setStock(s, UUID.randomUUID(), 5))).isEqualTo(404);
+        assertThat(VerifyResetSupport.status(mvc, setStock(s, UUID.randomUUID(), 5)))
+                .isEqualTo(404);
         assertThat(onHand(s.variant())).isEqualTo(3);
     }
 

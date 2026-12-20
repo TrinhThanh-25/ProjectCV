@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (moves the same files)
 
-**Status:** ready-for-agent
+**Status:** done. Remaining thread pools (e.g. `PasswordResetRaceIT`, `ProductPublishRaceIT`) hold a lock before submitting, an order `raceAll` cannot express. No test deleted.
 
 Spec: [Architecture review refactor](../spec.md)
 

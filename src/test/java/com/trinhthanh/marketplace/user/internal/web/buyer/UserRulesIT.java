@@ -13,6 +13,7 @@ import com.trinhthanh.marketplace.testsupport.ConfirmedImages;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -45,12 +46,8 @@ class UserRulesIT {
         this.images = new ConfirmedImages(mvc);
     }
 
-    private int status(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
-    }
-
     private Callable<Integer> call(MockHttpServletRequestBuilder request) {
-        return () -> status(request);
+        return () -> VerifyResetSupport.status(mvc, request);
     }
 
     private static MockHttpServletRequestBuilder auth(MockHttpServletRequestBuilder r, Tokens t) {
@@ -79,7 +76,7 @@ class UserRulesIT {
                 "{\"displayName\":null}",
                 "{\"displayName\":\"   \"}",
                 "{\"displayName\":\"" + "x".repeat(500) + "\"}")) {
-            assertThat(status(rename(t, json))).as(json).isEqualTo(400);
+            assertThat(VerifyResetSupport.status(mvc, rename(t, json))).as(json).isEqualTo(400);
         }
         assertThat(jdbc.queryForObject("select display_name from users where email = ?", String.class, email))
                 .isEqualTo(before);
@@ -107,7 +104,8 @@ class UserRulesIT {
     @DisplayName("AVT-04/16: removing an absent Avatar, and two concurrent removals, answer 204")
     void removeAbsentAvatar() throws Exception {
         Tokens t = AuthSupport.register(mvc, AuthSupport.newEmail(), true);
-        assertThat(status(auth(delete("/api/v1/me/profile/avatar"), t))).isEqualTo(204);
+        assertThat(VerifyResetSupport.status(mvc, auth(delete("/api/v1/me/profile/avatar"), t)))
+                .isEqualTo(204);
         assertThat(RaceSupport.raceAll(List.of(
                         call(auth(delete("/api/v1/me/profile/avatar"), t)),
                         call(auth(delete("/api/v1/me/profile/avatar"), t)))))
@@ -121,11 +119,11 @@ class UserRulesIT {
         String email = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
         UUID image = images.confirmedJpeg(t);
-        assertThat(status(avatar(t, image.toString()))).isEqualTo(200);
-        assertThat(status(avatar(t, image.toString()))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, avatar(t, image.toString()))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, avatar(t, image.toString()))).isEqualTo(200);
         assertThat(jdbc.queryForObject("select avatar_image_id from users where email = ?", UUID.class, email))
                 .isEqualTo(image);
-        assertThat(status(avatar(t, "not-a-uuid"))).isEqualTo(400);
+        assertThat(VerifyResetSupport.status(mvc, avatar(t, "not-a-uuid"))).isEqualTo(400);
     }
 
     private static String addressBody(String name, String line) {

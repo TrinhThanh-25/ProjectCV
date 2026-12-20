@@ -26,8 +26,8 @@ import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.SeededCategories;
 import com.trinhthanh.marketplace.testsupport.SellerSupport;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import org.junit.jupiter.api.DisplayName;
@@ -58,20 +58,8 @@ class CatalogRulesIT {
         this.images = new ConfirmedImages(mvc);
     }
 
-    private int status(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
-    }
-
     private Callable<Integer> call(MockHttpServletRequestBuilder request) {
-        return () -> status(request);
-    }
-
-    private String text(String sql, Object... args) {
-        return Objects.requireNonNull(jdbc.queryForObject(sql, String.class, args));
-    }
-
-    private int count(String sql, Object... args) {
-        return Objects.requireNonNull(jdbc.queryForObject(sql, Integer.class, args));
+        return () -> VerifyResetSupport.status(mvc, request);
     }
 
     private String code(MockHttpServletRequestBuilder request) throws Exception {
@@ -90,7 +78,8 @@ class CatalogRulesIT {
     @DisplayName("PRD-05: a new Product belongs to the caller's Shop")
     void productBelongsToTheCallersShop() throws Exception {
         Setup s = CatalogFixtures.hiddenProduct(mvc, db, images);
-        assertThat(count(
+        assertThat(IdentityDb.count(
+                        jdbc,
                         "select count(*) from products p join shops sh on sh.id = p.shop_id where p.id = ?",
                         s.product()))
                 .isEqualTo(1);
@@ -109,7 +98,7 @@ class CatalogRulesIT {
             "PRD-28/29/31/33: a replacement racing an Option create, a Variant create, a hide and a Stock update never answers 5xx")
     void replacementRacingOtherWrites() throws Exception {
         Setup s = CatalogFixtures.hiddenProduct(mvc, db, images);
-        assertThat(status(action(s, "publish"))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, action(s, "publish"))).isEqualTo(200);
         UUID extra = s.product();
         List<Integer> r = RaceSupport.raceAll(List.of(
                 call(putProduct(s, "Renamed")),
@@ -120,10 +109,11 @@ class CatalogRulesIT {
                         s.seller(), s.product(), s.variant(), variantPutBody("SKU-S-" + extra, "100", null, 9)))));
         assertThat(r).allSatisfy(c -> assertThat(c).isLessThan(500));
         assertThat(
-                        count(
+                        IdentityDb.count(
+                                jdbc,
                                 "select count(*) from variants v where not exists (select 1 from stocks s where s.variant_id = v.id)"))
                 .isZero();
-        assertThat(text("select status from products where id = ?", s.product()))
+        assertThat(IdentityDb.text(jdbc, "select status from products where id = ?", s.product()))
                 .isIn("ACTIVE", "HIDDEN");
     }
 
@@ -132,11 +122,12 @@ class CatalogRulesIT {
     void optionNamesTrimmed() throws Exception {
         Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
         UUID product = SellerSupport.createProduct(mvc, seller, "Bare");
-        assertThat(status(optionRequest(seller, product, optionBody("  Size  ", " a "))))
+        assertThat(VerifyResetSupport.status(mvc, optionRequest(seller, product, optionBody("  Size  ", " a "))))
                 .isEqualTo(201);
-        assertThat(text("select name from product_options where product_id = ?", product))
+        assertThat(IdentityDb.text(jdbc, "select name from product_options where product_id = ?", product))
                 .isEqualTo("Size");
-        assertThat(text(
+        assertThat(IdentityDb.text(
+                        jdbc,
                         "select v.value from product_option_values v join product_options o on o.id = v.option_id where o.product_id = ?",
                         product))
                 .isEqualTo("a");
@@ -149,9 +140,10 @@ class CatalogRulesIT {
         UUID p1 = SellerSupport.createProduct(mvc, seller, "One");
         UUID p2 = SellerSupport.createProduct(mvc, seller, "Two");
         String optionId = JsonPath.read(CatalogSupport.createOption(mvc, seller, p1, "Size", "a"), "$.id");
-        assertThat(status(optionPut(seller, p2, optionId, optionPutBody("Hijack", CatalogSupport.add("a")))))
+        assertThat(VerifyResetSupport.status(
+                        mvc, optionPut(seller, p2, optionId, optionPutBody("Hijack", CatalogSupport.add("a")))))
                 .isBetween(400, 499);
-        assertThat(text("select name from product_options where product_id = ?", p1))
+        assertThat(IdentityDb.text(jdbc, "select name from product_options where product_id = ?", p1))
                 .isEqualTo("Size");
     }
 
@@ -171,21 +163,29 @@ class CatalogRulesIT {
         twoOptions(seller, product, v);
         UUID a = v.get(0);
         UUID x = v.get(2);
-        assertThat(status(variantRequest(
-                        seller,
-                        product,
-                        variantBody(List.of(a, UUID.randomUUID()), "SKU-1-" + product, "100", null, 1))))
+        assertThat(VerifyResetSupport.status(
+                        mvc,
+                        variantRequest(
+                                seller,
+                                product,
+                                variantBody(List.of(a, UUID.randomUUID()), "SKU-1-" + product, "100", null, 1))))
                 .isEqualTo(422);
-        assertThat(status(variantRequest(
-                        seller, product, variantBody(List.of(a, a), "SKU-2-" + product, "100", null, 1))))
+        assertThat(VerifyResetSupport.status(
+                        mvc,
+                        variantRequest(
+                                seller, product, variantBody(List.of(a, a), "SKU-2-" + product, "100", null, 1))))
                 .isEqualTo(422);
-        assertThat(status(variantRequest(
-                        seller, product, variantBody(List.of(a, x), "SKU-3-" + product, "100", null, 1))))
+        assertThat(VerifyResetSupport.status(
+                        mvc,
+                        variantRequest(
+                                seller, product, variantBody(List.of(a, x), "SKU-3-" + product, "100", null, 1))))
                 .isEqualTo(201);
-        assertThat(status(variantRequest(
-                        seller, product, variantBody(List.of(x, a), "SKU-4-" + product, "100", null, 1))))
+        assertThat(VerifyResetSupport.status(
+                        mvc,
+                        variantRequest(
+                                seller, product, variantBody(List.of(x, a), "SKU-4-" + product, "100", null, 1))))
                 .isEqualTo(409);
-        assertThat(count("select count(*) from variants where product_id = ?", product))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from variants where product_id = ?", product))
                 .isEqualTo(1);
     }
 
@@ -195,17 +195,19 @@ class CatalogRulesIT {
         Setup s = CatalogFixtures.hiddenProduct(mvc, db, images);
         UUID p2 = SellerSupport.createProduct(mvc, s.seller(), "Second");
         String sku = "SKU-TRIM-" + p2;
-        assertThat(status(variantRequest(s.seller(), p2, variantBody(List.of(), "  " + sku + "  ", "100", null, 1))))
+        assertThat(VerifyResetSupport.status(
+                        mvc, variantRequest(s.seller(), p2, variantBody(List.of(), "  " + sku + "  ", "100", null, 1))))
                 .isEqualTo(201);
-        assertThat(text("select sku from variants where product_id = ?", p2)).isEqualTo(sku);
+        assertThat(IdentityDb.text(jdbc, "select sku from variants where product_id = ?", p2))
+                .isEqualTo(sku);
     }
 
     @Test
     @DisplayName("VAR-18: a SKU stays taken after its Product is archived")
     void skuStaysTakenAfterArchive() throws Exception {
         Setup s = CatalogFixtures.hiddenProduct(mvc, db, images);
-        String sku = text("select sku from variants where id = ?", s.variant());
-        assertThat(status(action(s, "archive"))).isEqualTo(200);
+        String sku = IdentityDb.text(jdbc, "select sku from variants where id = ?", s.variant());
+        assertThat(VerifyResetSupport.status(mvc, action(s, "archive"))).isEqualTo(200);
         UUID p2 = SellerSupport.createProduct(mvc, s.seller(), "Second");
         assertThat(code(variantRequest(s.seller(), p2, variantBody(List.of(), sku, "100", null, 1))))
                 .isEqualTo("CATALOG_SKU_TAKEN");
@@ -217,9 +219,11 @@ class CatalogRulesIT {
         Setup s = CatalogFixtures.hiddenProduct(mvc, db, images);
         UUID other = images.confirmedJpeg(s.seller());
         UUID p2 = SellerSupport.createProduct(mvc, s.seller(), "Second");
-        assertThat(status(variantRequest(s.seller(), p2, variantBody(List.of(), "SKU-IMG-" + p2, "100", other, 1))))
+        assertThat(VerifyResetSupport.status(
+                        mvc, variantRequest(s.seller(), p2, variantBody(List.of(), "SKU-IMG-" + p2, "100", other, 1))))
                 .isEqualTo(201);
-        assertThat(count("select count(*) from product_images where product_id = ? and image_id = ?", p2, other))
+        assertThat(IdentityDb.count(
+                        jdbc, "select count(*) from product_images where product_id = ? and image_id = ?", p2, other))
                 .isZero();
     }
 

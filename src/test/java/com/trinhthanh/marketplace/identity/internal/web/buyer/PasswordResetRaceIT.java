@@ -19,7 +19,6 @@ import com.trinhthanh.marketplace.testsupport.MethodGate;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
-import com.trinhthanh.marketplace.testsupport.VerifyResetDb;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
@@ -55,7 +54,7 @@ class PasswordResetRaceIT {
     private final RecordingMailSender mail;
     private final JdbcTemplate jdbc;
     private final IdentityDb db;
-    private final VerifyResetDb rows;
+    private final IdentityDb rows;
 
     /** Spies on collaborators that only wait or fail (a repository proxy cannot run its real method). */
     @Autowired
@@ -72,7 +71,7 @@ class PasswordResetRaceIT {
         this.mail = mail;
         this.jdbc = jdbc;
         this.db = new IdentityDb(jdbc);
-        this.rows = new VerifyResetDb(jdbc);
+        this.rows = new IdentityDb(jdbc);
     }
 
     @AfterEach

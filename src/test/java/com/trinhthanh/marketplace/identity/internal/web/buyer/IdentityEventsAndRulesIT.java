@@ -22,7 +22,6 @@ import com.trinhthanh.marketplace.testsupport.TestGoogleIdToken;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
 import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.Callable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -57,19 +56,11 @@ class IdentityEventsAndRulesIT {
         this.mail = mail;
     }
 
-    private int status(MockHttpServletRequestBuilder request) throws Exception {
-        return VerifyResetSupport.status(mvc, request);
-    }
-
     private static MockHttpServletRequestBuilder google(String idToken) {
         return AuthSupport.client(post("/api/v1/auth/google"), true)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"idToken":"%s"}""".formatted(idToken));
-    }
-
-    private int count(String sql, Object... args) {
-        return Objects.requireNonNull(jdbc.queryForObject(sql, Integer.class, args));
     }
 
     @Test
@@ -80,15 +71,18 @@ class IdentityEventsAndRulesIT {
         String target = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
         String userId = db.userId(email);
-        assertThat(status(put("/api/v1/me/profile")
-                        .header(HttpHeaders.AUTHORIZATION, t.bearer())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        assertThat(VerifyResetSupport.status(
+                        mvc,
+                        put("/api/v1/me/profile")
+                                .header(HttpHeaders.AUTHORIZATION, t.bearer())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
                                 {"displayName":"Event Name"}""")))
                 .isEqualTo(200);
-        assertThat(status(start(t, target, AuthSupport.PASSWORD))).isEqualTo(202);
+        assertThat(VerifyResetSupport.status(mvc, start(t, target, AuthSupport.PASSWORD)))
+                .isEqualTo(202);
         String code = mail.awaitTo(target).verificationCode();
-        assertThat(status(prove(t, code))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, prove(t, code))).isEqualTo(200);
 
         List<UserRegisteredEvent> registered = events.stream(UserRegisteredEvent.class)
                 .filter(e -> e.email().equals(email))
@@ -130,20 +124,27 @@ class IdentityEventsAndRulesIT {
             "GSI-07/11/12/17: a token with no subject, a missing, blank or oversized idToken, or an unknown key is refused and creates nothing")
     void rejectedTokensCreateNothing() throws Exception {
         String email = AuthSupport.newEmail();
-        assertThat(status(google(
-                        TestGoogleIdToken.token().subject("").email(email).build())))
+        assertThat(VerifyResetSupport.status(
+                        mvc,
+                        google(TestGoogleIdToken.token()
+                                .subject("")
+                                .email(email)
+                                .build())))
                 .isIn(400, 401);
-        assertThat(status(google(TestGoogleIdToken.token()
-                        .signedByOtherKey()
-                        .email(email)
-                        .build())))
+        assertThat(VerifyResetSupport.status(
+                        mvc,
+                        google(TestGoogleIdToken.token()
+                                .signedByOtherKey()
+                                .email(email)
+                                .build())))
                 .isEqualTo(401);
         for (String bad : List.of("", "   ", "not.a.jwt", "x".repeat(20_000))) {
-            assertThat(status(google(bad)))
+            assertThat(VerifyResetSupport.status(mvc, google(bad)))
                     .as("idToken of length %d", bad.length())
                     .isIn(400, 401);
         }
-        assertThat(count("select count(*) from users where email = ?", email)).isZero();
+        assertThat(IdentityDb.count(jdbc, "select count(*) from users where email = ?", email))
+                .isZero();
     }
 
     @Test
@@ -153,10 +154,11 @@ class IdentityEventsAndRulesIT {
         AuthSupport.register(mvc, email, true);
         String sub = "sub-" + java.util.UUID.randomUUID();
         String token = TestGoogleIdToken.token().subject(sub).email(email).build();
-        assertThat(status(google(token))).isEqualTo(200);
-        assertThat(status(google(token))).isEqualTo(200);
-        assertThat(count("select count(*) from users where email = ?", email)).isEqualTo(1);
-        assertThat(count("select count(*) from google_accounts where google_sub = ?", sub))
+        assertThat(VerifyResetSupport.status(mvc, google(token))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, google(token))).isEqualTo(200);
+        assertThat(IdentityDb.count(jdbc, "select count(*) from users where email = ?", email))
+                .isEqualTo(1);
+        assertThat(IdentityDb.count(jdbc, "select count(*) from google_accounts where google_sub = ?", sub))
                 .isEqualTo(1);
     }
 
@@ -166,7 +168,8 @@ class IdentityEventsAndRulesIT {
         String email = AuthSupport.newEmail();
         Tokens buyer = AuthSupport.register(mvc, email, true);
         db.markEmailVerified(email);
-        assertThat(status(SellerSupport.registrationRequest(buyer, true))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, SellerSupport.registrationRequest(buyer, true)))
+                .isEqualTo(200);
         assertThat(db.roles(email)).containsExactlyInAnyOrder("BUYER", "SELLER");
         assertThat(SignedJWT.parse(buyer.accessToken()).getJWTClaimsSet().getStringListClaim("roles"))
                 .containsExactly("BUYER");
@@ -179,16 +182,19 @@ class IdentityEventsAndRulesIT {
         String target = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
         db.markEmailVerified(email);
-        assertThat(status(start(t, target, AuthSupport.PASSWORD))).isEqualTo(202);
+        assertThat(VerifyResetSupport.status(mvc, start(t, target, AuthSupport.PASSWORD)))
+                .isEqualTo(202);
         String code = mail.awaitTo(target).verificationCode();
         String userId = db.userId(email);
         List<Integer> r = RaceSupport.raceAll(List.<Callable<Integer>>of(
-                () -> status(SellerSupport.registrationRequest(t, true)), () -> status(prove(t, code))));
+                () -> VerifyResetSupport.status(mvc, SellerSupport.registrationRequest(t, true)),
+                () -> VerifyResetSupport.status(mvc, prove(t, code))));
         assertThat(r.get(0)).isEqualTo(200);
         assertThat(r.get(1)).isEqualTo(200);
         assertThat(jdbc.queryForObject("select email from users where id = ?::uuid", String.class, userId))
                 .isEqualTo(target);
-        assertThat(count("select count(*) from user_roles where user_id = ?::uuid and role = 'SELLER'", userId))
+        assertThat(IdentityDb.count(
+                        jdbc, "select count(*) from user_roles where user_id = ?::uuid and role = 'SELLER'", userId))
                 .isEqualTo(1);
     }
 }

@@ -14,7 +14,6 @@ import com.trinhthanh.marketplace.testsupport.MethodGate;
 import com.trinhthanh.marketplace.testsupport.PasswordCheckGate;
 import com.trinhthanh.marketplace.testsupport.PasswordCheckGate.Pause;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
-import com.trinhthanh.marketplace.testsupport.VerifyResetDb;
 import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -56,7 +55,7 @@ class LoginCredentialRaceIT {
 
     private final MockMvc mvc;
     private final IdentityDb db;
-    private final VerifyResetDb rows;
+    private final IdentityDb rows;
     private final RecordingMailSender mail;
 
     @Autowired
@@ -71,7 +70,7 @@ class LoginCredentialRaceIT {
     LoginCredentialRaceIT(MockMvc mvc, JdbcTemplate jdbc, RecordingMailSender mail) {
         this.mvc = mvc;
         this.db = new IdentityDb(jdbc);
-        this.rows = new VerifyResetDb(jdbc);
+        this.rows = new IdentityDb(jdbc);
         this.mail = mail;
     }
 
@@ -90,12 +89,8 @@ class LoginCredentialRaceIT {
         return pool.submit(call);
     }
 
-    private int status(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
-    }
-
     private int login(String email, String password) throws Exception {
-        return status(AuthSupport.loginRequest(email, password, true));
+        return VerifyResetSupport.status(mvc, AuthSupport.loginRequest(email, password, true));
     }
 
     private static MockHttpServletRequestBuilder change(Tokens caller, String current, String next) {
@@ -122,7 +117,8 @@ class LoginCredentialRaceIT {
         parked.awaitParked();
 
         // when the password change commits, then the login resumes
-        assertThat(status(change(first, AuthSupport.PASSWORD, NEW_A))).isEqualTo(204);
+        assertThat(VerifyResetSupport.status(mvc, change(first, AuthSupport.PASSWORD, NEW_A)))
+                .isEqualTo(204);
         parked.release();
 
         // then the stale login is refused and no Session was created for it
@@ -141,11 +137,14 @@ class LoginCredentialRaceIT {
         Tokens second = AuthSupport.loginMobile(mvc, email, AuthSupport.PASSWORD);
 
         // when
-        assertThat(status(change(first, AuthSupport.PASSWORD, NEW_A))).isEqualTo(204);
+        assertThat(VerifyResetSupport.status(mvc, change(first, AuthSupport.PASSWORD, NEW_A)))
+                .isEqualTo(204);
 
         // then the other device cannot refresh and the changing one can
-        assertThat(status(AuthSupport.mobileRefresh(second.refreshToken()))).isEqualTo(401);
-        assertThat(status(AuthSupport.mobileRefresh(first.refreshToken()))).isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(second.refreshToken())))
+                .isEqualTo(401);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(first.refreshToken())))
+                .isEqualTo(200);
     }
 
     @Test
@@ -168,8 +167,8 @@ class LoginCredentialRaceIT {
                 .matches(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
 
         // when both run
-        Future<Integer> a = async(() -> status(change(deviceA, AuthSupport.PASSWORD, NEW_A)));
-        Future<Integer> b = async(() -> status(change(deviceB, AuthSupport.PASSWORD, NEW_B)));
+        Future<Integer> a = async(() -> VerifyResetSupport.status(mvc, change(deviceA, AuthSupport.PASSWORD, NEW_A)));
+        Future<Integer> b = async(() -> VerifyResetSupport.status(mvc, change(deviceB, AuthSupport.PASSWORD, NEW_B)));
         int statusA = await(a);
         int statusB = await(b);
 
@@ -181,8 +180,10 @@ class LoginCredentialRaceIT {
         assertThat(login(email, loserPassword)).isEqualTo(401);
         // and the winner's Session was kept while the other devices were revoked once
         Tokens winner = statusA == 204 ? deviceA : deviceB;
-        assertThat(status(AuthSupport.mobileRefresh(winner.refreshToken()))).isEqualTo(200);
-        assertThat(status(AuthSupport.mobileRefresh(bystander.refreshToken()))).isEqualTo(401);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(winner.refreshToken())))
+                .isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(bystander.refreshToken())))
+                .isEqualTo(401);
     }
 
     @Test
@@ -217,7 +218,8 @@ class LoginCredentialRaceIT {
         String email = AuthSupport.newEmail();
         Tokens caller = AuthSupport.register(mvc, email, true);
         Pause parked = gate.arm(AuthSupport.PASSWORD);
-        Future<Integer> changeInFlight = async(() -> status(change(caller, AuthSupport.PASSWORD, NEW_A)));
+        Future<Integer> changeInFlight =
+                async(() -> VerifyResetSupport.status(mvc, change(caller, AuthSupport.PASSWORD, NEW_A)));
         parked.awaitParked();
 
         // when five failures lock the account, then the change resumes
@@ -246,7 +248,8 @@ class LoginCredentialRaceIT {
         parked.awaitParked();
 
         // when the password change commits (it resets the count to 0), then the stale failure resumes
-        assertThat(status(change(caller, AuthSupport.PASSWORD, NEW_A))).isEqualTo(204);
+        assertThat(VerifyResetSupport.status(mvc, change(caller, AuthSupport.PASSWORD, NEW_A)))
+                .isEqualTo(204);
         assertThat(db.failedLogins(email)).isZero();
         parked.release();
 
@@ -267,11 +270,12 @@ class LoginCredentialRaceIT {
         Tokens deviceA = AuthSupport.register(mvc, email, true);
         Tokens deviceB = AuthSupport.loginMobile(mvc, email, AuthSupport.PASSWORD);
         Pause parked = gate.arm(WRONG);
-        Future<Integer> staleChange = async(() -> status(change(deviceB, WRONG, NEW_B)));
+        Future<Integer> staleChange = async(() -> VerifyResetSupport.status(mvc, change(deviceB, WRONG, NEW_B)));
         parked.awaitParked();
 
         // when the other device changes the password, then the stale request resumes
-        assertThat(status(change(deviceA, AuthSupport.PASSWORD, NEW_A))).isEqualTo(204);
+        assertThat(VerifyResetSupport.status(mvc, change(deviceA, AuthSupport.PASSWORD, NEW_A)))
+                .isEqualTo(204);
         parked.release();
 
         // then it is refused as an incorrect current password and the failure is counted
@@ -286,7 +290,8 @@ class LoginCredentialRaceIT {
 
     /** Asks for a Reset link and returns its token from the email. */
     private String resetToken(String email) throws Exception {
-        assertThat(status(AuthSupport.resetRequest(email))).isEqualTo(202);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.resetRequest(email)))
+                .isEqualTo(202);
         return VerifyResetSupport.nthToken(mail, email, 1);
     }
 
@@ -302,7 +307,8 @@ class LoginCredentialRaceIT {
         parked.awaitParked();
 
         // when the reset commits (it revokes every Session), then the login resumes
-        assertThat(status(AuthSupport.resetSubmit(token, NEW_A))).isEqualTo(204);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.resetSubmit(token, NEW_A)))
+                .isEqualTo(204);
         parked.release();
 
         // then the stale login is refused, no Session is active, and the new password signs in (XFC-03)
@@ -321,11 +327,14 @@ class LoginCredentialRaceIT {
         String token = resetToken(email);
 
         // when
-        assertThat(status(AuthSupport.resetSubmit(token, NEW_A))).isEqualTo(204);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.resetSubmit(token, NEW_A)))
+                .isEqualTo(204);
 
         // then neither device can refresh, and a new login works
-        assertThat(status(AuthSupport.mobileRefresh(first.refreshToken()))).isEqualTo(401);
-        assertThat(status(AuthSupport.mobileRefresh(second.refreshToken()))).isEqualTo(401);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(first.refreshToken())))
+                .isEqualTo(401);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.mobileRefresh(second.refreshToken())))
+                .isEqualTo(401);
         assertThat(rows.activeSessions(email)).isZero();
         assertThat(login(email, NEW_A)).isEqualTo(200);
     }
@@ -345,7 +354,8 @@ class LoginCredentialRaceIT {
         parked.awaitParked();
 
         // when the reset commits (count 0), then the stale failure resumes
-        assertThat(status(AuthSupport.resetSubmit(token, NEW_A))).isEqualTo(204);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.resetSubmit(token, NEW_A)))
+                .isEqualTo(204);
         assertThat(db.failedLogins(email)).isZero();
         parked.release();
 
@@ -384,7 +394,8 @@ class LoginCredentialRaceIT {
         assertThat(allChecked.await(20, TimeUnit.SECONDS)).isTrue();
 
         // when the reset commits, then all five resume
-        assertThat(status(AuthSupport.resetSubmit(token, NEW_A))).isEqualTo(204);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.resetSubmit(token, NEW_A)))
+                .isEqualTo(204);
         go.countDown();
         for (Future<Integer> f : stale) {
             assertThat(await(f)).isEqualTo(401);
@@ -409,7 +420,8 @@ class LoginCredentialRaceIT {
         assertThat(db.failedLogins(email)).isEqualTo(3);
 
         // when
-        assertThat(status(AuthSupport.resetSubmit(resetToken(email), NEW_A))).isEqualTo(204);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.resetSubmit(resetToken(email), NEW_A)))
+                .isEqualTo(204);
 
         // then
         assertThat(db.failedLogins(email)).isZero();
@@ -424,11 +436,13 @@ class LoginCredentialRaceIT {
         Tokens caller = AuthSupport.register(mvc, email, true);
         String token = resetToken(email);
         Pause parked = gate.arm(AuthSupport.PASSWORD);
-        Future<Integer> staleChange = async(() -> status(change(caller, AuthSupport.PASSWORD, NEW_B)));
+        Future<Integer> staleChange =
+                async(() -> VerifyResetSupport.status(mvc, change(caller, AuthSupport.PASSWORD, NEW_B)));
         parked.awaitParked();
 
         // when the reset commits, then the change resumes
-        assertThat(status(AuthSupport.resetSubmit(token, NEW_A))).isEqualTo(204);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.resetSubmit(token, NEW_A)))
+                .isEqualTo(204);
         parked.release();
 
         // then the change must not overwrite the reset password
@@ -446,11 +460,12 @@ class LoginCredentialRaceIT {
         Tokens caller = AuthSupport.register(mvc, email, true);
         String token = resetToken(email);
         Pause parked = gate.arm(WRONG);
-        Future<Integer> staleChange = async(() -> status(change(caller, WRONG, NEW_B)));
+        Future<Integer> staleChange = async(() -> VerifyResetSupport.status(mvc, change(caller, WRONG, NEW_B)));
         parked.awaitParked();
 
         // when the reset commits, then the change resumes
-        assertThat(status(AuthSupport.resetSubmit(token, NEW_A))).isEqualTo(204);
+        assertThat(VerifyResetSupport.status(mvc, AuthSupport.resetSubmit(token, NEW_A)))
+                .isEqualTo(204);
         parked.release();
 
         // then it is refused and the failure is counted
@@ -471,7 +486,7 @@ class LoginCredentialRaceIT {
         String token = resetToken(email);
         MethodGate written = MethodGate.pauseBefore(call -> true);
         doAnswer(written.answer()).when(sessions).revokeAll(any());
-        Future<Integer> reset = async(() -> status(AuthSupport.resetSubmit(token, NEW_A)));
+        Future<Integer> reset = async(() -> VerifyResetSupport.status(mvc, AuthSupport.resetSubmit(token, NEW_A)));
         written.awaitParked();
 
         // when a login with the old password (still the committed one) runs, then the reset commits

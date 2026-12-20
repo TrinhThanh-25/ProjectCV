@@ -19,7 +19,6 @@ import com.trinhthanh.marketplace.testsupport.MethodGate;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
-import com.trinhthanh.marketplace.testsupport.VerifyResetDb;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -52,7 +51,7 @@ class PasswordResetSessionRaceIT {
     private final RecordingMailSender mail;
     private final JdbcTemplate jdbc;
     private final IdentityDb db;
-    private final VerifyResetDb rows;
+    private final IdentityDb rows;
     private final SessionCleanupService cleanup;
     private final DataSource dataSource;
 
@@ -69,7 +68,7 @@ class PasswordResetSessionRaceIT {
         this.mail = mail;
         this.jdbc = jdbc;
         this.db = new IdentityDb(jdbc);
-        this.rows = new VerifyResetDb(jdbc);
+        this.rows = new IdentityDb(jdbc);
         this.cleanup = cleanup;
     }
 

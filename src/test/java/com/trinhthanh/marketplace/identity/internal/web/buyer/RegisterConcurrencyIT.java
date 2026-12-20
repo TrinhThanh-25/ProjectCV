@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.trinhthanh.marketplace.identity.event.UserRegisteredEvent;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
+import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import java.time.Duration;
@@ -39,11 +40,6 @@ class RegisterConcurrencyIT {
         this.jdbc = jdbc;
     }
 
-    private int count(String sql, Object... args) {
-        Integer n = jdbc.queryForObject(sql, Integer.class, args);
-        return n == null ? 0 : n;
-    }
-
     private int register(String email, String password, String name) throws Exception {
         return mvc.perform(post("/api/v1/auth/register")
                         .header("X-Client-Type", "mobile")
@@ -58,7 +54,7 @@ class RegisterConcurrencyIT {
     private void awaitDelivered() {
         Awaitility.await()
                 .atMost(Duration.ofSeconds(15))
-                .until(() -> count("select count(*) from event_publication") == 0);
+                .until(() -> IdentityDb.count(jdbc, "select count(*) from event_publication") == 0);
     }
 
     @Test
@@ -81,14 +77,20 @@ class RegisterConcurrencyIT {
         // then one 201, the rest 409, one User, one BUYER role, one Session, one initial token, one event
         assertThat(statuses.stream().filter(s -> s == 201).count()).isEqualTo(1);
         assertThat(statuses.stream().filter(s -> s == 409).count()).isEqualTo(5);
-        assertThat(count("select count(*) from users where email = ?", email)).isEqualTo(1);
-        assertThat(count(
+        assertThat(IdentityDb.count(jdbc, "select count(*) from users where email = ?", email))
+                .isEqualTo(1);
+        assertThat(IdentityDb.count(
+                        jdbc,
                         "select count(*) from user_roles r join users u on u.id = r.user_id where u.email = ? and r.role = 'BUYER'",
                         email))
                 .isEqualTo(1);
-        assertThat(count("select count(*) from sessions s join users u on u.id = s.user_id where u.email = ?", email))
+        assertThat(IdentityDb.count(
+                        jdbc,
+                        "select count(*) from sessions s join users u on u.id = s.user_id where u.email = ?",
+                        email))
                 .isEqualTo(1);
-        assertThat(count(
+        assertThat(IdentityDb.count(
+                        jdbc,
                         "select count(*) from refresh_tokens t join sessions s on s.id = t.session_id join users u on u.id = s.user_id where u.email = ?",
                         email))
                 .isEqualTo(1);
@@ -97,7 +99,7 @@ class RegisterConcurrencyIT {
                         .count())
                 .isEqualTo(1);
         awaitDelivered();
-        assertThat(count("select count(*) from recipients where email = ?", email))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from recipients where email = ?", email))
                 .isEqualTo(1);
     }
 
@@ -128,7 +130,8 @@ class RegisterConcurrencyIT {
             assertThat(matching).hasSize(1);
             assertThat(matching.get(0).displayName()).isEqualTo("Person " + i);
             assertThat(matching.get(0).toString()).doesNotContain(AuthSupport.PASSWORD);
-            assertThat(count(
+            assertThat(IdentityDb.count(
+                            jdbc,
                             "select count(*) from sessions s join users u on u.id = s.user_id where u.email = ?",
                             email))
                     .isEqualTo(1);
@@ -154,6 +157,7 @@ class RegisterConcurrencyIT {
 
         // then
         assertThat(events.stream(UserRegisteredEvent.class).count()).isEqualTo(before);
-        assertThat(count("select count(*) from users where email = ?", email)).isEqualTo(1);
+        assertThat(IdentityDb.count(jdbc, "select count(*) from users where email = ?", email))
+                .isEqualTo(1);
     }
 }

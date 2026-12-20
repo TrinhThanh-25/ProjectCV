@@ -86,10 +86,6 @@ class CatalogConcurrencyRaceIT {
                 : response.getStatus() + " " + JsonPath.read(response.getContentAsString(), "$.code");
     }
 
-    private int count(String sql, Object... args) {
-        return Objects.requireNonNull(jdbc.queryForObject(sql, Integer.class, args));
-    }
-
     private List<String> strings(String sql, Object... args) {
         return jdbc.queryForList(sql, String.class, args).stream()
                 .map(Objects::requireNonNull)
@@ -115,12 +111,14 @@ class CatalogConcurrencyRaceIT {
 
     private void assertNoOrphans() {
         assertThat(
-                        count(
+                        IdentityDb.count(
+                                jdbc,
                                 "select count(*) from variants v where not exists (select 1 from stocks s where s.variant_id = v.id)"))
                 .as("Variants without Stock")
                 .isZero();
         assertThat(
-                        count(
+                        IdentityDb.count(
+                                jdbc,
                                 "select count(*) from stocks s where not exists (select 1 from variants v where v.id = s.variant_id)"))
                 .as("Stock without a Variant")
                 .isZero();
@@ -128,9 +126,9 @@ class CatalogConcurrencyRaceIT {
 
     private void assertActiveImpliesComplete(UUID product) {
         if ("ACTIVE".equals(productStatus(product))) {
-            assertThat(count("select count(*) from variants where product_id = ?", product))
+            assertThat(IdentityDb.count(jdbc, "select count(*) from variants where product_id = ?", product))
                     .isPositive();
-            assertThat(count("select count(*) from product_images where product_id = ?", product))
+            assertThat(IdentityDb.count(jdbc, "select count(*) from product_images where product_id = ?", product))
                     .isPositive();
         }
     }
@@ -146,7 +144,7 @@ class CatalogConcurrencyRaceIT {
                 .containsExactly("200", "200");
         assertThat(jdbc.queryForObject("select name from products where id = ?", String.class, s.product()))
                 .isIn("Name A", "Name B");
-        assertThat(count("select count(*) from product_images where product_id = ?", s.product()))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from product_images where product_id = ?", s.product()))
                 .isEqualTo(1);
     }
 
@@ -249,7 +247,8 @@ class CatalogConcurrencyRaceIT {
                 .containsExactly("200", "200");
         String price =
                 jdbc.queryForObject("select price_amount::text from variants where id = ?", String.class, s.variant());
-        int onHand = count("select available + reserved from stocks where variant_id = ?", s.variant());
+        int onHand =
+                IdentityDb.count(jdbc, "select available + reserved from stocks where variant_id = ?", s.variant());
         assertThat(price + "/" + onHand).isIn("111.00/4", "222.00/6", "111/4", "222/6");
     }
 
@@ -267,7 +266,8 @@ class CatalogConcurrencyRaceIT {
                 call(variantPut(seller, product, first, variantPutBody("SKU-SAME", "100", null, 1))),
                 call(variantPut(seller, product, second, variantPutBody("SKU-SAME", "100", null, 1)))));
         assertThat(r).containsExactlyInAnyOrder("200", "409 CATALOG_SKU_TAKEN");
-        assertThat(count("select count(distinct lower(sku)) from variants where product_id = ?", product))
+        assertThat(IdentityDb.count(
+                        jdbc, "select count(distinct lower(sku)) from variants where product_id = ?", product))
                 .isEqualTo(2);
     }
 
@@ -291,7 +291,7 @@ class CatalogConcurrencyRaceIT {
                 call(variantDelete(s.seller(), s.product(), s.variant()))));
         assertThat(r.get(0)).isIn("200", "404 CATALOG_PRODUCT_NOT_FOUND", "404 CATALOG_VARIANT_NOT_FOUND");
         assertThat(r.get(1)).isEqualTo("204");
-        assertThat(count("select count(*) from variants where id = ?", s.variant()))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from variants where id = ?", s.variant()))
                 .isZero();
         assertNoOrphans();
     }
@@ -307,7 +307,7 @@ class CatalogConcurrencyRaceIT {
         assertThat(r.get(0)).isIn("200", "409 CATALOG_PRODUCT_ARCHIVED");
         assertThat(r.get(1)).isEqualTo("200");
         assertThat(productStatus(s.product())).isEqualTo("ARCHIVED");
-        assertThat(count("select available + reserved from stocks where variant_id = ?", s.variant()))
+        assertThat(IdentityDb.count(jdbc, "select available + reserved from stocks where variant_id = ?", s.variant()))
                 .isEqualTo("200".equals(r.get(0)) ? 9 : 3);
         assertNoOrphans();
     }
@@ -320,7 +320,7 @@ class CatalogConcurrencyRaceIT {
                 List.of(call(variantDelete(s.seller(), s.product(), s.variant())), call(action(s, "archive"))));
         assertThat(r.get(0)).isIn("204", "409 CATALOG_PRODUCT_ARCHIVED");
         assertThat(productStatus(s.product())).isEqualTo("ARCHIVED");
-        assertThat(count("select count(*) from variants where id = ?", s.variant()))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from variants where id = ?", s.variant()))
                 .isEqualTo("204".equals(r.get(0)) ? 0 : 1);
         assertNoOrphans();
     }
@@ -334,7 +334,7 @@ class CatalogConcurrencyRaceIT {
                         call(action(s, "publish")))))
                 .containsExactly("200", "200");
         assertThat(productStatus(s.product())).isEqualTo("ACTIVE");
-        assertThat(count("select available + reserved from stocks where variant_id = ?", s.variant()))
+        assertThat(IdentityDb.count(jdbc, "select available + reserved from stocks where variant_id = ?", s.variant()))
                 .isEqualTo(8);
     }
 
@@ -352,7 +352,7 @@ class CatalogConcurrencyRaceIT {
         assertThat(r).startsWith("500");
         assertThat(jdbc.queryForObject("select sku from variants where id = ?", String.class, s.variant()))
                 .isEqualTo(sku);
-        assertThat(count("select available + reserved from stocks where variant_id = ?", s.variant()))
+        assertThat(IdentityDb.count(jdbc, "select available + reserved from stocks where variant_id = ?", s.variant()))
                 .isEqualTo(3);
     }
 
@@ -364,7 +364,7 @@ class CatalogConcurrencyRaceIT {
                 .when((InventoryApi) AopTestUtils.getUltimateTargetObject(inventory))
                 .delete(any());
         assertThat(result(variantDelete(s.seller(), s.product(), s.variant()))).startsWith("500");
-        assertThat(count("select count(*) from variants where id = ?", s.variant()))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from variants where id = ?", s.variant()))
                 .isEqualTo(1);
         assertNoOrphans();
     }
@@ -391,7 +391,7 @@ class CatalogConcurrencyRaceIT {
         List<String> r = RaceSupport.raceAll(calls);
         assertThat(r).filteredOn("201"::equals).hasSize(3);
         assertThat(r).filteredOn(x -> !"201".equals(x)).containsOnly("422 CATALOG_LIMIT_EXCEEDED");
-        assertThat(count("select count(*) from product_options where product_id = ?", product))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from product_options where product_id = ?", product))
                 .isEqualTo(3);
     }
 
@@ -406,7 +406,7 @@ class CatalogConcurrencyRaceIT {
         assertThat(r)
                 .filteredOn(x -> !"201".equals(x))
                 .allSatisfy(x -> assertThat(x).startsWith("4"));
-        assertThat(count("select count(*) from product_options where product_id = ?", product))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from product_options where product_id = ?", product))
                 .isEqualTo(1);
     }
 
@@ -424,7 +424,8 @@ class CatalogConcurrencyRaceIT {
         assertThat(r)
                 .filteredOn(x -> !"200".equals(x))
                 .allSatisfy(x -> assertThat(x).startsWith("4"));
-        assertThat(count("select count(distinct lower(name)) from product_options where product_id = ?", product))
+        assertThat(IdentityDb.count(
+                        jdbc, "select count(distinct lower(name)) from product_options where product_id = ?", product))
                 .isEqualTo(2);
     }
 
@@ -467,8 +468,9 @@ class CatalogConcurrencyRaceIT {
         assertThat(r.get(0)).isIn("204", "409 CATALOG_OPTIONS_LOCKED");
         assertThat(r.get(1)).isIn("201", "422 CATALOG_COMBINATION_INVALID");
         assertThat("204".equals(r.get(0))).isNotEqualTo("201".equals(r.get(1)));
-        assertThat(count("select count(*) from variants where product_id = ?", product))
-                .isEqualTo(count("select count(*) from product_options where product_id = ?", product));
+        assertThat(IdentityDb.count(jdbc, "select count(*) from variants where product_id = ?", product))
+                .isEqualTo(
+                        IdentityDb.count(jdbc, "select count(*) from product_options where product_id = ?", product));
         assertNoOrphans();
     }
 
@@ -485,10 +487,11 @@ class CatalogConcurrencyRaceIT {
                 call(variantRequest(seller, product, variantBody(List.of(ids.get(0)), "SKU-V", "100", null, 1)))));
         assertThat(r.get(0)).isIn("200", "409 CATALOG_OPTION_VALUE_IN_USE");
         assertThat(r.get(1)).isIn("201", "422 CATALOG_COMBINATION_INVALID");
-        assertThat(count("select count(*) from variants where product_id = ?", product))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from variants where product_id = ?", product))
                 .isEqualTo("201".equals(r.get(1)) ? 1 : 0);
         assertThat(
-                        count(
+                        IdentityDb.count(
+                                jdbc,
                                 "select count(*) from variant_option_values vv where not exists (select 1 from product_option_values pv where pv.id = vv.option_value_id)"))
                 .as("Variant rows pointing at a removed value")
                 .isZero();
@@ -512,7 +515,8 @@ class CatalogConcurrencyRaceIT {
                 call(variantDelete(seller, product, variant))));
         assertThat(r.get(0)).isIn("200", "409 CATALOG_OPTION_VALUE_IN_USE");
         assertThat(r.get(1)).isEqualTo("204");
-        assertThat(count("select count(*) from variants where id = ?", variant)).isZero();
+        assertThat(IdentityDb.count(jdbc, "select count(*) from variants where id = ?", variant))
+                .isZero();
         assertNoOrphans();
     }
 
@@ -526,7 +530,7 @@ class CatalogConcurrencyRaceIT {
                 call(action(s, "archive"))));
         assertThat(r.get(0)).isIn("201", "409 CATALOG_PRODUCT_ARCHIVED");
         assertThat(productStatus(s.product())).isEqualTo("ARCHIVED");
-        assertThat(count("select count(*) from product_options where product_id = ?", s.product()))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from product_options where product_id = ?", s.product()))
                 .isEqualTo("201".equals(r.get(0)) ? 1 : 0);
     }
 

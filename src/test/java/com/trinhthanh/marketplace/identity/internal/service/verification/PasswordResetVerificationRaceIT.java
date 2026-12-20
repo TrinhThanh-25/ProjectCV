@@ -20,7 +20,6 @@ import com.trinhthanh.marketplace.testsupport.MethodGate;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
 import com.trinhthanh.marketplace.testsupport.TestClock;
-import com.trinhthanh.marketplace.testsupport.VerifyResetDb;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,7 +50,7 @@ class PasswordResetVerificationRaceIT {
     private final TestClock clock;
     private final JdbcTemplate jdbc;
     private final IdentityDb db;
-    private final VerifyResetDb rows;
+    private final IdentityDb rows;
 
     /** A spy that only waits: a repository proxy cannot run its real method, so the code generator is the seam. */
     @Autowired
@@ -66,7 +65,7 @@ class PasswordResetVerificationRaceIT {
         this.clock = clock;
         this.jdbc = jdbc;
         this.db = new IdentityDb(jdbc);
-        this.rows = new VerifyResetDb(jdbc);
+        this.rows = new IdentityDb(jdbc);
     }
 
     @AfterEach

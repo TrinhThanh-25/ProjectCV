@@ -15,6 +15,7 @@ import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.time.Duration;
 import java.util.Objects;
 import org.awaitility.Awaitility;
@@ -61,11 +62,6 @@ class EmailChangeFaultIT {
         Mockito.reset(users);
     }
 
-    private int status(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request)
-            throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
-    }
-
     private String emailOf(String userId) {
         return Objects.requireNonNull(
                 jdbc.queryForObject("select email from users where id = ?::uuid", String.class, userId));
@@ -73,7 +69,8 @@ class EmailChangeFaultIT {
 
     /** A User with a live Pending email: returns its tokens; the code is mailed to {@code target}. */
     private String pending(Tokens t, String target) throws Exception {
-        assertThat(status(start(t, target, AuthSupport.PASSWORD))).isEqualTo(202);
+        assertThat(VerifyResetSupport.status(mvc, start(t, target, AuthSupport.PASSWORD)))
+                .isEqualTo(202);
         return mail.awaitTo(target).verificationCode();
     }
 
@@ -84,7 +81,8 @@ class EmailChangeFaultIT {
         String target = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
         doThrow(new IllegalStateException("injected")).when(codes).upsert(any(), any(), any(), any(), any(), any());
-        assertThat(status(start(t, target, AuthSupport.PASSWORD))).isGreaterThanOrEqualTo(500);
+        assertThat(VerifyResetSupport.status(mvc, start(t, target, AuthSupport.PASSWORD)))
+                .isGreaterThanOrEqualTo(500);
         assertThat(db.emailChangeRows(email)).isZero();
         Awaitility.await()
                 .during(Duration.ofSeconds(1))
@@ -100,20 +98,22 @@ class EmailChangeFaultIT {
         Tokens t = AuthSupport.register(mvc, email, true);
         String code = pending(t, target);
         doThrow(new IllegalStateException("injected")).when(codes).claimAttempt(any(), anyInt(), any());
-        assertThat(status(prove(t, wrongCodeFor(code)))).isGreaterThanOrEqualTo(500);
+        assertThat(VerifyResetSupport.status(mvc, prove(t, wrongCodeFor(code)))).isGreaterThanOrEqualTo(500);
         assertThat(db.emailChangeAttempts(email)).isZero();
         assertThat(db.emailChangeRows(email)).isEqualTo(1);
     }
 
     private void assertSwitchRolledBack(Tokens t, String email, String target, String code, String userId)
             throws Exception {
-        assertThat(status(prove(t, code))).isGreaterThanOrEqualTo(500);
+        assertThat(VerifyResetSupport.status(mvc, prove(t, code))).isGreaterThanOrEqualTo(500);
         assertThat(emailOf(userId)).as("email after the failed switch").isEqualTo(email);
         assertThat(db.emailChangeRows(email)).as("Pending email row").isEqualTo(1);
         assertThat(db.emailChangePendingAddress(email)).isEqualTo(target);
         Mockito.reset(codes);
         Mockito.reset(users);
-        assertThat(status(prove(t, code))).as("the retry after the fault").isEqualTo(200);
+        assertThat(VerifyResetSupport.status(mvc, prove(t, code)))
+                .as("the retry after the fault")
+                .isEqualTo(200);
         assertThat(emailOf(userId)).isEqualTo(target);
     }
 
@@ -153,7 +153,7 @@ class EmailChangeFaultIT {
         doThrow(new DataIntegrityViolationException("duplicate key"))
                 .when(users)
                 .updateEmailVerified(any(), any(), any());
-        assertThat(status(prove(t, code))).isEqualTo(409);
+        assertThat(VerifyResetSupport.status(mvc, prove(t, code))).isEqualTo(409);
         assertThat(emailOf(userId)).isEqualTo(email);
     }
 }

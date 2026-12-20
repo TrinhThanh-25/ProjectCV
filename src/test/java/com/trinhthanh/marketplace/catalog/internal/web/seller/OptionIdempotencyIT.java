@@ -11,7 +11,6 @@ import com.trinhthanh.marketplace.testsupport.CatalogSupport;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.SellerSupport;
-import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -37,10 +36,6 @@ class OptionIdempotencyIT {
         this.db = new IdentityDb(jdbc);
     }
 
-    private int count(String sql, Object... args) {
-        return Objects.requireNonNull(jdbc.queryForObject(sql, Integer.class, args));
-    }
-
     private Tokens seller;
     private UUID product;
 
@@ -58,7 +53,7 @@ class OptionIdempotencyIT {
         MockHttpServletResponse first = response(mvc, request);
         assertThat(first.getStatus()).isEqualTo(201);
         assertThat(seen(response(mvc, request))).isEqualTo(seen(first));
-        assertThat(count("select count(*) from product_options where product_id = ?", product))
+        assertThat(IdentityDb.count(jdbc, "select count(*) from product_options where product_id = ?", product))
                 .isEqualTo(1);
     }
 
