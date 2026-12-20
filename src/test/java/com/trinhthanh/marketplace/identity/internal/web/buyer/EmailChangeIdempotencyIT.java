@@ -103,8 +103,9 @@ class EmailChangeIdempotencyIT {
     void parallelSameKeyIssuesOnce() throws Exception {
         String email = AuthSupport.newEmail();
         Tokens caller = AuthSupport.register(mvc, email, true);
-        var request = keyed(start(caller, AuthSupport.newEmail(), AuthSupport.PASSWORD), "idem-3");
-        List<MockHttpServletResponse> both = RaceSupport.raceAll(2, () -> response(mvc, request));
+        String newEmail = AuthSupport.newEmail();
+        List<MockHttpServletResponse> both = RaceSupport.raceAll(
+                2, () -> response(mvc, keyed(start(caller, newEmail, AuthSupport.PASSWORD), "idem-3")));
         assertThat(both).extracting(MockHttpServletResponse::getStatus).containsOnly(202);
         assertThat(db.emailChangeRows(email)).isEqualTo(1);
     }

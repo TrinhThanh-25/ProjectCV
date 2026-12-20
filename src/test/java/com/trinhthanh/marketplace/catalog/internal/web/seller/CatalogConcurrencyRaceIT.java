@@ -400,8 +400,9 @@ class CatalogConcurrencyRaceIT {
     void optionCreatesOfOneName() throws Exception {
         Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
         UUID product = bareProduct(seller);
+        // a MockHttpServletRequestBuilder is mutable: each thread gets its own
         List<String> r = RaceSupport.raceAll(
-                3, call(optionRequest(seller, product, CatalogSupport.optionBody("Size", "a", "b"))));
+                3, () -> result(optionRequest(seller, product, CatalogSupport.optionBody("Size", "a", "b"))));
         assertThat(r).filteredOn("201"::equals).hasSize(1);
         assertThat(r)
                 .filteredOn(x -> !"201".equals(x))
