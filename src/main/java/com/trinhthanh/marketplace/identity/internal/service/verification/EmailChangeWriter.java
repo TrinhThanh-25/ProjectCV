@@ -11,6 +11,8 @@ import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.service.UserLocks;
 import com.trinhthanh.marketplace.identity.internal.service.UuidV7;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService;
+import com.trinhthanh.marketplace.platform.api.IdempotencyApi;
+import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Clock;
 import java.time.Instant;
@@ -43,6 +45,7 @@ public class EmailChangeWriter {
     private final VerificationCodes verificationCodes;
     private final AdminBootstrapService adminBootstrap;
     private final ApplicationEventPublisher events;
+    private final IdempotencyApi idempotency;
     private final Clock clock;
 
     public EmailChangeWriter(
@@ -52,6 +55,7 @@ public class EmailChangeWriter {
             VerificationCodes verificationCodes,
             AdminBootstrapService adminBootstrap,
             ApplicationEventPublisher events,
+            IdempotencyApi idempotency,
             Clock clock) {
         this.codes = codes;
         this.users = users;
@@ -59,6 +63,7 @@ public class EmailChangeWriter {
         this.verificationCodes = verificationCodes;
         this.adminBootstrap = adminBootstrap;
         this.events = events;
+        this.idempotency = idempotency;
         this.clock = clock;
     }
 
@@ -87,14 +92,29 @@ public class EmailChangeWriter {
     }
 
     /**
-     * Stores the caller's one Pending email row, replacing the last, and publishes the code for sending.
+     * With a {@code key}, a retry answers the first outcome and stores nothing again: the key is claimed in this
+     * transaction, so a refusal rolls it back with the row. The key is taken here, after the caller's password check,
+     * so no transaction is open during BCrypt (concurrency.md#idempotent-requests).
+     *
+     * <p>Stores the caller's one Pending email row, replacing the last, and publishes the code for sending.
      * {@code checkedHash} is the hash the current password was checked against, with no lock held. The row is written
      * first, because a proof takes the code row before the User row (concurrency.md#locking-rule); then the User row is
      * locked and the write stands only if that hash is still the User's and the User is active. A password change, a
      * Reset or a Google takeover that committed meanwhile makes this refuse, and the refusal rolls the row back.
      */
     @Transactional
-    public void issue(UserId userId, String checkedHash, String pendingEmail) {
+    public void issue(UserId userId, String checkedHash, String pendingEmail, @Nullable IdempotentRequest key) {
+        if (key == null) {
+            write(userId, checkedHash, pendingEmail);
+            return;
+        }
+        idempotency.execute(IdempotencyApi.scope(userId.value(), "email-change"), key, Boolean.class, () -> {
+            write(userId, checkedHash, pendingEmail);
+            return true;
+        });
+    }
+
+    private void write(UserId userId, String checkedHash, String pendingEmail) {
         String code = verificationCodes.generate();
         Instant now = clock.instant();
         Instant expiresAt = now.plus(VerificationCodeService.LIFETIME);

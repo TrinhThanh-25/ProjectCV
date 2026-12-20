@@ -4,16 +4,16 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Architecture review refactor](../spec.md)
 
 Decisions: [decisions.md](../decisions.md) Q2, [ADR draft](../../../docs/adr/draft-two-idempotency-paths-split-by-slow-work.md).
 
-- [ ] Remove `@Idempotent` from the Email change start (and prove, if it does slow work) in `EmailChangeController`.
-- [ ] The writer claims the key with the business write, like `EmailVerificationService`. The three private `once(...)` helpers MAY collapse into one shared helper if this ticket adds a fourth copy.
-- [ ] Replay answers the first outcome; a wrong password is not stored (non-2xx rolls back).
-- [ ] Update error-log entry `20261219-2130-…` to resolved; regenerate the OpenAPI spec if the contract changed.
+- [x] Remove `@Idempotent` from the Email change start (and prove, if it does slow work) in `EmailChangeController`.
+- [x] The writer claims the key with the business write, like `EmailVerificationService`. The three private `once(...)` helpers MAY collapse into one shared helper if this ticket adds a fourth copy.
+- [x] Replay answers the first outcome; a wrong password is not stored (non-2xx rolls back).
+- [x] Update error-log entry `20261219-2130-…` to resolved; regenerate the OpenAPI spec if the contract changed.
 
 **Contended writes:** Email change start with the same key in parallel.
 

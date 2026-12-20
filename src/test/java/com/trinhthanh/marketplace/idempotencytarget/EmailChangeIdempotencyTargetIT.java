@@ -129,7 +129,8 @@ class EmailChangeIdempotencyTargetIT {
     }
 
     @Test
-    @DisplayName("EMC-70/72: a same-key start with a wrong password replays the refusal and counts one failure")
+    @DisplayName(
+            "EMC-70/72: a same-key start with a wrong password is not stored: the retry is refused alike and counts its own failure")
     void wrongPasswordReplay() throws Exception {
         String email = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
@@ -138,7 +139,8 @@ class EmailChangeIdempotencyTargetIT {
         MockHttpServletResponse second = send(mvc, request);
         assertThat(first.getStatus()).isGreaterThanOrEqualTo(400);
         assertThat(seen(second)).isEqualTo(seen(first));
-        assertThat(db.failedLogins(email)).as("failed attempts counted").isEqualTo(1);
+        // the refusal rolled back with its key (concurrency.md: only a 2xx is stored), so each try counts
+        assertThat(db.failedLogins(email)).as("failed attempts counted").isEqualTo(2);
     }
 
     @Test

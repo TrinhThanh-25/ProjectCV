@@ -5,8 +5,10 @@ import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.entity.User;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.service.auth.LoginAttemptService;
+import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -42,7 +44,8 @@ public class EmailChangeService {
      * code goes to it. The old address keeps working. The send limits come first and are the ones Email verification
      * uses, so a start and a code request draw on the same allowance.
      */
-    public void start(UserId userId, String newEmail, String currentPassword, String clientIp) {
+    public void start(
+            UserId userId, String newEmail, String currentPassword, String clientIp, @Nullable IdempotentRequest key) {
         sendLimits.checkIp(clientIp);
         sendLimits.checkUser(userId);
         User user = users.findById(userId.value())
@@ -63,7 +66,7 @@ public class EmailChangeService {
         if (users.existsByEmail(newEmail)) {
             throw new DomainException(IdentityErrorCode.IDENTITY_EMAIL_TAKEN);
         }
-        codes.issue(userId, hash, newEmail);
+        codes.issue(userId, hash, newEmail, key);
     }
 
     /** Proves the code. The email switches to the Pending email, which counts as Email verification. */

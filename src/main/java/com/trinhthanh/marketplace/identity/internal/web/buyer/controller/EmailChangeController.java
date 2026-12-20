@@ -6,10 +6,12 @@ import com.trinhthanh.marketplace.identity.internal.service.verification.EmailCh
 import com.trinhthanh.marketplace.identity.internal.web.buyer.request.StartEmailChangeRequest;
 import com.trinhthanh.marketplace.identity.internal.web.buyer.request.VerifyEmailRequest;
 import com.trinhthanh.marketplace.identity.internal.web.buyer.response.MeResponse;
+import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.shared.idempotency.Idempotent;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,11 +33,13 @@ class EmailChangeController {
         this.currentUser = currentUser;
     }
 
-    @Idempotent(refusals = true)
     @PostMapping
     @ApiResponse(responseCode = "202", description = "A code was sent to the new address")
-    ResponseEntity<Void> start(@Valid @RequestBody StartEmailChangeRequest request, HttpServletRequest http) {
-        emailChange.start(currentUser.id(), request.newEmail(), request.currentPassword(), http.getRemoteAddr());
+    ResponseEntity<Void> start(
+            @Valid @RequestBody StartEmailChangeRequest request,
+            HttpServletRequest http,
+            @Nullable IdempotentRequest key) {
+        emailChange.start(currentUser.id(), request.newEmail(), request.currentPassword(), http.getRemoteAddr(), key);
         return ResponseEntity.accepted().build();
     }
 
