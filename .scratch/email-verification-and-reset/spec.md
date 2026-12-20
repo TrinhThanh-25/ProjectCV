@@ -231,3 +231,4 @@ Every issue is done when the "Done means" list in `CLAUDE.md` holds.
 - testing.md says tables are truncated between tests, and that stays the rule. The existing tests isolated with unique data instead, and the test infrastructure is being aligned with the standard (standards review IMP-05, S7).
 - ADR-0026 records why plaintext secrets travel in events, and why completed publications are deleted.
 - The test clock change touches shared test infrastructure, so it lands first and on its own.
+- **Decided 2026-12-19: a late, replaced or used event still sends its email.** The listener does not suppress a stale Verification, Reset or Email change event, so the stale-suppression requirements (NTF-24..32 in the test inventory) are not required. `StaleEmailSuppressionIT` was deleted with this decision (architecture-review ticket 01). A User who gets an older code or link sees it rejected at the endpoint, as the other stories already say.

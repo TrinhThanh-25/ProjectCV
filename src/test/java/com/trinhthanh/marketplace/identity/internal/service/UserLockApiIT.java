@@ -10,7 +10,7 @@ import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
-import java.time.Duration;
+import com.trinhthanh.marketplace.testsupport.MethodGate;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -29,10 +29,12 @@ class UserLockApiIT {
     private final UserLockApi locks;
     private final TransactionTemplate transaction;
     private final IdentityDb db;
+    private final JdbcTemplate jdbc;
 
     UserLockApiIT(UserLockApi locks, PlatformTransactionManager transactions, JdbcTemplate jdbc) {
         this.locks = locks;
         this.transaction = new TransactionTemplate(transactions);
+        this.jdbc = jdbc;
         this.db = new IdentityDb(jdbc);
     }
 
@@ -92,7 +94,7 @@ class UserLockApiIT {
                 CompletableFuture.runAsync(() -> transaction.executeWithoutResult(status -> locks.lockUser(user)));
 
         // then
-        Thread.sleep(Duration.ofMillis(500));
+        MethodGate.awaitBlockedOnLock(jdbc);
         assertThat(second).as("the second transaction is still waiting").isNotDone();
         releaseFirst.countDown();
         first.get(10, TimeUnit.SECONDS);

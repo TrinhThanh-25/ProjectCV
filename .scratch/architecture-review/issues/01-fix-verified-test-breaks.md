@@ -4,16 +4,16 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Architecture review refactor](../spec.md)
 
 Decisions: [decisions.md](../decisions.md) Q1.
 
-- [ ] Record the 2026-12-19 decision (a late, replaced or used event still sends its email, so NTF-24..32 are not required) in the spec that owns those emails, following specs.md#lifecycle for a delivered spec.
-- [ ] Delete `notification/internal/service/StaleEmailSuppressionIT.java`; the commit message cites the decision.
-- [ ] `UserLockApiIT:95`: replace `Thread.sleep` with `MethodGate.awaitBlockedOnLock`.
-- [ ] Update error-log entries `20261219-2131-…` and `20261219-2132-…` to resolved.
+- [x] Record the 2026-12-19 decision (a late, replaced or used event still sends its email, so NTF-24..32 are not required) in the spec that owns those emails, following specs.md#lifecycle for a delivered spec.
+- [x] Delete `notification/internal/service/StaleEmailSuppressionIT.java`; the commit message cites the decision.
+- [x] `UserLockApiIT:95`: replace `Thread.sleep` with `MethodGate.awaitBlockedOnLock`.
+- [x] Update error-log entries `20261219-2131-…` and `20261219-2132-…` to resolved.
 
 **Contended writes:** none (the lock test already exists; only its wait changes).
 
