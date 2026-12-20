@@ -11,7 +11,7 @@ A Profile is a User's display name and Avatar (CONTEXT.md). The display name is 
 ## Decision
 - The Profile is **stored on the `users` row** in `identity`: `display_name` and a new `avatar_image_id uuid NULL`.
 - The Profile endpoints (`/api/v1/me/profile`, `/api/v1/me/profile/avatar`) **live in `user`**. For an Avatar, `user` calls `MediaApi.requireUsable` first, then writes through `identity`.
-- `identity` exposes **`ProfileApi`** (read the Profile, rename, change the Avatar) as its own named interface, `identity::profile`. Its `changeAvatar` trusts the caller to have checked the Image, so **only `user` may depend on it**: `user` alone lists `identity::profile` in `allowedDependencies`, and an `IdentityBoundariesTest` rule fails any other caller.
+- `identity` exposes **`ProfileApi`** (read the Profile, rename, change the Avatar) as its own named interface, `identity::profile`. Its `changeAvatar` trusts the caller to have checked the Image, so **only `user` may depend on it**: `user` alone lists `identity::profile` in `allowedDependencies`, and `ModularityTest` fails any other caller.
 - `identity` builds the admin user detail's `avatar` from its own column with `shared`'s `ImageUrls`, so it needs no edge to `user` or `media`.
 - New edges: `user → identity::profile` and `user → media`. Prohibited as before: `identity → user`, `identity → media`.
 
