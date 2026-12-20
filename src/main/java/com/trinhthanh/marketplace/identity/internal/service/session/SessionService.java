@@ -12,6 +12,7 @@ import com.trinhthanh.marketplace.identity.internal.repository.SessionRepository
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.security.AccessToken;
 import com.trinhthanh.marketplace.identity.internal.security.IssuedAccessToken;
+import com.trinhthanh.marketplace.identity.internal.service.OpaqueTokens;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Clock;
 import java.time.Duration;
@@ -67,7 +68,7 @@ public class SessionService {
     /** The Session a refresh token belongs to, if the token is known. Lets the caller rate-limit per Session. */
     @Transactional(readOnly = true)
     public Optional<SessionId> sessionOfToken(String rawToken) {
-        return tokens.findByTokenHash(RefreshTokens.hash(rawToken)).map(token -> new SessionId(token.getSessionId()));
+        return tokens.findByTokenHash(OpaqueTokens.hash(rawToken)).map(token -> new SessionId(token.getSessionId()));
     }
 
     /**
@@ -77,7 +78,7 @@ public class SessionService {
     @Transactional
     public Optional<IssuedTokens> rotate(String rawToken) {
         Instant now = clock.instant();
-        Optional<RefreshToken> found = tokens.findByTokenHash(RefreshTokens.hash(rawToken));
+        Optional<RefreshToken> found = tokens.findByTokenHash(OpaqueTokens.hash(rawToken));
         if (found.isEmpty()) {
             return Optional.empty();
         }
@@ -165,8 +166,8 @@ public class SessionService {
     }
 
     private IssuedTokens issue(UserId userId, Set<Role> roles, UUID sessionId) {
-        String refreshToken = RefreshTokens.generate();
-        tokens.save(RefreshToken.issue(sessionId, RefreshTokens.hash(refreshToken)));
+        String refreshToken = OpaqueTokens.generate();
+        tokens.save(RefreshToken.issue(sessionId, OpaqueTokens.hash(refreshToken)));
         IssuedAccessToken access = accessTokens.issue(userId, roles, new SessionId(sessionId));
         return new IssuedTokens(access.value(), access.expiresInSeconds(), refreshToken);
     }

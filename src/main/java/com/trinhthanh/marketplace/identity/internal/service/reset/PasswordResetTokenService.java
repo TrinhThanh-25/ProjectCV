@@ -7,6 +7,7 @@ import com.trinhthanh.marketplace.identity.internal.entity.User;
 import com.trinhthanh.marketplace.identity.internal.entity.enums.AccountStatus;
 import com.trinhthanh.marketplace.identity.internal.repository.PasswordResetTokenRepository;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
+import com.trinhthanh.marketplace.identity.internal.service.OpaqueTokens;
 import com.trinhthanh.marketplace.identity.internal.service.UserLocks;
 import com.trinhthanh.marketplace.identity.internal.service.UuidV7;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService;
@@ -66,8 +67,8 @@ public class PasswordResetTokenService {
      */
     @Transactional
     public void issueFor(String email) {
-        String token = ResetTokens.generate();
-        String hash = ResetTokens.hash(token);
+        String token = OpaqueTokens.generate();
+        String hash = OpaqueTokens.hash(token);
         Instant now = clock.instant();
         Instant expiresAt = now.plus(LIFETIME);
         Optional<User> user = users.findByEmail(email);
@@ -106,7 +107,7 @@ public class PasswordResetTokenService {
     @Transactional
     public void complete(String token, String newPasswordHash) {
         Instant now = clock.instant();
-        UUID userId = tokens.consume(ResetTokens.hash(token), now)
+        UUID userId = tokens.consume(OpaqueTokens.hash(token), now)
                 .orElseThrow(() -> new DomainException(IdentityErrorCode.IDENTITY_RESET_TOKEN_INVALID));
         // A Pending email was asked for by whoever held the account before: it goes with the old password. It goes
         // first because a proof locks it before the User row, and this takes the locks in the same order, so the two

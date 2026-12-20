@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.identity.internal.service.reset;
 
+import com.trinhthanh.marketplace.identity.internal.service.OpaqueTokens;
 import com.trinhthanh.marketplace.identity.internal.service.auth.AuthRateLimit;
 import com.trinhthanh.marketplace.platform.api.IdempotencyApi;
 import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
@@ -47,7 +48,7 @@ public class PasswordResetService {
             request(email, clientIp);
             return;
         }
-        once("password-reset/request", new IdempotentRequest(key.key(), ResetTokens.hash(email)), () -> {
+        once("password-reset/request", new IdempotentRequest(key.key(), OpaqueTokens.hash(email)), () -> {
             request(email, clientIp);
             return Boolean.TRUE;
         });

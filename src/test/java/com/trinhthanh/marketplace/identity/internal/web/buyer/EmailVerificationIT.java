@@ -5,8 +5,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.trinhthanh.marketplace.identity.api.IdentityApi;
-import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.CapturedMail;
@@ -20,7 +18,6 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -40,14 +37,12 @@ class EmailVerificationIT {
 
     private final MockMvc mvc;
     private final RecordingMailSender mail;
-    private final IdentityApi users;
     private final IdentityDb db;
     private final TestClock clock;
 
-    EmailVerificationIT(MockMvc mvc, RecordingMailSender mail, IdentityApi users, JdbcTemplate jdbc, TestClock clock) {
+    EmailVerificationIT(MockMvc mvc, RecordingMailSender mail, JdbcTemplate jdbc, TestClock clock) {
         this.mvc = mvc;
         this.mail = mail;
-        this.users = users;
         this.db = new IdentityDb(jdbc);
         this.clock = clock;
     }
@@ -65,7 +60,7 @@ class EmailVerificationIT {
     }
 
     private boolean isVerified(String email) {
-        return users.isEmailVerified(new UserId(UUID.fromString(db.userId(email))));
+        return db.emailVerified(email);
     }
 
     @Test
