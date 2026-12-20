@@ -23,10 +23,10 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -43,7 +43,7 @@ class VariantStockConsistencyIT {
     private final JdbcTemplate jdbc;
     private final IdentityDb db;
 
-    @MockitoSpyBean
+    @Autowired
     InventoryApi inventory;
 
     VariantStockConsistencyIT(MockMvc mvc, JdbcTemplate jdbc) {

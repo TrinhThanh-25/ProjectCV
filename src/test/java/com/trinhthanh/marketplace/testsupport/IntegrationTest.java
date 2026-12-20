@@ -1,5 +1,25 @@
 package com.trinhthanh.marketplace.testsupport;
 
+import com.trinhthanh.marketplace.catalog.internal.repository.ProductRepository;
+import com.trinhthanh.marketplace.identity.internal.repository.EmailChangeCodeRepository;
+import com.trinhthanh.marketplace.identity.internal.repository.EmailVerificationCodeRepository;
+import com.trinhthanh.marketplace.identity.internal.repository.RefreshTokenRepository;
+import com.trinhthanh.marketplace.identity.internal.repository.SessionRepository;
+import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
+import com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService;
+import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
+import com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeWriter;
+import com.trinhthanh.marketplace.identity.internal.service.verification.VerificationCodes;
+import com.trinhthanh.marketplace.identity.profile.ProfileApi;
+import com.trinhthanh.marketplace.inventory.api.InventoryApi;
+import com.trinhthanh.marketplace.media.internal.integration.ImageStorage;
+import com.trinhthanh.marketplace.media.internal.repository.ImageRepository;
+import com.trinhthanh.marketplace.notification.internal.integration.MailSender;
+import com.trinhthanh.marketplace.notification.internal.repository.RecipientRepository;
+import com.trinhthanh.marketplace.notification.internal.service.MailTemplates;
+import com.trinhthanh.marketplace.platform.internal.repository.IdempotencyKeyRepository;
+import com.trinhthanh.marketplace.shop.api.ShopApi;
+import com.trinhthanh.marketplace.user.internal.repository.AddressRepository;
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -7,16 +27,20 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.modulith.events.core.EventPublicationRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestConstructor;
 import org.springframework.test.context.TestExecutionListeners;
 import org.springframework.test.context.TestExecutionListeners.MergeMode;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /**
  * Full application context on the shared PostgreSQL container, under the {@code test} profile, with every table truncated
  * before each test ({@link DatabaseCleanupListener}), a movable {@link TestClock} (reset to NOW after every test) and the
- * generated JWT public keys of {@link TestJwt}. Constructor parameters of the test class are autowired.
+ * generated JWT public keys of {@link TestJwt}. Every fault seam (a spy for a test that fails or holds one step) is declared here, once, so
+ * all integration tests share one Spring context; a test reads a spy by autowiring the bean. Spies reset after each test. Constructor parameters of the test class are autowired.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
@@ -29,4 +53,29 @@ import org.springframework.test.context.TestExecutionListeners.MergeMode;
 @TestExecutionListeners(
         listeners = {DatabaseCleanupListener.class, TestClockResetListener.class},
         mergeMode = MergeMode.MERGE_WITH_DEFAULTS)
+@MockitoSpyBean(
+        types = {
+            ProductRepository.class,
+            EmailChangeCodeRepository.class,
+            EmailVerificationCodeRepository.class,
+            RefreshTokenRepository.class,
+            SessionRepository.class,
+            UserRepository.class,
+            AdminBootstrapService.class,
+            SessionService.class,
+            EmailChangeWriter.class,
+            VerificationCodes.class,
+            ProfileApi.class,
+            InventoryApi.class,
+            ImageStorage.class,
+            ImageRepository.class,
+            MailSender.class,
+            RecipientRepository.class,
+            MailTemplates.class,
+            IdempotencyKeyRepository.class,
+            ShopApi.class,
+            AddressRepository.class,
+            EventPublicationRepository.class,
+            PasswordEncoder.class
+        })
 public @interface IntegrationTest {}

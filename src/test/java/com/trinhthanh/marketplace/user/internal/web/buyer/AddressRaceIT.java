@@ -21,11 +21,11 @@ import java.util.concurrent.Callable;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -44,7 +44,7 @@ class AddressRaceIT {
     private final JdbcTemplate jdbc;
     private final IdentityDb db;
 
-    @MockitoSpyBean
+    @Autowired
     AddressRepository addressRepository;
 
     AddressRaceIT(MockMvc mvc, JdbcTemplate jdbc) {

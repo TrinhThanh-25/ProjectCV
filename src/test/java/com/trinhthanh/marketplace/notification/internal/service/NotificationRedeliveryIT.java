@@ -37,13 +37,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
 import org.springframework.modulith.events.core.EventPublicationRepository;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -67,13 +67,13 @@ class NotificationRedeliveryIT {
     private final IdentityDb db;
     private final VerifyResetDb rows;
 
-    @MockitoSpyBean
+    @Autowired
     MailSender sender;
 
-    @MockitoSpyBean
+    @Autowired
     MailTemplates templates;
 
-    @MockitoSpyBean
+    @Autowired
     EventPublicationRepository eventPublications;
 
     NotificationRedeliveryIT(

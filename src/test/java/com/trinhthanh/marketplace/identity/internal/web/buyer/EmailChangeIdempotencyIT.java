@@ -19,11 +19,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The Idempotency-Key of an Email change start is taken in the writer, after the BCrypt check (concurrency.md). */
@@ -35,7 +35,7 @@ class EmailChangeIdempotencyIT {
     private final JdbcTemplate jdbc;
     private final IdentityDb db;
 
-    @MockitoSpyBean
+    @Autowired
     PasswordEncoder encoder;
 
     private PasswordCheckGate gate;

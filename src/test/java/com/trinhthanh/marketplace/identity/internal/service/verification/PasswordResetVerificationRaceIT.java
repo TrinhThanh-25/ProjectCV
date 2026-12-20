@@ -32,9 +32,9 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -54,7 +54,7 @@ class PasswordResetVerificationRaceIT {
     private final VerifyResetDb rows;
 
     /** A spy that only waits: a repository proxy cannot run its real method, so the code generator is the seam. */
-    @MockitoSpyBean
+    @Autowired
     VerificationCodes verificationCodes;
 
     private final ExecutorService pool = Executors.newCachedThreadPool();

@@ -20,10 +20,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -39,7 +39,7 @@ class EmailChangeDirectoryIT {
     private final IdentityDb db;
     private final RecordingMailSender mail;
 
-    @MockitoSpyBean
+    @Autowired
     UserRepository users;
 
     EmailChangeDirectoryIT(MockMvc mvc, JdbcTemplate jdbc, RecordingMailSender mail) {

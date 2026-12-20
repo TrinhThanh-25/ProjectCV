@@ -22,10 +22,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -44,7 +44,7 @@ class VerificationResetIdempotencyFailureIT {
     private final IdentityDb db;
     private final VerifyResetDb rows;
 
-    @MockitoSpyBean
+    @Autowired
     IdempotencyKeyRepository keys;
 
     VerificationResetIdempotencyFailureIT(MockMvc mvc, RecordingMailSender mail, JdbcTemplate jdbc) {

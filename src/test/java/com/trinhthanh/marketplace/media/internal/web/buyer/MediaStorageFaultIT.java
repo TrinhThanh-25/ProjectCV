@@ -23,10 +23,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -44,10 +44,10 @@ class MediaStorageFaultIT {
     private final ImageUploads uploads;
     private final JdbcTemplate jdbc;
 
-    @MockitoSpyBean
+    @Autowired
     ImageStorage storage;
 
-    @MockitoSpyBean
+    @Autowired
     ImageRepository imageRepository;
 
     @org.springframework.beans.factory.annotation.Autowired

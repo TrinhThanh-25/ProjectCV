@@ -35,11 +35,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.invocation.InvocationOnMock;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.events.core.EventPublicationRepository;
 import org.springframework.modulith.events.core.TargetEventPublication;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -58,10 +58,10 @@ class PasswordResetRaceIT {
     private final VerifyResetDb rows;
 
     /** Spies on collaborators that only wait or fail (a repository proxy cannot run its real method). */
-    @MockitoSpyBean
+    @Autowired
     EmailChangeWriter emailChangeCodes;
 
-    @MockitoSpyBean
+    @Autowired
     EventPublicationRepository eventPublications;
 
     private final ExecutorService pool = Executors.newCachedThreadPool();

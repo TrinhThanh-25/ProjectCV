@@ -13,12 +13,12 @@ import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -35,10 +35,10 @@ class AuthTransactionIT {
     private final IdentityDb db;
     private final JdbcTemplate jdbc;
 
-    @MockitoSpyBean
+    @Autowired
     RefreshTokenRepository tokenRepository;
 
-    @MockitoSpyBean
+    @Autowired
     SessionRepository sessionRepository;
 
     AuthTransactionIT(MockMvc mvc, JdbcTemplate jdbc) {

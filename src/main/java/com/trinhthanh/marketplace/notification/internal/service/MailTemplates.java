@@ -8,7 +8,7 @@ import org.thymeleaf.context.Context;
 
 /** Renders an email from its templates: {@code mail/<name>.html} and {@code mail/<name>.txt}, in Vietnamese. */
 @Component
-class MailTemplates {
+public class MailTemplates {
 
     /** The two bodies of one email. */
     record Rendered(String text, String html) {}

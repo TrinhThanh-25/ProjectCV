@@ -34,6 +34,7 @@ import org.awaitility.Awaitility;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,7 +42,6 @@ import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
 import org.springframework.modulith.events.core.EventPublicationRepository;
 import org.springframework.modulith.events.core.TargetEventPublication;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -65,19 +65,19 @@ class VerificationResetTransactionIT {
     private final IdentityDb db;
     private final VerifyResetDb rows;
 
-    @MockitoSpyBean
+    @Autowired
     EmailVerificationCodeRepository codes;
 
-    @MockitoSpyBean
+    @Autowired
     UserRepository users;
 
-    @MockitoSpyBean
+    @Autowired
     AdminBootstrapService adminBootstrap;
 
-    @MockitoSpyBean
+    @Autowired
     SessionService sessions;
 
-    @MockitoSpyBean
+    @Autowired
     EventPublicationRepository eventPublications;
 
     VerificationResetTransactionIT(
