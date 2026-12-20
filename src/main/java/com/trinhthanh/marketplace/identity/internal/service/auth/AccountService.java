@@ -82,8 +82,9 @@ public class AccountService {
      */
     @Transactional
     public IssuedTokens signIn(UserId userId, String checkedHash, Set<Role> roles, @Nullable String userAgent) {
-        LockedUser locked = locks.lock(userId.value());
-        // Refused by a Suspension that committed after the caller's check, or by a changed password.
+        // Refused by a Suspension that committed after the caller's check, or by a changed password; a User who is
+        // gone answers as invalid credentials, like an unknown email.
+        LockedUser locked = locks.tryLock(userId.value()).orElseThrow(AuthService::invalidCredentials);
         locked.requireActive();
         if (!locked.passwordHashIs(checkedHash)) {
             throw AuthService.invalidCredentials();

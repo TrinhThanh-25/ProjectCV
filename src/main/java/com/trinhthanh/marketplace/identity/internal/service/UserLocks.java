@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.identity.internal.service;
 import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.shared.error.DomainException;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -30,8 +31,12 @@ public class UserLocks {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public LockedUser lock(UUID userId) {
-        return users.lockRow(userId)
-                .map(LockedUser::of)
-                .orElseThrow(() -> new DomainException(IdentityErrorCode.IDENTITY_USER_NOT_FOUND));
+        return tryLock(userId).orElseThrow(() -> new DomainException(IdentityErrorCode.IDENTITY_USER_NOT_FOUND));
+    }
+
+    /** {@link #lock}, for a caller that answers a missing User in its own way. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<LockedUser> tryLock(UUID userId) {
+        return users.lockRow(userId).map(LockedUser::of);
     }
 }

@@ -83,7 +83,9 @@ public class PasswordResetTokenService {
         // The token row first, then the User row (concurrency.md#locking-rule): a submit consumes the token before it
         // touches the User, so taking them the other way round deadlocks with it.
         tokens.upsert(UuidV7.at(now), userId, hash, expiresAt, now);
-        if (locks.lock(userId).status() != AccountStatus.ACTIVE) {
+        if (locks.tryLock(userId)
+                .filter(u -> u.status() == AccountStatus.ACTIVE)
+                .isEmpty()) {
             // Suspended after the check above: the lock re-checked the status. Nothing is stored or sent, so the
             // upsert rolls back and an earlier link stays as it was (concurrency.md#conditional-updates).
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();

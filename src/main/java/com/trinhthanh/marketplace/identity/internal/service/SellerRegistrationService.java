@@ -31,7 +31,10 @@ public class SellerRegistrationService {
     /** Safe to repeat: a User who is already a Seller keeps their one role row and gets fresh tokens. */
     @Transactional
     public IssuedTokens register(UserId userId, SessionId sessionId) {
-        locks.lock(userId.value()).requireActive();
+        // A User who is gone answers as suspended, as the old lock-if-active query did.
+        locks.tryLock(userId.value())
+                .orElseThrow(() -> new DomainException(IdentityErrorCode.IDENTITY_ACCOUNT_SUSPENDED))
+                .requireActive();
         // Zero rows is an unverified email, or a repeat that found the role in place: only the first is a refusal.
         if (users.grantSellerIfVerified(userId.value()) == 0
                 && !users.existsByIdAndEmailVerifiedAtIsNotNull(userId.value())) {
