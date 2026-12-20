@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+Spec: [Architecture review refactor](../spec.md)
+
 Decisions: [decisions.md](../decisions.md) Q10.
 
 - [ ] Merge `VerificationEmailService`, `PasswordResetEmailService`, `EmailChangeEmailService` into one `AuthEmailService` (not deployed: no pending publications to migrate).
@@ -22,6 +24,6 @@ Decisions: [decisions.md](../decisions.md) Q10.
 | Requirement | Test |
 |---|---|
 | Emails still sent once per event | the three `*EmailServiceIT` |
-| Bad header/page parameter → 400 `VALIDATION_FAILED` | existing paging and header ITs |
+| Bad header/page parameter → 400 `VALIDATION_FAILED` | `ProblemDetailsAdviceTest`, `PagingArgumentResolverTest`, `OffsetPagingTest` |
 | Media register and stale cleanup | `UploadSlotIT`, `PendingImageCleanupIT` |
 | Required test: contended write (product) | `CatalogInvariantIT` |

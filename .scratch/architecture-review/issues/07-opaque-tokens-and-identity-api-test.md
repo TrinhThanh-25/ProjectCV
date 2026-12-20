@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+Spec: [Architecture review refactor](../spec.md)
+
 Decisions: [decisions.md](../decisions.md) Q5, Q6.
 
 - [ ] Add `OpaqueTokens` in the service root; delete the two copies.

@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+Spec: [Architecture review refactor](../spec.md)
+
 Decisions: [decisions.md](../decisions.md) Q7, Q12.
 
 - [ ] Move `idempotencytarget/*IdempotencyTargetIT` into each module; drop `@Tag("idempotency-target")`, `Targets` and stale MISSING_* Javadoc.

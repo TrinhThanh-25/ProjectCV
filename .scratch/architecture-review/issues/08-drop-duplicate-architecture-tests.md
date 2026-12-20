@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+Spec: [Architecture review refactor](../spec.md)
+
 Decisions: [decisions.md](../decisions.md) Q9.
 
 - [ ] Delete the rules in `IdentityBoundariesTest` that `modules.verify()` already checks; keep `shared.id holds only TypedId`.

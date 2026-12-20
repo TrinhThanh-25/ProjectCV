@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+Spec: [Architecture review refactor](../spec.md)
+
 Decisions: [decisions.md](../decisions.md) Q1.
 
 - [ ] Record the 2026-12-19 decision (a late, replaced or used event still sends its email, so NTF-24..32 are not required) in the spec that owns those emails, following specs.md#lifecycle for a delivered spec.

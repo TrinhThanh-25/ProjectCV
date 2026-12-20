@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+Spec: [Architecture review refactor](../spec.md)
+
 Decisions: [decisions.md](../decisions.md) Q2, [ADR draft](../../../docs/adr/draft-two-idempotency-paths-split-by-slow-work.md).
 
 - [ ] Remove `@Idempotent` from the Email change start (and prove, if it does slow work) in `EmailChangeController`.

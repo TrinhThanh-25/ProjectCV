@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+Spec: [Architecture review refactor](../spec.md)
+
 Decisions: [decisions.md](../decisions.md) Q4; testing.md, Test rules.
 
 - [ ] Inventory the ~28 classes using `@MockitoSpyBean` and the beans they spy.

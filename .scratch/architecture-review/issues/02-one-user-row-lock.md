@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+Spec: [Architecture review refactor](../spec.md)
+
 Decisions: [decisions.md](../decisions.md) Q3.
 
 - [ ] Active and password-hash guards become `LockedUser` checks (`requireActive()`, `passwordHashIs()`).
