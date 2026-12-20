@@ -116,6 +116,11 @@ public final class VerifyResetSupport {
         }
     }
 
+    /** What a client sees: the status and the body. A replay must show the same of both. */
+    public static String seen(MockHttpServletResponse response) throws Exception {
+        return response.getStatus() + " " + response.getContentAsString();
+    }
+
     /** The response, with an unhandled exception (MockMvc rethrows it) counting as a 500. */
     public static MockHttpServletResponse response(MockMvc mvc, MockHttpServletRequestBuilder request)
             throws Exception {

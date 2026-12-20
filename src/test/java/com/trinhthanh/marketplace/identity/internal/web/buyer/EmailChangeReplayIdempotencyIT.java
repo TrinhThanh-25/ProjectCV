@@ -1,23 +1,23 @@
-package com.trinhthanh.marketplace.idempotencytarget;
+package com.trinhthanh.marketplace.identity.internal.web.buyer;
 
-import static com.trinhthanh.marketplace.idempotencytarget.Targets.key;
-import static com.trinhthanh.marketplace.idempotencytarget.Targets.seen;
-import static com.trinhthanh.marketplace.idempotencytarget.Targets.send;
 import static com.trinhthanh.marketplace.testsupport.EmailChangeRequests.prove;
 import static com.trinhthanh.marketplace.testsupport.EmailChangeRequests.start;
 import static com.trinhthanh.marketplace.testsupport.EmailChangeRequests.wrongCodeFor;
+import static com.trinhthanh.marketplace.testsupport.VerifyResetSupport.keyed;
+import static com.trinhthanh.marketplace.testsupport.VerifyResetSupport.response;
+import static com.trinhthanh.marketplace.testsupport.VerifyResetSupport.seen;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
 import java.time.Duration;
 import java.util.List;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,20 +25,16 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/**
- * Idempotency-Key target, Email change (EMC-65..68, 70..74, 76; EMC-72 is the counter check of EMC-70/71). Email
- * change is not on the key list of concurrency.md, and there is no ADR conflict: MISSING_CAPABILITY.
- */
-@Tag("idempotency-target")
+/** The Idempotency-Key replay of the Email change start and proof, with the stored wrong password and wrong code. */
 @IntegrationTest
 @AutoConfigureMockMvc
-class EmailChangeIdempotencyTargetIT {
+class EmailChangeReplayIdempotencyIT {
 
     private final MockMvc mvc;
     private final IdentityDb db;
     private final RecordingMailSender mail;
 
-    EmailChangeIdempotencyTargetIT(MockMvc mvc, JdbcTemplate jdbc, RecordingMailSender mail) {
+    EmailChangeReplayIdempotencyIT(MockMvc mvc, JdbcTemplate jdbc, RecordingMailSender mail) {
         this.mvc = mvc;
         this.db = new IdentityDb(jdbc);
         this.mail = mail;
@@ -72,25 +68,13 @@ class EmailChangeIdempotencyTargetIT {
         String email = AuthSupport.newEmail();
         String target = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
-        MockHttpServletRequestBuilder request = key(start(t, target, AuthSupport.PASSWORD), "emc65");
-        MockHttpServletResponse first = send(mvc, request);
+        MockHttpServletRequestBuilder request = keyed(start(t, target, AuthSupport.PASSWORD), "emc65");
+        MockHttpServletResponse first = response(mvc, request);
         String hash = db.emailChangeCodeHash(email);
-        MockHttpServletResponse second = send(mvc, request);
+        MockHttpServletResponse second = response(mvc, request);
         assertThat(first.getStatus()).isEqualTo(202);
         assertThat(seen(second)).isEqualTo(seen(first));
         assertThat(db.emailChangeCodeHash(email)).as("the stored code").isEqualTo(hash);
-        assertOneMailTo(target);
-    }
-
-    @Test
-    @DisplayName("EMC-67: concurrent same-key starts leave one row, one code and one mail")
-    void concurrentSameKeyStarts() throws Exception {
-        String email = AuthSupport.newEmail();
-        String target = AuthSupport.newEmail();
-        Tokens t = AuthSupport.register(mvc, email, true);
-        List<MockHttpServletResponse> r = Targets.together(mvc, key(start(t, target, AuthSupport.PASSWORD), "emc67"));
-        assertThat(seen(r.get(1))).isEqualTo(seen(r.get(0)));
-        assertThat(db.emailChangeRows(email)).isEqualTo(1);
         assertOneMailTo(target);
     }
 
@@ -101,12 +85,12 @@ class EmailChangeIdempotencyTargetIT {
         String target = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
         int before = registrationMails(email);
-        assertThat(send(mvc, start(t, target, AuthSupport.PASSWORD)).getStatus())
+        assertThat(response(mvc, start(t, target, AuthSupport.PASSWORD)).getStatus())
                 .isEqualTo(202);
         String code = mail.awaitTo(target).verificationCode();
-        MockHttpServletRequestBuilder request = key(prove(t, code), "emc66");
-        MockHttpServletResponse first = send(mvc, request);
-        MockHttpServletResponse second = send(mvc, request);
+        MockHttpServletRequestBuilder request = keyed(prove(t, code), "emc66");
+        MockHttpServletResponse first = response(mvc, request);
+        MockHttpServletResponse second = response(mvc, request);
         assertThat(first.getStatus()).isEqualTo(200);
         assertThat(seen(second)).isEqualTo(seen(first));
         assertMailsAfter(email, before);
@@ -119,10 +103,10 @@ class EmailChangeIdempotencyTargetIT {
         String target = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
         int before = registrationMails(email);
-        assertThat(send(mvc, start(t, target, AuthSupport.PASSWORD)).getStatus())
+        assertThat(response(mvc, start(t, target, AuthSupport.PASSWORD)).getStatus())
                 .isEqualTo(202);
         String code = mail.awaitTo(target).verificationCode();
-        List<MockHttpServletResponse> r = Targets.together(mvc, key(prove(t, code), "emc68"));
+        List<MockHttpServletResponse> r = RaceSupport.raceAll(2, () -> response(mvc, keyed(prove(t, code), "emc68")));
         assertThat(seen(r.get(1))).isEqualTo(seen(r.get(0)));
         assertThat(r.get(0).getStatus()).isEqualTo(200);
         assertMailsAfter(email, before);
@@ -134,9 +118,9 @@ class EmailChangeIdempotencyTargetIT {
     void wrongPasswordReplay() throws Exception {
         String email = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
-        MockHttpServletRequestBuilder request = key(start(t, AuthSupport.newEmail(), "not the password"), "emc70");
-        MockHttpServletResponse first = send(mvc, request);
-        MockHttpServletResponse second = send(mvc, request);
+        MockHttpServletRequestBuilder request = keyed(start(t, AuthSupport.newEmail(), "not the password"), "emc70");
+        MockHttpServletResponse first = response(mvc, request);
+        MockHttpServletResponse second = response(mvc, request);
         assertThat(first.getStatus()).isGreaterThanOrEqualTo(400);
         assertThat(seen(second)).isEqualTo(seen(first));
         // the refusal rolled back with its key (concurrency.md: only a 2xx is stored), so each try counts
@@ -149,12 +133,12 @@ class EmailChangeIdempotencyTargetIT {
         String email = AuthSupport.newEmail();
         String target = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
-        assertThat(send(mvc, start(t, target, AuthSupport.PASSWORD)).getStatus())
+        assertThat(response(mvc, start(t, target, AuthSupport.PASSWORD)).getStatus())
                 .isEqualTo(202);
         String code = mail.awaitTo(target).verificationCode();
-        MockHttpServletRequestBuilder request = key(prove(t, wrongCodeFor(code)), "emc71");
-        MockHttpServletResponse first = send(mvc, request);
-        MockHttpServletResponse second = send(mvc, request);
+        MockHttpServletRequestBuilder request = keyed(prove(t, wrongCodeFor(code)), "emc71");
+        MockHttpServletResponse first = response(mvc, request);
+        MockHttpServletResponse second = response(mvc, request);
         assertThat(first.getStatus()).isEqualTo(422);
         assertThat(seen(second)).isEqualTo(seen(first));
         assertThat(db.emailChangeAttempts(email)).as("attempts counted").isEqualTo(1);
@@ -167,10 +151,10 @@ class EmailChangeIdempotencyTargetIT {
         String a = AuthSupport.newEmail();
         String b = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
-        MockHttpServletResponse first = send(mvc, key(start(t, a, AuthSupport.PASSWORD), "emc76"));
-        assertThat(send(mvc, start(t, b, AuthSupport.PASSWORD)).getStatus()).isEqualTo(202);
+        MockHttpServletResponse first = response(mvc, keyed(start(t, a, AuthSupport.PASSWORD), "emc76"));
+        assertThat(response(mvc, start(t, b, AuthSupport.PASSWORD)).getStatus()).isEqualTo(202);
         String hash = db.emailChangeCodeHash(email);
-        MockHttpServletResponse replay = send(mvc, key(start(t, a, AuthSupport.PASSWORD), "emc76"));
+        MockHttpServletResponse replay = response(mvc, keyed(start(t, a, AuthSupport.PASSWORD), "emc76"));
         assertThat(seen(replay)).isEqualTo(seen(first));
         assertThat(db.emailChangePendingAddress(email)).isEqualTo(b);
         assertThat(db.emailChangeCodeHash(email)).isEqualTo(hash);

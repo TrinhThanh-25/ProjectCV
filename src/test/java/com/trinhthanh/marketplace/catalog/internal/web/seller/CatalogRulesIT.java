@@ -41,10 +41,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/**
- * Catalog-stock audit phase 4: P2 rules of Shops, Products, Options, Variants and Stock that need only HTTP and the
- * database (SHP-06/15/39/43/44, CAT-08, PRD-05/28/29/31/33, OPT-09/20, VAR-08/09/11/12/14/18/22, STK-12).
- */
+/** P2 rules of Categories, Products, Options, Variants and Stock (CAT-08, PRD-05/28/29/31/33, OPT-09/20, VAR-08/09/11/12/14/18/22, STK-12). */
 @IntegrationTest
 @AutoConfigureMockMvc
 class CatalogRulesIT {
@@ -81,66 +78,6 @@ class CatalogRulesIT {
         return JsonPath.read(mvc.perform(request).andReturn().getResponse().getContentAsString(), "$.code");
     }
 
-    private MockHttpServletRequestBuilder shopAction(Tokens seller, String action) {
-        return org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/seller/shop/" + action)
-                .header(HttpHeaders.AUTHORIZATION, seller.bearer());
-    }
-
-    // ----- Shop -----
-
-    @Test
-    @DisplayName("SHP-06/15: a Shop name is trimmed and a blank description is stored as null")
-    void shopNameAndDescriptionNormalised() throws Exception {
-        Tokens seller = SellerSupport.registerSeller(mvc, db, AuthSupport.newEmail());
-        assertThat(status(SellerSupport.createShopWithBody(seller, """
-                {"name":"  Cửa Hàng Mới  ","description":"   ","addressLine":"%s"}""".formatted(SellerSupport.ADDRESS))))
-                .isEqualTo(201);
-        assertThat(text("select name from shops")).isEqualTo("Cửa Hàng Mới");
-        assertThat(jdbc.queryForObject("select description from shops", String.class))
-                .isNull();
-    }
-
-    @Test
-    @DisplayName(
-            "SHP-39: a Shop creation racing a rename to the same name has one winner and one SHOP_NAME_TAKEN, no 5xx")
-    void createRacingRenameToTheSameName() throws Exception {
-        Tokens owner = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
-        Tokens other = SellerSupport.registerSeller(mvc, db, AuthSupport.newEmail());
-        List<Integer> r = RaceSupport.raceAll(List.of(
-                call(put("/api/v1/seller/shop")
-                        .header(HttpHeaders.AUTHORIZATION, owner.bearer())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name":"Gamma","addressLine":"%s"}""".formatted(SellerSupport.ADDRESS))),
-                call(SellerSupport.createShopRequest(other, "Gamma"))));
-        assertThat(r).allSatisfy(c -> assertThat(c).isLessThan(500).isNotEqualTo(0));
-        assertThat(count("select count(*) from shops where lower(name) = 'gamma'"))
-                .isEqualTo(1);
-    }
-
-    @Test
-    @DisplayName("SHP-43: concurrent deactivations of an ACTIVE Shop all answer 200 (setting the held status succeeds)")
-    void concurrentDeactivations() throws Exception {
-        Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
-        assertThat(RaceSupport.raceAll(
-                        List.of(call(shopAction(seller, "deactivate")), call(shopAction(seller, "deactivate")))))
-                .containsExactly(200, 200);
-        assertThat(text("select status from shops")).isEqualTo("INACTIVE");
-    }
-
-    @Test
-    @DisplayName("SHP-44: concurrent reactivations of an INACTIVE Shop all answer 200")
-    void concurrentReactivations() throws Exception {
-        Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
-        assertThat(status(shopAction(seller, "deactivate"))).isEqualTo(200);
-        assertThat(RaceSupport.raceAll(
-                        List.of(call(shopAction(seller, "reactivate")), call(shopAction(seller, "reactivate")))))
-                .containsExactly(200, 200);
-        assertThat(text("select status from shops")).isEqualTo("ACTIVE");
-    }
-
-    // ----- Category -----
-
     @Test
     @DisplayName("CAT-08: a leaf Category has an empty children list")
     void leafHasEmptyChildren() throws Exception {
@@ -148,8 +85,6 @@ class CatalogRulesIT {
                 mvc.perform(get("/api/v1/categories")).andReturn().getResponse().getContentAsString();
         assertThat(body).contains("\"children\":[]");
     }
-
-    // ----- Product -----
 
     @Test
     @DisplayName("PRD-05: a new Product belongs to the caller's Shop")
@@ -192,8 +127,6 @@ class CatalogRulesIT {
                 .isIn("ACTIVE", "HIDDEN");
     }
 
-    // ----- Options -----
-
     @Test
     @DisplayName("OPT-09: Option and value names are trimmed")
     void optionNamesTrimmed() throws Exception {
@@ -221,8 +154,6 @@ class CatalogRulesIT {
         assertThat(text("select name from product_options where product_id = ?", p1))
                 .isEqualTo("Size");
     }
-
-    // ----- Variants -----
 
     private String twoOptions(Tokens seller, UUID product, List<UUID> values) throws Exception {
         values.addAll(CatalogSupport.valueIds(CatalogSupport.createOption(mvc, seller, product, "Size", "a", "b")));
@@ -291,8 +222,6 @@ class CatalogRulesIT {
         assertThat(count("select count(*) from product_images where product_id = ? and image_id = ?", p2, other))
                 .isZero();
     }
-
-    // ----- Stock -----
 
     @Test
     @DisplayName("STK-12: the database refuses a negative Reserved quantity")

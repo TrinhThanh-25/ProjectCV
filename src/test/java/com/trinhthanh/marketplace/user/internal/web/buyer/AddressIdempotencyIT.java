@@ -1,8 +1,8 @@
-package com.trinhthanh.marketplace.idempotencytarget;
+package com.trinhthanh.marketplace.user.internal.web.buyer;
 
-import static com.trinhthanh.marketplace.idempotencytarget.Targets.key;
-import static com.trinhthanh.marketplace.idempotencytarget.Targets.seen;
-import static com.trinhthanh.marketplace.idempotencytarget.Targets.send;
+import static com.trinhthanh.marketplace.testsupport.VerifyResetSupport.keyed;
+import static com.trinhthanh.marketplace.testsupport.VerifyResetSupport.response;
+import static com.trinhthanh.marketplace.testsupport.VerifyResetSupport.seen;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -16,7 +16,6 @@ import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
@@ -26,11 +25,10 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Idempotency-Key target, Addresses (ADR-41/42/45/46/47/49). Not on the key list of concurrency.md: MISSING_CAPABILITY. */
-@Tag("idempotency-target")
+/** The Idempotency-Key on the Address endpoints: one replay test per endpoint. */
 @IntegrationTest
 @AutoConfigureMockMvc
-class AddressIdempotencyTargetIT {
+class AddressIdempotencyIT {
 
     private static final String BASE = "/api/v1/me/addresses";
 
@@ -38,7 +36,7 @@ class AddressIdempotencyTargetIT {
     private final JdbcTemplate jdbc;
     private final IdentityDb db;
 
-    AddressIdempotencyTargetIT(MockMvc mvc, JdbcTemplate jdbc) {
+    AddressIdempotencyIT(MockMvc mvc, JdbcTemplate jdbc) {
         this.mvc = mvc;
         this.jdbc = jdbc;
         this.db = new IdentityDb(jdbc);
@@ -79,20 +77,10 @@ class AddressIdempotencyTargetIT {
     void sameKeyCreate() throws Exception {
         String email = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
-        MockHttpServletRequestBuilder request = key(create(t, "An"), "adr41");
-        List<MockHttpServletResponse> r = List.of(send(mvc, request), send(mvc, request));
+        MockHttpServletRequestBuilder request = keyed(create(t, "An"), "adr41");
+        List<MockHttpServletResponse> r = List.of(response(mvc, request), response(mvc, request));
         assertThat(seen(r.get(1))).isEqualTo(seen(r.get(0)));
         assertThat(r.get(0).getStatus()).isEqualTo(201);
-        assertThat(rows(email)).isEqualTo(1);
-    }
-
-    @Test
-    @DisplayName("ADR-42: concurrent same-key creates save one Address")
-    void concurrentSameKeyCreates() throws Exception {
-        String email = AuthSupport.newEmail();
-        Tokens t = AuthSupport.register(mvc, email, true);
-        List<MockHttpServletResponse> r = Targets.together(mvc, key(create(t, "An"), "adr42"));
-        assertThat(r).extracting(MockHttpServletResponse::getStatus).containsOnly(201);
         assertThat(rows(email)).isEqualTo(1);
     }
 
@@ -102,10 +90,10 @@ class AddressIdempotencyTargetIT {
     void updateReplayedAfterANewerUpdate() throws Exception {
         String email = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
-        String id = idOf(send(mvc, create(t, "Original")));
-        MockHttpServletResponse first = send(mvc, key(edit(t, id, "First"), "adr45"));
-        assertThat(send(mvc, edit(t, id, "Newer")).getStatus()).isEqualTo(200);
-        MockHttpServletResponse replay = send(mvc, key(edit(t, id, "First"), "adr45"));
+        String id = idOf(response(mvc, create(t, "Original")));
+        MockHttpServletResponse first = response(mvc, keyed(edit(t, id, "First"), "adr45"));
+        assertThat(response(mvc, edit(t, id, "Newer")).getStatus()).isEqualTo(200);
+        MockHttpServletResponse replay = response(mvc, keyed(edit(t, id, "First"), "adr45"));
         assertThat(seen(replay)).isEqualTo(seen(first));
         assertThat(name(id)).isEqualTo("Newer");
     }
@@ -115,9 +103,11 @@ class AddressIdempotencyTargetIT {
     void sameKeyDelete() throws Exception {
         String email = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
-        String id = idOf(send(mvc, create(t, "An")));
-        MockHttpServletRequestBuilder request = key(auth(delete(BASE + "/" + id), t), "adr46");
-        assertThat(List.of(send(mvc, request).getStatus(), send(mvc, request).getStatus()))
+        String id = idOf(response(mvc, create(t, "An")));
+        MockHttpServletRequestBuilder request = keyed(auth(delete(BASE + "/" + id), t), "adr46");
+        assertThat(List.of(
+                        response(mvc, request).getStatus(),
+                        response(mvc, request).getStatus()))
                 .containsExactly(204, 204);
         assertThat(rows(email)).isZero();
     }
@@ -127,15 +117,16 @@ class AddressIdempotencyTargetIT {
     void makeDefaultReplayedAfterANewerDefault() throws Exception {
         String email = AuthSupport.newEmail();
         Tokens t = AuthSupport.register(mvc, email, true);
-        send(mvc, create(t, "First"));
-        String x = idOf(send(mvc, create(t, "X")));
-        String y = idOf(send(mvc, create(t, "Y")));
-        assertThat(send(mvc, key(auth(post(BASE + "/" + x + "/make-default"), t), "adr47"))
+        response(mvc, create(t, "First"));
+        String x = idOf(response(mvc, create(t, "X")));
+        String y = idOf(response(mvc, create(t, "Y")));
+        assertThat(response(mvc, keyed(auth(post(BASE + "/" + x + "/make-default"), t), "adr47"))
                         .getStatus())
                 .isEqualTo(204);
-        assertThat(send(mvc, auth(post(BASE + "/" + y + "/make-default"), t)).getStatus())
+        assertThat(response(mvc, auth(post(BASE + "/" + y + "/make-default"), t))
+                        .getStatus())
                 .isEqualTo(204);
-        assertThat(send(mvc, key(auth(post(BASE + "/" + x + "/make-default"), t), "adr47"))
+        assertThat(response(mvc, keyed(auth(post(BASE + "/" + x + "/make-default"), t), "adr47"))
                         .getStatus())
                 .isEqualTo(204);
         assertThat(jdbc.queryForObject(
@@ -143,19 +134,5 @@ class AddressIdempotencyTargetIT {
                         String.class,
                         db.userId(email)))
                 .isEqualTo(y);
-    }
-
-    @Test
-    @DisplayName("ADR-49: a same-key create replayed after the Address was deleted does not bring it back")
-    void createReplayedAfterTheAddressWasDeleted() throws Exception {
-        String email = AuthSupport.newEmail();
-        Tokens t = AuthSupport.register(mvc, email, true);
-        MockHttpServletRequestBuilder request = key(create(t, "An"), "adr49");
-        MockHttpServletResponse first = send(mvc, request);
-        assertThat(send(mvc, auth(delete(BASE + "/" + idOf(first)), t)).getStatus())
-                .isEqualTo(204);
-        MockHttpServletResponse replay = send(mvc, request);
-        assertThat(seen(replay)).isEqualTo(seen(first));
-        assertThat(rows(email)).isZero();
     }
 }

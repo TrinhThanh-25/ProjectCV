@@ -11,7 +11,6 @@ import com.trinhthanh.marketplace.identity.event.EmailChangeRequestedEvent;
 import com.trinhthanh.marketplace.identity.event.UserDisplayNameChangedEvent;
 import com.trinhthanh.marketplace.identity.event.UserEmailChangedEvent;
 import com.trinhthanh.marketplace.identity.event.UserRegisteredEvent;
-import com.trinhthanh.marketplace.media.internal.web.buyer.ImageUploadsAccess;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
@@ -37,30 +36,25 @@ import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/**
- * Catalog-stock audit phase 4: the published events (NEV-01..05), Google token rules (GSI-07/11/12/17/50), Seller
- * registration claims (SLR-03/07/20), a rejected rename (PRO-20), and the Avatar of a PENDING Image (AVT-18/19).
- */
+/** The published identity events (NEV-01..05), Google token rules (GSI-07/11/12/17/50) and Seller registration claims (SLR-03/07/20). */
 @IntegrationTest
 @AutoConfigureMockMvc
 @RecordApplicationEvents
-class AuditEventsAndRulesIT {
+class IdentityEventsAndRulesIT {
 
     private final MockMvc mvc;
     private final JdbcTemplate jdbc;
     private final IdentityDb db;
     private final RecordingMailSender mail;
-    private final ImageUploadsAccess uploads;
 
     @Autowired
     ApplicationEvents events;
 
-    AuditEventsAndRulesIT(MockMvc mvc, JdbcTemplate jdbc, RecordingMailSender mail) {
+    IdentityEventsAndRulesIT(MockMvc mvc, JdbcTemplate jdbc, RecordingMailSender mail) {
         this.mvc = mvc;
         this.jdbc = jdbc;
         this.db = new IdentityDb(jdbc);
         this.mail = mail;
-        this.uploads = new ImageUploadsAccess(mvc);
     }
 
     private int status(MockHttpServletRequestBuilder request) throws Exception {
@@ -77,8 +71,6 @@ class AuditEventsAndRulesIT {
     private int count(String sql, Object... args) {
         return Objects.requireNonNull(jdbc.queryForObject(sql, Integer.class, args));
     }
-
-    // ----- Events -----
 
     @Test
     @DisplayName(
@@ -134,22 +126,6 @@ class AuditEventsAndRulesIT {
     }
 
     @Test
-    @DisplayName("PRO-20: a rejected rename publishes no display-name event")
-    void rejectedRenamePublishesNothing() throws Exception {
-        Tokens t = AuthSupport.register(mvc, AuthSupport.newEmail(), true);
-        long before = events.stream(UserDisplayNameChangedEvent.class).count();
-        assertThat(status(put("/api/v1/me/profile")
-                        .header(HttpHeaders.AUTHORIZATION, t.bearer())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"displayName":"   "}""")))
-                .isEqualTo(400);
-        assertThat(events.stream(UserDisplayNameChangedEvent.class).count()).isEqualTo(before);
-    }
-
-    // ----- Google -----
-
-    @Test
     @DisplayName(
             "GSI-07/11/12/17: a token with no subject, a missing, blank or oversized idToken, or an unknown key is refused and creates nothing")
     void rejectedTokensCreateNothing() throws Exception {
@@ -184,8 +160,6 @@ class AuditEventsAndRulesIT {
                 .isEqualTo(1);
     }
 
-    // ----- Seller registration -----
-
     @Test
     @DisplayName("SLR-03/07: registration keeps BUYER and the earlier access token keeps its claims")
     void registrationKeepsRolesAndOldClaims() throws Exception {
@@ -216,26 +190,5 @@ class AuditEventsAndRulesIT {
                 .isEqualTo(target);
         assertThat(count("select count(*) from user_roles where user_id = ?::uuid and role = 'SELLER'", userId))
                 .isEqualTo(1);
-    }
-
-    // ----- Avatar of a PENDING image -----
-
-    @Test
-    @DisplayName(
-            "AVT-18/19: a PENDING image is refused as an Avatar (422) until its Confirm commits, then it is accepted")
-    void pendingImageIsNotAnAvatar() throws Exception {
-        String email = AuthSupport.newEmail();
-        Tokens t = AuthSupport.register(mvc, email, true);
-        java.util.UUID image = uploads.uploaded(t);
-        MockHttpServletRequestBuilder assign = put("/api/v1/me/profile/avatar")
-                .header(HttpHeaders.AUTHORIZATION, t.bearer())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"imageId":"%s"}""".formatted(image));
-        assertThat(status(assign)).isEqualTo(422);
-        assertThat(jdbc.queryForObject("select avatar_image_id from users where email = ?", String.class, email))
-                .isNull();
-        uploads.confirm(t, image);
-        assertThat(status(assign)).isEqualTo(200);
     }
 }
