@@ -24,7 +24,7 @@
          a List of records and a UserId, which are not Serializable, and making them so would add nothing. -->
     <Match>
         <Bug pattern="SE_BAD_FIELD"/>
-        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.error\.PageParameterException|platform\.internal\.error\.HeaderParameterException|identity\.internal\.security\.AccessTokenAuthentication)"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.error\.ParameterException|identity\.internal\.security\.AccessTokenAuthentication)"/>
     </Match>
 
     <!-- HttpSecurity.build() declares "throws Exception", so the filter chain bean methods must too, and so must

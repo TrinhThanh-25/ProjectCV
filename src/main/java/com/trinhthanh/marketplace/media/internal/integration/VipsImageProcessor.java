@@ -17,11 +17,16 @@ import org.springframework.stereotype.Component;
  * and never enlarges, and the WebP save strips all metadata. A file that libvips cannot read is rejected.
  */
 @Component
-class VipsImageProcessor implements ImageProcessor {
+public class VipsImageProcessor {
 
     private static final int WEBP_QUALITY = 80;
 
-    @Override
+    /**
+     * Reads the size from the file header without decoding the pixels, after checking that the magic bytes match
+     * {@code declaredContentType}.
+     *
+     * @throws ImageRejectedException if the bytes are not a picture of that type
+     */
     public ImageDimensions readDimensions(byte[] original, String declaredContentType) {
         requireDeclaredType(original, declaredContentType);
         try (Arena arena = Arena.ofConfined()) {
@@ -33,7 +38,12 @@ class VipsImageProcessor implements ImageProcessor {
         }
     }
 
-    @Override
+    /**
+     * Decodes the picture, applies its EXIF orientation, converts it to sRGB (alpha is kept, only the first frame of
+     * an animation is used) and writes every {@link ImageSize} as WebP with no metadata.
+     *
+     * @throws ImageRejectedException if the bytes are not a picture of that type, or cannot be decoded
+     */
     public ProcessedImage process(byte[] original, String declaredContentType) {
         requireDeclaredType(original, declaredContentType);
         try (Arena arena = Arena.ofConfined()) {

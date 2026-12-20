@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.platform.internal.paging;
 
 import com.trinhthanh.marketplace.platform.internal.error.FieldViolation;
-import com.trinhthanh.marketplace.platform.internal.error.PageParameterException;
+import com.trinhthanh.marketplace.platform.internal.error.ParameterException;
 import com.trinhthanh.marketplace.shared.paging.KeysetPageRequest;
 import com.trinhthanh.marketplace.shared.paging.OffsetPageRequest;
 import com.trinhthanh.marketplace.shared.paging.PageSize;
@@ -60,7 +60,7 @@ public final class PagingArgumentResolver implements HandlerMethodArgumentResolv
             violations.add(new FieldViolation(SIZE, "must be between 1 and " + PageSize.MAX));
         }
         if (!violations.isEmpty()) {
-            throw new PageParameterException(violations);
+            throw new ParameterException("Invalid paging parameters.", violations);
         }
         return offset
                 ? new OffsetPageRequest((int) page, (int) size)

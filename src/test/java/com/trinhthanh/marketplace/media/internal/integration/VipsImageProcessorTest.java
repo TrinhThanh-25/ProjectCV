@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class VipsImageProcessorTest {
 
-    private final ImageProcessor processor = new VipsImageProcessor();
+    private final VipsImageProcessor processor = new VipsImageProcessor();
 
     @Test
     @DisplayName("a JPEG with EXIF orientation 6 and GPS tags comes out portrait with no metadata")

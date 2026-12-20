@@ -4,10 +4,10 @@ import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.media.exception.MediaErrorCode;
 import com.trinhthanh.marketplace.media.internal.entity.enums.ImageStatus;
 import com.trinhthanh.marketplace.media.internal.integration.ImageDimensions;
-import com.trinhthanh.marketplace.media.internal.integration.ImageProcessor;
 import com.trinhthanh.marketplace.media.internal.integration.ImageSize;
 import com.trinhthanh.marketplace.media.internal.integration.ImageStorage;
 import com.trinhthanh.marketplace.media.internal.integration.ProcessedImage;
+import com.trinhthanh.marketplace.media.internal.integration.VipsImageProcessor;
 import com.trinhthanh.marketplace.media.internal.integration.exception.ImageRejectedException;
 import com.trinhthanh.marketplace.media.internal.service.ImageRecords.Snapshot;
 import com.trinhthanh.marketplace.shared.error.DomainException;
@@ -39,14 +39,14 @@ public class ConfirmImageService {
 
     private final ImageRecords records;
     private final ImageStorage storage;
-    private final ImageProcessor processor;
+    private final VipsImageProcessor processor;
     private final ImageUrls imageUrls;
     private final ProcessingPermits permits;
 
     public ConfirmImageService(
             ImageRecords records,
             ImageStorage storage,
-            ImageProcessor processor,
+            VipsImageProcessor processor,
             ImageUrls imageUrls,
             ProcessingPermits permits) {
         this.permits = permits;

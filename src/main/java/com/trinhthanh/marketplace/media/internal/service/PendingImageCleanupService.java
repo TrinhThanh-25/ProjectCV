@@ -23,14 +23,14 @@ public class PendingImageCleanupService {
 
     static final int BATCH_SIZE = 500;
 
-    private final StaleImageBatches batches;
+    private final ImageRecords records;
     private final ImageStorage storage;
     private final Clock clock;
     private final Duration pendingTtl;
 
     public PendingImageCleanupService(
-            StaleImageBatches batches, ImageStorage storage, Clock clock, PendingImageSettings settings) {
-        this.batches = batches;
+            ImageRecords records, ImageStorage storage, Clock clock, PendingImageSettings settings) {
+        this.records = records;
         this.storage = storage;
         this.clock = clock;
         this.pendingTtl = settings.pendingTtl();
@@ -48,7 +48,7 @@ public class PendingImageCleanupService {
         int total = 0;
         List<DiscardedImage> batch;
         do {
-            batch = batches.deleteBatch(cutoff, BATCH_SIZE);
+            batch = records.deleteBatch(cutoff, BATCH_SIZE);
             total += batch.size();
             batch.forEach(this::deleteRawObject);
         } while (batch.size() == BATCH_SIZE);

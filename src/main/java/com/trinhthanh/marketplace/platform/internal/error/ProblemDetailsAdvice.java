@@ -49,15 +49,9 @@ public final class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
                 Problems.of(ex.code(), ex.code().httpStatus(), ex.getMessage(), request.getRequestURI(), List.of()));
     }
 
-    @ExceptionHandler(PageParameterException.class)
-    ResponseEntity<Object> handlePageParameter(PageParameterException ex, HttpServletRequest request) {
-        return respond(
-                PlatformErrorCode.VALIDATION_FAILED, 400, "Invalid paging parameters.", request, ex.violations());
-    }
-
-    @ExceptionHandler(HeaderParameterException.class)
-    ResponseEntity<Object> handleHeaderParameter(HeaderParameterException ex, HttpServletRequest request) {
-        return respond(PlatformErrorCode.VALIDATION_FAILED, 400, "Invalid request header.", request, ex.violations());
+    @ExceptionHandler(ParameterException.class)
+    ResponseEntity<Object> handleParameter(ParameterException ex, HttpServletRequest request) {
+        return respond(PlatformErrorCode.VALIDATION_FAILED, 400, ex.getMessage(), request, ex.violations());
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)

@@ -2,7 +2,7 @@ package com.trinhthanh.marketplace.platform.internal.idempotency;
 
 import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.platform.internal.error.FieldViolation;
-import com.trinhthanh.marketplace.platform.internal.error.HeaderParameterException;
+import com.trinhthanh.marketplace.platform.internal.error.ParameterException;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -45,7 +45,8 @@ public final class IdempotentRequestResolver implements HandlerMethodArgumentRes
         }
     }
 
-    private static HeaderParameterException invalid(String message) {
-        return new HeaderParameterException(List.of(new FieldViolation(IdempotencyBodyFilter.HEADER, message)));
+    private static ParameterException invalid(String message) {
+        return new ParameterException(
+                "Invalid request header.", List.of(new FieldViolation(IdempotencyBodyFilter.HEADER, message)));
     }
 }

@@ -17,8 +17,8 @@ import com.trinhthanh.marketplace.identity.event.EmailVerificationRequestedEvent
 import com.trinhthanh.marketplace.identity.event.PasswordResetRequestedEvent;
 import com.trinhthanh.marketplace.identity.event.UserRegisteredEvent;
 import com.trinhthanh.marketplace.identity.id.UserId;
-import com.trinhthanh.marketplace.notification.internal.integration.MailSender;
 import com.trinhthanh.marketplace.notification.internal.integration.OutgoingMail;
+import com.trinhthanh.marketplace.notification.internal.integration.SmtpMailSender;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.FailCompletion;
@@ -67,7 +67,7 @@ class NotificationRedeliveryIT {
     private final IdentityDb rows;
 
     @Autowired
-    MailSender sender;
+    SmtpMailSender sender;
 
     @Autowired
     MailTemplates templates;

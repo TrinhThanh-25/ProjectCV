@@ -68,7 +68,7 @@ public interface ImageRepository extends JpaRepository<Image, UUID> {
      * Deletes one batch of PENDING Images created before {@code cutoff}, skipping rows another instance holds
      * (concurrency.md#scheduled-jobs). The status and the age are in the {@code WHERE} of the delete itself, so an Image
      * a Confirm has just flipped survives (ADR-0029). Returns the rows that went, to delete their raw objects. Run it
-     * in a transaction ({@code StaleImageBatches}): the lock and the delete must share one.
+     * in a transaction ({@code ImageRecords}): the lock and the delete must share one.
      */
     @Query(value = """
             delete from images

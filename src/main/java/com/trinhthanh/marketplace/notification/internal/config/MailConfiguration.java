@@ -2,7 +2,6 @@ package com.trinhthanh.marketplace.notification.internal.config;
 
 import com.trinhthanh.marketplace.notification.internal.config.properties.FrontendProperties;
 import com.trinhthanh.marketplace.notification.internal.config.properties.MailProperties;
-import com.trinhthanh.marketplace.notification.internal.integration.MailSender;
 import com.trinhthanh.marketplace.notification.internal.integration.SmtpMailSender;
 import com.trinhthanh.marketplace.notification.internal.service.ResetLinks;
 import java.util.Set;
@@ -20,7 +19,7 @@ import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 class MailConfiguration {
 
     @Bean
-    MailSender mailSender(JavaMailSender javaMailSender, MailProperties properties) {
+    SmtpMailSender mailSender(JavaMailSender javaMailSender, MailProperties properties) {
         return new SmtpMailSender(javaMailSender, properties.from());
     }
 

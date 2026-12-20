@@ -9,7 +9,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 
 /** Sends over SMTP. Locally the server is Mailpit, which keeps every message for a developer to read. */
-public class SmtpMailSender implements MailSender {
+public class SmtpMailSender {
 
     private final JavaMailSender mailSender;
     private final String from;
@@ -19,7 +19,11 @@ public class SmtpMailSender implements MailSender {
         this.from = from;
     }
 
-    @Override
+    /**
+     * Sends the mail.
+     *
+     * @throws MailDeliveryException when it cannot be sent, so the caller's work stays undone and is retried
+     */
     public void send(OutgoingMail mail) {
         try {
             MimeMessage message = mailSender.createMimeMessage();

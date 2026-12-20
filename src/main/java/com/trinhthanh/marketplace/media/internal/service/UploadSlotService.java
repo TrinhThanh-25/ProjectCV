@@ -25,7 +25,7 @@ public class UploadSlotService {
     /** The entry of {@code marketplace.rate-limit.limits} that holds the per-User slot limit. */
     private static final String SLOT_LIMIT = "image-slot-user";
 
-    private final PendingImageService pendingImages;
+    private final ImageRecords records;
     private final ImageStorage storage;
     private final Clock clock;
     private final RateLimitApi rateLimits;
@@ -34,7 +34,7 @@ public class UploadSlotService {
     private final TransactionTemplate tx;
 
     public UploadSlotService(
-            PendingImageService pendingImages,
+            ImageRecords records,
             ImageStorage storage,
             Clock clock,
             RateLimitApi rateLimits,
@@ -43,7 +43,7 @@ public class UploadSlotService {
             TransactionTemplate tx) {
         this.idempotency = idempotency;
         this.tx = tx;
-        this.pendingImages = pendingImages;
+        this.records = records;
         this.rateLimits = rateLimits;
         this.storage = storage;
         this.clock = clock;
@@ -70,7 +70,7 @@ public class UploadSlotService {
     }
 
     private UploadSlotView create(UserId owner, String contentType, int sizeBytes) {
-        return presign(owner, pendingImages.register(owner.value(), contentType, sizeBytes), contentType, sizeBytes);
+        return presign(owner, records.register(owner.value(), contentType, sizeBytes), contentType, sizeBytes);
     }
 
     private UploadSlotView presign(UserId owner, UUID imageId, String contentType, int sizeBytes) {

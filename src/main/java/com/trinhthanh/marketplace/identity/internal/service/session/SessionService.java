@@ -10,8 +10,8 @@ import com.trinhthanh.marketplace.identity.internal.entity.User;
 import com.trinhthanh.marketplace.identity.internal.repository.RefreshTokenRepository;
 import com.trinhthanh.marketplace.identity.internal.repository.SessionRepository;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
-import com.trinhthanh.marketplace.identity.internal.security.AccessToken;
 import com.trinhthanh.marketplace.identity.internal.security.IssuedAccessToken;
+import com.trinhthanh.marketplace.identity.internal.security.JwtAccessTokenIssuer;
 import com.trinhthanh.marketplace.identity.internal.service.OpaqueTokens;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Clock;
@@ -41,14 +41,14 @@ public class SessionService {
     private final SessionRepository sessions;
     private final RefreshTokenRepository tokens;
     private final UserRepository users;
-    private final AccessToken accessTokens;
+    private final JwtAccessTokenIssuer accessTokens;
     private final Clock clock;
 
     public SessionService(
             SessionRepository sessions,
             RefreshTokenRepository tokens,
             UserRepository users,
-            AccessToken accessTokens,
+            JwtAccessTokenIssuer accessTokens,
             Clock clock) {
         this.sessions = sessions;
         this.tokens = tokens;

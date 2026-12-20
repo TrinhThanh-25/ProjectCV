@@ -67,9 +67,7 @@ public class ProductService {
     /** Replaces the Product's name, description, Category and Images. */
     @Transactional
     public ProductView replace(UserId caller, UUID productId, ProductDetails details) {
-        UUID shopId = shops.sellerShop(caller).id().value();
-        Product product = ProductLocks.requireNotArchived(
-                products.lockByIdAndShopId(productId, shopId).orElseThrow(ProductLocks::notFound));
+        Product product = locks.lock(caller, productId);
         if (product.getStatus() == ProductStatus.ACTIVE && details.imageIds().isEmpty()) {
             throw new DomainException(CatalogErrorCode.CATALOG_ACTIVE_PRODUCT_NEEDS_IMAGE);
         }
@@ -81,10 +79,9 @@ public class ProductService {
     /** Publishes the Product. Already {@code ACTIVE} changes nothing. */
     @Transactional
     public ProductView publish(UserId caller, UUID productId) {
+        Product product = locks.lock(caller, productId);
         var shop = shops.sellerShop(caller);
         UUID shopId = shop.id().value();
-        Product product = ProductLocks.requireNotArchived(
-                products.lockByIdAndShopId(productId, shopId).orElseThrow(ProductLocks::notFound));
         if (product.getStatus() == ProductStatus.ACTIVE) {
             return views.of(product);
         }

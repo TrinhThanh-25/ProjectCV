@@ -44,8 +44,6 @@ class SecurityContextCurrentUserTest {
         assertThat(currentUser.id()).isEqualTo(id);
         assertThat(currentUser.roles()).containsExactlyInAnyOrder(Role.SELLER, Role.BUYER);
         assertThat(currentUser.sessionId()).isEqualTo(session);
-        assertThat(currentUser.hasRole(Role.SELLER)).isTrue();
-        assertThat(currentUser.hasRole(Role.ADMIN)).isFalse();
     }
 
     @Test

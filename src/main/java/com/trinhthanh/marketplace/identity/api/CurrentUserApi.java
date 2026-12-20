@@ -15,9 +15,4 @@ public interface CurrentUserApi {
 
     /** The Session this access token belongs to (the {@code sid} claim). */
     SessionId sessionId();
-
-    /** Whether the access token carries the Role. */
-    default boolean hasRole(Role role) {
-        return roles().contains(role);
-    }
 }

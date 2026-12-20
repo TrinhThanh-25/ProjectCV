@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
  * the claims {@code sub}, {@code roles}, {@code sid}, {@code iss}, {@code iat} and {@code exp}, and no PII.
  */
 @Component
-public final class JwtAccessTokenIssuer implements AccessToken {
+public final class JwtAccessTokenIssuer {
 
     /** The {@code iss} of a token when none is configured. */
     static final String DEFAULT_ISSUER = "marketplace";
@@ -59,7 +59,12 @@ public final class JwtAccessTokenIssuer implements AccessToken {
         return DEFAULT_ISSUER;
     }
 
-    @Override
+    /**
+     * Mints a signed access token for a User's Session (security.md#access-token): an RS256 JWT, valid for 15
+     * minutes, signed with the active key and carrying the issuer, the User as {@code sub}, the {@code roles} (as the
+     * caller knows them now) and the Session as {@code sid}. It holds no email or other personal data. Nothing is
+     * stored, so the token cannot be revoked before it expires. A refresh issues a new one.
+     */
     public IssuedAccessToken issue(UserId userId, Set<Role> roles, SessionId sessionId) {
         Instant issuedAt = clock.instant();
         JWTClaimsSet claims = new JWTClaimsSet.Builder()
