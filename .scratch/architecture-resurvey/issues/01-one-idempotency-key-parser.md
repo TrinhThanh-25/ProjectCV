@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Architecture re-survey fixes](../spec.md), stories 1–4, NFR 1.
 
