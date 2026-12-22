@@ -73,6 +73,41 @@ class AddressIdempotencyIT {
     }
 
     @Test
+    @DisplayName("A key that is not a UUID is 400 VALIDATION_FAILED with a header error that does not echo it")
+    void malformedKeyIs400WithHeaderError() throws Exception {
+        String email = AuthSupport.newEmail();
+        Tokens t = AuthSupport.register(mvc, email, true);
+        MockHttpServletResponse r = response(mvc, create(t, "An").header("Idempotency-Key", "secret-not-a-uuid"));
+        assertThat(r.getStatus()).isEqualTo(400);
+        assertThat(JsonPath.<String>read(r.getContentAsString(), "$.code")).isEqualTo("VALIDATION_FAILED");
+        assertThat(JsonPath.<String>read(r.getContentAsString(), "$.errors[0].field"))
+                .isEqualTo("Idempotency-Key");
+        assertThat(r.getContentAsString()).doesNotContain("secret-not-a-uuid");
+        assertThat(rows(email)).isZero();
+    }
+
+    @Test
+    @DisplayName("A blank key is 400 VALIDATION_FAILED and creates nothing")
+    void blankKeyIs400() throws Exception {
+        String email = AuthSupport.newEmail();
+        Tokens t = AuthSupport.register(mvc, email, true);
+        MockHttpServletResponse r = response(mvc, create(t, "An").header("Idempotency-Key", " "));
+        assertThat(r.getStatus()).isEqualTo(400);
+        assertThat(JsonPath.<String>read(r.getContentAsString(), "$.errors[0].field"))
+                .isEqualTo("Idempotency-Key");
+        assertThat(rows(email)).isZero();
+    }
+
+    @Test
+    @DisplayName("A create without a key runs unkeyed")
+    void missingKeyRunsUnkeyed() throws Exception {
+        String email = AuthSupport.newEmail();
+        Tokens t = AuthSupport.register(mvc, email, true);
+        assertThat(response(mvc, create(t, "An")).getStatus()).isEqualTo(201);
+        assertThat(rows(email)).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("ADR-41: a same-key create sent twice saves one Address and answers the same 201")
     void sameKeyCreate() throws Exception {
         String email = AuthSupport.newEmail();

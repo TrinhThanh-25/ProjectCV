@@ -27,26 +27,23 @@ public final class IdempotentRequestResolver implements HandlerMethodArgumentRes
             @Nullable ModelAndViewContainer mavContainer,
             NativeWebRequest webRequest,
             @Nullable WebDataBinderFactory binderFactory) {
-        String header = webRequest.getHeader(IdempotencyBodyFilter.HEADER);
+        Object key = webRequest.getAttribute(IdempotencyBodyFilter.KEY_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
         Object hash = webRequest.getAttribute(IdempotencyBodyFilter.HASH_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
-        if (header == null || header.isBlank()) {
+        if (webRequest.getAttribute(IdempotencyBodyFilter.INVALID_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST) != null) {
+            throw new ParameterException(
+                    IdempotencyBodyFilter.INVALID_DETAIL, IdempotencyBodyFilter.INVALID_VIOLATIONS);
+        }
+        if (webRequest.getHeader(IdempotencyBodyFilter.HEADER) == null) {
             if (parameter.isOptional()) {
                 return null;
             }
-            throw invalid("is required");
+            throw new ParameterException(
+                    IdempotencyBodyFilter.INVALID_DETAIL,
+                    List.of(new FieldViolation(IdempotencyBodyFilter.HEADER, "is required")));
         }
-        if (!(hash instanceof String requestHash)) {
+        if (!(key instanceof UUID uuid) || !(hash instanceof String requestHash)) {
             throw new IllegalStateException("IdempotencyBodyFilter is not in the filter chain");
         }
-        try {
-            return new IdempotentRequest(UUID.fromString(header.strip()), requestHash);
-        } catch (IllegalArgumentException e) {
-            throw invalid("must be a UUID");
-        }
-    }
-
-    private static ParameterException invalid(String message) {
-        return new ParameterException(
-                "Invalid request header.", List.of(new FieldViolation(IdempotencyBodyFilter.HEADER, message)));
+        return new IdempotentRequest(uuid, requestHash);
     }
 }

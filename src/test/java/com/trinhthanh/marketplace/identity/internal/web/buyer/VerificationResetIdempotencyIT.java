@@ -78,6 +78,18 @@ class VerificationResetIdempotencyIT {
     // ---------------------------------------------------------------- resend (EVR)
 
     @Test
+    @DisplayName("A blank key on a resend is 400 and issues no code")
+    void blankKeyResendIs400() throws Exception {
+        Account a = account();
+        String committedHash = db.verificationCodeHash(a.email());
+
+        MockHttpServletResponse r = response(mvc, requestCode(a.tokens()).header("Idempotency-Key", " "));
+
+        assertThat(r.getStatus()).isEqualTo(400);
+        assertThat(db.verificationCodeHash(a.email())).isEqualTo(committedHash);
+    }
+
+    @Test
     @DisplayName(
             "EVR-01/03/04/05: a resend retried with its key replays the first result: same response, same code, no second email")
     void sameKeyResendReplaysTheFirstResult() throws Exception {

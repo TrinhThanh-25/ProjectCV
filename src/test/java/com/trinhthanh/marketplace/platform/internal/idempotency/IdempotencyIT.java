@@ -172,6 +172,18 @@ class IdempotencyIT {
     }
 
     @Test
+    @DisplayName("A blank Idempotency-Key is 400 VALIDATION_FAILED naming the header, and stores nothing")
+    void blankKeyIs400() throws Exception {
+        send(A, token(UUID.randomUUID()), " ", "one")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[0].field").value("Idempotency-Key"));
+
+        assertThat(keyRows()).isZero();
+        assertThat(probeRows()).isZero();
+    }
+
+    @Test
     @DisplayName("Keys are separate per User: another User's request with the same key does its own work")
     void keysAreSeparatePerUser() throws Exception {
         String key = UUID.randomUUID().toString();

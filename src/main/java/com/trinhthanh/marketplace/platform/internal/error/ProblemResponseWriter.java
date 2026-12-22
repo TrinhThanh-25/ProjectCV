@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -23,7 +24,17 @@ public final class ProblemResponseWriter {
 
     public void write(HttpServletRequest request, HttpServletResponse response, ErrorCode code, @Nullable String detail)
             throws IOException {
-        ProblemDetail problem = Problems.of(code, detail, request.getRequestURI());
+        write(request, response, code, detail, List.of());
+    }
+
+    public void write(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            ErrorCode code,
+            @Nullable String detail,
+            List<FieldViolation> errors)
+            throws IOException {
+        ProblemDetail problem = Problems.of(code, code.httpStatus(), detail, request.getRequestURI(), errors);
         response.setStatus(code.httpStatus());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());

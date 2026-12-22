@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.platform.internal.idempotency;
 
 import com.trinhthanh.marketplace.platform.exception.PlatformErrorCode;
+import com.trinhthanh.marketplace.platform.internal.error.FieldViolation;
 import com.trinhthanh.marketplace.platform.internal.error.ProblemResponseWriter;
 import com.trinhthanh.marketplace.platform.internal.error.RequestBodyTooLargeException;
 import jakarta.servlet.FilterChain;
@@ -18,17 +19,26 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * For a request that carries {@code Idempotency-Key} only: reads the raw body (already bounded by the request size
- * limit before this filter), hashes method, path and body with SHA-256 into a request attribute, and hands the same
+ * limit before this filter), hashes method, path and body with SHA-256 into a request attribute, parses the key once into another, and hands the same
  * bytes on to the controller. Every other request is untouched.
  */
 public final class IdempotencyBodyFilter extends OncePerRequestFilter {
 
     public static final String HEADER = "Idempotency-Key";
     static final String HASH_ATTRIBUTE = IdempotencyBodyFilter.class.getName() + ".hash";
+    /** The parsed key, a {@link UUID}; absent when the header is missing or invalid. */
+    static final String KEY_ATTRIBUTE = IdempotencyBodyFilter.class.getName() + ".key";
+    /** Set to {@code true} when the header is present but blank or not a UUID. */
+    static final String INVALID_ATTRIBUTE = IdempotencyBodyFilter.class.getName() + ".invalid";
+
+    static final String INVALID_DETAIL = "Invalid request header.";
+    static final List<FieldViolation> INVALID_VIOLATIONS = List.of(new FieldViolation(HEADER, "must be a UUID"));
 
     private final ProblemResponseWriter writer;
 
@@ -39,7 +49,8 @@ public final class IdempotencyBodyFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (request.getHeader(HEADER) == null) {
+        String header = request.getHeader(HEADER);
+        if (header == null) {
             chain.doFilter(request, response);
             return;
         }
@@ -56,6 +67,11 @@ public final class IdempotencyBodyFilter extends OncePerRequestFilter {
         sha.update(request.getRequestURI().getBytes(StandardCharsets.UTF_8));
         sha.update((byte) ' ');
         request.setAttribute(HASH_ATTRIBUTE, HexFormat.of().formatHex(sha.digest(body)));
+        try {
+            request.setAttribute(KEY_ATTRIBUTE, UUID.fromString(header.strip()));
+        } catch (IllegalArgumentException e) { // a blank header lands here too
+            request.setAttribute(INVALID_ATTRIBUTE, true);
+        }
         chain.doFilter(new ReplayableRequest(request, body), response);
     }
 

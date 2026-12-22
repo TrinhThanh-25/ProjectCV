@@ -84,7 +84,7 @@ Cross-cutting codes (`platform`):
 
 ## Idempotency
 
-- An endpoint that [concurrency.md](concurrency.md#idempotent-requests) lists takes a required `Idempotency-Key` header (optional on the endpoints concurrency.md marks **optional**, where the parameter is `@Nullable` and the spec shows `required: false`), a UUID. A missing or malformed key returns 400 `VALIDATION_FAILED` with an `errors[]` entry for the header. A replay returns the original status and body. A controller declares the platform's `IdempotentRequest` parameter for it, and the OpenAPI spec shows the header as required with format `uuid`. *(auto: `IdempotencyIT.missingKeyIs400`, `IdempotencyIT.malformedKeyIs400`, `IdempotencyIT.openApiShowsRequiredUuidHeader`)*
+- An endpoint that [concurrency.md](concurrency.md#idempotent-requests) lists takes a required `Idempotency-Key` header (optional on the endpoints concurrency.md marks **optional**, where the parameter is `@Nullable` and the spec shows `required: false`), a UUID. A missing or malformed key returns 400 `VALIDATION_FAILED` with an `errors[]` entry for the header. A blank key counts as malformed. A replay returns the original status and body. A controller declares the platform's `IdempotentRequest` parameter for it, and the OpenAPI spec shows the header as required with format `uuid`. *(auto: `IdempotencyIT.missingKeyIs400`, `IdempotencyIT.malformedKeyIs400`, `IdempotencyIT.openApiShowsRequiredUuidHeader`, `IdempotencyIT.blankKeyIs400`, `AddressIdempotencyIT.malformedKeyIs400WithHeaderError`, `AddressIdempotencyIT.blankKeyIs400`)*
 
 ## Pagination
 

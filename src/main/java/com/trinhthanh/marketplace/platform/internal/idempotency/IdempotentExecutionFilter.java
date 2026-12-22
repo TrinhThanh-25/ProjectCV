@@ -68,15 +68,18 @@ final class IdempotentExecutionFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        UUID key;
-        try {
-            key = UUID.fromString(header.strip());
-        } catch (IllegalArgumentException e) {
-            writer.write(request, response, PlatformErrorCode.VALIDATION_FAILED, "Idempotency-Key must be a UUID.");
+        if (request.getAttribute(IdempotencyBodyFilter.INVALID_ATTRIBUTE) != null) {
+            writer.write(
+                    request,
+                    response,
+                    PlatformErrorCode.VALIDATION_FAILED,
+                    IdempotencyBodyFilter.INVALID_DETAIL,
+                    IdempotencyBodyFilter.INVALID_VIOLATIONS);
             return;
         }
+        Object key = request.getAttribute(IdempotencyBodyFilter.KEY_ATTRIBUTE);
         Object hash = request.getAttribute(IdempotencyBodyFilter.HASH_ATTRIBUTE);
-        if (!(hash instanceof String requestHash)) {
+        if (!(key instanceof UUID uuid) || !(hash instanceof String requestHash)) {
             throw new IllegalStateException("IdempotencyBodyFilter is not in the filter chain");
         }
         ContentCachingResponseWrapper capture = new ContentCachingResponseWrapper(response);
@@ -85,7 +88,7 @@ final class IdempotentExecutionFilter extends OncePerRequestFilter {
             answer = Objects.requireNonNull(tx.execute(status -> {
                 Answer result = idempotency.execute(
                         IdempotencyApi.scope(caller, request.getMethod() + " " + request.getRequestURI()),
-                        new IdempotentRequest(key, requestHash),
+                        new IdempotentRequest(uuid, requestHash),
                         Answer.class,
                         () -> run(request, capture, chain));
                 if (!keeps(result.status(), marker) || status.isRollbackOnly()) {
