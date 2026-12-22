@@ -2,7 +2,6 @@ package com.trinhthanh.marketplace.catalog.internal.service;
 
 import com.trinhthanh.marketplace.catalog.exception.CatalogErrorCode;
 import com.trinhthanh.marketplace.catalog.internal.entity.Product;
-import com.trinhthanh.marketplace.catalog.internal.entity.enums.ProductStatus;
 import com.trinhthanh.marketplace.catalog.internal.repository.CategoryRepository;
 import com.trinhthanh.marketplace.catalog.internal.repository.ProductRepository;
 import com.trinhthanh.marketplace.catalog.internal.repository.VariantRepository;
@@ -68,9 +67,7 @@ public class ProductService {
     @Transactional
     public ProductView replace(UserId caller, UUID productId, ProductDetails details) {
         Product product = locks.lock(caller, productId);
-        if (product.getStatus() == ProductStatus.ACTIVE && details.imageIds().isEmpty()) {
-            throw new DomainException(CatalogErrorCode.CATALOG_ACTIVE_PRODUCT_NEEDS_IMAGE);
-        }
+        product.requireImagesFor(details.imageIds());
         requireUsable(caller, details);
         product.replace(details.name(), details.description(), details.categoryId(), details.imageIds());
         return views.of(products.saveAndFlush(product));
@@ -82,17 +79,8 @@ public class ProductService {
         Product product = locks.lock(caller, productId);
         var shop = shops.sellerShop(caller);
         UUID shopId = shop.id().value();
-        if (product.getStatus() == ProductStatus.ACTIVE) {
+        if (!product.requirePublishable(variants.existsByProductId(productId), shop.active())) {
             return views.of(product);
-        }
-        if (!variants.existsByProductId(productId)) {
-            throw notPublishable("add a Variant");
-        }
-        if (product.getImageIds().isEmpty()) {
-            throw notPublishable("add an Image");
-        }
-        if (!shop.active()) {
-            throw notPublishable("reactivate the Shop");
         }
         products.stampFirstPublication(productId, clock.instant());
         Product fresh = products.findById(productId).orElseThrow(ProductLocks::notFound);
@@ -105,8 +93,7 @@ public class ProductService {
     @Transactional
     public ProductView hide(UserId caller, UUID productId) {
         Product product = locks.lock(caller, productId);
-        if (product.getStatus() == ProductStatus.ACTIVE) {
-            product.hide();
+        if (product.hide()) {
             products.saveAndFlush(product);
         }
         return views.of(product);
@@ -116,18 +103,11 @@ public class ProductService {
     @Transactional
     public ProductView archive(UserId caller, UUID productId) {
         Product product = locks.lockAny(caller, productId);
-        if (product.getStatus() != ProductStatus.ARCHIVED) {
-            product.archive();
+        if (product.archive()) {
             products.saveAndFlush(product);
             log.info("Product {} archived in Shop {}", productId, product.getShopId());
         }
         return views.of(product);
-    }
-
-    private static DomainException notPublishable(String todo) {
-        return new DomainException(
-                CatalogErrorCode.CATALOG_PRODUCT_NOT_PUBLISHABLE,
-                "The Product cannot be published: " + todo + " first.");
     }
 
     /** The Category must exist and be a leaf, and every Image a confirmed one of the caller's. */

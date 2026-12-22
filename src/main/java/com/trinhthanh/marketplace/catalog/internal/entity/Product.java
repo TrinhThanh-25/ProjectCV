@@ -1,6 +1,8 @@
 package com.trinhthanh.marketplace.catalog.internal.entity;
 
+import com.trinhthanh.marketplace.catalog.exception.CatalogErrorCode;
 import com.trinhthanh.marketplace.catalog.internal.entity.enums.ProductStatus;
+import com.trinhthanh.marketplace.shared.error.DomainException;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -111,16 +113,78 @@ public class Product {
         this.imageIds.addAll(imageIds);
     }
 
+    /** Refuses an archived Product (409). */
+    public Product requireNotArchived() {
+        if (status == ProductStatus.ARCHIVED) {
+            throw new DomainException(CatalogErrorCode.CATALOG_PRODUCT_ARCHIVED);
+        }
+        return this;
+    }
+
+    /** An {@code ACTIVE} Product always has an Image, so a replacement may not leave it with none. */
+    public void requireImagesFor(List<UUID> newImageIds) {
+        if (status == ProductStatus.ACTIVE && newImageIds.isEmpty()) {
+            throw new DomainException(CatalogErrorCode.CATALOG_ACTIVE_PRODUCT_NEEDS_IMAGE);
+        }
+    }
+
+    /** False when already {@code ACTIVE}, so there is nothing to do; otherwise true, or refuses with what is missing. */
+    public boolean requirePublishable(boolean hasVariant, boolean shopActive) {
+        if (status == ProductStatus.ACTIVE) {
+            return false;
+        }
+        if (!hasVariant) {
+            throw notPublishable("add a Variant");
+        }
+        if (imageIds.isEmpty()) {
+            throw notPublishable("add an Image");
+        }
+        if (!shopActive) {
+            throw notPublishable("reactivate the Shop");
+        }
+        return true;
+    }
+
+    /** A Variant may go only while the Product has never been published. */
+    public void requireVariantDeletable() {
+        if (firstPublishedAt != null) {
+            throw new DomainException(CatalogErrorCode.CATALOG_VARIANT_PUBLISHED);
+        }
+    }
+
+    /** Options may change only while the Product has no Variant. */
+    public void requireOptionsEditable(boolean hasVariant) {
+        if (hasVariant) {
+            throw new DomainException(CatalogErrorCode.CATALOG_OPTIONS_LOCKED);
+        }
+    }
+
+    private static DomainException notPublishable(String todo) {
+        return new DomainException(
+                CatalogErrorCode.CATALOG_PRODUCT_NOT_PUBLISHABLE,
+                "The Product cannot be published: " + todo + " first.");
+    }
+
     public void activate() {
         this.status = ProductStatus.ACTIVE;
     }
 
-    public void hide() {
+    /** Hides an {@code ACTIVE} Product; false when it was not, so nothing changed. */
+    public boolean hide() {
+        if (status != ProductStatus.ACTIVE) {
+            return false;
+        }
         this.status = ProductStatus.HIDDEN;
+        return true;
     }
 
-    public void archive() {
+    /** Archives the Product; false when it already was. */
+    public boolean archive() {
+        if (status == ProductStatus.ARCHIVED) {
+            return false;
+        }
         this.status = ProductStatus.ARCHIVED;
+        return true;
     }
 
     @Override

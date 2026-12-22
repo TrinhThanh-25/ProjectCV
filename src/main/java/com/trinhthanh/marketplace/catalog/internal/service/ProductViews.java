@@ -39,15 +39,8 @@ class ProductViews {
         Map<UUID, Integer> onHand =
                 inventory.onHand(found.stream().map(Variant::getId).toList());
         List<VariantView> variantViews = found.stream()
-                .map(v -> new VariantView(
-                        v.getId(),
-                        valueIds.getOrDefault(v.getId(), List.of()).stream()
-                                .sorted()
-                                .toList(),
-                        v.getSku(),
-                        v.getPrice(),
-                        v.getImageId(),
-                        onHand.getOrDefault(v.getId(), 0)))
+                .map(v -> VariantView.of(
+                        v, valueIds.getOrDefault(v.getId(), List.of()), onHand.getOrDefault(v.getId(), 0)))
                 .toList();
         return ProductView.from(product, optionViews, variantViews);
     }

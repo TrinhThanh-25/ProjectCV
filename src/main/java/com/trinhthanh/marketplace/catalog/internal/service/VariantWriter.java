@@ -72,7 +72,7 @@ class VariantWriter {
                 details.optionValueIds()));
         inventory.create(variant.getId(), details.onHand());
         log.info("Variant {} created on Product {}", variant.getId(), product.getId());
-        return view(variant, details.onHand());
+        return VariantView.of(variant, variant.getOptionValueIds(), details.onHand());
     }
 
     @Transactional
@@ -85,7 +85,7 @@ class VariantWriter {
         variants.saveAndFlush(variant);
         // The conditional UPDATE decides the 409: it rolls the Variant row back too, so a refusal changes nothing.
         inventory.setOnHand(variant.getId(), details.onHand());
-        return view(variant, details.onHand());
+        return VariantView.of(variant, variant.getOptionValueIds(), details.onHand());
     }
 
     @Transactional
@@ -93,22 +93,10 @@ class VariantWriter {
         Product product = locks.lock(caller, productId);
         Variant variant =
                 variants.findByIdAndProductId(variantId, product.getId()).orElseThrow(ProductLocks::notFound);
-        if (product.getFirstPublishedAt() != null) {
-            throw new DomainException(CatalogErrorCode.CATALOG_VARIANT_PUBLISHED);
-        }
+        product.requireVariantDeletable();
         variants.delete(variant);
         inventory.delete(variant.getId());
         log.info("Variant {} deleted from Product {}", variant.getId(), product.getId());
-    }
-
-    private static VariantView view(Variant variant, int onHand) {
-        return new VariantView(
-                variant.getId(),
-                variant.getOptionValueIds().stream().sorted().toList(),
-                variant.getSku(),
-                variant.getPrice(),
-                variant.getImageId(),
-                onHand);
     }
 
     /** Exactly one value of each of the Product's Options, and nothing else. */

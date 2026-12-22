@@ -41,9 +41,7 @@ public class ProductOptionService {
     @Transactional
     public OptionView create(UserId caller, UUID productId, String name, List<String> values) {
         Product product = locks.lock(caller, productId);
-        if (variants.existsByProductId(product.getId())) {
-            throw new DomainException(CatalogErrorCode.CATALOG_OPTIONS_LOCKED);
-        }
+        product.requireOptionsEditable(variants.existsByProductId(product.getId()));
         // The Product row is locked, so no other Option of this Product is written between this check and the insert.
         if (options.existsByProductIdAndNameIgnoreCase(product.getId(), name)) {
             throw new DomainException(CatalogErrorCode.CATALOG_OPTION_NAME_TAKEN);
@@ -99,9 +97,7 @@ public class ProductOptionService {
         Product product = locks.lock(caller, productId);
         ProductOption option =
                 options.findByIdAndProductId(optionId, product.getId()).orElseThrow(ProductLocks::notFound);
-        if (variants.existsByProductId(product.getId())) {
-            throw new DomainException(CatalogErrorCode.CATALOG_OPTIONS_LOCKED);
-        }
+        product.requireOptionsEditable(variants.existsByProductId(product.getId()));
         options.delete(option);
         options.flush();
         List<ProductOption> rest = options.findWithValues(product.getId());
