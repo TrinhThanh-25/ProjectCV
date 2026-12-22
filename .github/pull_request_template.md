@@ -15,6 +15,7 @@
 - [ ] Domain terms match [CONTEXT.md](../CONTEXT.md).
 - [ ] Every document the change invalidates is updated in the same commit, and a decision that passes the ADR test has an ADR ([standards README](../docs/standards/README.md)).
 - [ ] Commit and PR titles follow [git.md](../docs/standards/git.md#commits-and-pr-titles).
+- [ ] A refactoring session added its report to `docs/refactor-log/` ([the refactor-log README](../docs/refactor-log/README.md)).
 
 ## Deviations from SHOULD rules
 

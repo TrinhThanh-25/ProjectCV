@@ -6,7 +6,7 @@ This repository is a Spring Boot 4.x / Java 25 / Maven modular monolith (Spring 
 
 - The rules are in `docs/standards/` and `docs/adr/`. Domain terms are in [CONTEXT.md](CONTEXT.md).
 - Code is not a source of conventions. Where code and a standard disagree, the standard wins and that code is legacy. Change legacy code only as far as the task needs. Migrating it waits until the user asks.
-- `docs/api/openapi.yaml` is generated, `docs/error-log/` is a history record, and `docs/runbooks/` holds operator procedures. None of them sets conventions.
+- `docs/api/openapi.yaml` is generated, `docs/error-log/` and `docs/refactor-log/` are history records, and `docs/runbooks/` holds operator procedures. None of them sets conventions.
 
 How to read the standards:
 - Every rule is mandatory unless it says **SHOULD** (a recommendation: state a deviation in the PR description) or **MAY** (allowed, not required).
@@ -35,6 +35,7 @@ How to read the standards:
 | [delivery.md](docs/standards/delivery.md) | change CI workflows, the Dockerfile, Compose, profiles, configuration properties, or deployment |
 | [standards README](docs/standards/README.md) | change a standard or write an ADR |
 | [error-log README](docs/error-log/README.md) | write an error-log entry |
+| [refactor-log README](docs/refactor-log/README.md) | write a refactor-log report |
 
 ## Agent rules
 
@@ -76,6 +77,7 @@ This is the PR checklist. `.github/pull_request_template.md` copies it: change b
 - [ ] Domain terms match [CONTEXT.md](CONTEXT.md).
 - [ ] Every document the change invalidates is updated in the same commit, and a decision that passes the ADR test has an ADR ([standards README](docs/standards/README.md)).
 - [ ] Commit and PR titles follow [git.md](docs/standards/git.md#commits-and-pr-titles).
+- [ ] A refactoring session added its report to `docs/refactor-log/` ([the refactor-log README](docs/refactor-log/README.md)).
 
 ## Error log rule
 
@@ -87,6 +89,10 @@ Create an entry in the same turn whenever:
 - **the user asks** to record one.
 
 Style nits, non-blocking smells and typos fixed within seconds are not logged. Never include secrets or personal data. Commit the entry with its fix, or as `docs(<module>): log error <name>`.
+
+## Refactor log rule
+
+A refactoring session adds one report to [docs/refactor-log/](docs/refactor-log/README.md) before it ends: the changes made, the decisions and their reasons, the rejected alternatives, the benefits, the impact and the verification. A refactoring session is any session that commits a `refactor` change, or that decides, specs or tickets one (an architecture review, a refactor spec). Template and naming: [the refactor-log README](docs/refactor-log/README.md).
 
 ## Agent skills
 
