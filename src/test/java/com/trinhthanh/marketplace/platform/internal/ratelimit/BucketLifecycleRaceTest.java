@@ -29,7 +29,7 @@ class BucketLifecycleRaceTest {
 
     private static boolean granted(Bucket4jRateLimiter limiter, String key) {
         try {
-            limiter.check("login", key);
+            limiter.limit("login").take(key);
             return true;
         } catch (DomainException e) {
             return false;

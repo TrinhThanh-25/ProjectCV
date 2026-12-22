@@ -4,6 +4,7 @@ import com.trinhthanh.marketplace.identity.internal.service.OpaqueTokens;
 import com.trinhthanh.marketplace.identity.internal.service.auth.AuthRateLimit;
 import com.trinhthanh.marketplace.platform.api.IdempotencyApi;
 import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
+import com.trinhthanh.marketplace.platform.api.NamedLimitApi;
 import com.trinhthanh.marketplace.platform.api.RateLimitApi;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
@@ -19,7 +20,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class PasswordResetService {
 
-    private final RateLimitApi rateLimits;
+    private final NamedLimitApi requestIp;
+    private final NamedLimitApi requestAccount;
+    private final NamedLimitApi submitIp;
     private final PasswordResetTokenService tokens;
     private final PasswordEncoder passwordEncoder;
     private final IdempotencyApi idempotency;
@@ -31,7 +34,9 @@ public class PasswordResetService {
             PasswordEncoder passwordEncoder,
             IdempotencyApi idempotency,
             TransactionTemplate tx) {
-        this.rateLimits = rateLimits;
+        this.requestIp = rateLimits.limit(AuthRateLimit.PASSWORD_RESET_IP.configName());
+        this.requestAccount = rateLimits.limit(AuthRateLimit.PASSWORD_RESET_ACCOUNT.configName());
+        this.submitIp = rateLimits.limit(AuthRateLimit.PASSWORD_RESET_SUBMIT_IP.configName());
         this.tokens = tokens;
         this.passwordEncoder = passwordEncoder;
         this.idempotency = idempotency;
@@ -79,14 +84,14 @@ public class PasswordResetService {
      * exists, and the caller sees no difference. {@code email} must already be normalised.
      */
     public void request(String email, String clientIp) {
-        rateLimits.check(AuthRateLimit.PASSWORD_RESET_IP.configName(), clientIp);
-        rateLimits.check(AuthRateLimit.PASSWORD_RESET_ACCOUNT.configName(), email);
+        requestIp.take(clientIp);
+        requestAccount.take(email);
         tokens.issueFor(email);
     }
 
     /** Sets the new password with the token from a Reset link. The caller then signs in themselves. */
     public void reset(String token, String newPassword, String clientIp) {
-        rateLimits.check(AuthRateLimit.PASSWORD_RESET_SUBMIT_IP.configName(), clientIp);
+        submitIp.take(clientIp);
         tokens.complete(token, passwordEncoder.encode(newPassword));
     }
 }

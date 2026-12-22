@@ -1,7 +1,6 @@
 package com.trinhthanh.marketplace.platform.internal.ratelimit;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
@@ -25,25 +24,29 @@ class Bucket4jRateLimiterTest {
     void refusesOverTheLimit() {
         // given
         Bucket4jRateLimiter limiter = limiter(2, Duration.ofHours(1));
-        limiter.check("login", "1.2.3.4");
-        limiter.check("login", "1.2.3.4");
+        limiter.limit("login").take("1.2.3.4");
+        limiter.limit("login").take("1.2.3.4");
 
         // when / then
-        assertThatThrownBy(() -> limiter.check("login", "1.2.3.4")).isInstanceOfSatisfying(DomainException.class, e -> {
-            assertThat(e.code()).isEqualTo(PlatformErrorCode.RATE_LIMITED);
-            assertThat(Long.parseLong(e.responseHeaders().get("Retry-After"))).isBetween(1L, 3600L);
-        });
+        assertThatThrownBy(() -> limiter.limit("login").take("1.2.3.4"))
+                .isInstanceOfSatisfying(DomainException.class, e -> {
+                    assertThat(e.code()).isEqualTo(PlatformErrorCode.RATE_LIMITED);
+                    assertThat(Long.parseLong(e.responseHeaders().get("Retry-After")))
+                            .isBetween(1L, 3600L);
+                });
     }
 
     @Test
-    @DisplayName("requireConfigured passes for configured names and names every missing one otherwise")
-    void requireConfiguredRefusesAnUnknownName() {
+    @DisplayName("Taking a limit that is not configured stops with its name, and a configured one is taken")
+    void unknownLimitRefusedNamingIt() {
+        // given
         Bucket4jRateLimiter limiter = limiter(1, Duration.ofHours(1));
-        limiter.requireConfigured(java.util.List.of("login"));
-        assertThatThrownBy(() -> limiter.requireConfigured(java.util.List.of("login", "nope", "gone")))
+
+        // when / then
+        assertThat(limiter.limit("login")).isNotNull();
+        assertThatThrownBy(() -> limiter.limit("nope"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("nope")
-                .hasMessageContaining("gone");
+                .hasMessageContaining("nope");
     }
 
     @Test
@@ -51,19 +54,11 @@ class Bucket4jRateLimiterTest {
     void keysAreIndependent() {
         // given
         Bucket4jRateLimiter limiter = limiter(1, Duration.ofHours(1));
-        limiter.check("login", "a");
+        limiter.limit("login").take("a");
 
         // when / then
-        limiter.check("login", "b");
-        assertThatThrownBy(() -> limiter.check("login", "a")).isInstanceOf(DomainException.class);
-    }
-
-    @Test
-    @DisplayName("Asking for a limit that is not configured is a bug, not a rate limit")
-    void unknownLimit() {
-        // when / then
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> limiter(1, Duration.ofHours(1)).check("nope", "a"));
+        limiter.limit("login").take("b");
+        assertThatThrownBy(() -> limiter.limit("login").take("a")).isInstanceOf(DomainException.class);
     }
 
     @Test
@@ -71,9 +66,9 @@ class Bucket4jRateLimiterTest {
     void purgeKeepsTheMapSmall() {
         // given
         Bucket4jRateLimiter quick = limiter(2, Duration.ofMillis(10));
-        quick.check("login", "a");
+        quick.limit("login").take("a");
         Bucket4jRateLimiter slow = limiter(1, Duration.ofHours(1));
-        slow.check("login", "a");
+        slow.limit("login").take("a");
 
         // when
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {

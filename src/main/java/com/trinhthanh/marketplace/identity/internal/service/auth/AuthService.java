@@ -8,6 +8,7 @@ import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.service.session.IssuedTokens;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
 import com.trinhthanh.marketplace.identity.internal.service.verification.VerificationSendLimits;
+import com.trinhthanh.marketplace.platform.api.NamedLimitApi;
 import com.trinhthanh.marketplace.platform.api.RateLimitApi;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.util.Optional;
@@ -26,7 +27,11 @@ import org.springframework.stereotype.Service;
 @Service
 public class AuthService {
 
-    private final RateLimitApi rateLimits;
+    private final NamedLimitApi registerIp;
+    private final NamedLimitApi loginIp;
+    private final NamedLimitApi loginAccount;
+    private final NamedLimitApi refreshIp;
+    private final NamedLimitApi refreshSession;
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final AccountService accounts;
@@ -43,10 +48,11 @@ public class AuthService {
             LoginAttemptService attempts,
             SessionService sessions,
             VerificationSendLimits sendLimits) {
-        rateLimits.requireConfigured(java.util.Arrays.stream(AuthRateLimit.values())
-                .map(AuthRateLimit::configName)
-                .toList());
-        this.rateLimits = rateLimits;
+        this.registerIp = rateLimits.limit(AuthRateLimit.REGISTER_IP.configName());
+        this.loginIp = rateLimits.limit(AuthRateLimit.LOGIN_IP.configName());
+        this.loginAccount = rateLimits.limit(AuthRateLimit.LOGIN_ACCOUNT.configName());
+        this.refreshIp = rateLimits.limit(AuthRateLimit.REFRESH_IP.configName());
+        this.refreshSession = rateLimits.limit(AuthRateLimit.REFRESH_SESSION.configName());
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.accounts = accounts;
@@ -63,7 +69,7 @@ public class AuthService {
      */
     public IssuedTokens register(
             String email, String password, String displayName, @Nullable String userAgent, String clientIp) {
-        rateLimits.check(AuthRateLimit.REGISTER_IP.configName(), clientIp);
+        registerIp.take(clientIp);
         sendLimits.checkIp(clientIp);
         String hash = passwordEncoder.encode(password);
         try {
@@ -76,8 +82,8 @@ public class AuthService {
 
     /** {@code email} must already be normalised. */
     public IssuedTokens login(String email, String password, @Nullable String userAgent, String clientIp) {
-        rateLimits.check(AuthRateLimit.LOGIN_IP.configName(), clientIp);
-        rateLimits.check(AuthRateLimit.LOGIN_ACCOUNT.configName(), email);
+        loginIp.take(clientIp);
+        loginAccount.take(email);
         Optional<User> found = users.findByEmail(email);
         if (found.isEmpty()) {
             passwordEncoder.matches(password, dummyHash);
@@ -101,14 +107,12 @@ public class AuthService {
 
     /** Swaps a refresh token for new tokens. Any failure is 401 {@code IDENTITY_REFRESH_TOKEN_INVALID}. */
     public IssuedTokens refresh(@Nullable String refreshToken, String clientIp) {
-        rateLimits.check(AuthRateLimit.REFRESH_IP.configName(), clientIp);
+        refreshIp.take(clientIp);
         if (refreshToken == null || refreshToken.isBlank()) {
             throw refreshTokenInvalid();
         }
         sessions.sessionOfToken(refreshToken)
-                .ifPresent(sessionId -> rateLimits.check(
-                        AuthRateLimit.REFRESH_SESSION.configName(),
-                        sessionId.value().toString()));
+                .ifPresent(sessionId -> refreshSession.take(sessionId.value().toString()));
         return sessions.rotate(refreshToken).orElseThrow(AuthService::refreshTokenInvalid);
     }
 

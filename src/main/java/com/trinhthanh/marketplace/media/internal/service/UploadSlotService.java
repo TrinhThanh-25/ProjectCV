@@ -5,6 +5,7 @@ import com.trinhthanh.marketplace.media.internal.integration.ImageStorage;
 import com.trinhthanh.marketplace.media.internal.integration.PresignedUpload;
 import com.trinhthanh.marketplace.platform.api.IdempotencyApi;
 import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
+import com.trinhthanh.marketplace.platform.api.NamedLimitApi;
 import com.trinhthanh.marketplace.platform.api.RateLimitApi;
 import java.time.Clock;
 import java.time.Duration;
@@ -22,13 +23,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class UploadSlotService {
 
-    /** The entry of {@code marketplace.rate-limit.limits} that holds the per-User slot limit. */
-    private static final String SLOT_LIMIT = "image-slot-user";
-
     private final ImageRecords records;
     private final ImageStorage storage;
     private final Clock clock;
-    private final RateLimitApi rateLimits;
+    private final NamedLimitApi slotLimit;
     private final Duration presignTtl;
     private final IdempotencyApi idempotency;
     private final TransactionTemplate tx;
@@ -41,11 +39,10 @@ public class UploadSlotService {
             UploadSlotSettings settings,
             IdempotencyApi idempotency,
             TransactionTemplate tx) {
-        rateLimits.requireConfigured(java.util.List.of(SLOT_LIMIT));
         this.idempotency = idempotency;
         this.tx = tx;
         this.records = records;
-        this.rateLimits = rateLimits;
+        this.slotLimit = rateLimits.limit(SlotRateLimitConfig.SLOT_LIMIT);
         this.storage = storage;
         this.clock = clock;
         this.presignTtl = settings.presignTtl();
@@ -56,7 +53,7 @@ public class UploadSlotService {
      * answers the same Image with a freshly presigned one.
      */
     public UploadSlotView issue(UserId owner, String contentType, int sizeBytes, @Nullable IdempotentRequest key) {
-        rateLimits.check(SLOT_LIMIT, owner.value().toString());
+        slotLimit.take(owner.value().toString());
         if (key == null) {
             return create(owner, contentType, sizeBytes);
         }

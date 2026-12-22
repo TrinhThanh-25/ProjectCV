@@ -79,7 +79,7 @@ Rationale:
   | request an Image upload slot | — | 30 / hour per User |
   | Google sign-in (ID-token exchange) | 20 / minute | — |
 
-- **Rate-limit names:** each name a caller passes to `RateLimitApi` is checked against `marketplace.rate-limit.limits` when the caller's bean is built, and a missing name stops startup. *(auto: `Bucket4jRateLimiterTest`, `RateLimitPropertiesBindingTest`)*
+- **Rate-limit names:** each name a caller takes from `RateLimitApi` is checked against `marketplace.rate-limit.limits` when the caller's bean is built, and a missing name stops startup. *(auto: `Bucket4jRateLimiterTest`, `AuthRateLimitTest`, `SlotRateLimitConfigTest`)*
 - The Google sign-in limit is checked before the ID token is, so a rejected token uses up the allowance as well. It is per IP only, because the account is unknown until the token is verified. *(auto: `GoogleRateLimitIT`)*
 - A wrong Verification code needs no separate limit: 5 wrong attempts burn the code, and a new one costs a send. *(review)*
 - Admin endpoints have no rate limits. *(review)*

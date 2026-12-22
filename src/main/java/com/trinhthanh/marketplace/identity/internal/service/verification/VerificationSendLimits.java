@@ -2,6 +2,7 @@ package com.trinhthanh.marketplace.identity.internal.service.verification;
 
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.service.auth.AuthRateLimit;
+import com.trinhthanh.marketplace.platform.api.NamedLimitApi;
 import com.trinhthanh.marketplace.platform.api.RateLimitApi;
 import org.springframework.stereotype.Component;
 
@@ -12,21 +13,25 @@ import org.springframework.stereotype.Component;
 @Component
 public class VerificationSendLimits {
 
-    private final RateLimitApi rateLimits;
+    private final NamedLimitApi ip;
+    private final NamedLimitApi userMinute;
+    private final NamedLimitApi userHour;
 
     VerificationSendLimits(RateLimitApi rateLimits) {
-        this.rateLimits = rateLimits;
+        this.ip = rateLimits.limit(AuthRateLimit.VERIFICATION_SEND_IP.configName());
+        this.userMinute = rateLimits.limit(AuthRateLimit.VERIFICATION_SEND_USER_MINUTE.configName());
+        this.userHour = rateLimits.limit(AuthRateLimit.VERIFICATION_SEND_USER_HOUR.configName());
     }
 
     /** Counts one send for the client address. */
     public void checkIp(String clientIp) {
-        rateLimits.check(AuthRateLimit.VERIFICATION_SEND_IP.configName(), clientIp);
+        ip.take(clientIp);
     }
 
     /** Counts one send for the User, against both the per-minute and the per-hour limit. */
     public void checkUser(UserId userId) {
         String key = userId.value().toString();
-        rateLimits.check(AuthRateLimit.VERIFICATION_SEND_USER_MINUTE.configName(), key);
-        rateLimits.check(AuthRateLimit.VERIFICATION_SEND_USER_HOUR.configName(), key);
+        userMinute.take(key);
+        userHour.take(key);
     }
 }

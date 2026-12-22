@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.platform.internal.ratelimit;
 
+import com.trinhthanh.marketplace.platform.api.NamedLimitApi;
 import com.trinhthanh.marketplace.platform.api.RateLimitApi;
 import com.trinhthanh.marketplace.platform.exception.PlatformErrorCode;
 import com.trinhthanh.marketplace.platform.internal.config.properties.RateLimitProperties;
@@ -8,7 +9,6 @@ import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
 import java.time.Duration;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -37,11 +37,15 @@ public final class Bucket4jRateLimiter implements RateLimitApi {
     }
 
     @Override
-    public void check(String limit, String key) {
-        RateLimitProperties.Limit configured = limits.get(limit);
+    public NamedLimitApi limit(String name) {
+        RateLimitProperties.Limit configured = limits.get(name);
         if (configured == null) {
-            throw new IllegalArgumentException("No rate limit is configured as '" + limit + "'");
+            throw new IllegalStateException("No rate limit is configured as '" + name + "'");
         }
+        return key -> take(name, configured, key);
+    }
+
+    private void take(String limit, RateLimitProperties.Limit configured, String key) {
         if (calls.incrementAndGet() % PURGE_EVERY == 0) {
             purge();
         }
@@ -57,15 +61,6 @@ public final class Bucket4jRateLimiter implements RateLimitApi {
         if (!probe.isConsumed()) {
             long seconds = Math.max(1, Math.ceilDiv(probe.getNanosToWaitForRefill(), NANOS_PER_SECOND));
             throw new DomainException(PlatformErrorCode.RATE_LIMITED, Map.of("Retry-After", Long.toString(seconds)));
-        }
-    }
-
-    @Override
-    public void requireConfigured(java.util.Collection<String> names) {
-        List<String> missing =
-                names.stream().filter(n -> !limits.containsKey(n)).toList();
-        if (!missing.isEmpty()) {
-            throw new IllegalStateException("No rate limit is configured as " + missing);
         }
     }
 
