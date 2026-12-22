@@ -8,6 +8,10 @@ public class ResourceNotFoundException extends DomainException {
 
     private static final int NOT_FOUND = 404;
 
+    public ResourceNotFoundException(ErrorCode code) {
+        super(requireNotFound(code), code.description());
+    }
+
     public ResourceNotFoundException(ErrorCode code, String detail) {
         super(requireNotFound(code), detail);
     }

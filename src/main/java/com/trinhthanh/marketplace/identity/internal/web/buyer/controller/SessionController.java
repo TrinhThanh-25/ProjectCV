@@ -43,9 +43,7 @@ class SessionController {
     @DeleteMapping("/{id}")
     ResponseEntity<Void> revoke(@PathVariable UUID id) {
         if (!sessions.revokeOwned(currentUser.id(), new SessionId(id))) {
-            throw new ResourceNotFoundException(
-                    IdentityErrorCode.IDENTITY_SESSION_NOT_FOUND,
-                    IdentityErrorCode.IDENTITY_SESSION_NOT_FOUND.description());
+            throw new ResourceNotFoundException(IdentityErrorCode.IDENTITY_SESSION_NOT_FOUND);
         }
         ResponseEntity.HeadersBuilder<?> response = ResponseEntity.noContent();
         if (id.equals(currentUser.sessionId().value())) {

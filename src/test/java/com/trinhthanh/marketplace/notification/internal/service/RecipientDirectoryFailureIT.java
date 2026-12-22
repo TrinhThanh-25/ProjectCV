@@ -159,7 +159,7 @@ class RecipientDirectoryFailureIT {
                 "update event_publication set status = 'FAILED' where completion_date is null and serialized_event like ?",
                 "%" + email + "%");
         // resubmission skips publications younger than its minimum age, so time moves on (as in
-        // VerificationEmailServiceIT)
+        // AuthEmailServiceVerificationIT)
         clock.advance(Duration.ofHours(1));
         failed.resubmit(ResubmissionOptions.defaults()
                 .withMinAge(Duration.ZERO)

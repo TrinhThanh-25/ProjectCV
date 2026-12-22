@@ -114,7 +114,6 @@ class AddressController {
 
     /** Unknown and another User's Address are the same 404 (security.md#authorization). */
     private static ResourceNotFoundException notFound() {
-        return new ResourceNotFoundException(
-                UserErrorCode.USER_ADDRESS_NOT_FOUND, UserErrorCode.USER_ADDRESS_NOT_FOUND.description());
+        return new ResourceNotFoundException(UserErrorCode.USER_ADDRESS_NOT_FOUND);
     }
 }

@@ -76,9 +76,9 @@ public class ProductService {
     /** Publishes the Product. Already {@code ACTIVE} changes nothing. */
     @Transactional
     public ProductView publish(UserId caller, UUID productId) {
-        Product product = locks.lock(caller, productId);
         var shop = shops.sellerShop(caller);
         UUID shopId = shop.id().value();
+        Product product = locks.lockAnyIn(shopId, productId).requireNotArchived();
         if (!product.requirePublishable(variants.existsByProductId(productId), shop.active())) {
             return views.of(product);
         }

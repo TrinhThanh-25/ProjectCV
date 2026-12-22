@@ -4,17 +4,17 @@
 
 **Blocked by:** 02 (both change the publish path)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Architecture re-survey fixes](../spec.md), stories 13–16, NFR 3.
 
 Decisions: [decisions.md](../../architecture-review/decisions.md#re-survey-decided-2026-12-22) R9, R10.
 
-- [ ] Rename `PasswordResetEmailServiceIT` and `VerificationEmailServiceIT` after `AuthEmailService` (merge into one class or keep two, named for what each covers). Update any standard that names them.
-- [ ] Add a one-argument not-found exception constructor taking the error code; use it at the call sites that pass `code.description()` by hand, including the copy of `ProductLocks.notFound` in the Product query.
-- [ ] Publishing uses the Shop found while locking instead of looking it up again.
-- [ ] `IntegrationTest` Javadoc: list the configuration variants that build their own context and why; no context merge.
-- [ ] `./mvnw verify` green.
+- [x] Rename `PasswordResetEmailServiceIT` and `VerificationEmailServiceIT` after `AuthEmailService` (merge into one class or keep two, named for what each covers). Update any standard that names them.
+- [x] Add a one-argument not-found exception constructor taking the error code; use it at the call sites that pass `code.description()` by hand, including the copy of `ProductLocks.notFound` in the Product query.
+- [x] Publishing uses the Shop found while locking instead of looking it up again.
+- [x] `IntegrationTest` Javadoc: list the configuration variants that build their own context and why; no context merge.
+- [x] `./mvnw verify` green.
 
 **Contended writes:** publish (unchanged path; row below).
 

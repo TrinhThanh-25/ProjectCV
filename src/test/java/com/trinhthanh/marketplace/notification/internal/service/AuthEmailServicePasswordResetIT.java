@@ -24,7 +24,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * so the listener may see one event twice (testing.md#required-tests).
  */
 @IntegrationTest
-class PasswordResetEmailServiceIT {
+class AuthEmailServicePasswordResetIT {
 
     private static final String TOKEN = "duplicate-delivery-token";
 
@@ -33,7 +33,7 @@ class PasswordResetEmailServiceIT {
     private final RecordingMailSender mail;
     private final JdbcTemplate jdbc;
 
-    PasswordResetEmailServiceIT(
+    AuthEmailServicePasswordResetIT(
             ApplicationEventPublisher events,
             TransactionTemplate transaction,
             RecordingMailSender mail,

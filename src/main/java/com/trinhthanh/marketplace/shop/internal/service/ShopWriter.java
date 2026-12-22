@@ -84,6 +84,6 @@ class ShopWriter {
     }
 
     private static ResourceNotFoundException notFound() {
-        return new ResourceNotFoundException(ShopErrorCode.SHOP_NOT_FOUND, ShopErrorCode.SHOP_NOT_FOUND.description());
+        return new ResourceNotFoundException(ShopErrorCode.SHOP_NOT_FOUND);
     }
 }

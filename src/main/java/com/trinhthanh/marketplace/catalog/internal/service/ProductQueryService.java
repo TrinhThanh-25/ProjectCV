@@ -42,9 +42,7 @@ public class ProductQueryService {
         UUID shopId = shops.sellerShop(caller).id().value();
         return products.findByIdAndShopId(productId, shopId)
                 .map(views::of)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        CatalogErrorCode.CATALOG_PRODUCT_NOT_FOUND,
-                        CatalogErrorCode.CATALOG_PRODUCT_NOT_FOUND.description()));
+                .orElseThrow(() -> new ResourceNotFoundException(CatalogErrorCode.CATALOG_PRODUCT_NOT_FOUND));
     }
 
     /** One page of the caller's Products by creation time, newest first unless {@code ascending}. */

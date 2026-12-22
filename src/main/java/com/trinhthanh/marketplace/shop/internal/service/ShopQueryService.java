@@ -36,8 +36,7 @@ public class ShopQueryService implements ShopApi {
     public SellerShop sellerShop(UserId owner) {
         return shops.findByOwnerId(owner.value())
                 .map(shop -> new SellerShop(new ShopId(shop.getId()), shop.isActive()))
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        ShopErrorCode.SHOP_NOT_FOUND, ShopErrorCode.SHOP_NOT_FOUND.description()));
+                .orElseThrow(() -> new ResourceNotFoundException(ShopErrorCode.SHOP_NOT_FOUND));
     }
 
     /** The caller's Shop, one query. */
@@ -45,8 +44,7 @@ public class ShopQueryService implements ShopApi {
     public ShopView ownedBy(UserId owner) {
         return shops.findByOwnerId(owner.value())
                 .map(ShopView::from)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        ShopErrorCode.SHOP_NOT_FOUND, ShopErrorCode.SHOP_NOT_FOUND.description()));
+                .orElseThrow(() -> new ResourceNotFoundException(ShopErrorCode.SHOP_NOT_FOUND));
     }
 
     /** One page of every Shop, newest first unless {@code ascending}. {@code name} is a part match in any case. */

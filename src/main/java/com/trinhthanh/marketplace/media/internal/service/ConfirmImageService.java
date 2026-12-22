@@ -60,8 +60,7 @@ public class ConfirmImageService {
     public ImageResponse confirm(UserId owner, UUID imageId) {
         long started = System.nanoTime();
         Snapshot image = records.findOwned(imageId, owner.value())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        MediaErrorCode.MEDIA_IMAGE_NOT_FOUND, MediaErrorCode.MEDIA_IMAGE_NOT_FOUND.description()));
+                .orElseThrow(() -> new ResourceNotFoundException(MediaErrorCode.MEDIA_IMAGE_NOT_FOUND));
         if (image.status() == ImageStatus.CONFIRMED) {
             log.info("Confirm image={} outcome=already-confirmed processingMs={}", imageId, elapsedMs(started));
             return imageUrls.of(imageId);
@@ -124,8 +123,7 @@ public class ConfirmImageService {
                 storage.delete(ImageKeys.image(imageId, size));
             }
             log.info("Confirm image={} outcome=gone processingMs={}", imageId, elapsedMs(started));
-            throw new ResourceNotFoundException(
-                    MediaErrorCode.MEDIA_IMAGE_NOT_FOUND, MediaErrorCode.MEDIA_IMAGE_NOT_FOUND.description());
+            throw new ResourceNotFoundException(MediaErrorCode.MEDIA_IMAGE_NOT_FOUND);
         }
         deleteRawUpload(imageId, rawKey);
         log.info("Confirm image={} outcome=confirmed processingMs={}", imageId, elapsedMs(started));
@@ -141,8 +139,7 @@ public class ConfirmImageService {
         Optional<Snapshot> now = records.findOwned(imageId, owner.value());
         if (now.isEmpty()) {
             log.info("Confirm image={} outcome=gone processingMs={}", imageId, elapsedMs(started));
-            throw new ResourceNotFoundException(
-                    MediaErrorCode.MEDIA_IMAGE_NOT_FOUND, MediaErrorCode.MEDIA_IMAGE_NOT_FOUND.description());
+            throw new ResourceNotFoundException(MediaErrorCode.MEDIA_IMAGE_NOT_FOUND);
         }
         if (now.get().status() == ImageStatus.CONFIRMED) {
             log.info("Confirm image={} outcome=already-confirmed processingMs={}", imageId, elapsedMs(started));

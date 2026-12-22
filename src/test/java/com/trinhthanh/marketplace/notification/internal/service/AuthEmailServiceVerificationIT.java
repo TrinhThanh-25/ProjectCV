@@ -27,7 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * once, and a failed send is tried again.
  */
 @IntegrationTest
-class VerificationEmailServiceIT {
+class AuthEmailServiceVerificationIT {
 
     private final ApplicationEventPublisher events;
     private final TransactionTemplate transaction;
@@ -36,7 +36,7 @@ class VerificationEmailServiceIT {
     private final JdbcTemplate jdbc;
     private final TestClock clock;
 
-    VerificationEmailServiceIT(
+    AuthEmailServiceVerificationIT(
             ApplicationEventPublisher events,
             TransactionTemplate transaction,
             RecordingMailSender mail,

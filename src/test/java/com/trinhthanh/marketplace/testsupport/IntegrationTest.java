@@ -39,8 +39,24 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 /**
  * Full application context on the shared PostgreSQL container, under the {@code test} profile, with every table truncated
  * before each test ({@link DatabaseCleanupListener}), a movable {@link TestClock} (reset to NOW after every test) and the
- * generated JWT public keys of {@link TestJwt}. Every fault seam (a spy for a test that fails or holds one step) is declared here, once, so
- * all integration tests share one Spring context; a test reads a spy by autowiring the bean. Spies reset after each test. Constructor parameters of the test class are autowired.
+ * generated JWT public keys of {@link TestJwt}. Every fault seam (a spy for a test that fails or holds one step) is declared
+ * here, once; a test reads a spy by autowiring the bean. Spies reset after each test. Constructor parameters of the test
+ * class are autowired.
+ *
+ * <p>Tests share one cached Spring context, except where the configuration differs, which builds another one:
+ *
+ * <ul>
+ *   <li>a class with its own {@code @TestPropertySource} (a rate limit or cap lowered so the test can reach it, or the
+ *       {@code prod} profile in {@code ApiDocsDisabledInProdIT}): one context per distinct set of properties;
+ *   <li>a class with its own {@code @Import} (a probe controller, a collector bean, a replaced Google keys server): one
+ *       context per distinct import;
+ *   <li>{@code ChunkedBodyLimitIT} and {@code ManagementEndpointsIT}, which need a real server port
+ *       ({@code RANDOM_PORT});
+ *   <li>the module tests in {@code notification} ({@code EmailChangeCodeMailModuleIT}, {@code RecipientDirectoryModuleIT},
+ *       {@code RecipientEventOrderingIT}), which start only their own module and so do not use this annotation.
+ * </ul>
+ *
+ * <p>The contexts are deliberately not merged: each variant changes a bean or property the others must not see.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)

@@ -28,12 +28,15 @@ class ProductLocks {
 
     /** Like {@link #lock}, but an archived Product is returned too. */
     Product lockAny(UserId caller, UUID productId) {
-        UUID shopId = shops.sellerShop(caller).id().value();
+        return lockAnyIn(shops.sellerShop(caller).id().value(), productId);
+    }
+
+    /** Like {@link #lockAny}, for a caller whose Shop is already looked up. */
+    Product lockAnyIn(UUID shopId, UUID productId) {
         return products.lockByIdAndShopId(productId, shopId).orElseThrow(ProductLocks::notFound);
     }
 
     static ResourceNotFoundException notFound() {
-        return new ResourceNotFoundException(
-                CatalogErrorCode.CATALOG_PRODUCT_NOT_FOUND, CatalogErrorCode.CATALOG_PRODUCT_NOT_FOUND.description());
+        return new ResourceNotFoundException(CatalogErrorCode.CATALOG_PRODUCT_NOT_FOUND);
     }
 }
