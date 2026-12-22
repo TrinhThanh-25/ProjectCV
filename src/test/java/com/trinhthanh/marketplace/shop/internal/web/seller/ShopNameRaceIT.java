@@ -8,6 +8,7 @@ import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.SellerSupport;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -94,5 +95,26 @@ class ShopNameRaceIT {
         assertThat(results.stream().filter("409 SHOP_NAME_TAKEN"::equals)).hasSize(4);
         assertThat(jdbc.queryForObject("select count(*) from shops where lower(name) = 'target'", Integer.class))
                 .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Keyed concurrent creates whose names fold to one slug both give 201, with different slugs")
+    void keyedFoldedNamesBothCreate() throws Exception {
+        // given
+        Tokens first = SellerSupport.registerSeller(mvc, db, AuthSupport.newEmail());
+        Tokens second = SellerSupport.registerSeller(mvc, db, AuthSupport.newEmail());
+
+        // when
+        List<Integer> statuses = RaceSupport.raceAll(List.<java.util.concurrent.Callable<Integer>>of(
+                () -> VerifyResetSupport.status(
+                        mvc, VerifyResetSupport.keyed(SellerSupport.createShopRequest(first, "Hoa Hồng"), "race-a")),
+                () -> VerifyResetSupport.status(
+                        mvc,
+                        VerifyResetSupport.keyed(SellerSupport.createShopRequest(second, "Hoa Hong!"), "race-b"))));
+
+        // then
+        assertThat(statuses).containsExactly(201, 201);
+        assertThat(jdbc.queryForList("select slug from shops", String.class))
+                .containsExactlyInAnyOrder("hoa-hong", "hoa-hong-2");
     }
 }

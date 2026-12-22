@@ -1,11 +1,13 @@
 package com.trinhthanh.marketplace.shop.internal.service;
 
 import com.trinhthanh.marketplace.identity.id.UserId;
+import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shop.exception.ShopErrorCode;
 import com.trinhthanh.marketplace.shop.internal.repository.ShopRepository;
 import java.util.Optional;
 import org.hibernate.exception.ConstraintViolationException;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -30,16 +32,16 @@ public class ShopService {
     }
 
     /** Creates the caller's Shop, {@code ACTIVE}. */
-    public ShopView create(UserId owner, ShopDetails details) {
+    public ShopView create(UserId owner, ShopDetails details, @Nullable IdempotentRequest key) {
         try {
-            return created(owner, details);
+            return created(owner, details, key);
         } catch (DataIntegrityViolationException first) {
             if (!violated(first, "uk_shops_slug")) {
                 throw answer(first, owner).orElseThrow(() -> first);
             }
             // A slug conflict: retry once, so the next lowest suffix is chosen against the winner's slug.
             try {
-                return created(owner, details);
+                return created(owner, details, key);
             } catch (DataIntegrityViolationException second) {
                 throw answer(second, owner).orElseThrow(() -> second);
             }
@@ -63,8 +65,8 @@ public class ShopService {
         return ShopView.from(writer.setActive(owner, active));
     }
 
-    private ShopView created(UserId owner, ShopDetails details) {
-        ShopView view = ShopView.from(writer.insert(owner, details));
+    private ShopView created(UserId owner, ShopDetails details, @Nullable IdempotentRequest key) {
+        ShopView view = writer.insert(owner, details, key);
         log.info("Shop {} created for owner {}", view.id(), owner.value());
         return view;
     }

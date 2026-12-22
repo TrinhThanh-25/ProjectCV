@@ -70,14 +70,13 @@ public class EmailChangeService {
     }
 
     /** Proves the code. The email switches to the Pending email, which counts as Email verification. */
-    public void prove(UserId userId, String code) {
+    public void prove(UserId userId, String code, @Nullable IdempotentRequest key) {
         EmailChangeWriter.Check result;
         try {
-            result = codes.check(userId, code);
+            result = codes.check(userId, code, key);
         } catch (EmailChangeWriter.PendingEmailTakenException e) {
             // The address was taken since the start: the switch rolled back, so that Pending email is useless. Only
-            // that
-            // row goes: a newer start of this User may have stored another since.
+            // that row goes: a newer start of this User may have stored another since.
             codes.discard(EmailChangeWriter.Target.ofIssued(e.rowId(), e.codeHash()));
             log.info("Email change proof for user {}: outcome=taken", userId.value());
             throw new DomainException(IdentityErrorCode.IDENTITY_EMAIL_TAKEN);

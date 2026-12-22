@@ -1,11 +1,11 @@
 # A keyed request that catches a unique violation and continues runs SQL on an aborted transaction
 
 - **Date/time found:** 2026-12-19 17:41 (+07:00)
-- **Status:** open
+- **Status:** resolved
 - **Severity:** medium
 - **Module / feature:** platform / idempotency (affects shop, identity)
 - **Found by:** transaction-locking review on `docs/idempotency-rules` (`.scratch/transaction-locking-review/report.md`, row 11)
-- **Fixed by:** none yet
+- **Fixed by:** `fix(shop,identity): keyed Shop create and Email change proof own their transaction` (`.scratch/architecture-resurvey-3` ticket 01)
 
 ## What
 `IdempotentExecutionFilter` wraps the whole request in one transaction (`src/main/java/com/trinhthanh/marketplace/platform/internal/idempotency/IdempotentExecutionFilter.java:50`). `ShopWriter.insert` and `EmailChangeWriter.check` then join it instead of owning one. After a unique violation, Postgres aborts the transaction, and the catch blocks keep issuing SQL on it:
@@ -21,3 +21,6 @@ Not done. Smallest: `Propagation.NESTED` (a savepoint) on `ShopWriter.insert` an
 
 ## Lesson
 A service that catches a database exception and continues must own its transaction or a savepoint. Add this to transactions.md next to the idempotency filter.
+
+## Update 2026-12-22
+Fixed by moving the key into the writers, not by a savepoint. `ShopWriter.insert` and `EmailChangeWriter.check` claim the key (scopes `shop-create`, `email-change-proof`) in their own transaction, so a caught violation leaves the service free to query, retry or discard in a fresh one. Both endpoints left `@Idempotent`, and `Idempotent.refusals` is deleted. Guarded by `ShopIdempotencyIT.keyedTakenNameIs409`, `ShopIdempotencyIT.keyedSecondShopIs409`, `ShopNameRaceIT.keyedFoldedNamesBothCreate` and `EmailChangeReplayIdempotencyIT.keyedProofOfATakenAddressIs409`; each answered 500 before the fix. transactions.md now carries the lesson.

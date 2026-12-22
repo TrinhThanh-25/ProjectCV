@@ -7,7 +7,6 @@ import com.trinhthanh.marketplace.identity.internal.web.buyer.request.StartEmail
 import com.trinhthanh.marketplace.identity.internal.web.buyer.request.VerifyEmailRequest;
 import com.trinhthanh.marketplace.identity.internal.web.buyer.response.MeResponse;
 import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
-import com.trinhthanh.marketplace.shared.idempotency.Idempotent;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -43,11 +42,10 @@ class EmailChangeController {
         return ResponseEntity.accepted().build();
     }
 
-    @Idempotent(refusals = true)
     @PostMapping("/verify")
     @ApiResponse(responseCode = "200", description = "The email switched; the caller's User")
-    MeResponse verify(@Valid @RequestBody VerifyEmailRequest request) {
-        emailChange.prove(currentUser.id(), request.code());
+    MeResponse verify(@Valid @RequestBody VerifyEmailRequest request, @Nullable IdempotentRequest key) {
+        emailChange.prove(currentUser.id(), request.code(), key);
         return MeResponse.from(queries.viewOf(currentUser.id()));
     }
 }

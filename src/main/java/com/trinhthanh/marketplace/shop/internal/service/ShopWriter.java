@@ -2,6 +2,8 @@ package com.trinhthanh.marketplace.shop.internal.service;
 
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.media.api.MediaApi;
+import com.trinhthanh.marketplace.platform.api.IdempotencyApi;
+import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
 import com.trinhthanh.marketplace.shop.exception.ShopErrorCode;
 import com.trinhthanh.marketplace.shop.internal.entity.Shop;
@@ -9,6 +11,7 @@ import com.trinhthanh.marketplace.shop.internal.repository.ShopRepository;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -25,26 +28,40 @@ class ShopWriter {
 
     private final ShopRepository shops;
     private final MediaApi media;
+    private final IdempotencyApi idempotency;
 
-    ShopWriter(ShopRepository shops, MediaApi media) {
+    ShopWriter(ShopRepository shops, MediaApi media, IdempotencyApi idempotency) {
         this.shops = shops;
         this.media = media;
+        this.idempotency = idempotency;
     }
 
+    /**
+     * With a {@code key}, a retry answers the first Shop: the key is claimed in this transaction, so a violation rolls
+     * it back with the insert and the service can query and retry in a fresh one (transactions.md).
+     */
     @Transactional
-    Shop insert(UserId owner, ShopDetails details) {
+    ShopView insert(UserId owner, ShopDetails details, @Nullable IdempotentRequest key) {
+        if (key == null) {
+            return insert(owner, details);
+        }
+        return idempotency.execute(
+                IdempotencyApi.scope(owner.value(), "shop-create"), key, ShopView.class, () -> insert(owner, details));
+    }
+
+    private ShopView insert(UserId owner, ShopDetails details) {
         requireUsable(owner, details);
         String base = ShopSlugs.base(details.name());
         String slug = ShopSlugs.lowestFree(base, shops.slugsOfBase(base));
         // Flush now so a unique violation happens here, inside the attempt, and not at commit.
-        return shops.saveAndFlush(Shop.create(
+        return ShopView.from(shops.saveAndFlush(Shop.create(
                 owner.value(),
                 details.name(),
                 slug,
                 details.description(),
                 details.addressLine(),
                 details.logoImageId(),
-                details.bannerImageId()));
+                details.bannerImageId())));
     }
 
     /** Replaces the owner's profile, last write wins: the row lock makes a racing write wait. The flush makes a name clash surface here. */

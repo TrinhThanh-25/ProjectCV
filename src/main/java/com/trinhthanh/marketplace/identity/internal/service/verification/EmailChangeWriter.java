@@ -131,7 +131,19 @@ public class EmailChangeWriter {
      * transaction. If the address was taken meanwhile the unique key throws, and the caller handles it.
      */
     @Transactional
-    public Check check(UserId userId, String typed) {
+    public Check check(UserId userId, String typed, @Nullable IdempotentRequest key) {
+        if (key == null) {
+            return check(userId, typed);
+        }
+        // Stores the outcome only, never the code. A taken address throws, which rolls the key back with the switch.
+        return idempotency.execute(
+                IdempotencyApi.scope(userId.value(), "email-change-proof"),
+                key,
+                Check.class,
+                () -> check(userId, typed));
+    }
+
+    private Check check(UserId userId, String typed) {
         Instant now = clock.instant();
         Optional<EmailChangeCode> seen = codes.findByUserId(userId.value());
         if (seen.isEmpty()) {

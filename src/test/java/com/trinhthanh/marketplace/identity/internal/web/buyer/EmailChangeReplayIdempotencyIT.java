@@ -160,4 +160,37 @@ class EmailChangeReplayIdempotencyIT {
         assertThat(db.emailChangeCodeHash(email)).isEqualTo(hash);
         assertOneMailTo(a);
     }
+
+    @Test
+    @DisplayName("A keyed proof of an address taken since the start answers 409 and leaves no Pending email")
+    void keyedProofOfATakenAddressIs409() throws Exception {
+        String email = AuthSupport.newEmail();
+        String target = AuthSupport.newEmail();
+        Tokens t = AuthSupport.register(mvc, email, true);
+        assertThat(response(mvc, start(t, target, AuthSupport.PASSWORD)).getStatus())
+                .isEqualTo(202);
+        String code = mail.awaitTo(target).verificationCode();
+        AuthSupport.register(mvc, target, true);
+        MockHttpServletResponse answer = response(mvc, keyed(prove(t, code), "emc-taken"));
+        assertThat(answer.getStatus()).isEqualTo(409);
+        assertThat(answer.getContentAsString()).contains("IDENTITY_EMAIL_TAKEN");
+        assertThat(db.emailChangeRows(email)).as("Pending email rows").isZero();
+    }
+
+    @Test
+    @DisplayName("The same key with another code is 422 IDEMPOTENCY_KEY_PAYLOAD_MISMATCH")
+    void sameKeyOtherCodeIs422() throws Exception {
+        String email = AuthSupport.newEmail();
+        String target = AuthSupport.newEmail();
+        Tokens t = AuthSupport.register(mvc, email, true);
+        assertThat(response(mvc, start(t, target, AuthSupport.PASSWORD)).getStatus())
+                .isEqualTo(202);
+        String code = mail.awaitTo(target).verificationCode();
+        assertThat(response(mvc, keyed(prove(t, wrongCodeFor(code)), "emc-mismatch"))
+                        .getStatus())
+                .isEqualTo(422);
+        MockHttpServletResponse other = response(mvc, keyed(prove(t, code), "emc-mismatch"));
+        assertThat(other.getStatus()).isEqualTo(422);
+        assertThat(other.getContentAsString()).contains("IDEMPOTENCY_KEY_PAYLOAD_MISMATCH");
+    }
 }

@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.shop.internal.web.seller.controller;
 
 import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
+import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.shared.idempotency.Idempotent;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.shop.internal.service.ShopQueryService;
@@ -10,6 +11,7 @@ import com.trinhthanh.marketplace.shop.internal.web.seller.response.ShopResponse
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,11 +44,10 @@ class ShopController {
     @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
     @ApiResponse(responseCode = "409", description = "SHOP_ALREADY_EXISTS or SHOP_NAME_TAKEN", content = @Content)
     @ApiResponse(responseCode = "422", description = "MEDIA_IMAGE_NOT_USABLE", content = @Content)
-    @Idempotent
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    ShopResponse create(@Valid @RequestBody ShopRequest request) {
-        return ShopResponse.from(shops.create(currentUser.id(), request.details()), imageUrls);
+    ShopResponse create(@Valid @RequestBody ShopRequest request, @Nullable IdempotentRequest key) {
+        return ShopResponse.from(shops.create(currentUser.id(), request.details(), key), imageUrls);
     }
 
     @ApiResponse(responseCode = "200", description = "The caller's Shop")

@@ -14,11 +14,4 @@ import java.lang.annotation.Target;
 @Documented
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
-public @interface Idempotent {
-
-    /**
-     * Also keeps and replays a 4xx refusal (never 429) whose guess or failure was counted, so a retry of a wrong
-     * password or code counts once. A refusal that rolled the transaction back is never kept.
-     */
-    boolean refusals() default false;
-}
+public @interface Idempotent {}

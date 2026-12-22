@@ -38,6 +38,9 @@ class IdempotencyIT {
     @Autowired
     TestClock clock;
 
+    @Autowired
+    com.trinhthanh.marketplace.platform.internal.repository.IdempotencyKeyRepository keys;
+
     private static String body(String name) {
         return "{\"name\":\"" + name + "\"}";
     }
@@ -119,6 +122,21 @@ class IdempotencyIT {
 
         assertThat(probeRows()).isEqualTo(1);
         assertThat(keyRows()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A keyed request whose transaction fails at the end answers a Problem with a code")
+    void commitFailureAnswersAProblem() throws Exception {
+        org.mockito.Mockito.doThrow(new org.springframework.dao.DataAccessResourceFailureException("store is down"))
+                .when(keys)
+                .storeResponse(
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any());
+
+        send(A, token(UUID.randomUUID()), UUID.randomUUID().toString(), "ok")
+                .andExpect(status().is(500))
+                .andExpect(jsonPath("$.code").isNotEmpty());
     }
 
     @Test
