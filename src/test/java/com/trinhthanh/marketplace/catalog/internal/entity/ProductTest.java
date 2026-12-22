@@ -21,7 +21,7 @@ class ProductTest {
 
     private static Product active() {
         Product p = product(UUID.randomUUID());
-        p.activate();
+        p.publish(true, true, Instant.EPOCH);
         return p;
     }
 
@@ -33,31 +33,43 @@ class ProductTest {
 
     @Test
     void publishWhenActiveIsANoOp() {
-        assertThat(active().requirePublishable(false, false)).isFalse();
+        assertThat(active().publish(false, false, Instant.EPOCH)).isFalse();
     }
 
     @Test
     void publishNeedsAVariant() {
         refuses(
-                () -> product(UUID.randomUUID()).requirePublishable(false, true),
+                () -> product(UUID.randomUUID()).publish(false, true, Instant.EPOCH),
                 CatalogErrorCode.CATALOG_PRODUCT_NOT_PUBLISHABLE);
     }
 
     @Test
     void publishNeedsAnImage() {
-        refuses(() -> product().requirePublishable(true, true), CatalogErrorCode.CATALOG_PRODUCT_NOT_PUBLISHABLE);
+        refuses(() -> product().publish(true, true, Instant.EPOCH), CatalogErrorCode.CATALOG_PRODUCT_NOT_PUBLISHABLE);
     }
 
     @Test
     void publishNeedsAnActiveShop() {
         refuses(
-                () -> product(UUID.randomUUID()).requirePublishable(true, false),
+                () -> product(UUID.randomUUID()).publish(true, false, Instant.EPOCH),
                 CatalogErrorCode.CATALOG_PRODUCT_NOT_PUBLISHABLE);
     }
 
     @Test
     void publishAcceptsAHiddenProductWithEverything() {
-        assertThat(product(UUID.randomUUID()).requirePublishable(true, true)).isTrue();
+        assertThat(product(UUID.randomUUID()).publish(true, true, Instant.EPOCH))
+                .isTrue();
+    }
+
+    @Test
+    void firstPublishSetsTheTimeOnce() {
+        Product p = product(UUID.randomUUID());
+        Instant first = Instant.parse("2026-01-01T00:00:00Z");
+        assertThat(p.publish(true, true, first)).isTrue();
+        assertThat(p.getFirstPublishedAt()).isEqualTo(first);
+        p.hide();
+        assertThat(p.publish(true, true, first.plusSeconds(60))).isTrue();
+        assertThat(p.getFirstPublishedAt()).isEqualTo(first);
     }
 
     @Test

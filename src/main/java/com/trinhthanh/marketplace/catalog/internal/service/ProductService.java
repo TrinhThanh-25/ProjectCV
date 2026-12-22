@@ -79,14 +79,11 @@ public class ProductService {
         var shop = shops.sellerShop(caller);
         UUID shopId = shop.id().value();
         Product product = locks.lockAnyIn(shopId, productId).requireNotArchived();
-        if (!product.requirePublishable(variants.existsByProductId(productId), shop.active())) {
+        if (!product.publish(variants.existsByProductId(productId), shop.active(), clock.instant())) {
             return views.of(product);
         }
-        products.stampFirstPublication(productId, clock.instant());
-        Product fresh = products.findById(productId).orElseThrow(ProductLocks::notFound);
-        fresh.activate();
         log.info("Product {} published in Shop {}", productId, shopId);
-        return views.of(products.saveAndFlush(fresh));
+        return views.of(products.saveAndFlush(product));
     }
 
     /** Hides the Product. Already {@code HIDDEN} changes nothing; an archived one is refused. */

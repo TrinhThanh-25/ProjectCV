@@ -3,7 +3,6 @@ package com.trinhthanh.marketplace.catalog.internal.repository;
 import com.trinhthanh.marketplace.catalog.internal.entity.Product;
 import com.trinhthanh.marketplace.catalog.internal.entity.enums.ProductStatus;
 import jakarta.persistence.LockModeType;
-import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -13,7 +12,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -29,11 +27,6 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Product p where p.id = :id and p.shopId = :shopId")
     Optional<Product> lockByIdAndShopId(@Param("id") UUID id, @Param("shopId") UUID shopId);
-
-    /** Stamps the first publication time once: the guard is in the statement (ADR-0029). Detaches loaded Products. */
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("update Product p set p.firstPublishedAt = :at where p.id = :id and p.firstPublishedAt is null")
-    int stampFirstPublication(@Param("id") UUID id, @Param("at") Instant at);
 
     /** The Shop's Products, optionally of one status and with a case-insensitive part of the name (no wildcards). */
     @Query("""

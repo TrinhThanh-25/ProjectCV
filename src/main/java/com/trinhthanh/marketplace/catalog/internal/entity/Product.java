@@ -128,8 +128,11 @@ public class Product {
         }
     }
 
-    /** False when already {@code ACTIVE}, so there is nothing to do; otherwise true, or refuses with what is missing. */
-    public boolean requirePublishable(boolean hasVariant, boolean shopActive) {
+    /**
+     * Publishes the Product: false when already {@code ACTIVE}, so nothing changed; otherwise refuses with what is
+     * missing, or sets the first publication time if there is none, goes {@code ACTIVE} and returns true.
+     */
+    public boolean publish(boolean hasVariant, boolean shopActive, Instant now) {
         if (status == ProductStatus.ACTIVE) {
             return false;
         }
@@ -142,6 +145,10 @@ public class Product {
         if (!shopActive) {
             throw notPublishable("reactivate the Shop");
         }
+        if (firstPublishedAt == null) {
+            firstPublishedAt = now;
+        }
+        this.status = ProductStatus.ACTIVE;
         return true;
     }
 
@@ -163,10 +170,6 @@ public class Product {
         return new DomainException(
                 CatalogErrorCode.CATALOG_PRODUCT_NOT_PUBLISHABLE,
                 "The Product cannot be published: " + todo + " first.");
-    }
-
-    public void activate() {
-        this.status = ProductStatus.ACTIVE;
     }
 
     /** Hides an {@code ACTIVE} Product; false when it was not, so nothing changed. */
