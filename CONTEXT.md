@@ -34,7 +34,7 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Shop deactivation** | A Seller pausing their own Shop: hidden from Buyers and unable to sell until the Seller reactivates it. Distinct from Shop suspension, which only an Admin can lift. | Shop closure, shop suspension (when the Seller did it) |
 | **Shop suspension** | An Admin hiding a Shop from Buyers and blocking its selling. It has no effect on the owner's account, and an Admin can lift it. | Suspension (alone, which is for a User), shop ban, shop closure |
 | **Category** | A node in the platform-wide category tree. Each Product belongs to one leaf Category. | |
-| **Product** | A sellable item listed by one Shop. It is `HIDDEN` until its Seller publishes it, `ACTIVE` while listed, and `ARCHIVED` once retired for good. A Product never published is simply hidden. | Draft (as a status), listing |
+| **Product** | A sellable item listed by one Shop. It is `HIDDEN` until its Seller publishes it, `ACTIVE` while listed, and `ARCHIVED` once retired for good. A Product never published is simply hidden. An `ACTIVE` Product always has at least one Variant and one Image. | Draft (as a status), listing |
 | **Publishing** | A Seller making a Product `ACTIVE`. The first time sets its first publication time. | Listing, going live |
 | **Variant** | A purchasable combination of option values of a Product (e.g. red / M). Stock and price are per Variant. It may have one Image of its own, apart from its Product's Images. | SKU (as an entity name) |
 | **Option / Option value** | A variant dimension (colour) and one of its values (red). | Attribute (for variant dimensions) |
