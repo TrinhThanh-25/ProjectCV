@@ -8,6 +8,7 @@ import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -56,6 +57,15 @@ public final class Bucket4jRateLimiter implements RateLimitApi {
         if (!probe.isConsumed()) {
             long seconds = Math.max(1, Math.ceilDiv(probe.getNanosToWaitForRefill(), NANOS_PER_SECOND));
             throw new DomainException(PlatformErrorCode.RATE_LIMITED, Map.of("Retry-After", Long.toString(seconds)));
+        }
+    }
+
+    @Override
+    public void requireConfigured(java.util.Collection<String> names) {
+        List<String> missing =
+                names.stream().filter(n -> !limits.containsKey(n)).toList();
+        if (!missing.isEmpty()) {
+            throw new IllegalStateException("No rate limit is configured as " + missing);
         }
     }
 

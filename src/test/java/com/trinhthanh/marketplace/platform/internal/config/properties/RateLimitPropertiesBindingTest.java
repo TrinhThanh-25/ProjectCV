@@ -45,4 +45,17 @@ class RateLimitPropertiesBindingTest {
         assertLimit(properties, "password-reset-ip", 10, Duration.ofHours(1));
         assertLimit(properties, "password-reset-account", 3, Duration.ofHours(1));
     }
+
+    @Test
+    @DisplayName("Every AuthRateLimit value and image-slot-user is bound from application.yml")
+    void everyNameInUseIsBound() throws IOException {
+        var limits = bindApplicationYaml().limits();
+        for (var name : java.util.Arrays.stream(
+                        com.trinhthanh.marketplace.identity.internal.service.auth.AuthRateLimit.values())
+                .map(com.trinhthanh.marketplace.identity.internal.service.auth.AuthRateLimit::configName)
+                .toList()) {
+            assertThat(limits).containsKey(name);
+        }
+        assertThat(limits).containsKey("image-slot-user");
+    }
 }

@@ -15,4 +15,12 @@ public interface RateLimitApi {
      * @throws IllegalArgumentException when no limit has that name, which is a bug in the caller
      */
     void check(String limit, String key);
+
+    /**
+     * Run at startup by each module that calls {@link #check}, so a name missing from configuration stops the
+     * application instead of failing on the first request.
+     *
+     * @throws IllegalStateException naming every limit that is not configured
+     */
+    void requireConfigured(java.util.Collection<String> names);
 }

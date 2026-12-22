@@ -41,6 +41,7 @@ public class UploadSlotService {
             UploadSlotSettings settings,
             IdempotencyApi idempotency,
             TransactionTemplate tx) {
+        rateLimits.requireConfigured(java.util.List.of(SLOT_LIMIT));
         this.idempotency = idempotency;
         this.tx = tx;
         this.records = records;

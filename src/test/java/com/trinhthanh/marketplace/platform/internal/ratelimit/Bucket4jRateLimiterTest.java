@@ -36,6 +36,17 @@ class Bucket4jRateLimiterTest {
     }
 
     @Test
+    @DisplayName("requireConfigured passes for configured names and names every missing one otherwise")
+    void requireConfiguredRefusesAnUnknownName() {
+        Bucket4jRateLimiter limiter = limiter(1, Duration.ofHours(1));
+        limiter.requireConfigured(java.util.List.of("login"));
+        assertThatThrownBy(() -> limiter.requireConfigured(java.util.List.of("login", "nope", "gone")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("nope")
+                .hasMessageContaining("gone");
+    }
+
+    @Test
     @DisplayName("Each key has its own bucket")
     void keysAreIndependent() {
         // given

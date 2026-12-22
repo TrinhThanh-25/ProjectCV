@@ -43,6 +43,9 @@ public class AuthService {
             LoginAttemptService attempts,
             SessionService sessions,
             VerificationSendLimits sendLimits) {
+        rateLimits.requireConfigured(java.util.Arrays.stream(AuthRateLimit.values())
+                .map(AuthRateLimit::configName)
+                .toList());
         this.rateLimits = rateLimits;
         this.users = users;
         this.passwordEncoder = passwordEncoder;
