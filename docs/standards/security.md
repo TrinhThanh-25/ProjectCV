@@ -133,6 +133,7 @@ These apply when the thing they describe is built.
 - **Seller shop ID:** always resolved from the authenticated principal, never from a path, query or body parameter.
 - **Shop membership:** one shop per user (`shops.owner_id` unique), with no members table: the owner is the sole member ([ADR-0041](../adr/0041-one-shop-per-seller-without-a-members-table.md)).
 - **Rate limits** on review creation and checkout ([OD-05](open-decisions.md)).
+- **Rate-limit names:** each name a caller passes to `RateLimitApi` is checked against `marketplace.rate-limit.limits` at startup, and a missing name stops startup.
 - **Edge:** Caddy terminates TLS (automatic Let's Encrypt) and applies coarse per-IP rate limits ([OD-05](open-decisions.md)).
 - **Secrets in production:** AWS SSM Parameter Store (SecureString). The deploy renders `.env` on the VM from it.
 - **Actuator port:** Docker Compose never publishes the management port.

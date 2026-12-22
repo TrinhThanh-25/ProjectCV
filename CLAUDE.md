@@ -25,9 +25,9 @@ How to read the standards:
 | [architecture.md](docs/standards/architecture.md) | create or move a class or package, add a module or a dependency between modules, publish or handle an event, add a cache |
 | [api.md](docs/standards/api.md) | add or change an endpoint, DTO, status code, error response, or pagination |
 | [persistence.md](docs/standards/persistence.md) | write a migration, entity, repository, or query |
-| [security.md](docs/standards/security.md) | touch authentication, passwords, roles or ownership checks, uploads, the MoMo webhook, secrets, or logging of user data |
+| [security.md](docs/standards/security.md) | touch authentication, passwords, roles or ownership checks, rate limits, uploads, the MoMo webhook, secrets, or logging of user data |
 | [transactions.md](docs/standards/transactions.md) | place `@Transactional`, call an external service, write an event listener, or change checkout |
-| [concurrency.md](docs/standards/concurrency.md) | write to stock, vouchers, order status, or payments; add a scheduled job or an idempotent endpoint |
+| [concurrency.md](docs/standards/concurrency.md) | write to stock, vouchers, order status, payments or a User's credentials; add a scheduled job or an idempotent endpoint |
 | [testing.md](docs/standards/testing.md) | write any test. Every change needs one. Never make a test pass by deleting, skipping or weakening it. |
 | [specs.md](docs/standards/specs.md) | write or change a feature spec or ticket in `.scratch/` |
 | [code-quality.md](docs/standards/code-quality.md) | use Lombok, map to a DTO, use `Optional` or nullness annotations, log, write Javadoc, or fix a formatting or analyser failure |

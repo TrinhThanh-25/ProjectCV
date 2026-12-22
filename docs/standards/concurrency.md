@@ -71,7 +71,12 @@ Rationale: [ADR-0008](../adr/0008-database-enforced-concurrency-control.md), [AD
 
 ## Planned
 
-These apply when the module or setting exists. None does yet.
+These apply when the thing they describe is built. None is yet.
+
+### Credential changes
+
+- A password change also deletes the User's Pending email, after the Reset link and before the User row, in the locking rule's order.
+- A password change leaves an open Email verification code, because that code proves the current email.
 
 ### Inventory
 

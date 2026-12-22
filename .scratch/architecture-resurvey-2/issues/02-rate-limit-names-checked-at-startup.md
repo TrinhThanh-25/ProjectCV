@@ -1,4 +1,4 @@
-# 04: Rate-limit names checked at startup
+# 02: Rate-limit names checked at startup
 
 **What to build:** the application refuses to start when a rate-limit name a caller uses is not configured, and the binding test covers every name in use.
 
@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-Spec: [Architecture re-survey 2 fixes](../spec.md), stories 7–8.
+Spec: [Password change and rate-limit names](../spec.md), stories 4–5.
 
 Decisions: [decisions.md](../../architecture-review/decisions.md#re-survey-2-decided-2026-12-22) S9.
 
@@ -14,7 +14,7 @@ Decisions: [decisions.md](../../architecture-review/decisions.md#re-survey-2-dec
 - [ ] Identity calls it with `AuthRateLimit.values()` and media with `image-slot-user`, when their beans are built. No new module edge.
 - [ ] `Bucket4jRateLimiterTest.requireConfiguredRefusesAnUnknownName` (and a passing case).
 - [ ] `RateLimitPropertiesBindingTest` asserts every `AuthRateLimit` value and `image-slot-user` are bound from `application.yml`.
-- [ ] security.md, Abuse protection, after the first bullet: *"Every rate-limit name a caller uses is checked against the configured limits when the application starts; a missing name stops startup. (auto: `Bucket4jRateLimiterTest`, `RateLimitPropertiesBindingTest`)"*
+- [ ] security.md: move the `## Planned` **Rate-limit names** bullet up into Abuse protection, after the first bullet, tagged `(auto: Bucket4jRateLimiterTest, RateLimitPropertiesBindingTest)`.
 - [ ] `./mvnw verify` green.
 
 **Contended writes:** none.
@@ -23,5 +23,5 @@ Decisions: [decisions.md](../../architecture-review/decisions.md#re-survey-2-dec
 
 | Requirement | Test |
 |---|---|
-| Story 7: startup refuses a missing name | `Bucket4jRateLimiterTest.requireConfiguredRefusesAnUnknownName` |
-| Story 8: every name bound | `RateLimitPropertiesBindingTest` |
+| Story 4: startup refuses a missing name | `Bucket4jRateLimiterTest.requireConfiguredRefusesAnUnknownName` |
+| Story 5: every name bound | `RateLimitPropertiesBindingTest` |
