@@ -16,7 +16,7 @@ Rationale: [ADR-0008](../adr/0008-database-enforced-concurrency-control.md), [AD
 - A write on a User's account takes the rows it needs in one order: the credential rows first (`password_reset_tokens`, then `email_change_codes`, then `email_verification_codes`), then the User row through `UserLocks.lock`, then `sessions` and `refresh_tokens`. The User row comes last because every credential write ends there, so a write that takes a credential row after the User row deadlocks with one that takes them the other way. *(review; deadlock tests: `PasswordResetRaceIT`, `EmailChangeProofRaceIT`, `VerificationCodeRaceIT`)*
 - The write decides on the User row `UserLocks.lock` returns, never on a value read before the lock. `SELECT ... FOR UPDATE` re-reads the row after waiting, so the returned row is what the last committed writer left. *(review; race tests: `PasswordChangeResetRaceIT`, `EmailChangeCredentialRaceIT`, `GoogleLinkRaceIT`)*
 - A write that only might delete a credential row (an unverified Google takeover) locks those rows first (`lockByUserId`, `EmailChangeWriter.lockPending`) and then the User row. *(review)*
-- A credential change ends the credentials issued against the old one: a password change deletes the User's open Reset link, and a Reset submit or an unverified Google takeover deletes the Pending email. *(review)*
+- A credential change ends the credentials issued against the old one: a password change deletes the User's open Reset link and Pending email (after the Reset link and before the User row), and a Reset submit or an unverified Google takeover deletes the Pending email. A password change leaves an open Email verification code, because that code proves the current email. *(auto: `EmailChangeClearedIT`, `ChangePasswordIT`)*
 - The cleanup after a failed write deletes the row it read, with the code it read, never "the User's row of that kind", so a newer issuance survives. *(review)*
 - A refresh that finds its token gone is not reuse: only a token that is still there, used, revokes the Session. *(review; `SellerRegistrationTokenRaceIT`)*
 
@@ -72,11 +72,6 @@ Rationale: [ADR-0008](../adr/0008-database-enforced-concurrency-control.md), [AD
 ## Planned
 
 These apply when the thing they describe is built. None is yet.
-
-### Credential changes
-
-- A password change also deletes the User's Pending email, after the Reset link and before the User row, in the locking rule's order.
-- A password change leaves an open Email verification code, because that code proves the current email.
 
 ### Inventory
 

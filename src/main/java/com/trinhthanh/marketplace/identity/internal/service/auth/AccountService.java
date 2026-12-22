@@ -13,6 +13,7 @@ import com.trinhthanh.marketplace.identity.internal.service.LockedUser;
 import com.trinhthanh.marketplace.identity.internal.service.UserLocks;
 import com.trinhthanh.marketplace.identity.internal.service.session.IssuedTokens;
 import com.trinhthanh.marketplace.identity.internal.service.session.SessionService;
+import com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeWriter;
 import com.trinhthanh.marketplace.identity.internal.service.verification.VerificationCodeService;
 import com.trinhthanh.marketplace.identity.internal.service.verification.VerificationSendLimits;
 import com.trinhthanh.marketplace.shared.error.DomainException;
@@ -31,6 +32,7 @@ public class AccountService {
     private final UserLocks locks;
     private final PasswordResetTokenRepository resetTokens;
     private final SessionService sessions;
+    private final EmailChangeWriter emailChanges;
     private final VerificationCodeService verificationCodes;
     private final VerificationSendLimits sendLimits;
     private final ApplicationEventPublisher events;
@@ -41,6 +43,7 @@ public class AccountService {
             UserLocks locks,
             PasswordResetTokenRepository resetTokens,
             SessionService sessions,
+            EmailChangeWriter emailChanges,
             VerificationCodeService verificationCodes,
             VerificationSendLimits sendLimits,
             ApplicationEventPublisher events,
@@ -49,6 +52,7 @@ public class AccountService {
         this.locks = locks;
         this.resetTokens = resetTokens;
         this.sessions = sessions;
+        this.emailChanges = emailChanges;
         this.verificationCodes = verificationCodes;
         this.sendLimits = sendLimits;
         this.events = events;
@@ -94,7 +98,8 @@ public class AccountService {
     }
 
     /**
-     * Sets the new password, clears the failure count and signs every other Session out. {@code checkedHash} is the
+     * Sets the new password, clears the failure count, signs every other Session out, and ends the User's open Reset
+     * link and Pending email. An open Email verification code stays: it proves the current email. {@code checkedHash} is the
      * hash the current password was checked against; if it is no longer the User's, the current password the caller
      * gave is not current any more, and nothing is written. The caller's Suspension check is only a fast path: the
      * guard is in the UPDATE, and a refusal rolls all of it back.
@@ -104,11 +109,11 @@ public class AccountService {
      */
     @Transactional
     public void changePassword(UserId userId, String checkedHash, String newPasswordHash, SessionId keep) {
-        // The Reset token first, then the User row (concurrency.md#locking-rule): an open Reset link was issued against
-        // the
-        // old password and ends with it, and a submit that consumed it makes this wait for its commit. The decision is
-        // then made on the User row the lock returned.
+        // The credential rows first, then the User row (concurrency.md#locking-rule): an open Reset link and a Pending
+        // email were issued against the old password and end with it, and a submit that consumed the link makes this
+        // wait for its commit. The decision is then made on the User row the lock returned.
         resetTokens.deleteByUserId(userId.value());
+        emailChanges.discard(EmailChangeWriter.Target.ofUser(userId));
         if (!locks.lock(userId.value()).passwordHashIs(checkedHash)) {
             throw new DomainException(IdentityErrorCode.IDENTITY_CURRENT_PASSWORD_INCORRECT);
         }

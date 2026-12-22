@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.RecordingMailSender;
+import com.trinhthanh.marketplace.testsupport.VerifyResetSupport;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -25,9 +27,11 @@ class ChangePasswordIT {
     private static final String NEW_PASSWORD = "a brand new passphrase";
 
     private final MockMvc mvc;
+    private final RecordingMailSender mail;
 
-    ChangePasswordIT(MockMvc mvc) {
+    ChangePasswordIT(MockMvc mvc, RecordingMailSender mail) {
         this.mvc = mvc;
+        this.mail = mail;
     }
 
     private static MockHttpServletRequestBuilder change(Tokens caller, String current, String next) {
@@ -64,6 +68,21 @@ class ChangePasswordIT {
         // and only the new password logs in
         mvc.perform(AuthSupport.loginRequest(email, AuthSupport.PASSWORD, true)).andExpect(status().isUnauthorized());
         mvc.perform(AuthSupport.loginRequest(email, NEW_PASSWORD, true)).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("A change leaves an open Email verification code working: it proves the current email")
+    void passwordChangeKeepsEmailVerificationCode() throws Exception {
+        // given a registered User whose first Verification code is still open
+        String email = AuthSupport.newEmail();
+        Tokens caller = AuthSupport.register(mvc, email, true);
+        String code = VerifyResetSupport.nthCode(mail, email, 1);
+
+        // when the password changes
+        mvc.perform(change(caller, AuthSupport.PASSWORD, NEW_PASSWORD)).andExpect(status().isNoContent());
+
+        // then the code still verifies the email
+        mvc.perform(VerifyResetSupport.verify(caller, code)).andExpect(status().is2xxSuccessful());
     }
 
     @Test

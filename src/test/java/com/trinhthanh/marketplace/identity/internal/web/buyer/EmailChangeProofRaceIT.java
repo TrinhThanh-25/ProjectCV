@@ -4,6 +4,7 @@ import static com.trinhthanh.marketplace.testsupport.EmailChangeRequests.prove;
 import static com.trinhthanh.marketplace.testsupport.EmailChangeRequests.start;
 import static com.trinhthanh.marketplace.testsupport.EmailChangeRequests.wrongCodeFor;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
@@ -17,6 +18,8 @@ import java.util.concurrent.Callable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -95,5 +98,35 @@ class EmailChangeProofRaceIT {
         assertThat(jdbc.queryForObject("select count(*) from users where email in (?, ?)", Integer.class, email, a))
                 .isEqualTo(1);
         assertThat(db.emailChangeRows(emailOf(userId))).isLessThanOrEqualTo(1);
+    }
+
+    @Test
+    @DisplayName(
+            "A proof racing a password change: no 5xx, no Pending email left, and the Email is the old or the proven one")
+    void proofRacingAPasswordChange() throws Exception {
+        String email = AuthSupport.newEmail();
+        String target = AuthSupport.newEmail();
+        Tokens t = AuthSupport.register(mvc, email, true);
+        String userId = db.userId(email);
+        assertThat(mvc.perform(start(t, target, AuthSupport.PASSWORD))
+                        .andReturn()
+                        .getResponse()
+                        .getStatus())
+                .isEqualTo(202);
+        String code = mail.awaitTo(target).verificationCode();
+        MockHttpServletRequestBuilder change = post("/api/v1/me/password")
+                .header(HttpHeaders.AUTHORIZATION, t.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"currentPassword":"%s","newPassword":"a brand new passphrase"}""".formatted(AuthSupport.PASSWORD));
+
+        List<Integer> r = RaceSupport.raceAll(List.of(call(prove(t, code)), call(change)));
+
+        assertThat(r.get(1)).as("the password change").isEqualTo(204);
+        assertThat(r.get(0)).as("the proof").isIn(200, 422);
+        assertThat(emailOf(userId)).isEqualTo(r.get(0) == 200 ? target : email);
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from email_change_codes where user_id = ?::uuid", Integer.class, userId))
+                .isZero();
     }
 }
