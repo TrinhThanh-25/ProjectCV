@@ -1,7 +1,7 @@
 # The @Idempotent filter answers a bad Idempotency-Key differently from the resolver
 
 - **Date/time found:** 2026-12-22 09:57 (+07:00)
-- **Status:** open
+- **Status:** resolved
 - **Severity:** low
 - **Module / feature:** platform / idempotency
 - **Found by:** improve-codebase-architecture re-survey on `docs/idempotency-rules`, confirmed by a second read of both parsers
@@ -23,3 +23,6 @@ Not fixed yet. Proposed: parse the key once (in `IdempotencyBodyFilter`, which a
 
 ## Lesson
 When a rule has two adapters, its *(auto)* test must hit both.
+
+## Update 2026-12-22
+Fixed in commit 5e746e0 (`refactor(platform): parse the Idempotency-Key once for both idempotency paths`). `IdempotencyBodyFilter` parses the header once; `IdempotentExecutionFilter` and `IdempotentRequestResolver` answer an invalid or blank key with the same 400 `errors[]` entry. Tests: `AddressIdempotencyIT.malformedKeyIs400WithHeaderError`, `IdempotencyIT.blankKeyIs400`.
