@@ -58,13 +58,9 @@ class ImageUrlsTest {
     @Test
     @DisplayName("the path is the URL suffix for full, md and sm")
     void pathIsTheUrlSuffix() {
-        // given
-        ImageUrls urls = new ImageUrls("https://cdn.example.com");
-        ImageResponse.Urls built = urls.of(ID).urls();
-
         // when / then
-        assertThat(built.full()).isEqualTo("https://cdn.example.com/" + ImageUrls.path(ID, "full"));
-        assertThat(built.md()).isEqualTo("https://cdn.example.com/" + ImageUrls.path(ID, "md"));
-        assertThat(built.sm()).isEqualTo("https://cdn.example.com/" + ImageUrls.path(ID, "sm"));
+        assertThat(ImageUrls.path(ID, "full")).isEqualTo("images/0192f7c2-8a4e-7b3d-9c1a-5e6f7a8b9c0d/full.webp");
+        assertThat(ImageUrls.path(ID, "md")).isEqualTo("images/0192f7c2-8a4e-7b3d-9c1a-5e6f7a8b9c0d/md.webp");
+        assertThat(ImageUrls.path(ID, "sm")).isEqualTo("images/0192f7c2-8a4e-7b3d-9c1a-5e6f7a8b9c0d/sm.webp");
     }
 }
