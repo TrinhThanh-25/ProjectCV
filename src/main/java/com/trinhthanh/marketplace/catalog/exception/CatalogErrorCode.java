@@ -16,6 +16,7 @@ public enum CatalogErrorCode implements ErrorCode {
     CATALOG_LIMIT_EXCEEDED(422, "The Product is at its limit of Options or Variants."),
     CATALOG_OPTION_NAME_TAKEN(409, "The Product already has an Option with this name."),
     CATALOG_OPTION_VALUE_IN_USE(409, "A Variant uses this Option value, so it cannot be removed."),
+    CATALOG_OPTION_VALUE_UNKNOWN(422, "A value id is not one of this Option's, or is repeated."),
     CATALOG_PRODUCT_ARCHIVED(409, "The Product is archived, so it can no longer change."),
     CATALOG_VARIANT_PUBLISHED(409, "The Product has been published, so its Variants stay. Set On-hand to 0 instead.");
 

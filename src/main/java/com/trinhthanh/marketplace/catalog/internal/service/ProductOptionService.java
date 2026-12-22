@@ -7,7 +7,6 @@ import com.trinhthanh.marketplace.catalog.internal.entity.ProductOptionValue;
 import com.trinhthanh.marketplace.catalog.internal.repository.ProductOptionRepository;
 import com.trinhthanh.marketplace.catalog.internal.repository.VariantRepository;
 import com.trinhthanh.marketplace.identity.id.UserId;
-import com.trinhthanh.marketplace.platform.exception.PlatformErrorCode;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.util.HashSet;
 import java.util.List;
@@ -69,8 +68,7 @@ public class ProductOptionService {
         Set<UUID> kept = new HashSet<>();
         for (OptionValueEdit edit : edits) {
             if (edit.id() != null && (!existing.contains(edit.id()) || !kept.add(edit.id()))) {
-                throw new DomainException(
-                        PlatformErrorCode.VALIDATION_FAILED, "A value id is not one of this Option's, or is repeated.");
+                throw new DomainException(CatalogErrorCode.CATALOG_OPTION_VALUE_UNKNOWN);
             }
         }
         Set<UUID> removed = new HashSet<>(existing);

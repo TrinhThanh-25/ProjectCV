@@ -209,10 +209,7 @@ class ProductController {
     }
 
     @ApiResponse(responseCode = "200", description = "The updated Option")
-    @ApiResponse(
-            responseCode = "400",
-            description = "VALIDATION_FAILED, also for a value id that is not the Option's",
-            content = @Content)
+    @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
     @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
     @ApiResponse(responseCode = "403", description = "ACCESS_DENIED: the caller is not a Seller", content = @Content)
     @ApiResponse(responseCode = "404", description = "SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND", content = @Content)
@@ -220,6 +217,10 @@ class ProductController {
             responseCode = "409",
             description =
                     "CATALOG_OPTION_VALUE_IN_USE: a Variant uses a value the request leaves out; CATALOG_OPTION_NAME_TAKEN: the Product has another Option of this name",
+            content = @Content)
+    @ApiResponse(
+            responseCode = "422",
+            description = "CATALOG_OPTION_VALUE_UNKNOWN: a value id is not the Option's, or is repeated",
             content = @Content)
     @Idempotent
     @PutMapping("/{id}/options/{optionId}")

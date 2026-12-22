@@ -1154,7 +1154,7 @@ paths:
                 $ref: "#/components/schemas/OptionResponse"
           description: The updated Option
         "400":
-          description: "VALIDATION_FAILED, also for a value id that is not the Option's"
+          description: VALIDATION_FAILED
         "401":
           description: AUTHENTICATION_REQUIRED
         "403":
@@ -1165,6 +1165,9 @@ paths:
           description: "CATALOG_OPTION_VALUE_IN_USE: a Variant uses a value the request\
             \ leaves out; CATALOG_OPTION_NAME_TAKEN: the Product has another Option\
             \ of this name"
+        "422":
+          description: "CATALOG_OPTION_VALUE_UNKNOWN: a value id is not the Option's,\
+            \ or is repeated"
       tags:
       - product-controller
   /api/v1/seller/products/{id}/publish:
@@ -1877,6 +1880,7 @@ components:
           - CATALOG_OPTIONS_LOCKED
           - CATALOG_OPTION_NAME_TAKEN
           - CATALOG_OPTION_VALUE_IN_USE
+          - CATALOG_OPTION_VALUE_UNKNOWN
           - CATALOG_PRODUCT_ARCHIVED
           - CATALOG_PRODUCT_NOT_FOUND
           - CATALOG_PRODUCT_NOT_PUBLISHABLE

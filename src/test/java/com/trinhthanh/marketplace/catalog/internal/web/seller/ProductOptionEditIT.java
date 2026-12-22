@@ -136,8 +136,8 @@ class ProductOptionEditIT {
     }
 
     @Test
-    @DisplayName("A value id that is not this Option's is 400 VALIDATION_FAILED")
-    void foreignValueIdIs400() throws Exception {
+    @DisplayName("A value id that is not this Option's is 422 CATALOG_OPTION_VALUE_UNKNOWN and the Option stays")
+    void unknownValueIdIs422() throws Exception {
         // given
         Tokens seller = seller();
         UUID product = SellerSupport.createProduct(mvc, seller, "Áo");
@@ -149,9 +149,38 @@ class ProductOptionEditIT {
                         seller,
                         product,
                         optionId(colour),
-                        optionPutBody("Colour", keep(valueIds(size).get(0), "S"))))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+                        optionPutBody("Colour2", keep(valueIds(size).get(0), "S"))))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("CATALOG_OPTION_VALUE_UNKNOWN"));
+        assertUnchanged(optionId(colour), "Colour", 1);
+    }
+
+    @Test
+    @DisplayName("A repeated value id is 422 CATALOG_OPTION_VALUE_UNKNOWN and the Option stays")
+    void repeatedValueIdIs422() throws Exception {
+        // given
+        Tokens seller = seller();
+        UUID product = SellerSupport.createProduct(mvc, seller, "Áo");
+        String colour = createOption(mvc, seller, product, "Colour", "Red", "Blue");
+        UUID red = valueIds(colour).get(0);
+
+        // when / then
+        mvc.perform(optionPut(
+                        seller,
+                        product,
+                        optionId(colour),
+                        optionPutBody("Colour2", keep(red, "Red"), keep(red, "Rose"))))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("CATALOG_OPTION_VALUE_UNKNOWN"));
+        assertUnchanged(optionId(colour), "Colour", 2);
+    }
+
+    private void assertUnchanged(UUID optionId, String name, int values) {
+        assertThat(jdbc.queryForObject("select name from product_options where id = ?", String.class, optionId))
+                .isEqualTo(name);
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from product_option_values where option_id = ?", Integer.class, optionId))
+                .isEqualTo(values);
     }
 
     @Test
