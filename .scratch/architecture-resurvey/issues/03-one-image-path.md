@@ -4,15 +4,15 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Architecture re-survey fixes](../spec.md), story 8.
 
 Decisions: [decisions.md](../../architecture-review/decisions.md#re-survey-decided-2026-12-22) R5. Rules: ADR-0030 (URL derivation lives in `shared`).
 
-- [ ] `ImageUrls` gains a static path function (`images/{id}/{size}.webp`) that its own URL builder uses.
-- [ ] Media's key builder for a confirmed Image calls it with its size key. Media's size type stays internal to media.
-- [ ] `./mvnw verify` green.
+- [x] `ImageUrls` gains a static path function (`images/{id}/{size}.webp`) that its own URL builder uses.
+- [x] Media's key builder for a confirmed Image calls it with its size key. Media's size type stays internal to media.
+- [x] `./mvnw verify` green.
 
 **Contended writes:** none.
 

@@ -33,6 +33,11 @@ public final class ImageUrls {
     }
 
     private String url(UUID imageId, String size) {
-        return baseUrl + "/images/" + imageId + "/" + size + ".webp";
+        return baseUrl + "/" + path(imageId, size);
+    }
+
+    /** The storage key and URL suffix of one size of an Image: {@code images/{id}/{size}.webp}. */
+    public static String path(UUID imageId, String size) {
+        return "images/" + imageId + "/" + size + ".webp";
     }
 }

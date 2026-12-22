@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.media.internal.service;
 
 import com.trinhthanh.marketplace.media.internal.integration.ImageSize;
+import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import java.util.UUID;
 
 /** Object keys in the bucket (media-upload spec, Image rules). */
@@ -15,6 +16,6 @@ final class ImageKeys {
 
     /** One stored size of a confirmed Image: {@code images/{id}/{full|md|sm}.webp}. */
     static String image(UUID imageId, ImageSize size) {
-        return "images/" + imageId + "/" + size.key() + ".webp";
+        return ImageUrls.path(imageId, size.key());
     }
 }

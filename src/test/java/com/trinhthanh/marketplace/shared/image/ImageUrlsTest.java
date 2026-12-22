@@ -54,4 +54,17 @@ class ImageUrlsTest {
         assertThat(urls.ofNullable(null)).isNull();
         assertThat(urls.ofNullable(ID)).isEqualTo(urls.of(ID));
     }
+
+    @Test
+    @DisplayName("the path is the URL suffix for full, md and sm")
+    void pathIsTheUrlSuffix() {
+        // given
+        ImageUrls urls = new ImageUrls("https://cdn.example.com");
+        ImageResponse.Urls built = urls.of(ID).urls();
+
+        // when / then
+        assertThat(built.full()).isEqualTo("https://cdn.example.com/" + ImageUrls.path(ID, "full"));
+        assertThat(built.md()).isEqualTo("https://cdn.example.com/" + ImageUrls.path(ID, "md"));
+        assertThat(built.sm()).isEqualTo("https://cdn.example.com/" + ImageUrls.path(ID, "sm"));
+    }
 }
