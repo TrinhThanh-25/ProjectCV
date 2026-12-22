@@ -4,14 +4,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Architecture re-survey fixes](../spec.md), story 12.
 
 Decisions: [decisions.md](../../architecture-review/decisions.md#re-survey-decided-2026-12-22) R7 (no shared list helper until a fourth admin list).
 
-- [ ] Add the test. If it fails, this ticket becomes a bug fix: watch it fail, fix the escaping, write an error-log entry.
-- [ ] `./mvnw verify` green.
+- [x] Add the test (passed first time: escaping was already correct, so no bug fix and no error-log entry). If it fails, this ticket becomes a bug fix: watch it fail, fix the escaping, write an error-log entry.
+- [x] `./mvnw verify` green.
 
 **Contended writes:** none (read only).
 

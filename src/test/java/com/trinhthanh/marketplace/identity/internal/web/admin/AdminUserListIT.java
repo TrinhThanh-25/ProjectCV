@@ -98,6 +98,38 @@ class AdminUserListIT {
     }
 
     @Test
+    @DisplayName("an underscore in q is a plain character, not a one-character wildcard")
+    void underscoreInQueryIsLiteral() throws Exception {
+        // given
+        Tokens admin = admin();
+        String marker = marker();
+        String literal = user("zz", "alpha", marker + "a_b");
+        user("zz", "beta", marker + "axb");
+
+        // when
+        List<String> found = emails(admin, "q=" + marker + "a_b");
+
+        // then
+        assertThat(found).containsExactly(literal);
+    }
+
+    @Test
+    @DisplayName("a percent sign in q is a plain character, not an any-length wildcard")
+    void percentInQueryIsLiteral() throws Exception {
+        // given
+        Tokens admin = admin();
+        String marker = marker();
+        String literal = user("zz", "alpha", marker + "a%b");
+        user("zz", "beta", marker + "axxb");
+
+        // when
+        List<String> found = emails(admin, "q=" + marker + "a%b");
+
+        // then
+        assertThat(found).containsExactly(literal);
+    }
+
+    @Test
     @DisplayName("A row has the listed fields and no password hash")
     void rowHasTheListedFields() throws Exception {
         // given
