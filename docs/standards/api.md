@@ -84,7 +84,11 @@ Cross-cutting codes (`platform`):
 
 ## Idempotency
 
-- An endpoint that [concurrency.md](concurrency.md#idempotent-requests) lists takes a required `Idempotency-Key` header (optional on the endpoints concurrency.md marks **optional**, where the parameter is `@Nullable` and the spec shows `required: false`), a UUID. A missing or malformed key returns 400 `VALIDATION_FAILED` with an `errors[]` entry for the header. A blank key counts as malformed. A replay returns the original status and body. A controller declares the platform's `IdempotentRequest` parameter for it, and the OpenAPI spec shows the header as required with format `uuid`. *(auto: `IdempotencyIT.missingKeyIs400`, `IdempotencyIT.malformedKeyIs400`, `IdempotencyIT.openApiShowsRequiredUuidHeader`, `IdempotencyIT.blankKeyIs400`, `AddressIdempotencyIT.malformedKeyIs400WithHeaderError`, `AddressIdempotencyIT.blankKeyIs400`)*
+- An endpoint that [concurrency.md](concurrency.md#idempotent-requests) lists takes an `Idempotency-Key` header holding a UUID, and the OpenAPI spec shows it with format `uuid`. *(auto: `IdempotencyIT.openApiShowsRequiredUuidHeader`)*
+- The key is required, except on the endpoints concurrency.md marks **optional**, where the spec shows `required: false` and a request without a key runs unkeyed. *(auto: `IdempotencyIT.missingKeyIs400`, `AddressIdempotencyIT.missingKeyRunsUnkeyed`)*
+- A missing required key, a malformed key and a blank key each return 400 `VALIDATION_FAILED` with an `errors[]` entry for the header, on both idempotency paths. *(auto: `IdempotencyIT.malformedKeyIs400`, `IdempotencyIT.blankKeyIs400`, `AddressIdempotencyIT.malformedKeyIs400WithHeaderError`, `AddressIdempotencyIT.blankKeyIs400`, `VerificationResetIdempotencyIT.blankKeyResendIs400`)*
+- A replay returns the original status and body. *(auto: `IdempotencyIT.retryReplaysStatusAndBody`)*
+- A controller takes the key through `@Idempotent` or through the platform's `IdempotentRequest` parameter; concurrency.md says which ([the two-paths ADR](../adr/draft-two-idempotency-paths-split-by-slow-work.md)). *(review)*
 
 ## Pagination
 
