@@ -40,7 +40,8 @@ class SecuredEndpointsIT {
             "POST /api/v1/auth/refresh",
             "POST /api/v1/auth/password-reset/request",
             "POST /api/v1/auth/password-reset",
-            "GET /api/v1/categories");
+            "GET /api/v1/categories",
+            "GET /api/v1/products/{slug}");
 
     private final MockMvc mvc;
     private final RequestMappingHandlerMapping mappings;
@@ -102,13 +103,14 @@ class SecuredEndpointsIT {
             }
             var methods = entry.getKey().getMethodsCondition().getMethods();
             for (var pattern : patterns.getPatterns()) {
-                String path = pattern.getPatternString()
-                        .replaceAll("\\{[^}]+}", UUID.randomUUID().toString());
+                String raw = pattern.getPatternString();
+                String path = raw.replaceAll("\\{[^}]+}", UUID.randomUUID().toString());
                 if (methods.isEmpty()) {
                     endpoints.add("GET " + path);
                 }
                 for (var method : methods) {
-                    endpoints.add(method.name() + " " + path);
+                    // A public endpoint keeps its path variables, so the PUBLIC list can name it.
+                    endpoints.add(method.name() + " " + (PUBLIC.contains(method.name() + " " + raw) ? raw : path));
                 }
             }
         }

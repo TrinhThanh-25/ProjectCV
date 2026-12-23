@@ -22,9 +22,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
     /**
      * Locks the Product's row until the transaction ends, so writes to one Product run one at a time
-     * (concurrency.md#conditional-updates). Call inside a transaction.
+     * (concurrency.md#conditional-updates), and bumps its {@code version}, so every write under the lock, even to an
+     * Option or a Variant, gives the Product's snapshot a newer version. Call inside a transaction.
      */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Lock(LockModeType.PESSIMISTIC_FORCE_INCREMENT)
     @Query("select p from Product p where p.id = :id and p.shopId = :shopId")
     Optional<Product> lockByIdAndShopId(@Param("id") UUID id, @Param("shopId") UUID shopId);
 

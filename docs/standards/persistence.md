@@ -23,6 +23,7 @@ PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005](../ad
 | `inventory` | `stocks` |
 | `media` | `images` |
 | `notification` | `recipients` |
+| `storefront` | `storefront_products`, `storefront_product_options`, `storefront_product_option_values`, `storefront_variants`, `storefront_shops` |
 | `platform` | `event_publication`, `shedlock`, `idempotency_keys` |
 
 Approved cross-module cascades: `addresses.user_id → users (id) ON DELETE CASCADE` (user decision, 2026-12-07). Users are suspended, not deleted ([ADR-0034](../adr/0034-user-business-status-is-suspended.md)), so the cascade only cleans up after a technical deletion.

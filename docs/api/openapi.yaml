@@ -1037,6 +1037,20 @@ paths:
           description: OK
       tags:
       - session-controller
+  /api/v1/products/{slug}:
+    get:
+      operationId: page
+      parameters:
+      - in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      responses:
+        "404":
+          description: STOREFRONT_PRODUCT_NOT_FOUND
+      tags:
+      - product-page-controller
   /api/v1/seller/products:
     get:
       operationId: list
@@ -2230,6 +2244,7 @@ components:
           - SHOP_ALREADY_EXISTS
           - SHOP_NAME_TAKEN
           - SHOP_NOT_FOUND
+          - STOREFRONT_PRODUCT_NOT_FOUND
           - UNSUPPORTED_MEDIA_TYPE
           - USER_ADDRESS_DEFAULT_CONFLICT
           - USER_ADDRESS_LIMIT_REACHED

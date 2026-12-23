@@ -29,11 +29,14 @@ public class ProductOptionService {
     private final ProductLocks locks;
     private final ProductOptionRepository options;
     private final VariantRepository variants;
+    private final ProductEvents events;
 
-    ProductOptionService(ProductLocks locks, ProductOptionRepository options, VariantRepository variants) {
+    ProductOptionService(
+            ProductLocks locks, ProductOptionRepository options, VariantRepository variants, ProductEvents events) {
         this.locks = locks;
         this.options = options;
         this.variants = variants;
+        this.events = events;
     }
 
     /** Adds an Option with its values, unless the Product has a Variant or already has three Options. */
@@ -50,6 +53,7 @@ public class ProductOptionService {
             throw new DomainException(CatalogErrorCode.CATALOG_LIMIT_EXCEEDED);
         }
         ProductOption option = options.saveAndFlush(ProductOption.create(product.getId(), name, (int) count, values));
+        events.publish(product);
         log.info("Option {} added to Product {}", option.getId(), product.getId());
         return OptionView.from(option);
     }
@@ -85,6 +89,7 @@ public class ProductOptionService {
                 edits.stream().map(OptionValueEdit::id).collect(Collectors.<@Nullable UUID>toList()),
                 edits.stream().map(OptionValueEdit::value).toList());
         options.saveAndFlush(option);
+        events.publish(product);
         log.info("Option {} edited on Product {}", option.getId(), product.getId());
         return OptionView.from(option);
     }
@@ -102,6 +107,7 @@ public class ProductOptionService {
         for (int i = 0; i < rest.size(); i++) {
             rest.get(i).moveTo(i);
         }
+        events.publish(product);
         log.info("Option {} deleted from Product {}", optionId, product.getId());
     }
 }
