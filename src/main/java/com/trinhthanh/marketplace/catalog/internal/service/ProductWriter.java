@@ -34,18 +34,21 @@ class ProductWriter {
     private final ShopApi shops;
     private final MediaApi media;
     private final IdempotencyApi idempotency;
+    private final ProductEvents events;
 
     ProductWriter(
             ProductRepository products,
             CategoryRepository categories,
             ShopApi shops,
             MediaApi media,
-            IdempotencyApi idempotency) {
+            IdempotencyApi idempotency,
+            ProductEvents events) {
         this.products = products;
         this.categories = categories;
         this.shops = shops;
         this.media = media;
         this.idempotency = idempotency;
+        this.events = events;
     }
 
     /** With a {@code key}, the key is claimed in this transaction, so a violation rolls it back with the insert. */
@@ -69,6 +72,7 @@ class ProductWriter {
         // Flush now so a unique violation happens here, inside the attempt, and not at commit.
         Product product = products.saveAndFlush(Product.create(
                 shopId, details.name(), slug, details.description(), details.categoryId(), details.imageIds()));
+        events.publish(product);
         log.info("Product {} created in Shop {}", product.getId(), shopId);
         return ProductView.from(product, List.of(), List.of());
     }

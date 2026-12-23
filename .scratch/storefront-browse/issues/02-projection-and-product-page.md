@@ -8,13 +8,13 @@
 
 Spec: [Storefront browse](../spec.md) (Modules and edges, Events, Storefront rules, Schema, API contract)
 
-- [ ] `catalog::event`: `ProductChangedEvent` with the spec's fields, published in the writer after every Product, Option, Variant and Image write. `ProductRepository.lockByIdAndShopId` takes `PESSIMISTIC_FORCE_INCREMENT`, so each write bumps `version`. The Category path comes from the in-memory tree.
-- [ ] `shop::event`: `ShopChangedEvent`, published on create, edit, deactivate and reactivate.
-- [ ] `storefront` module: `package-info` declaring its allowed named interfaces (ADR-0037), the migration for `storefront_products`, its child tables `storefront_product_options`, `storefront_product_option_values` and `storefront_variants`, and `storefront_shops`, with the spec's indexes and `created_at`/`updated_at` on every table. One listener per event applies it with the guarded upsert; a Product snapshot that applied replaces that Product's child rows in the same transaction. A stale or repeated snapshot changes nothing and logs at DEBUG.
-- [ ] `GET /api/v1/products/{slug}` (public) returns `ProductPageResponse` without `available`/`inStock`. A not-visible or unknown Slug: 404 `STOREFRONT_PRODUCT_NOT_FOUND`, the same body for both.
-- [ ] The API filter chain makes the endpoint `permitAll`, security.md's public reads list it, and `SecuredEndpointsIT`'s public list gains it.
-- [ ] architecture.md: `storefront` row built, with its edges; `catalog` and `shop` rows name their event. persistence.md: the ownership map gains the five tables. api.md: slug addressing moves from Planned to a rule. [The versioned-snapshots draft ADR](../../../docs/adr/draft-projection-events-are-versioned-snapshots.md) is committed with this ticket.
-- [ ] The committed OpenAPI spec is regenerated.
+- [x] `catalog::event`: `ProductChangedEvent` with the spec's fields, published in the writer after every Product, Option, Variant and Image write. `ProductRepository.lockByIdAndShopId` takes `PESSIMISTIC_FORCE_INCREMENT`, so each write bumps `version`. The Category path comes from the in-memory tree.
+- [x] `shop::event`: `ShopChangedEvent`, published on create, edit, deactivate and reactivate.
+- [x] `storefront` module: `package-info` declaring its allowed named interfaces (ADR-0037), the migration for `storefront_products`, its child tables `storefront_product_options`, `storefront_product_option_values` and `storefront_variants`, and `storefront_shops`, with the spec's indexes and `created_at`/`updated_at` on every table. One listener per event applies it with the guarded upsert; a Product snapshot that applied replaces that Product's child rows in the same transaction. A stale or repeated snapshot changes nothing and logs at DEBUG.
+- [x] `GET /api/v1/products/{slug}` (public) returns `ProductPageResponse` without `available`/`inStock`. A not-visible or unknown Slug: 404 `STOREFRONT_PRODUCT_NOT_FOUND`, the same body for both.
+- [x] The API filter chain makes the endpoint `permitAll`, security.md's public reads list it, and `SecuredEndpointsIT`'s public list gains it.
+- [x] architecture.md: `storefront` row built, with its edges; `catalog` and `shop` rows name their event. persistence.md: the ownership map gains the five tables. api.md: slug addressing moves from Planned to a rule. [The versioned-snapshots draft ADR](../../../docs/adr/draft-projection-events-are-versioned-snapshots.md) is committed with this ticket.
+- [x] The committed OpenAPI spec is regenerated.
 
 **Contended writes:** applying a snapshot (two versions of one Product or Shop delivered at once)
 

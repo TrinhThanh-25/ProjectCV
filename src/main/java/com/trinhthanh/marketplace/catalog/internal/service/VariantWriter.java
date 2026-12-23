@@ -37,18 +37,21 @@ class VariantWriter {
     private final VariantRepository variants;
     private final InventoryApi inventory;
     private final MediaApi media;
+    private final ProductEvents events;
 
     VariantWriter(
             ProductLocks locks,
             ProductOptionRepository options,
             VariantRepository variants,
             InventoryApi inventory,
-            MediaApi media) {
+            MediaApi media,
+            ProductEvents events) {
         this.locks = locks;
         this.options = options;
         this.variants = variants;
         this.inventory = inventory;
         this.media = media;
+        this.events = events;
     }
 
     @Transactional
@@ -71,6 +74,7 @@ class VariantWriter {
                 key,
                 details.optionValueIds()));
         inventory.create(variant.getId(), details.onHand());
+        events.publish(product);
         log.info("Variant {} created on Product {}", variant.getId(), product.getId());
         return VariantView.of(variant, variant.getOptionValueIds(), details.onHand());
     }
@@ -85,6 +89,7 @@ class VariantWriter {
         variants.saveAndFlush(variant);
         // The conditional UPDATE decides the 409: it rolls the Variant row back too, so a refusal changes nothing.
         inventory.setOnHand(variant.getId(), details.onHand());
+        events.publish(product);
         return VariantView.of(variant, variant.getOptionValueIds(), details.onHand());
     }
 
@@ -96,6 +101,7 @@ class VariantWriter {
         product.requireVariantDeletable();
         variants.delete(variant);
         inventory.delete(variant.getId());
+        events.publish(product);
         log.info("Variant {} deleted from Product {}", variant.getId(), product.getId());
     }
 

@@ -29,6 +29,7 @@ public class ProductService {
     private final ProductLocks locks;
     private final Clock clock;
     private final ProductWriter writer;
+    private final ProductEvents events;
 
     ProductService(
             ProductRepository products,
@@ -37,7 +38,8 @@ public class ProductService {
             VariantRepository variants,
             ProductLocks locks,
             Clock clock,
-            ProductWriter writer) {
+            ProductWriter writer,
+            ProductEvents events) {
         this.products = products;
         this.shops = shops;
         this.views = views;
@@ -45,6 +47,7 @@ public class ProductService {
         this.locks = locks;
         this.clock = clock;
         this.writer = writer;
+        this.events = events;
     }
 
     /**
@@ -70,7 +73,9 @@ public class ProductService {
         product.requireImagesFor(details.imageIds());
         writer.requireUsable(caller, details);
         product.replace(details.name(), details.description(), details.categoryId(), details.imageIds());
-        return views.of(products.saveAndFlush(product));
+        products.saveAndFlush(product);
+        events.publish(product);
+        return views.of(product);
     }
 
     /** Publishes the Product. Already {@code ACTIVE} changes nothing. */
@@ -79,11 +84,12 @@ public class ProductService {
         var shop = shops.sellerShop(caller);
         UUID shopId = shop.id().value();
         Product product = locks.lockAnyIn(shopId, productId).requireNotArchived();
-        if (!product.publish(variants.existsByProductId(productId), shop.active(), clock.instant())) {
-            return views.of(product);
+        if (product.publish(variants.existsByProductId(productId), shop.active(), clock.instant())) {
+            products.saveAndFlush(product);
+            log.info("Product {} published in Shop {}", productId, shopId);
         }
-        log.info("Product {} published in Shop {}", productId, shopId);
-        return views.of(products.saveAndFlush(product));
+        events.publish(product);
+        return views.of(product);
     }
 
     /** Hides the Product. Already {@code HIDDEN} changes nothing; an archived one is refused. */
@@ -93,6 +99,7 @@ public class ProductService {
         if (product.hide()) {
             products.saveAndFlush(product);
         }
+        events.publish(product);
         return views.of(product);
     }
 
@@ -104,6 +111,7 @@ public class ProductService {
             products.saveAndFlush(product);
             log.info("Product {} archived in Shop {}", productId, product.getShopId());
         }
+        events.publish(product);
         return views.of(product);
     }
 

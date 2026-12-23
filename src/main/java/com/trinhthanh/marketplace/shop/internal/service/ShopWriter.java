@@ -6,6 +6,7 @@ import com.trinhthanh.marketplace.platform.api.IdempotencyApi;
 import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
 import com.trinhthanh.marketplace.shared.text.Slugs;
+import com.trinhthanh.marketplace.shop.event.ShopChangedEvent;
 import com.trinhthanh.marketplace.shop.exception.ShopErrorCode;
 import com.trinhthanh.marketplace.shop.internal.entity.Shop;
 import com.trinhthanh.marketplace.shop.internal.repository.ShopRepository;
@@ -15,6 +16,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,11 +32,13 @@ class ShopWriter {
     private final ShopRepository shops;
     private final MediaApi media;
     private final IdempotencyApi idempotency;
+    private final ApplicationEventPublisher publisher;
 
-    ShopWriter(ShopRepository shops, MediaApi media, IdempotencyApi idempotency) {
+    ShopWriter(ShopRepository shops, MediaApi media, IdempotencyApi idempotency, ApplicationEventPublisher publisher) {
         this.shops = shops;
         this.media = media;
         this.idempotency = idempotency;
+        this.publisher = publisher;
     }
 
     /**
@@ -55,14 +59,16 @@ class ShopWriter {
         String base = Slugs.base(details.name(), "shop");
         String slug = Slugs.lowestFree(base, shops.slugsOfBase(base));
         // Flush now so a unique violation happens here, inside the attempt, and not at commit.
-        return ShopView.from(shops.saveAndFlush(Shop.create(
+        Shop shop = shops.saveAndFlush(Shop.create(
                 owner.value(),
                 details.name(),
                 slug,
                 details.description(),
                 details.addressLine(),
                 details.logoImageId(),
-                details.bannerImageId())));
+                details.bannerImageId()));
+        publish(shop);
+        return ShopView.from(shop);
     }
 
     /** Replaces the owner's profile, last write wins: the row lock makes a racing write wait. The flush makes a name clash surface here. */
@@ -76,7 +82,9 @@ class ShopWriter {
                 details.addressLine(),
                 details.logoImageId(),
                 details.bannerImageId());
-        return shops.saveAndFlush(shop);
+        shops.saveAndFlush(shop);
+        publish(shop);
+        return shop;
     }
 
     @Transactional
@@ -85,9 +93,25 @@ class ShopWriter {
         if (shop.isActive() != active) {
             shop.setActive(active);
             shops.saveAndFlush(shop);
+            publish(shop);
             log.info("Shop {} is now {} (owner {})", shop.getId(), shop.getStatus(), owner.value());
         }
         return shop;
+    }
+
+    /** The Shop's snapshot, in the write's transaction, after the flush that gave it its new version. */
+    private void publish(Shop shop) {
+        publisher.publishEvent(new ShopChangedEvent(
+                shop.getId(),
+                shop.getVersion(),
+                shop.getSlug(),
+                shop.getName(),
+                shop.getDescription(),
+                shop.getAddressLine(),
+                shop.getLogoImageId(),
+                shop.getBannerImageId(),
+                shop.getStatus().name(),
+                shop.getCreatedAt()));
     }
 
     private void requireUsable(UserId owner, ShopDetails details) {
