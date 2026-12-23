@@ -179,9 +179,9 @@ class SecurityFilterChainIT {
     @DisplayName("Anything no rule matches is denied: 401 for an anonymous caller, 403 for an authenticated one")
     void denyByDefault() throws Exception {
         // when / then
-        expectProblem(mvc.perform(get("/api/v1/products")), 401, "AUTHENTICATION_REQUIRED");
+        expectProblem(mvc.perform(get("/api/v1/orders")), 401, "AUTHENTICATION_REQUIRED");
         expectProblem(mvc.perform(get("/")), 401, "AUTHENTICATION_REQUIRED");
-        expectProblem(mvc.perform(asCaller(get("/api/v1/products"), "ADMIN")), 403, "ACCESS_DENIED");
+        expectProblem(mvc.perform(asCaller(get("/api/v1/orders"), "ADMIN")), 403, "ACCESS_DENIED");
         expectProblem(mvc.perform(asCaller(get("/internal/anything"), "ADMIN")), 403, "ACCESS_DENIED");
     }
 

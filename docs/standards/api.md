@@ -97,6 +97,7 @@ Cross-cutting codes (`platform`):
 - `size` defaults to 20, with a maximum of 100. *(auto: `PagingArgumentResolverTest`, `AdminUserListIT`)*
 - A page parameter out of range returns 400 `VALIDATION_FAILED` or `MALFORMED_REQUEST`. *(auto: `PagingArgumentResolverTest`, `AdminUserListIT`)*
 - Sorting is allowed only on whitelisted fields. *(review)*
+- Buyer-facing feeds use keyset pagination: `?cursor=...&size=20`, answered with `content` plus `nextCursor`, which is `null` on the last page. The cursor is opaque. A cursor that does not decode, or was made for another sort, returns 400 `VALIDATION_FAILED`. `size` has the same bounds as above. *(auto: `ProductListIT`, `ProductCursorTest`, `PagingArgumentResolverTest`)*
 
 ## OpenAPI contract
 
@@ -105,7 +106,3 @@ Cross-cutting codes (`platform`):
 - `OpenApiDriftIT` compares `/v3/api-docs.yaml` with the committed file as parsed YAML. `./mvnw -Dit.test=OpenApiDriftIT -Dopenapi.update=true verify` rewrites the file.
 - The output is deterministic: keys sorted, the `servers` entry fixed, and `info.version` is the URI API version (`v1`). *(config: `springdoc` in `application.yml`, and `OpenApiConfiguration`)*
 - `/v3/api-docs` and Swagger UI are on in `local` and test profiles, and off in `prod` ([security.md](security.md#transport-and-exposure)). *(auto: `ApiDocsDisabledInProdIT`)*
-
-## Planned
-
-- **Keyset pagination** for buyer-facing feeds (catalog browsing, a shop's products, reviews): `?cursor=...&size=20`, answered with `content` plus `nextCursor`.

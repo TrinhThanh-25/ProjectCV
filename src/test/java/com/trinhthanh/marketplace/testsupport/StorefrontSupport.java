@@ -27,10 +27,16 @@ public final class StorefrontSupport {
 
     public static String createProductBody(MockMvc mvc, Tokens seller, String name, List<UUID> imageIds)
             throws Exception {
+        return createProductBody(mvc, seller, name, imageIds, SeededCategories.LEAF);
+    }
+
+    public static String createProductBody(
+            MockMvc mvc, Tokens seller, String name, List<UUID> imageIds, UUID categoryId) throws Exception {
         return mvc.perform(post("/api/v1/seller/products")
                         .header(HttpHeaders.AUTHORIZATION, seller.bearer())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(productBody(name, imageIds)))
+                        .content(productBody(name, imageIds)
+                                .replace(SeededCategories.LEAF.toString(), categoryId.toString())))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -66,6 +72,18 @@ public final class StorefrontSupport {
         String body = createProductBody(mvc, seller, name, List.of(images.confirmedJpeg(seller)));
         UUID id = UUID.fromString(JsonPath.read(body, "$.id"));
         CatalogSupport.createSimpleVariant(mvc, seller, id, "SKU-" + id, 5);
+        publish(mvc, seller, id);
+        return JsonPath.read(body, "$.slug");
+    }
+
+    /** Like {@link #publishedProduct} with a chosen Category, VND price and On-hand quantity; returns the Slug. */
+    public static String listedProduct(
+            MockMvc mvc, ConfirmedImages images, Tokens seller, String name, UUID categoryId, String price, int onHand)
+            throws Exception {
+        String body = createProductBody(mvc, seller, name, List.of(images.confirmedJpeg(seller)), categoryId);
+        UUID id = UUID.fromString(JsonPath.read(body, "$.id"));
+        mvc.perform(CatalogSupport.variantRequest(
+                seller, id, CatalogSupport.variantBody(List.of(), "SKU-" + id, price, null, onHand)));
         publish(mvc, seller, id);
         return JsonPath.read(body, "$.slug");
     }

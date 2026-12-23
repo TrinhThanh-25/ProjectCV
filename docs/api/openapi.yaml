@@ -8,7 +8,7 @@ servers:
 paths:
   /api/v1/admin/shops:
     get:
-      operationId: list_4
+      operationId: list_5
       parameters:
       - in: query
         name: name
@@ -75,7 +75,7 @@ paths:
       - admin-shop-controller
   /api/v1/admin/users:
     get:
-      operationId: list_3
+      operationId: list_4
       parameters:
       - in: query
         name: q
@@ -794,7 +794,7 @@ paths:
       tags:
       - session-controller
     get:
-      operationId: list_2
+      operationId: list_3
       responses:
         "200":
           content:
@@ -821,6 +821,81 @@ paths:
           description: OK
       tags:
       - session-controller
+  /api/v1/products:
+    get:
+      operationId: list_2
+      parameters:
+      - in: query
+        name: category
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: minPrice
+        required: false
+        schema:
+          type:
+          - number
+          - "null"
+          minimum: 0.0
+      - in: query
+        name: maxPrice
+        required: false
+        schema:
+          type:
+          - number
+          - "null"
+          minimum: 0.0
+      - in: query
+        name: shop
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: inStock
+        required: false
+        schema:
+          type:
+          - boolean
+          - "null"
+      - in: query
+        name: sort
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: newest|priceAsc|priceDesc
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPageProductCardResponse"
+          description: "One page of cards, newest first unless sorted"
+        "400":
+          description: "VALIDATION_FAILED: an unknown parameter, sort or cursor, or\
+            \ a reversed price range"
+      tags:
+      - product-list-controller
   /api/v1/products/{slug}:
     get:
       operationId: page_1
@@ -1727,6 +1802,15 @@ components:
           format: uuid
         urls:
           $ref: "#/components/schemas/Urls"
+    KeysetPageProductCardResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductCardResponse"
+        nextCursor:
+          type: string
     LoginRequest:
       type: object
       properties:
@@ -1991,6 +2075,23 @@ components:
       - status
       - title
       - type
+    ProductCardResponse:
+      type: object
+      properties:
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        inStock:
+          type: boolean
+        maxPrice:
+          $ref: "#/components/schemas/Money"
+        minPrice:
+          $ref: "#/components/schemas/Money"
+        name:
+          type: string
+        shop:
+          $ref: "#/components/schemas/ShopRef"
+        slug:
+          type: string
     ProductDetailResponse:
       type: object
       properties:
@@ -2146,6 +2247,13 @@ components:
           type: string
           format: date-time
         userAgent:
+          type: string
+    ShopRef:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
           type: string
     ShopRequest:
       type: object

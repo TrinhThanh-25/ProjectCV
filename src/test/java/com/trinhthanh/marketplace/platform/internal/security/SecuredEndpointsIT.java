@@ -41,6 +41,7 @@ class SecuredEndpointsIT {
             "POST /api/v1/auth/password-reset/request",
             "POST /api/v1/auth/password-reset",
             "GET /api/v1/categories",
+            "GET /api/v1/products",
             "GET /api/v1/products/{slug}",
             "GET /api/v1/shops/{slug}");
 

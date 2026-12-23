@@ -8,14 +8,14 @@
 
 Spec: [Storefront browse](../spec.md) (Storefront rules, API contract)
 
-- [ ] `GET /api/v1/products` (public) with `category`, `minPrice`, `maxPrice`, `shop`, `sort` (`newest` default, `priceAsc`, `priceDesc`), `cursor`, `size`. Returns `KeysetPage<ProductCardResponse>`, through `KeysetPageRequest`.
-- [ ] One `JdbcClient` query fragment over `storefront_products` joined to `storefront_shops` (visibility), with the card's `inStock` as an `EXISTS` over `storefront_variants` joined to `storefront_stocks`.
-- [ ] The cursor codec: Base64URL of the sort, its key and the Product ID. A cursor that doesn't decode or was made for another sort: 400 `VALIDATION_FAILED`. `minPrice > maxPrice`: 400 `VALIDATION_FAILED`.
-- [ ] The controller compares the request's parameter names with the list's whitelist; any other name is 400 `VALIDATION_FAILED`, answered the way a bad sort is. This list only (Q6); api.md and other lists are unchanged.
-- [ ] api.md: keyset pagination moves from Planned to a rule.
-- [ ] Last (P2, story 16): `inStock=true` keeps only cards with a Variant in stock.
-- [ ] The API filter chain makes the endpoint `permitAll`, security.md's public reads list it, and `SecuredEndpointsIT`'s public list gains it.
-- [ ] The committed OpenAPI spec is regenerated.
+- [x] `GET /api/v1/products` (public) with `category`, `minPrice`, `maxPrice`, `shop`, `sort` (`newest` default, `priceAsc`, `priceDesc`), `cursor`, `size`. Returns `KeysetPage<ProductCardResponse>`, through `KeysetPageRequest`.
+- [x] One `JdbcClient` query fragment over `storefront_products` joined to `storefront_shops` (visibility), with the card's `inStock` as an `EXISTS` over `storefront_variants` joined to `storefront_stocks`.
+- [x] The cursor codec: Base64URL of the sort, its key and the Product ID. A cursor that doesn't decode or was made for another sort: 400 `VALIDATION_FAILED`. `minPrice > maxPrice`: 400 `VALIDATION_FAILED`.
+- [x] The controller compares the request's parameter names with the list's whitelist; any other name is 400 `VALIDATION_FAILED`, answered the way a bad sort is. This list only (Q6); api.md and other lists are unchanged.
+- [x] api.md: keyset pagination moves from Planned to a rule.
+- [x] Last (P2, story 16): `inStock=true` keeps only cards with a Variant in stock.
+- [x] The API filter chain makes the endpoint `permitAll`, security.md's public reads list it, and `SecuredEndpointsIT`'s public list gains it.
+- [x] The committed OpenAPI spec is regenerated.
 
 **Contended writes:** none (a read)
 
