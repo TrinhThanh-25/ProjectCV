@@ -82,7 +82,7 @@ class SecurityConfiguration {
                         // Public catalog reads are added here, by the feature that brings them. Deny by default.
                         .requestMatchers(HttpMethod.GET, "/api/v1/categories")
                         .permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/products/*")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/products/*", "/api/v1/shops/*")
                         .permitAll()
                         // /api/v1/auth/** and the admin, seller and me audiences are answered by chains that the
                         // identity module contributes, in front of this one.

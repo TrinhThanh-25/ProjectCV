@@ -823,7 +823,7 @@ paths:
       - session-controller
   /api/v1/products/{slug}:
     get:
-      operationId: page
+      operationId: page_1
       parameters:
       - in: path
         name: slug
@@ -1482,6 +1482,20 @@ paths:
           description: SHOP_NOT_FOUND
       tags:
       - shop-controller
+  /api/v1/shops/{slug}:
+    get:
+      operationId: page
+      parameters:
+      - in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      responses:
+        "404":
+          description: STOREFRONT_SHOP_NOT_FOUND
+      tags:
+      - shop-page-controller
 components:
   schemas:
     AddressCreateRequest:
@@ -1940,6 +1954,7 @@ components:
           - SHOP_NAME_TAKEN
           - SHOP_NOT_FOUND
           - STOREFRONT_PRODUCT_NOT_FOUND
+          - STOREFRONT_SHOP_NOT_FOUND
           - UNSUPPORTED_MEDIA_TYPE
           - USER_ADDRESS_DEFAULT_CONFLICT
           - USER_ADDRESS_LIMIT_REACHED

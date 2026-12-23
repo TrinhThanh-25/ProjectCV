@@ -1,0 +1,31 @@
+package com.trinhthanh.marketplace.storefront.internal.web.buyer.response;
+
+import com.trinhthanh.marketplace.shared.image.ImageResponse;
+import com.trinhthanh.marketplace.shared.image.ImageUrls;
+import com.trinhthanh.marketplace.storefront.internal.service.ShopPageView;
+import java.time.Instant;
+import org.jspecify.annotations.Nullable;
+
+/** A Shop's public page. It carries no Seller, status or Product other than the active count. */
+public record ShopPageResponse(
+        String slug,
+        String name,
+        @Nullable String description,
+        String addressLine,
+        @Nullable ImageResponse logo,
+        @Nullable ImageResponse banner,
+        Instant joinedAt,
+        long activeProductCount) {
+
+    public static ShopPageResponse from(ShopPageView shop, ImageUrls imageUrls) {
+        return new ShopPageResponse(
+                shop.slug(),
+                shop.name(),
+                shop.description(),
+                shop.addressLine(),
+                imageUrls.ofNullable(shop.logoImageId()),
+                imageUrls.ofNullable(shop.bannerImageId()),
+                shop.joinedAt(),
+                shop.activeProductCount());
+    }
+}
