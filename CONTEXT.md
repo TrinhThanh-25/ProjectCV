@@ -43,6 +43,7 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **On-hand quantity** | How many units of a Variant the Seller has: available plus reserved. The Seller sets it, never available or reserved directly. | Stock level, inventory count |
 | **Reservation** | Stock held for a Checkout until it is paid, expired or released. | Hold, lock |
 | **Cart** | A buyer's pending items, shown grouped by Shop. | Basket |
+| **Cart item** | One Variant in a Cart, with its quantity and whether it is selected. Only selected items go to checkout; the rest stay. An item whose Product, Shop or Stock no longer allows buying stays in the Cart, marked unpurchasable, until the Buyer removes it. | Cart line, cart entry |
 | **Checkout** | One buyer purchase. It holds the total Payment and any platform voucher, and splits into one Order per Shop. | Parent order, order group |
 | **Order** | One Shop's part of a Checkout. Has its own lifecycle, cancellation and refund. | Sub-order |
 | **Order item** | One Variant in an Order, with its quantity and the price paid. | Line item, order line |

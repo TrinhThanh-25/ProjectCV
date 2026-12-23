@@ -527,6 +527,52 @@ paths:
           description: USER_ADDRESS_DEFAULT_CONFLICT
       tags:
       - address-controller
+  /api/v1/me/cart:
+    get:
+      operationId: get_3
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: "The Cart, grouped by Shop, newest first"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - cart-controller
+  /api/v1/me/cart/items:
+    post:
+      operationId: add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCartItemRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart after the add
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "422":
+          description: "CART_VARIANT_UNAVAILABLE, CART_VARIANT_OUT_OF_STOCK, CART_QUANTITY_EXCEEDS_STOCK\
+            \ or CART_FULL"
+      tags:
+      - cart-controller
   /api/v1/me/email-change:
     post:
       operationId: start
@@ -1470,6 +1516,19 @@ paths:
       - shop-controller
 components:
   schemas:
+    AddCartItemRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+        variantId:
+          type: string
+          format: uuid
+      required:
+      - quantity
+      - variantId
     AddressCreateRequest:
       type: object
       properties:
@@ -1637,6 +1696,21 @@ components:
           format: uuid
       required:
       - imageId
+    CartResponse:
+      type: object
+      properties:
+        merchandiseTotal:
+          $ref: "#/components/schemas/Money"
+        selectedCount:
+          type: integer
+          format: int32
+        selectedQuantity:
+          type: integer
+          format: int32
+        shops:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShopGroup"
     CategoryResponse:
       type: object
       properties:
@@ -1699,6 +1773,52 @@ components:
           format: uuid
         urls:
           $ref: "#/components/schemas/Urls"
+    Item:
+      type: object
+      properties:
+        addedAt:
+          type: string
+          format: date-time
+        availableQuantity:
+          type: integer
+          format: int32
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        itemId:
+          type: string
+          format: uuid
+        lineTotal:
+          $ref: "#/components/schemas/Money"
+        optionValues:
+          type: array
+          items:
+            type: string
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        productSlug:
+          type: string
+        purchasable:
+          type: boolean
+        quantity:
+          type: integer
+          format: int32
+        selected:
+          type: boolean
+        unavailableReason:
+          type: string
+          enum:
+          - PRODUCT_UNAVAILABLE
+          - SHOP_UNAVAILABLE
+          - OUT_OF_STOCK
+          - EXCEEDS_STOCK
+        unitPrice:
+          $ref: "#/components/schemas/Money"
+        variantId:
+          type: string
+          format: uuid
     LoginRequest:
       type: object
       properties:
@@ -1872,6 +1992,13 @@ components:
           enum:
           - ACCESS_DENIED
           - AUTHENTICATION_REQUIRED
+          - CART_FULL
+          - CART_ITEM_NOT_FOUND
+          - CART_OWN_PRODUCT
+          - CART_QUANTITY_EXCEEDS_STOCK
+          - CART_VARIANT_OF_OTHER_PRODUCT
+          - CART_VARIANT_OUT_OF_STOCK
+          - CART_VARIANT_UNAVAILABLE
           - CATALOG_ACTIVE_PRODUCT_NEEDS_IMAGE
           - CATALOG_CATEGORY_NOT_USABLE
           - CATALOG_COMBINATION_INVALID
@@ -2117,6 +2244,22 @@ components:
           format: date-time
         userAgent:
           type: string
+    ShopGroup:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Item"
+        name:
+          type: string
+        shopId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        subtotal:
+          $ref: "#/components/schemas/Money"
     ShopRequest:
       type: object
       properties:

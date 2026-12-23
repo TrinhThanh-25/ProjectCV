@@ -18,6 +18,7 @@ PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005](../ad
 | `identity` | `users`, `user_roles`, `sessions`, `refresh_tokens`, `google_accounts`, `email_verification_codes`, `email_change_codes`, `password_reset_tokens` |
 | `user` | `addresses` |
 | `shop` | `shops` |
+| `cart` | `cart_items` |
 | `catalog` | `categories`, `products`, `product_images`, `product_options`, `product_option_values`, `variants`, `variant_option_values` |
 | `inventory` | `stocks` |
 | `media` | `images` |

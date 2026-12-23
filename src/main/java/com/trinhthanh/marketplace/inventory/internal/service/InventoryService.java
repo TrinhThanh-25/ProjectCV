@@ -52,6 +52,18 @@ class InventoryService implements InventoryApi {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, Integer> available(Collection<UUID> variantIds) {
+        Map<UUID, Integer> available = new HashMap<>();
+        if (!variantIds.isEmpty()) {
+            for (Object[] row : stocks.available(variantIds)) {
+                available.put((UUID) row[0], ((Number) row[1]).intValue());
+            }
+        }
+        return available;
+    }
+
+    @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void delete(UUID variantId) {
         stocks.deleteByVariantId(variantId);

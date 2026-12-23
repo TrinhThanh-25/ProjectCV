@@ -6,12 +6,16 @@ import com.trinhthanh.marketplace.shared.paging.OffsetPage;
 import com.trinhthanh.marketplace.shared.paging.OffsetPageRequest;
 import com.trinhthanh.marketplace.shop.api.SellerShop;
 import com.trinhthanh.marketplace.shop.api.ShopApi;
+import com.trinhthanh.marketplace.shop.api.ShopSummary;
 import com.trinhthanh.marketplace.shop.exception.ShopErrorCode;
 import com.trinhthanh.marketplace.shop.id.ShopId;
 import com.trinhthanh.marketplace.shop.internal.entity.Shop;
 import com.trinhthanh.marketplace.shop.internal.entity.enums.ShopStatus;
 import com.trinhthanh.marketplace.shop.internal.repository.ShopRepository;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
@@ -37,6 +41,22 @@ public class ShopQueryService implements ShopApi {
         return shops.findByOwnerId(owner.value())
                 .map(shop -> new SellerShop(new ShopId(shop.getId()), shop.isActive()))
                 .orElseThrow(() -> new ResourceNotFoundException(ShopErrorCode.SHOP_NOT_FOUND));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<ShopId, ShopSummary> shops(Collection<ShopId> ids) {
+        Map<ShopId, ShopSummary> found = new HashMap<>();
+        if (!ids.isEmpty()) {
+            shops.findAllById(ids.stream().map(ShopId::value).toList()).forEach(shop -> {
+                ShopId id = new ShopId(shop.getId());
+                found.put(
+                        id,
+                        new ShopSummary(
+                                id, new UserId(shop.getOwnerId()), shop.getName(), shop.getSlug(), shop.isActive()));
+            });
+        }
+        return found;
     }
 
     /** The caller's Shop, one query. */

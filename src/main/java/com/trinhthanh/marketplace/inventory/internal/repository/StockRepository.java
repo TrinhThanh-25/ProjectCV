@@ -39,4 +39,8 @@ public interface StockRepository extends JpaRepository<Stock, UUID> {
     /** Each Variant's On-hand quantity as {@code [variantId, onHand]}. */
     @Query("select s.variantId, s.available + s.reserved from Stock s where s.variantId in :variantIds")
     List<Object[]> onHand(@Param("variantIds") Collection<UUID> variantIds);
+
+    /** Each Variant's available quantity as {@code [variantId, available]}. */
+    @Query("select s.variantId, s.available from Stock s where s.variantId in :variantIds")
+    List<Object[]> available(@Param("variantIds") Collection<UUID> variantIds);
 }

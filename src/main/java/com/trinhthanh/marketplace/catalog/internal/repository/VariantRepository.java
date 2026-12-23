@@ -30,6 +30,23 @@ public interface VariantRepository extends JpaRepository<Variant, UUID> {
     @Query("select v.id, ov from Variant v join v.optionValueIds ov where v.productId = :productId")
     List<Object[]> optionValueIds(@Param("productId") UUID productId);
 
+    /**
+     * The Cart's facts about each Variant and its Product as {@code [variantId, productId, shopId, name, slug,
+     * status, priceAmount, priceCurrency, imageId]}.
+     */
+    @Query("""
+            select v.id, p.id, p.shopId, p.name, p.slug, p.status, v.price.amount, v.price.currency, v.imageId
+            from Variant v, Product p where p.id = v.productId and v.id in :ids
+            """)
+    List<Object[]> cartRows(@Param("ids") Collection<UUID> ids);
+
+    /** Each Variant's option value labels as {@code [variantId, label]}, ordered by Option position. */
+    @Query("""
+            select v.id, val.value from Variant v join v.optionValueIds valueId, ProductOption o join o.values val
+            where val.id = valueId and v.id in :ids order by o.position
+            """)
+    List<Object[]> optionLabels(@Param("ids") Collection<UUID> ids);
+
     /** How many Variants each listed Product has, as {@code [productId, count]}, in one query. */
     @Query("select v.productId, count(v) from Variant v where v.productId in :productIds group by v.productId")
     List<Object[]> countsByProduct(@Param("productIds") Collection<UUID> productIds);

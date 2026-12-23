@@ -24,6 +24,12 @@ public interface InventoryApi {
     /** The On-hand quantity ({@code available + reserved}) of each Variant that has Stock, in one query. */
     Map<UUID, Integer> onHand(Collection<UUID> variantIds);
 
+    /**
+     * The available quantity ({@code on hand - reserved}) of each Variant that has Stock, in one query. A Variant with
+     * no Stock row is absent: read it as 0.
+     */
+    Map<UUID, Integer> available(Collection<UUID> variantIds);
+
     /** Removes the Stock of a deleted Variant. */
     void delete(UUID variantId);
 }
