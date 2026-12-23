@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.engagement.internal.web.buyer.controller;
 
-import com.trinhthanh.marketplace.engagement.internal.service.WishlistCursor;
+import com.trinhthanh.marketplace.engagement.internal.service.TimeIdCursor;
 import com.trinhthanh.marketplace.engagement.internal.service.WishlistItemView;
 import com.trinhthanh.marketplace.engagement.internal.service.WishlistQueryService;
 import com.trinhthanh.marketplace.engagement.internal.service.WishlistService;
@@ -64,7 +64,7 @@ class WishlistController {
         String cursor = page.cursor();
         if (cursor != null) {
             try {
-                WishlistCursor.decode(cursor);
+                TimeIdCursor.decode(cursor);
             } catch (IllegalArgumentException e) {
                 BeanPropertyBindingResult result = new BeanPropertyBindingResult(new Object(), "page");
                 result.addError(new FieldError("page", "cursor", "is not a cursor"));

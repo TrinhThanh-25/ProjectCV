@@ -8,7 +8,7 @@ servers:
 paths:
   /api/v1/admin/shops:
     get:
-      operationId: list_6
+      operationId: list_7
       parameters:
       - in: query
         name: name
@@ -75,7 +75,7 @@ paths:
       - admin-shop-controller
   /api/v1/admin/users:
     get:
-      operationId: list_5
+      operationId: list_6
       parameters:
       - in: query
         name: q
@@ -829,6 +829,97 @@ paths:
           description: A new code was sent; it expires at expiresAt
       tags:
       - email-verification-controller
+  /api/v1/me/followed-shops:
+    get:
+      operationId: list_5
+      parameters:
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPageFollowedShopResponse"
+          description: "One page of followed active Shops, newest followed first"
+        "400":
+          description: "VALIDATION_FAILED: a size out of range or a bad cursor"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - followed-shop-controller
+  /api/v1/me/followed-shops/{shopId}:
+    delete:
+      operationId: unfollow
+      parameters:
+      - in: path
+        name: shopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Shop is not followed, whether it was or not"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - followed-shop-controller
+    get:
+      operationId: following
+      parameters:
+      - in: path
+        name: shopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/FollowingResponse"
+          description: Whether the caller follows the Shop; false for an unknown one
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - followed-shop-controller
+    put:
+      operationId: follow
+      parameters:
+      - in: path
+        name: shopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Shop is followed, or already was"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "ENGAGEMENT_SHOP_NOT_FOUND: unknown or inactive"
+      tags:
+      - followed-shop-controller
   /api/v1/me/images:
     post:
       operationId: requestSlot
@@ -2130,6 +2221,26 @@ components:
       required:
       - field
       - message
+    FollowedShopResponse:
+      type: object
+      properties:
+        followedAt:
+          type: string
+          format: date-time
+        logo:
+          $ref: "#/components/schemas/ImageResponse"
+        name:
+          type: string
+        shopId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+    FollowingResponse:
+      type: object
+      properties:
+        following:
+          type: boolean
     GoogleSignInRequest:
       type: object
       properties:
@@ -2193,6 +2304,15 @@ components:
         variantId:
           type: string
           format: uuid
+    KeysetPageFollowedShopResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/FollowedShopResponse"
+        nextCursor:
+          type: string
     KeysetPageProductCardResponse:
       type: object
       properties:
@@ -2407,6 +2527,7 @@ components:
           - CATALOG_VARIANT_PUBLISHED
           - CONCURRENT_MODIFICATION
           - ENGAGEMENT_PRODUCT_NOT_FOUND
+          - ENGAGEMENT_SHOP_NOT_FOUND
           - IDEMPOTENCY_KEY_PAYLOAD_MISMATCH
           - IDEMPOTENCY_REQUEST_IN_PROGRESS
           - IDENTITY_ACCOUNT_SUSPENDED

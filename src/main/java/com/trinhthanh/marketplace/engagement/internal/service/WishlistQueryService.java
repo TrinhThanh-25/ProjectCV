@@ -54,13 +54,13 @@ public class WishlistQueryService {
         if (page.cursor() == null) {
             rows = items.findByUserIdOrderByCreatedAtDescIdDesc(user.value(), limit);
         } else {
-            WishlistCursor after = WishlistCursor.decode(page.cursor());
-            rows = items.pageAfter(user.value(), after.createdAt(), after.id(), limit);
+            TimeIdCursor after = TimeIdCursor.decode(page.cursor());
+            rows = items.pageAfter(user.value(), after.at(), after.id(), limit);
         }
         boolean more = rows.size() > page.size();
         List<WishlistItem> shown = more ? rows.subList(0, page.size()) : rows;
         @Nullable String next = more
-                ? new WishlistCursor(
+                ? new TimeIdCursor(
                                 shown.getLast().getCreatedAt(), shown.getLast().getId())
                         .encode()
                 : null;
