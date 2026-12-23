@@ -13,5 +13,7 @@ public interface CartItemRepository extends JpaRepository<CartItem, UUID> {
 
     long countByUserId(UUID userId);
 
+    Optional<CartItem> findByIdAndUserId(UUID id, UUID userId);
+
     Optional<CartItem> findByUserIdAndVariantId(UUID userId, UUID variantId);
 }

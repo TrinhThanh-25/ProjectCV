@@ -1,7 +1,9 @@
 package com.trinhthanh.marketplace.testsupport;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.jayway.jsonpath.JsonPath;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
@@ -132,5 +134,35 @@ public final class CartSupport {
 
     public static String cartJson(MockMvc mvc, Tokens buyer) throws Exception {
         return mvc.perform(getCart(buyer)).andReturn().getResponse().getContentAsString();
+    }
+
+    public static MockHttpServletRequestBuilder setQuantity(Tokens buyer, Object itemId, int quantity) {
+        return put(BASE + "/items/" + itemId + "/quantity")
+                .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantity\":" + quantity + "}");
+    }
+
+    public static MockHttpServletRequestBuilder remove(Tokens buyer, Object itemId) {
+        return delete(BASE + "/items/" + itemId).header(HttpHeaders.AUTHORIZATION, buyer.bearer());
+    }
+
+    public static MockHttpServletRequestBuilder select(Tokens buyer, Object itemId, boolean selected) {
+        return put(BASE + "/items/" + itemId + "/selection")
+                .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"selected\":" + selected + "}");
+    }
+
+    public static MockHttpServletRequestBuilder selectAll(Tokens buyer, boolean selected) {
+        return put(BASE + "/selection")
+                .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"selected\":" + selected + "}");
+    }
+
+    /** The ID of the first item of the Buyer's Cart. */
+    public static UUID firstItem(MockMvc mvc, Tokens buyer) throws Exception {
+        return UUID.fromString(JsonPath.read(cartJson(mvc, buyer), "$.shops[0].items[0].itemId"));
     }
 }

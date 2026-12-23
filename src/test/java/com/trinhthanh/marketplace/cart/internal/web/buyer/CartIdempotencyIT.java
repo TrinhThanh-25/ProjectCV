@@ -1,6 +1,10 @@
 package com.trinhthanh.marketplace.cart.internal.web.buyer;
 
 import static com.trinhthanh.marketplace.testsupport.CartSupport.add;
+import static com.trinhthanh.marketplace.testsupport.CartSupport.firstItem;
+import static com.trinhthanh.marketplace.testsupport.CartSupport.select;
+import static com.trinhthanh.marketplace.testsupport.CartSupport.selectAll;
+import static com.trinhthanh.marketplace.testsupport.CartSupport.setQuantity;
 import static com.trinhthanh.marketplace.testsupport.VerifyResetSupport.keyed;
 import static com.trinhthanh.marketplace.testsupport.VerifyResetSupport.response;
 import static com.trinhthanh.marketplace.testsupport.VerifyResetSupport.seen;
@@ -52,5 +56,42 @@ class CartIdempotencyIT {
         assertThat(jdbc.queryForList(
                         "select quantity from cart_items where user_id = ?::uuid", Integer.class, db.userId(email)))
                 .containsExactly(1);
+    }
+
+    /** Sends the request twice with one key: the replay answers what the first did, so the second never sees a 404. */
+    private void replays(
+            java.util.function.BiFunction<Tokens, java.util.UUID, MockHttpServletRequestBuilder> write, int status)
+            throws Exception {
+        Listed listed = CartSupport.listed(mvc, db, images);
+        Tokens buyer = AuthSupport.register(mvc, AuthSupport.newEmail(), true);
+        CartSupport.addOk(mvc, buyer, listed.variant(), 1);
+        MockHttpServletRequestBuilder request = keyed(write.apply(buyer, firstItem(mvc, buyer)), "cart-write");
+        List<MockHttpServletResponse> responses = List.of(response(mvc, request), response(mvc, request));
+        assertThat(responses.get(0).getStatus()).isEqualTo(status);
+        assertThat(seen(responses.get(1))).isEqualTo(seen(responses.get(0)));
+    }
+
+    @Test
+    @DisplayName("A same-key quantity change replays")
+    void quantityReplays() throws Exception {
+        replays((b, id) -> setQuantity(b, id, 2), 200);
+    }
+
+    @Test
+    @DisplayName("A same-key remove replays: the second send is not a 404")
+    void removeReplays() throws Exception {
+        replays(CartSupport::remove, 204);
+    }
+
+    @Test
+    @DisplayName("A same-key item selection replays")
+    void selectItemReplays() throws Exception {
+        replays((b, id) -> select(b, id, false), 200);
+    }
+
+    @Test
+    @DisplayName("A same-key select-all replays")
+    void selectAllReplays() throws Exception {
+        replays((b, id) -> selectAll(b, false), 200);
     }
 }

@@ -86,4 +86,54 @@ public class CartService {
         items.flush();
         return queries.cart(user);
     }
+
+    /**
+     * Sets an item's quantity. Only a raise reads available Stock; a lowering always works, so it clears
+     * {@code EXCEEDS_STOCK}.
+     */
+    @Transactional
+    public CartView setQuantity(UserId user, UUID itemId, int quantity) {
+        userLock.lockUser(user);
+        CartItem item = owned(user, itemId);
+        if (quantity > item.getQuantity()) {
+            UUID variantId = item.getVariantId();
+            if (quantity > inventory.available(List.of(variantId)).getOrDefault(variantId, 0)) {
+                throw new DomainException(CartErrorCode.CART_QUANTITY_EXCEEDS_STOCK);
+            }
+        }
+        item.setQuantity(quantity);
+        items.flush();
+        return queries.cart(user);
+    }
+
+    /** Hard-deletes an item (persistence.md: a Cart item has no history worth keeping). */
+    @Transactional
+    public void remove(UserId user, UUID itemId) {
+        userLock.lockUser(user);
+        items.delete(owned(user, itemId));
+        items.flush();
+    }
+
+    @Transactional
+    public CartView select(UserId user, UUID itemId, boolean selected) {
+        userLock.lockUser(user);
+        owned(user, itemId).setSelected(selected);
+        items.flush();
+        return queries.cart(user);
+    }
+
+    /** Sets every item; a Cart with no items is fine. */
+    @Transactional
+    public CartView selectAll(UserId user, boolean selected) {
+        userLock.lockUser(user);
+        items.findByUserId(user.value()).forEach(item -> item.setSelected(selected));
+        items.flush();
+        return queries.cart(user);
+    }
+
+    /** Another User's item is not found, exactly like an unknown one. */
+    private CartItem owned(UserId user, UUID itemId) {
+        return items.findByIdAndUserId(itemId, user.value())
+                .orElseThrow(() -> new DomainException(CartErrorCode.CART_ITEM_NOT_FOUND));
+    }
 }

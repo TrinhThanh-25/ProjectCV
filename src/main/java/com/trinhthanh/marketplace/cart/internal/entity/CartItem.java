@@ -82,6 +82,10 @@ public class CartItem {
         this.quantity = quantity;
     }
 
+    public void setSelected(boolean selected) {
+        this.selected = selected;
+    }
+
     @Override
     public boolean equals(Object other) {
         return this == other || (other instanceof CartItem that && id != null && id.equals(that.id));

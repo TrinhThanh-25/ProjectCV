@@ -573,6 +573,136 @@ paths:
             \ or CART_FULL"
       tags:
       - cart-controller
+  /api/v1/me/cart/items/{itemId}:
+    delete:
+      operationId: remove
+      parameters:
+      - in: path
+        name: itemId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: The item is removed
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: CART_ITEM_NOT_FOUND
+      tags:
+      - cart-controller
+  /api/v1/me/cart/items/{itemId}/quantity:
+    put:
+      operationId: setQuantity
+      parameters:
+      - in: path
+        name: itemId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetQuantityRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart after the change
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: CART_ITEM_NOT_FOUND
+        "422":
+          description: CART_QUANTITY_EXCEEDS_STOCK
+      tags:
+      - cart-controller
+  /api/v1/me/cart/items/{itemId}/selection:
+    put:
+      operationId: select
+      parameters:
+      - in: path
+        name: itemId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetSelectionRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart after the change
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: CART_ITEM_NOT_FOUND
+      tags:
+      - cart-controller
+  /api/v1/me/cart/selection:
+    put:
+      operationId: selectAll
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetSelectionRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart after the change; an empty Cart is fine
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - cart-controller
   /api/v1/me/email-change:
     post:
       operationId: start
@@ -2244,6 +2374,22 @@ components:
           format: date-time
         userAgent:
           type: string
+    SetQuantityRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+      required:
+      - quantity
+    SetSelectionRequest:
+      type: object
+      properties:
+        selected:
+          type: boolean
+      required:
+      - selected
     ShopGroup:
       type: object
       properties:
