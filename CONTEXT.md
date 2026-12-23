@@ -63,8 +63,9 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Redemption** | One use of a Voucher by a User. | |
 | **Review** | A buyer's rating and text for a purchased Product, optionally with images. An Admin may hide one, which removes it from public lists and ratings. | |
 | **Pending review** | An order item its Buyer may still review but hasn't. | Unreviewed order |
-| **Wishlist** | Products a user saved. | Favourites |
-| **Follow** | A user following a Shop. | |
+| **Wishlist** | The Products a Buyer saved to come back to, each at most once. A saved Product that is hidden, archived, sold out, or whose Shop is no longer active stays on it, marked unpurchasable, until the Buyer removes it. | Favourites, saved products |
+| **Follow** | A Buyer following a Shop. A Seller can't follow their own Shop. While the Shop isn't active, its Follows are kept but not shown. | Subscription |
+| **Follower count** | How many Follows a Shop has, shown on its page. | Followers (as a number), fan count |
 | **Followed-shops feed** | The newest Products from the Shops a Buyer follows. | Following timeline |
 | **Image** | A picture a User uploaded. It is `PENDING` until its uploader Confirms it, and `CONFIRMED` afterwards. Only a confirmed Image can be used elsewhere, and only by its uploader. A confirmed Image is never deleted. An Image has no purpose: an avatar, a product photo and a review photo are all just Images. | Upload, asset, media file, attachment |
 | **Confirm** | The uploader declaring their upload finished, after which the platform checks the picture and makes it a confirmed Image. A `PENDING` Image that is never confirmed is discarded. | Complete, finalize, commit; Confirm (for an Order: that is Order confirmation) |
