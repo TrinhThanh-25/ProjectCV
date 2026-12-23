@@ -26,6 +26,9 @@ public class Stock {
 
     private int reserved;
 
+    /** Counts the writes; every statement increments it. Never set from here. */
+    private long version;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 

@@ -176,4 +176,23 @@ class VariantStockConsistencyIT {
         assertThat(jdbc.queryForObject("select available from stocks where variant_id = ?", Integer.class, variant))
                 .isEqualTo(2);
     }
+
+    @Test
+    @DisplayName("Every Stock write bumps its version: create leaves 0, each On-hand edit adds 1")
+    void stockVersionBumpsOnEveryStatement() throws Exception {
+        Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
+        UUID product = SellerSupport.createProduct(mvc, seller, "Áo");
+        UUID variant = createSimpleVariant(mvc, seller, product, "SKU-VER", 7);
+        assertThat(version(variant)).isZero();
+
+        mvc.perform(variantPut(seller, product, variant, variantPutBody("SKU-VER", "1", null, 9)));
+        mvc.perform(variantPut(seller, product, variant, variantPutBody("SKU-VER", "1", null, 3)));
+
+        assertThat(version(variant)).isEqualTo(2);
+    }
+
+    private long version(UUID variant) {
+        return jdbc.queryForList("select version from stocks where variant_id = ?", Long.class, variant)
+                .getFirst();
+    }
 }

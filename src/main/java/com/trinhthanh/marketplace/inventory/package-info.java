@@ -1,6 +1,6 @@
 /**
  * Stock per Variant: the On-hand quantity a Seller sets. Owns the table {@code stocks}. Serves no endpoint: other
- * modules call {@code inventory::api} inside their own transactions (ADR-0016). Depends on {@code shared} only.
+ * modules call {@code inventory::api} inside their own transactions (ADR-0016). Depends on {@code shared} only. Publishes {@code inventory::event}.
  */
 @NullMarked
 @ApplicationModule(
