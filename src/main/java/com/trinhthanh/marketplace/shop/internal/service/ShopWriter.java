@@ -5,6 +5,7 @@ import com.trinhthanh.marketplace.media.api.MediaApi;
 import com.trinhthanh.marketplace.platform.api.IdempotencyApi;
 import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
+import com.trinhthanh.marketplace.shared.text.Slugs;
 import com.trinhthanh.marketplace.shop.exception.ShopErrorCode;
 import com.trinhthanh.marketplace.shop.internal.entity.Shop;
 import com.trinhthanh.marketplace.shop.internal.repository.ShopRepository;
@@ -51,8 +52,8 @@ class ShopWriter {
 
     private ShopView insert(UserId owner, ShopDetails details) {
         requireUsable(owner, details);
-        String base = ShopSlugs.base(details.name());
-        String slug = ShopSlugs.lowestFree(base, shops.slugsOfBase(base));
+        String base = Slugs.base(details.name(), "shop");
+        String slug = Slugs.lowestFree(base, shops.slugsOfBase(base));
         // Flush now so a unique violation happens here, inside the attempt, and not at commit.
         return ShopView.from(shops.saveAndFlush(Shop.create(
                 owner.value(),

@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 public record ProductDetailResponse(
         UUID id,
         String name,
+        String slug,
         @Nullable String description,
         UUID categoryId,
         String status,
@@ -32,6 +33,7 @@ public record ProductDetailResponse(
         return new ProductDetailResponse(
                 view.id(),
                 view.name(),
+                view.slug(),
                 view.description(),
                 view.categoryId(),
                 view.status(),

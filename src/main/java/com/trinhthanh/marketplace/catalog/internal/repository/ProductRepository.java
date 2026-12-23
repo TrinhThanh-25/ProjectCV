@@ -39,6 +39,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
             @Param("name") @Nullable String name,
             Pageable pageable);
 
+    /** Every slug that is {@code base} or {@code base-<something>}: one query to find the lowest free suffix. */
+    @Query("select p.slug from Product p where p.slug = :base or p.slug like concat(:base, '-%')")
+    List<String> slugsOfBase(@Param("base") String base);
+
     /** Each listed Product's first Image, as {@code [productId, imageId]}: one query for the whole page. */
     @Query("select p.id, i from Product p join p.imageIds i where index(i) = 0 and p.id in :ids")
     List<Object[]> firstImages(@Param("ids") Collection<UUID> ids);

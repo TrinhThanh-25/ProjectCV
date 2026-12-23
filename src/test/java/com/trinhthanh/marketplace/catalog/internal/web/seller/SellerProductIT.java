@@ -139,6 +139,55 @@ class SellerProductIT {
         assertThat(read).isEqualTo(created);
     }
 
+    private String createdSlug(Tokens seller, String name) throws Exception {
+        String created = mvc.perform(create(seller, body(name, null, SeededCategories.LEAF, List.of())))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return JsonPath.read(created, "$.slug");
+    }
+
+    @Test
+    @DisplayName("A new Product gets its Slug from its name, and the list shows it too")
+    void createGivesSlugFromName() throws Exception {
+        Tokens seller = seller();
+        String token = "q" + UUID.randomUUID().toString().replace("-", "");
+
+        assertThat(createdSlug(seller, "Áo Thun " + token.toUpperCase(java.util.Locale.ROOT)))
+                .isEqualTo("ao-thun-" + token);
+        mvc.perform(get("/api/v1/seller/products").header(HttpHeaders.AUTHORIZATION, seller.bearer()))
+                .andExpect(jsonPath("$.content[0].slug").value("ao-thun-" + token));
+    }
+
+    @Test
+    @DisplayName("A second Product of the same name, even in another Shop, gets the next free suffix")
+    void sameNameGetsNextSuffix() throws Exception {
+        String token = "q" + UUID.randomUUID().toString().replace("-", "");
+
+        assertThat(createdSlug(seller(), token)).isEqualTo(token);
+        assertThat(createdSlug(seller(), token)).isEqualTo(token + "-2");
+        assertThat(createdSlug(seller(), token)).isEqualTo(token + "-3");
+    }
+
+    @Test
+    @DisplayName("A rename never changes the Slug")
+    void renameKeepsSlug() throws Exception {
+        Tokens seller = seller();
+        String token = "q" + UUID.randomUUID().toString().replace("-", "");
+        UUID id = UUID.fromString(JsonPath.read(
+                mvc.perform(create(seller, body(token, null, SeededCategories.LEAF, List.of())))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(),
+                "$.id"));
+
+        mvc.perform(replace(seller, id, body("Something else " + token, null, SeededCategories.LEAF, List.of())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value(token));
+        mvc.perform(read(seller, id)).andExpect(jsonPath("$.slug").value(token));
+    }
+
     @Test
     @DisplayName("A Category that does not exist or is not a leaf is refused with 422, on POST and PUT")
     void unknownOrNonLeafCategoryIs422() throws Exception {

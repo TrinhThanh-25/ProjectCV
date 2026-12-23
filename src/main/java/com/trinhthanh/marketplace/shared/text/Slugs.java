@@ -1,19 +1,18 @@
-package com.trinhthanh.marketplace.shop.internal.service;
+package com.trinhthanh.marketplace.shared.text;
 
 import java.text.Normalizer;
 import java.util.Collection;
 import java.util.Locale;
 
-/** Builds a Shop's slug from its name (seller-shop spec, Shop rules). Pure logic. */
-final class ShopSlugs {
+/** Builds a slug from a name (Shop and Product slugs). Pure logic. */
+public final class Slugs {
 
-    static final int MAX_LENGTH = 100;
-    private static final String FALLBACK = "shop";
+    public static final int MAX_LENGTH = 100;
 
-    private ShopSlugs() {}
+    private Slugs() {}
 
-    /** The readable ASCII form of {@code name}, at most {@value #MAX_LENGTH} characters, never empty. */
-    static String base(String name) {
+    /** The readable ASCII form of {@code name}, at most {@value #MAX_LENGTH} characters; {@code fallback} when nothing is left. */
+    public static String base(String name, String fallback) {
         String folded = Normalizer.normalize(name.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "")
                 .replace('đ', 'd');
@@ -25,11 +24,11 @@ final class ShopSlugs {
             slug = slug.charAt(MAX_LENGTH) == '-' || boundary <= 0 ? cut : cut.substring(0, boundary);
             slug = slug.replaceAll("-+$", "");
         }
-        return slug.isEmpty() ? FALLBACK : slug;
+        return slug.isEmpty() ? fallback : slug;
     }
 
     /** {@code base} if it is free, else {@code base-2}, {@code base-3} and so on: the lowest free one. */
-    static String lowestFree(String base, Collection<String> taken) {
+    public static String lowestFree(String base, Collection<String> taken) {
         if (!taken.contains(base)) {
             return base;
         }

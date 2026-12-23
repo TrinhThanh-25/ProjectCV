@@ -55,6 +55,10 @@ public class Product {
     @Column(nullable = false)
     private String name;
 
+    /** The public address, set once at creation: a rename never changes it. */
+    @Column(nullable = false, updatable = false)
+    private String slug;
+
     private @Nullable String description;
 
     @Enumerated(EnumType.STRING)
@@ -90,9 +94,11 @@ public class Product {
     @Version
     private long version;
 
-    private Product(UUID shopId, String name, @Nullable String description, UUID categoryId, List<UUID> imageIds) {
+    private Product(
+            UUID shopId, String name, String slug, @Nullable String description, UUID categoryId, List<UUID> imageIds) {
         this.shopId = shopId;
         this.name = name;
+        this.slug = slug;
         this.description = description;
         this.categoryId = categoryId;
         this.status = ProductStatus.HIDDEN;
@@ -100,8 +106,8 @@ public class Product {
     }
 
     public static Product create(
-            UUID shopId, String name, @Nullable String description, UUID categoryId, List<UUID> imageIds) {
-        return new Product(shopId, name, description, categoryId, imageIds);
+            UUID shopId, String name, String slug, @Nullable String description, UUID categoryId, List<UUID> imageIds) {
+        return new Product(shopId, name, slug, description, categoryId, imageIds);
     }
 
     /** Replaces the editable fields as a whole. */

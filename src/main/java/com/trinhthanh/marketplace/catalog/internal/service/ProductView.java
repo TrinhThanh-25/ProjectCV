@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 public record ProductView(
         UUID id,
         String name,
+        String slug,
         @Nullable String description,
         UUID categoryId,
         String status,
@@ -30,6 +31,7 @@ public record ProductView(
         return new ProductView(
                 product.getId(),
                 product.getName(),
+                product.getSlug(),
                 product.getDescription(),
                 product.getCategoryId(),
                 product.getStatus().name(),

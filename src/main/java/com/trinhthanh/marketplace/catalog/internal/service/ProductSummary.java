@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 public record ProductSummary(
         UUID id,
         String name,
+        String slug,
         String status,
         @Nullable UUID imageId,
         int variantCount,

@@ -11,7 +11,7 @@ The architecture review of 2026-12-19 found the cost of the filter's shape. `POS
 
 ## Decision
 - Keep both paths, and decide by whether the request does slow work.
-- `@Idempotent` is only for an endpoint whose whole request is short database work. Today: Shop, Product, Profile and Address.
+- `@Idempotent` is only for an endpoint whose whole request is short database work. Today: Product edit, publish and the other Product endpoints, Profile and Address. Shop create and Product create take the key in their writer, because they retry on a slug conflict.
 - An endpoint with slow work before its writer (a password hash check, an external call) calls `IdempotencyApi.execute` from its writer, inside the writer's transaction. Email change moves to this path.
 - Both paths share the store, its key claim, replay table and TTL. Only where the transaction opens differs.
 

@@ -1988,6 +1988,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/OptionResponse"
+        slug:
+          type: string
         status:
           type: string
         updatedAt:
@@ -2036,6 +2038,8 @@ components:
         image:
           $ref: "#/components/schemas/ImageResponse"
         name:
+          type: string
+        slug:
           type: string
         status:
           type: string

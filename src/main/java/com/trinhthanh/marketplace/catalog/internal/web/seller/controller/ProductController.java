@@ -15,6 +15,7 @@ import com.trinhthanh.marketplace.catalog.internal.web.seller.response.ProductDe
 import com.trinhthanh.marketplace.catalog.internal.web.seller.response.ProductSummaryResponse;
 import com.trinhthanh.marketplace.catalog.internal.web.seller.response.VariantResponse;
 import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
+import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.shared.idempotency.Idempotent;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.shared.paging.OffsetPage;
@@ -23,6 +24,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -71,11 +73,10 @@ class ProductController {
             responseCode = "422",
             description = "CATALOG_CATEGORY_NOT_USABLE or MEDIA_IMAGE_NOT_USABLE",
             content = @Content)
-    @Idempotent
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    ProductDetailResponse create(@Valid @RequestBody ProductRequest request) {
-        return ProductDetailResponse.from(products.create(currentUser.id(), request.details()), imageUrls);
+    ProductDetailResponse create(@Valid @RequestBody ProductRequest request, @Nullable IdempotentRequest key) {
+        return ProductDetailResponse.from(products.create(currentUser.id(), request.details(), key), imageUrls);
     }
 
     @ApiResponse(responseCode = "200", description = "One page of the caller's Products")

@@ -16,7 +16,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class ProductTest {
 
     private static Product product(UUID... images) {
-        return Product.create(UUID.randomUUID(), "Shirt", null, UUID.randomUUID(), List.of(images));
+        return Product.create(UUID.randomUUID(), "Shirt", "shirt", null, UUID.randomUUID(), List.of(images));
     }
 
     private static Product active() {

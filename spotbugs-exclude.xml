@@ -89,7 +89,7 @@
          the order of case mapping and normalisation cannot let a look-alike character through. -->
     <Match>
         <Bug pattern="IMPROPER_UNICODE"/>
-        <Class name="com.trinhthanh.marketplace.shop.internal.service.ShopSlugs"/>
+        <Class name="com.trinhthanh.marketplace.shared.text.Slugs"/>
         <Method name="base"/>
     </Match>
 
@@ -157,7 +157,12 @@
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
         <Class name="com.trinhthanh.marketplace.catalog.internal.service.ProductService"/>
-        <Method name="~create|publish|archive"/>
+        <Method name="~publish|archive"/>
+    </Match>
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.catalog.internal.service.ProductWriter"/>
+        <Method name="insert"/>
     </Match>
 
     <!-- The logged values are the Product's, Option's and Variant's IDs (UUIDs: hex digits and hyphens only) and the

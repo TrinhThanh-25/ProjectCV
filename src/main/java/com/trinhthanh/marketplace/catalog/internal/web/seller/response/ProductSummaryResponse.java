@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 public record ProductSummaryResponse(
         UUID id,
         String name,
+        String slug,
         String status,
         @Nullable ImageResponse image,
         int variantCount,
@@ -21,6 +22,7 @@ public record ProductSummaryResponse(
         return new ProductSummaryResponse(
                 summary.id(),
                 summary.name(),
+                summary.slug(),
                 summary.status(),
                 imageUrls.ofNullable(summary.imageId()),
                 summary.variantCount(),

@@ -74,6 +74,7 @@ public class ProductQueryService {
                 .map(p -> new ProductSummary(
                         p.getId(),
                         p.getName(),
+                        p.getSlug(),
                         p.getStatus().name(),
                         firstImages.get(p.getId()),
                         variantCounts.getOrDefault(p.getId(), 0),

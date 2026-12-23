@@ -15,9 +15,12 @@ import com.trinhthanh.marketplace.testsupport.CatalogFixtures.Setup;
 import com.trinhthanh.marketplace.testsupport.ConfirmedImages;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import com.trinhthanh.marketplace.testsupport.SeededCategories;
 import com.trinhthanh.marketplace.testsupport.SellerSupport;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -63,6 +66,29 @@ class ProductIdempotencyIT {
 
     private String status(Setup s) {
         return IdentityDb.text(jdbc, "select status from products where id = ?", s.product());
+    }
+
+    @Test
+    @DisplayName("A keyed create that loses a Slug race retries, stores one key, and replays the Product it made")
+    void keyedCreateRetriesSlugConflict() throws Exception {
+        Tokens keyed = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
+        Tokens other = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
+        String name = "q" + UUID.randomUUID().toString().replace("-", "");
+        MockHttpServletRequestBuilder request =
+                keyed(createProduct(keyed, images.confirmedJpeg(keyed), name), "slug-" + name);
+        MockHttpServletRequestBuilder rival = createProduct(other, images.confirmedJpeg(other), name);
+
+        List<Integer> statuses = RaceSupport.raceAll(List.<Callable<Integer>>of(
+                () -> response(mvc, request).getStatus(),
+                () -> response(mvc, rival).getStatus()));
+
+        assertThat(statuses).containsExactly(201, 201);
+        assertThat(jdbc.queryForList("select slug from products where slug like ?", String.class, name + "%"))
+                .containsExactlyInAnyOrder(name, name + "-2");
+        MockHttpServletResponse replay = response(mvc, request);
+        assertThat(replay.getStatus()).isEqualTo(201);
+        assertThat(IdentityDb.count(jdbc, "select count(*) from products where slug like '" + name + "%'"))
+                .isEqualTo(2);
     }
 
     @Test
