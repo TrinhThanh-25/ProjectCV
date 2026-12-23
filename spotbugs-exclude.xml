@@ -34,6 +34,13 @@
         <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.config\.SecurityConfiguration|platform\.api\.SecurityChainApi|identity\.internal\.config\.(AuthSecurityConfiguration|AudienceSecurityConfiguration))"/>
     </Match>
 
+    <!-- The Product list compares the names of its query parameters with a fixed whitelist and refuses any other; it
+         never uses the client-controlled name for anything else. -->
+    <Match>
+        <Bug pattern="SERVLET_PARAMETER"/>
+        <Class name="com.trinhthanh.marketplace.storefront.internal.web.buyer.controller.ProductListController"/>
+    </Match>
+
     <!-- Services and the API security helper keep a reference to Spring-managed singletons (other services,
          repositories, the Clock, the encoder) and, in media, the S3 clients, that the container injects. They never hand them out, and copying a
          repository or a clock is not possible. -->
