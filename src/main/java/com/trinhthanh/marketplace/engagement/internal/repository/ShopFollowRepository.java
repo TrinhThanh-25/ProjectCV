@@ -4,9 +4,9 @@ import com.trinhthanh.marketplace.engagement.internal.entity.ShopFollow;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -22,10 +22,9 @@ public interface ShopFollowRepository extends JpaRepository<ShopFollow, UUID> {
     /**
      * Makes the User follow the Shop, in one statement guarded by the status: a new row starts at version 0, an
      * {@code UNFOLLOWED} one becomes {@code FOLLOWING} with {@code version + 1} and a new {@code followed_at}, and a
-     * {@code FOLLOWING} one is left alone. Parallel follows therefore change one row once. Returns the number of rows
-     * changed (0 or 1).
+     * {@code FOLLOWING} one is left alone. Parallel follows therefore change one row once. Returns the new version, or
+     * null if nothing changed.
      */
-    @Modifying
     @Query(nativeQuery = true, value = """
             insert into shop_follows (id, user_id, shop_id, status, followed_at, created_at, updated_at, created_by, updated_by, version)
             values (:id, :userId, :shopId, 'FOLLOWING', :now, :now, :now, :userId, :userId, 0)
@@ -33,8 +32,9 @@ public interface ShopFollowRepository extends JpaRepository<ShopFollow, UUID> {
                 set status = 'FOLLOWING', followed_at = :now, version = shop_follows.version + 1,
                     updated_at = :now, updated_by = :userId
                 where shop_follows.status <> 'FOLLOWING'
+            returning version
             """)
-    int follow(
+    @Nullable Long follow(
             @Param("id") UUID id,
             @Param("userId") UUID userId,
             @Param("shopId") UUID shopId,
@@ -42,15 +42,15 @@ public interface ShopFollowRepository extends JpaRepository<ShopFollow, UUID> {
 
     /**
      * Makes the User stop following the Shop, guarded by the status: only a {@code FOLLOWING} row changes, to
-     * {@code UNFOLLOWED} with {@code version + 1}. Returns the number of rows changed (0 or 1).
+     * {@code UNFOLLOWED} with {@code version + 1}. Returns the new version, or null if nothing changed.
      */
-    @Modifying
     @Query(nativeQuery = true, value = """
             update shop_follows
             set status = 'UNFOLLOWED', version = version + 1, updated_at = :now, updated_by = :userId
             where user_id = :userId and shop_id = :shopId and status = 'FOLLOWING'
+            returning version
             """)
-    int unfollow(@Param("userId") UUID userId, @Param("shopId") UUID shopId, @Param("now") Instant now);
+    @Nullable Long unfollow(@Param("userId") UUID userId, @Param("shopId") UUID shopId, @Param("now") Instant now);
 
     /**
      * The User's followed Shops, newest followed first, as a read-only join to {@code shops}, which the {@code shop}

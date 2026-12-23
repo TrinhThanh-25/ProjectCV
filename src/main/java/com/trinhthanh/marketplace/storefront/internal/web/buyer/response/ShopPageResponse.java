@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** A Shop's public page. It carries no Seller, status or Product other than the active count. */
+/** A Shop's public page. It carries no Seller, status or Product other than the active count, and no Follower other than their number. */
 public record ShopPageResponse(
         UUID id,
         String slug,
@@ -17,7 +17,8 @@ public record ShopPageResponse(
         @Nullable ImageResponse logo,
         @Nullable ImageResponse banner,
         Instant joinedAt,
-        long activeProductCount) {
+        long activeProductCount,
+        long followerCount) {
 
     public static ShopPageResponse from(ShopPageView shop, ImageUrls imageUrls) {
         return new ShopPageResponse(
@@ -29,6 +30,7 @@ public record ShopPageResponse(
                 imageUrls.ofNullable(shop.logoImageId()),
                 imageUrls.ofNullable(shop.bannerImageId()),
                 shop.joinedAt(),
-                shop.activeProductCount());
+                shop.activeProductCount(),
+                shop.followerCount());
     }
 }

@@ -14,4 +14,5 @@ public record ShopPageView(
         @Nullable UUID logoImageId,
         @Nullable UUID bannerImageId,
         Instant joinedAt,
-        long activeProductCount) {}
+        long activeProductCount,
+        long followerCount) {}

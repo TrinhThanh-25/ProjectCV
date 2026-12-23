@@ -21,7 +21,8 @@ public class ShopPageRepository {
             @Nullable UUID logoImageId,
             @Nullable UUID bannerImageId,
             Instant joinedAt,
-            long activeProductCount) {}
+            long activeProductCount,
+            long followerCount) {}
 
     private final JdbcClient jdbc;
 
@@ -35,7 +36,9 @@ public class ShopPageRepository {
                         SELECT s.id, s.slug, s.name, s.description, s.address_line, s.logo_image_id, s.banner_image_id,
                                s.joined_at,
                                (SELECT count(*) FROM storefront_products p
-                                WHERE p.shop_id = s.id AND p.status = 'ACTIVE') AS active_product_count
+                                WHERE p.shop_id = s.id AND p.status = 'ACTIVE') AS active_product_count,
+                               (SELECT count(*) FROM storefront_shop_follows f
+                                WHERE f.shop_id = s.id AND f.following) AS follower_count
                         FROM storefront_shops s
                         WHERE s.slug = ? AND s.status = 'ACTIVE'
                         """)
@@ -50,7 +53,8 @@ public class ShopPageRepository {
                         rs.getObject("banner_image_id", UUID.class),
                         rs.getObject("joined_at", java.time.OffsetDateTime.class)
                                 .toInstant(),
-                        rs.getLong("active_product_count")))
+                        rs.getLong("active_product_count"),
+                        rs.getLong("follower_count")))
                 .optional();
     }
 }

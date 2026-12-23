@@ -170,7 +170,8 @@ class ShopPageIT {
                         "logo",
                         "banner",
                         "joinedAt",
-                        "activeProductCount");
+                        "activeProductCount",
+                        "followerCount");
     }
 
     @Test

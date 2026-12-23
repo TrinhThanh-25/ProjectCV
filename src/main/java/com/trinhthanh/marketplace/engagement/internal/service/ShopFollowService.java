@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.engagement.internal.service;
 
+import com.trinhthanh.marketplace.engagement.event.FollowChangedEvent;
 import com.trinhthanh.marketplace.engagement.exception.EngagementErrorCode;
 import com.trinhthanh.marketplace.engagement.internal.repository.ShopFollowRepository;
 import com.trinhthanh.marketplace.identity.id.UserId;
@@ -12,6 +13,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,11 +28,13 @@ public class ShopFollowService {
     private final ShopFollowRepository follows;
     private final ShopApi shops;
     private final Clock clock;
+    private final ApplicationEventPublisher publisher;
 
-    ShopFollowService(ShopFollowRepository follows, ShopApi shops, Clock clock) {
+    ShopFollowService(ShopFollowRepository follows, ShopApi shops, Clock clock, ApplicationEventPublisher publisher) {
         this.follows = follows;
         this.shops = shops;
         this.clock = clock;
+        this.publisher = publisher;
     }
 
     /**
@@ -48,12 +53,19 @@ public class ShopFollowService {
             throw new ResourceNotFoundException(EngagementErrorCode.ENGAGEMENT_SHOP_NOT_FOUND);
         }
         Instant now = clock.instant();
-        follows.follow(UuidV7.at(now), user.value(), shopId, now);
+        publishIfChanged(user, shopId, true, follows.follow(UuidV7.at(now), user.value(), shopId, now));
     }
 
     /** Stops following a Shop; one the User does not follow is fine. */
     @Transactional
     public void unfollow(UserId user, UUID shopId) {
-        follows.unfollow(user.value(), shopId, clock.instant());
+        publishIfChanged(user, shopId, false, follows.unfollow(user.value(), shopId, clock.instant()));
+    }
+
+    /** The snapshot of a change, in the write's transaction; nothing for a no-op, which the guard reports as no version. */
+    private void publishIfChanged(UserId user, UUID shopId, boolean following, @Nullable Long version) {
+        if (version != null) {
+            publisher.publishEvent(new FollowChangedEvent(user, new ShopId(shopId), following, version));
+        }
     }
 }
