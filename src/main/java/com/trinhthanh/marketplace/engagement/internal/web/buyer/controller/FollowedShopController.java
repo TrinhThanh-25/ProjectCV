@@ -85,6 +85,10 @@ class FollowedShopController {
             responseCode = "404",
             description = "ENGAGEMENT_SHOP_NOT_FOUND: unknown or inactive",
             content = @Content)
+    @ApiResponse(
+            responseCode = "422",
+            description = "ENGAGEMENT_OWN_SHOP: the Shop is the caller's own",
+            content = @Content)
     @PutMapping("/{shopId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void follow(@PathVariable UUID shopId) {

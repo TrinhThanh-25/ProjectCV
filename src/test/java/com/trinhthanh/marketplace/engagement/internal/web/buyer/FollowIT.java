@@ -24,6 +24,7 @@ import com.trinhthanh.marketplace.testsupport.TestClock;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -150,6 +151,37 @@ class FollowIT {
                         "select status || ':' || version from shop_follows where shop_id = ?", String.class, shop))
                 .isEqualTo("UNFOLLOWED:1");
         mvc.perform(unfollow(buyer, UUID.randomUUID())).andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("Story 21: a Seller following their own Shop is 422, writes nothing and leaves the Follower count")
+    void ownShopIs422() throws Exception {
+        Tokens seller = CartSupport.listed(mvc, db, images).seller();
+        UUID shop = shopId(mvc, seller);
+        String slug = JsonPath.read(
+                mvc.perform(get("/api/v1/seller/shop").header(HttpHeaders.AUTHORIZATION, seller.bearer()))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(),
+                "$.slug");
+
+        mvc.perform(follow(seller, shop))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("ENGAGEMENT_OWN_SHOP"));
+
+        assertThat(jdbc.queryForObject("select count(*) from shop_follows where shop_id = ?", Integer.class, shop))
+                .isZero();
+        // A Buyer's follow is the next event; the count reaching 1 and no more shows the refused call published none.
+        followOk(mvc, buyer(), shop);
+        Awaitility.await()
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> assertThat(JsonPath.<Integer>read(
+                                mvc.perform(get("/api/v1/shops/" + slug))
+                                        .andReturn()
+                                        .getResponse()
+                                        .getContentAsString(),
+                                "$.followerCount"))
+                        .isEqualTo(1));
     }
 
     @Test

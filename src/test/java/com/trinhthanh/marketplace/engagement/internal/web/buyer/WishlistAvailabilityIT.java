@@ -75,6 +75,28 @@ class WishlistAvailabilityIT {
     }
 
     @Test
+    @DisplayName("Story 23: a hidden Product that is also sold out is PRODUCT_UNAVAILABLE")
+    void hiddenBeatsOutOfStock() throws Exception {
+        flagged(
+                listed -> {
+                    CartSupport.setOnHand(mvc, listed, 0, 0);
+                    CartSupport.productAction(mvc, listed, "hide");
+                },
+                "PRODUCT_UNAVAILABLE");
+    }
+
+    @Test
+    @DisplayName("Story 23: a sold-out Product of a deactivated Shop is SHOP_UNAVAILABLE")
+    void inactiveShopBeatsOutOfStock() throws Exception {
+        flagged(
+                listed -> {
+                    CartSupport.setOnHand(mvc, listed, 0, 0);
+                    CartSupport.deactivateShop(mvc, listed.seller());
+                },
+                "SHOP_UNAVAILABLE");
+    }
+
+    @Test
     @DisplayName("Story 7: a purchasable item has no reason, and one Variant with stock is enough")
     void purchasableHasNoReason() throws Exception {
         flagged(listed -> {}, null);

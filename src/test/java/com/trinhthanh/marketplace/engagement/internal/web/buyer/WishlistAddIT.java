@@ -111,6 +111,15 @@ class WishlistAddIT {
                 .isZero();
     }
 
+    @Test
+    @DisplayName("Story 22: a Seller saves their own Product like anyone else")
+    void sellerSavesOwnProduct() throws Exception {
+        Listed listed = CartSupport.listed(mvc, db, images);
+        mvc.perform(save(listed.seller(), listed.product())).andExpect(status().isNoContent());
+        assertThat(JsonPath.<List<String>>read(listJson(mvc, listed.seller(), ""), "$.content[*].productId"))
+                .containsExactly(listed.product().toString());
+    }
+
     /** The body with the request path blanked, since each request names its own Product. */
     private static String withoutInstance(String problem) {
         return problem.replaceAll("\"instance\":\"[^\"]*\"", "");
