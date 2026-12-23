@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** catalog / storefront-browse
 - **Found by:** ticket-review of `.scratch/storefront-browse`, confirmed against architecture.md's `catalog` and `shop` rows
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `4923203` docs: plan storefront-browse with its spec, tickets and ADRs
 
 ## What
 `.scratch/storefront-browse/spec.md` (Product Slug) and ticket 01 move `POST /api/v1/seller/products` off `@Idempotent` so the Slug retry can catch a unique violation, and have its writer call `IdempotencyApi.execute`. `IdempotencyApi` is in `platform::api`. architecture.md's `catalog` row allows only `shared`, `media::api`, `identity::api`, `identity::id`, `shop::api`, `shop::id` and `inventory::api`, and `ModularityTest` enforces it. When `shop` needed the same call, it took an ADR (`draft-shop-depends-on-platform-for-idempotency.md`). Neither the spec nor the ticket declares the edge, amends the row, or names an ADR.

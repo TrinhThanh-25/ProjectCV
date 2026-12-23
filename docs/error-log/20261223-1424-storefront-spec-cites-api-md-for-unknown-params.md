@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** storefront / storefront-browse
 - **Found by:** ticket-review of `.scratch/storefront-browse`, confirmed by searching api.md and the code
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `4923203` docs: plan storefront-browse with its spec, tickets and ADRs
 
 ## What
 `.scratch/storefront-browse/spec.md`, API contract, says "Unknown query parameters → 400, as for every list (api.md)". api.md has no such rule (its only line on unknown input is that unknown body properties are ignored), and no code rejects unknown query parameters today. Story 15 is a real requirement (grilling Q6, from legacy), but the citation is false and no ticket says how it is built.

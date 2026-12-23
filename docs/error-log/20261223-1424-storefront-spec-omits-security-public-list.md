@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** storefront / storefront-browse
 - **Found by:** ticket-review of `.scratch/storefront-browse`, confirmed by a second read of security.md
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `4923203` docs: plan storefront-browse with its spec, tickets and ADRs
 
 ## What
 security.md (line 61) lists the `permitAll` paths: "`/api/v1/auth/**` and public reads (`GET /api/v1/categories`)". The spec adds three public `GET`s (`/api/v1/products`, `/api/v1/products/{slug}`, `/api/v1/shops/{slug}`). Its "Documents changed" list and tickets 02, 04 and 05 name only `SecuredEndpointsIT`'s list, not security.md or the `apiFilterChain` configuration that `SecuredEndpointsIT` says makes them public.

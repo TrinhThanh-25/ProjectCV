@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** storefront / storefront-browse
 - **Found by:** ticket-review of `.scratch/storefront-browse`, confirmed by a second read of persistence.md
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `4923203` docs: plan storefront-browse with its spec, tickets and ADRs
 
 ## What
 `.scratch/storefront-browse/spec.md`, Schema, gives `storefront_products` the columns `options jsonb` and `variants jsonb`. persistence.md, Types, allows `jsonb` for "opaque payloads only (a raw provider payload)". Options and Variants are structured domain data the Product page returns, not an opaque payload, and no ADR or spec line records the deviation.
