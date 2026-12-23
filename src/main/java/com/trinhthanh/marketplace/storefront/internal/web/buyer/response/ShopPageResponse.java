@@ -4,10 +4,12 @@ import com.trinhthanh.marketplace.shared.image.ImageResponse;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.storefront.internal.service.ShopPageView;
 import java.time.Instant;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /** A Shop's public page. It carries no Seller, status or Product other than the active count. */
 public record ShopPageResponse(
+        UUID id,
         String slug,
         String name,
         @Nullable String description,
@@ -19,6 +21,7 @@ public record ShopPageResponse(
 
     public static ShopPageResponse from(ShopPageView shop, ImageUrls imageUrls) {
         return new ShopPageResponse(
+                shop.id(),
                 shop.slug(),
                 shop.name(),
                 shop.description(),

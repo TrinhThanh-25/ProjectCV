@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 /** A visible Shop as its page shows it. */
 public record ShopPageView(
+        UUID id,
         String slug,
         String name,
         @Nullable String description,

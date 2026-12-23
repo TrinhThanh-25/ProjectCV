@@ -13,6 +13,7 @@ import org.jspecify.annotations.Nullable;
  * first: the client names them from {@code GET /api/v1/categories}.
  */
 public record ProductPageResponse(
+        UUID id,
         String slug,
         String name,
         @Nullable String description,
@@ -58,10 +59,11 @@ public record ProductPageResponse(
 
     /** The Shop the Product belongs to. */
     public record ShopSummary(
-            String slug, String name, @Nullable ImageResponse logo) {}
+            UUID id, String slug, String name, @Nullable ImageResponse logo) {}
 
     public static ProductPageResponse from(ProductPageView view, ImageUrls imageUrls) {
         return new ProductPageResponse(
+                view.id(),
                 view.slug(),
                 view.name(),
                 view.description(),
@@ -86,6 +88,7 @@ public record ProductPageResponse(
                         .toList(),
                 view.minPrice(),
                 view.maxPrice(),
-                new ShopSummary(view.shopSlug(), view.shopName(), imageUrls.ofNullable(view.shopLogoImageId())));
+                new ShopSummary(
+                        view.shopId(), view.shopSlug(), view.shopName(), imageUrls.ofNullable(view.shopLogoImageId())));
     }
 }

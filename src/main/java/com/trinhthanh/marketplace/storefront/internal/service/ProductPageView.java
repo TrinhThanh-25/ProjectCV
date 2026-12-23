@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 
 /** A visible Product as its page shows it. */
 public record ProductPageView(
+        UUID id,
         String slug,
         String name,
         @Nullable String description,
@@ -16,6 +17,7 @@ public record ProductPageView(
         List<Variant> variants,
         Money minPrice,
         Money maxPrice,
+        UUID shopId,
         String shopSlug,
         String shopName,
         @Nullable UUID shopLogoImageId) {

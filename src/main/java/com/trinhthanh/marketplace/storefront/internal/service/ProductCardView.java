@@ -6,11 +6,13 @@ import org.jspecify.annotations.Nullable;
 
 /** A visible Product as the list shows it. */
 public record ProductCardView(
+        UUID id,
         String slug,
         String name,
         @Nullable UUID imageId,
         Money minPrice,
         Money maxPrice,
         boolean inStock,
+        UUID shopId,
         String shopSlug,
         String shopName) {}

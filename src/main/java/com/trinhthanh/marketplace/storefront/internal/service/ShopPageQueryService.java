@@ -22,6 +22,7 @@ public class ShopPageQueryService {
         return pages.activeBySlug(slug)
                 .filter(shop -> shop.activeProductCount() > 0)
                 .map(s -> new ShopPageView(
+                        s.id(),
                         s.slug(),
                         s.name(),
                         s.description(),

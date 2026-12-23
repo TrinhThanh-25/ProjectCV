@@ -2383,6 +2383,9 @@ components:
     ProductCardResponse:
       type: object
       properties:
+        id:
+          type: string
+          format: uuid
         image:
           $ref: "#/components/schemas/ImageResponse"
         inStock:
@@ -2588,6 +2591,9 @@ components:
     ShopRef:
       type: object
       properties:
+        id:
+          type: string
+          format: uuid
         name:
           type: string
         slug:
