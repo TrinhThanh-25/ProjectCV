@@ -143,6 +143,13 @@ public final class CartSupport {
                 .content("{\"quantity\":" + quantity + "}");
     }
 
+    public static MockHttpServletRequestBuilder changeVariant(Tokens buyer, Object itemId, UUID variantId) {
+        return put(BASE + "/items/" + itemId + "/variant")
+                .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"variantId\":\"" + variantId + "\"}");
+    }
+
     public static MockHttpServletRequestBuilder remove(Tokens buyer, Object itemId) {
         return delete(BASE + "/items/" + itemId).header(HttpHeaders.AUTHORIZATION, buyer.bearer());
     }

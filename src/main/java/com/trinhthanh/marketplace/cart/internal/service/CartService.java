@@ -12,6 +12,7 @@ import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shop.api.ShopApi;
 import com.trinhthanh.marketplace.shop.api.ShopSummary;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -64,6 +65,9 @@ public class CartService {
         if (variant == null || !variant.productActive() || shop == null || !shop.active()) {
             throw new DomainException(CartErrorCode.CART_VARIANT_UNAVAILABLE);
         }
+        if (shop.owner().equals(user)) {
+            throw new DomainException(CartErrorCode.CART_OWN_PRODUCT);
+        }
         int available = inventory.available(List.of(variantId)).getOrDefault(variantId, 0);
         if (available <= 0) {
             throw new DomainException(CartErrorCode.CART_VARIANT_OUT_OF_STOCK);
@@ -102,6 +106,40 @@ public class CartService {
             }
         }
         item.setQuantity(quantity);
+        items.flush();
+        return queries.cart(user);
+    }
+
+    /**
+     * Switches an item to another Variant of the same Product. The same Variant changes nothing. When the Cart already
+     * holds the target, that item stays as it is and this one is deleted; otherwise this one moves to the target at
+     * quantity 1, keeping its ID, selection and added time.
+     */
+    @Transactional
+    public CartView changeVariant(UserId user, UUID itemId, UUID targetId) {
+        userLock.lockUser(user);
+        CartItem item = owned(user, itemId);
+        if (item.getVariantId().equals(targetId)) {
+            return queries.cart(user);
+        }
+        Map<UUID, CartVariant> variants = catalog.cartVariants(List.of(item.getVariantId(), targetId));
+        CartVariant current = variants.get(item.getVariantId());
+        CartVariant target = variants.get(targetId);
+        if (current == null || target == null || !current.productId().equals(target.productId())) {
+            throw new DomainException(CartErrorCode.CART_VARIANT_OF_OTHER_PRODUCT);
+        }
+        ShopSummary shop = shops.shops(List.of(target.shopId())).get(target.shopId());
+        if (!target.productActive() || shop == null || !shop.active()) {
+            throw new DomainException(CartErrorCode.CART_VARIANT_UNAVAILABLE);
+        }
+        if (inventory.available(List.of(targetId)).getOrDefault(targetId, 0) <= 0) {
+            throw new DomainException(CartErrorCode.CART_VARIANT_OUT_OF_STOCK);
+        }
+        if (items.findByUserIdAndVariantId(user.value(), targetId).isPresent()) {
+            items.delete(item);
+        } else {
+            item.switchVariant(targetId);
+        }
         items.flush();
         return queries.cart(user);
     }

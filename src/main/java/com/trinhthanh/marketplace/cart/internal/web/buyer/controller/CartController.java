@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.cart.internal.web.buyer.controller;
 import com.trinhthanh.marketplace.cart.internal.service.CartQueryService;
 import com.trinhthanh.marketplace.cart.internal.service.CartService;
 import com.trinhthanh.marketplace.cart.internal.web.buyer.request.AddCartItemRequest;
+import com.trinhthanh.marketplace.cart.internal.web.buyer.request.ChangeVariantRequest;
 import com.trinhthanh.marketplace.cart.internal.web.buyer.request.SetQuantityRequest;
 import com.trinhthanh.marketplace.cart.internal.web.buyer.request.SetSelectionRequest;
 import com.trinhthanh.marketplace.cart.internal.web.buyer.response.CartResponse;
@@ -54,7 +55,7 @@ class CartController {
     @ApiResponse(
             responseCode = "422",
             description =
-                    "CART_VARIANT_UNAVAILABLE, CART_VARIANT_OUT_OF_STOCK, CART_QUANTITY_EXCEEDS_STOCK or CART_FULL",
+                    "CART_VARIANT_UNAVAILABLE, CART_VARIANT_OUT_OF_STOCK, CART_OWN_PRODUCT, CART_QUANTITY_EXCEEDS_STOCK or CART_FULL",
             content = @Content)
     @Idempotent
     @PostMapping("/items")
@@ -71,6 +72,20 @@ class CartController {
     @PutMapping("/items/{itemId}/quantity")
     CartResponse setQuantity(@PathVariable UUID itemId, @Valid @RequestBody SetQuantityRequest request) {
         return CartResponse.from(cart.setQuantity(currentUser.id(), itemId, request.quantity()), imageUrls);
+    }
+
+    @ApiResponse(responseCode = "200", description = "The Cart after the switch; the same Variant changes nothing")
+    @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "404", description = "CART_ITEM_NOT_FOUND", content = @Content)
+    @ApiResponse(
+            responseCode = "422",
+            description = "CART_VARIANT_OF_OTHER_PRODUCT, CART_VARIANT_UNAVAILABLE or CART_VARIANT_OUT_OF_STOCK",
+            content = @Content)
+    @Idempotent
+    @PutMapping("/items/{itemId}/variant")
+    CartResponse changeVariant(@PathVariable UUID itemId, @Valid @RequestBody ChangeVariantRequest request) {
+        return CartResponse.from(cart.changeVariant(currentUser.id(), itemId, request.variantId()), imageUrls);
     }
 
     @ApiResponse(responseCode = "204", description = "The item is removed")

@@ -569,8 +569,8 @@ paths:
         "401":
           description: AUTHENTICATION_REQUIRED
         "422":
-          description: "CART_VARIANT_UNAVAILABLE, CART_VARIANT_OUT_OF_STOCK, CART_QUANTITY_EXCEEDS_STOCK\
-            \ or CART_FULL"
+          description: "CART_VARIANT_UNAVAILABLE, CART_VARIANT_OUT_OF_STOCK, CART_OWN_PRODUCT,\
+            \ CART_QUANTITY_EXCEEDS_STOCK or CART_FULL"
       tags:
       - cart-controller
   /api/v1/me/cart/items/{itemId}:
@@ -672,6 +672,46 @@ paths:
           description: AUTHENTICATION_REQUIRED
         "404":
           description: CART_ITEM_NOT_FOUND
+      tags:
+      - cart-controller
+  /api/v1/me/cart/items/{itemId}/variant:
+    put:
+      operationId: changeVariant
+      parameters:
+      - in: path
+        name: itemId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeVariantRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart after the switch; the same Variant changes nothing
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: CART_ITEM_NOT_FOUND
+        "422":
+          description: "CART_VARIANT_OF_OTHER_PRODUCT, CART_VARIANT_UNAVAILABLE or\
+            \ CART_VARIANT_OUT_OF_STOCK"
       tags:
       - cart-controller
   /api/v1/me/cart/selection:
@@ -1867,6 +1907,14 @@ components:
       required:
       - currentPassword
       - newPassword
+    ChangeVariantRequest:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+      required:
+      - variantId
     CodeRequestedResponse:
       type: object
       properties:

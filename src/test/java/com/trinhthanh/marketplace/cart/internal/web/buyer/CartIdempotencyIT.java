@@ -94,4 +94,21 @@ class CartIdempotencyIT {
     void selectAllReplays() throws Exception {
         replays((b, id) -> selectAll(b, false), 200);
     }
+
+    @Test
+    @DisplayName("A same-key variant change replays")
+    void variantChangeReplays() throws Exception {
+        Tokens seller = com.trinhthanh.marketplace.testsupport.SellerSupport.registerSellerWithShop(
+                mvc, db, AuthSupport.newEmail());
+        Listed listed = CartSupport.withVariants(mvc, seller, images.confirmedJpeg(seller), 2);
+        Tokens buyer = AuthSupport.register(mvc, AuthSupport.newEmail(), true);
+        CartSupport.addOk(mvc, buyer, listed.variants().get(0), 1);
+        MockHttpServletRequestBuilder request = keyed(
+                CartSupport.changeVariant(
+                        buyer, firstItem(mvc, buyer), listed.variants().get(1)),
+                "cart-variant");
+        List<MockHttpServletResponse> responses = List.of(response(mvc, request), response(mvc, request));
+        assertThat(responses.get(0).getStatus()).isEqualTo(200);
+        assertThat(seen(responses.get(1))).isEqualTo(seen(responses.get(0)));
+    }
 }

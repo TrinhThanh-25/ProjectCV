@@ -82,6 +82,12 @@ public class CartItem {
         this.quantity = quantity;
     }
 
+    /** Moves the item to another Variant of its Product; it starts again at quantity 1. */
+    public void switchVariant(UUID variantId) {
+        this.variantId = variantId;
+        this.quantity = 1;
+    }
+
     public void setSelected(boolean selected) {
         this.selected = selected;
     }

@@ -103,4 +103,21 @@ class CartSelectionIT {
     private static String strip(String body) {
         return body.replaceAll("\"(traceId|timestamp|path|instance)\":\"[^\"]*\",?", "");
     }
+
+    @Test
+    @DisplayName("Story 22: an item that cannot be bought can be selected and stays out of the totals")
+    void unpurchasableItemCanBeSelected() throws Exception {
+        Listed listed = CartSupport.listed(mvc, db, images);
+        Tokens buyer = buyer();
+        addOk(mvc, buyer, listed.variant(), 1);
+        UUID itemId = firstItem(mvc, buyer);
+        mvc.perform(select(buyer, itemId, false)).andExpect(status().isOk());
+        CartSupport.deactivateShop(mvc, listed.seller());
+        mvc.perform(select(buyer, itemId, true))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.shops[0].items[0].selected").value(true))
+                .andExpect(jsonPath("$.shops[0].items[0].purchasable").value(false))
+                .andExpect(jsonPath("$.selectedCount").value(0))
+                .andExpect(jsonPath("$.merchandiseTotal.amount").value("0"));
+    }
 }

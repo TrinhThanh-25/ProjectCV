@@ -196,4 +196,13 @@ class CartAddIT {
         variants.addAll(CartSupport.withVariants(mvc, seller, image, 2).variants());
         return variants;
     }
+
+    @Test
+    @DisplayName("Story 21: a Seller adding their own Shop's Product is refused")
+    void ownShopsProductIsRefused() throws Exception {
+        Listed listed = CartSupport.listed(mvc, db, images);
+        mvc.perform(add(listed.seller(), listed.variant(), 1))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("CART_OWN_PRODUCT"));
+    }
 }

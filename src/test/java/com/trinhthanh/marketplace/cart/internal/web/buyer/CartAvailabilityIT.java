@@ -75,4 +75,26 @@ class CartAvailabilityIT {
     void quantityAboveAvailableIsFlagged() throws Exception {
         flagged(listed -> CartSupport.setOnHand(mvc, listed, 0, 1), "EXCEEDS_STOCK");
     }
+
+    @Test
+    @DisplayName("Story 23: a hidden Product beats nothing on hand")
+    void productReasonBeatsStock() throws Exception {
+        flagged(
+                listed -> {
+                    CartSupport.productAction(mvc, listed, "hide");
+                    CartSupport.setOnHand(mvc, listed, 0, 0);
+                },
+                "PRODUCT_UNAVAILABLE");
+    }
+
+    @Test
+    @DisplayName("Story 23: a deactivated Shop beats nothing on hand")
+    void shopReasonBeatsStock() throws Exception {
+        flagged(
+                listed -> {
+                    CartSupport.deactivateShop(mvc, listed.seller());
+                    CartSupport.setOnHand(mvc, listed, 0, 0);
+                },
+                "SHOP_UNAVAILABLE");
+    }
 }
