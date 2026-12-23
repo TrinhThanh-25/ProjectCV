@@ -44,6 +44,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @Query("select p.slug from Product p where p.slug = :base or p.slug like concat(:base, '-%')")
     List<String> slugsOfBase(@Param("base") String base);
 
+    /** The Wishlist's facts about each listed Product as {@code [id, shopId, name, slug, status]}, in one query. */
+    @Query("select p.id, p.shopId, p.name, p.slug, p.status from Product p where p.id in :ids")
+    List<Object[]> wishlistRows(@Param("ids") Collection<UUID> ids);
+
     /** Each listed Product's first Image, as {@code [productId, imageId]}: one query for the whole page. */
     @Query("select p.id, i from Product p join p.imageIds i where index(i) = 0 and p.id in :ids")
     List<Object[]> firstImages(@Param("ids") Collection<UUID> ids);

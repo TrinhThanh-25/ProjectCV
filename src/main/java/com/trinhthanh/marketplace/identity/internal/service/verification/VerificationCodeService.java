@@ -8,9 +8,9 @@ import com.trinhthanh.marketplace.identity.internal.repository.EmailVerification
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.internal.service.LockedUser;
 import com.trinhthanh.marketplace.identity.internal.service.UserLocks;
-import com.trinhthanh.marketplace.identity.internal.service.UuidV7;
 import com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService;
 import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.shared.uuid.UuidV7;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
