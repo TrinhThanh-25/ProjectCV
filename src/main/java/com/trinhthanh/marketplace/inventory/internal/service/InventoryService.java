@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.inventory.internal.service;
 
 import com.trinhthanh.marketplace.inventory.api.InventoryApi;
+import com.trinhthanh.marketplace.inventory.event.StockChangedEvent;
 import com.trinhthanh.marketplace.inventory.exception.InventoryErrorCode;
 import com.trinhthanh.marketplace.inventory.internal.repository.StockRepository;
 import com.trinhthanh.marketplace.shared.error.DomainException;
@@ -9,6 +10,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,9 +21,11 @@ class InventoryService implements InventoryApi {
 
     private final StockRepository stocks;
     private final Clock clock;
+    private final ApplicationEventPublisher publisher;
 
-    InventoryService(StockRepository stocks, Clock clock) {
+    InventoryService(StockRepository stocks, Clock clock, ApplicationEventPublisher publisher) {
         this.stocks = stocks;
+        this.publisher = publisher;
         this.clock = clock;
     }
 
@@ -29,6 +33,7 @@ class InventoryService implements InventoryApi {
     @Transactional(propagation = Propagation.MANDATORY)
     public void create(UUID variantId, int onHand) {
         stocks.insert(variantId, onHand, clock.instant());
+        publisher.publishEvent(new StockChangedEvent(variantId, 0, onHand));
     }
 
     @Override
@@ -37,6 +42,10 @@ class InventoryService implements InventoryApi {
         if (stocks.setOnHand(variantId, onHand, clock.instant()) == 0) {
             throw new DomainException(InventoryErrorCode.INVENTORY_ON_HAND_BELOW_RESERVED);
         }
+        // The update holds the row's lock until commit, so this read sees exactly what it wrote.
+        Object[] row = stocks.snapshot(variantId).getFirst();
+        publisher.publishEvent(
+                new StockChangedEvent(variantId, ((Number) row[1]).longValue(), ((Number) row[0]).intValue()));
     }
 
     @Override

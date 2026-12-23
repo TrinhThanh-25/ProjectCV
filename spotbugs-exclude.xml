@@ -72,10 +72,10 @@
         <Method name="register"/>
     </Match>
 
-    <!-- The logged values are a Product's or Shop's ID (a UUID) and a version number. -->
+    <!-- The logged values are a Product's, Shop's or Variant's ID (a UUID) and a version number. -->
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
-        <Class name="~com\.trinhthanh\.marketplace\.storefront\.internal\.service\.(Product|Shop)ProjectionService"/>
+        <Class name="~com\.trinhthanh\.marketplace\.storefront\.internal\.service\.(Product|Shop|Stock)ProjectionService"/>
         <Method name="on"/>
     </Match>
 

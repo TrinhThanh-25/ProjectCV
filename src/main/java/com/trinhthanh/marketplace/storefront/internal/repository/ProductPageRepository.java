@@ -44,7 +44,8 @@ public class ProductPageRepository {
             List<UUID> optionValueIds,
             BigDecimal price,
             String currency,
-            @Nullable UUID imageId) {
+            @Nullable UUID imageId,
+            int available) {
 
         public VariantRow {
             optionValueIds = List.copyOf(optionValueIds);
@@ -103,8 +104,11 @@ public class ProductPageRepository {
 
     public List<VariantRow> variants(UUID productId) {
         return jdbc.sql("""
-                        SELECT id, option_value_ids, price_amount, price_currency, image_id
-                        FROM storefront_variants WHERE product_id = ? ORDER BY position
+                        SELECT v.id, v.option_value_ids, v.price_amount, v.price_currency, v.image_id,
+                               COALESCE(st.available, 0) AS available
+                        FROM storefront_variants v
+                        LEFT JOIN storefront_stocks st ON st.variant_id = v.id
+                        WHERE v.product_id = ? ORDER BY v.position
                         """)
                 .param(productId)
                 .query((rs, row) -> new VariantRow(
@@ -112,7 +116,8 @@ public class ProductPageRepository {
                         uuids(rs.getArray("option_value_ids")),
                         rs.getBigDecimal("price_amount"),
                         rs.getString("price_currency"),
-                        rs.getObject("image_id", UUID.class)))
+                        rs.getObject("image_id", UUID.class),
+                        rs.getInt("available")))
                 .list();
     }
 

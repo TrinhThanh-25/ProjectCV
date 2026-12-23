@@ -38,12 +38,13 @@ public record ProductPageView(
     /** One value of an Option. */
     public record Value(UUID id, String value) {}
 
-    /** A Variant. */
+    /** A Variant; it is in stock when {@code available} is above zero. */
     public record Variant(
             UUID id,
             List<UUID> optionValueIds,
             Money price,
-            @Nullable UUID imageId) {
+            @Nullable UUID imageId,
+            int available) {
 
         public Variant {
             optionValueIds = List.copyOf(optionValueIds);

@@ -36,7 +36,11 @@ public class ProductPageQueryService {
                 .toList();
         List<ProductPageView.Variant> variants = pages.variants(product.id()).stream()
                 .map(v -> new ProductPageView.Variant(
-                        v.id(), v.optionValueIds(), Money.of(v.price().toPlainString(), v.currency()), v.imageId()))
+                        v.id(),
+                        v.optionValueIds(),
+                        Money.of(v.price().toPlainString(), v.currency()),
+                        v.imageId(),
+                        v.available()))
                 .toList();
         // An active Product always has a Variant: publishing needs one and a published Product's Variants never go.
         Money min = variants.stream()

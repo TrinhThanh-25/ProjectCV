@@ -27,10 +27,14 @@ public interface StockRepository extends JpaRepository<Stock, UUID> {
      */
     @Modifying(flushAutomatically = true)
     @Query("""
-            update Stock s set s.available = :onHand - s.reserved, s.updatedAt = :now
+            update Stock s set s.available = :onHand - s.reserved, s.version = s.version + 1, s.updatedAt = :now
             where s.variantId = :variantId and s.reserved <= :onHand
             """)
     int setOnHand(@Param("variantId") UUID variantId, @Param("onHand") int onHand, @Param("now") Instant now);
+
+    /** The Stock as {@code [available, version]}, read in the transaction that wrote it. */
+    @Query("select s.available, s.version from Stock s where s.variantId = :variantId")
+    List<Object[]> snapshot(@Param("variantId") UUID variantId);
 
     @Modifying(flushAutomatically = true)
     @Query("delete from Stock s where s.variantId = :variantId")

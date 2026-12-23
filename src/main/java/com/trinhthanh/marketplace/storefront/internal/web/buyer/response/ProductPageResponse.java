@@ -47,7 +47,9 @@ public record ProductPageResponse(
             UUID id,
             List<UUID> optionValueIds,
             Money price,
-            @Nullable ImageResponse image) {
+            @Nullable ImageResponse image,
+            int available,
+            boolean inStock) {
 
         public VariantResponse {
             optionValueIds = List.copyOf(optionValueIds);
@@ -75,7 +77,12 @@ public record ProductPageResponse(
                         .toList(),
                 view.variants().stream()
                         .map(v -> new VariantResponse(
-                                v.id(), v.optionValueIds(), v.price(), imageUrls.ofNullable(v.imageId())))
+                                v.id(),
+                                v.optionValueIds(),
+                                v.price(),
+                                imageUrls.ofNullable(v.imageId()),
+                                v.available(),
+                                v.available() > 0))
                         .toList(),
                 view.minPrice(),
                 view.maxPrice(),
