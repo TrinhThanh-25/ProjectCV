@@ -15,7 +15,7 @@ Rationale: [ADR-0019](../adr/0019-error-code-is-the-problem-identity.md), [ADR-0
 - Nesting is one level deep, for owned sub-resources (`/products/{id}/variants`). *(review)*
 - A state transition is a `POST` sub-resource named after the action (`POST /orders/{id}/cancel`). *(review)*
 - Resources are addressed by UUID. *(review)*
-- A public Product or Shop page is addressed by its Slug instead (`GET /api/v1/products/{slug}`), and a Slug that is unknown or not visible answers the same 404. *(auto: `ProductPageIT.unknownAndHiddenAnswerAlike`)*
+- A public Product or Shop page is addressed by its Slug instead (`GET /api/v1/products/{slug}`, `GET /api/v1/shops/{slug}`), and a Slug that is unknown or not visible answers the same 404. *(auto: `ProductPageIT.unknownAndHiddenAnswerAlike`, `ShopPageIT.unknownAndHiddenAnswerAlike`)*
 - Each audience gets its own controllers and its own DTOs. An admin-only field never appears in a buyer DTO. *(review)*
 
 ## Methods and status codes
