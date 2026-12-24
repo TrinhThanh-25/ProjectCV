@@ -16,6 +16,7 @@ public final class OrderSupport {
 
     public static final String CHECKOUTS = "/api/v1/me/checkouts";
     public static final String ORDERS = "/api/v1/me/orders";
+    public static final String SELLER_ORDERS = "/api/v1/seller/orders";
     public static final String IDEMPOTENCY_KEY = "Idempotency-Key";
     public static final String RECIPIENT = "Nguyen Van A";
     public static final String PHONE = "0901234567";
@@ -95,5 +96,19 @@ public final class OrderSupport {
 
     public static MockHttpServletRequestBuilder orderDetail(Tokens buyer, Object orderId) {
         return get(ORDERS + "/" + orderId).header(HttpHeaders.AUTHORIZATION, buyer.bearer());
+    }
+
+    /** {@code GET /api/v1/seller/orders} with this query string (may be empty). */
+    public static MockHttpServletRequestBuilder sellerOrders(Tokens seller, String query) {
+        return get(SELLER_ORDERS + (query.isEmpty() ? "" : "?" + query))
+                .header(HttpHeaders.AUTHORIZATION, seller.bearer());
+    }
+
+    public static MockHttpServletRequestBuilder sellerOrderCounts(Tokens seller) {
+        return get(SELLER_ORDERS + "/counts").header(HttpHeaders.AUTHORIZATION, seller.bearer());
+    }
+
+    public static MockHttpServletRequestBuilder sellerOrderDetail(Tokens seller, Object orderId) {
+        return get(SELLER_ORDERS + "/" + orderId).header(HttpHeaders.AUTHORIZATION, seller.bearer());
     }
 }

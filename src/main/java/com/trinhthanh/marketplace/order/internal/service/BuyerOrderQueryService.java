@@ -3,10 +3,7 @@ package com.trinhthanh.marketplace.order.internal.service;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.order.exception.OrderErrorCode;
 import com.trinhthanh.marketplace.order.internal.entity.Order;
-import com.trinhthanh.marketplace.order.internal.entity.enums.CancelReason;
-import com.trinhthanh.marketplace.order.internal.entity.enums.CancelledBy;
 import com.trinhthanh.marketplace.order.internal.entity.enums.OrderStatus;
-import com.trinhthanh.marketplace.order.internal.repository.OrderItemRow;
 import com.trinhthanh.marketplace.order.internal.repository.OrderRepository;
 import com.trinhthanh.marketplace.order.internal.repository.OrderSummaryRow;
 import com.trinhthanh.marketplace.order.internal.repository.StatusCountRow;
@@ -78,35 +75,7 @@ public class BuyerOrderQueryService {
             return new KeysetPage<>(List.of(), next);
         }
 
-        Map<UUID, List<OrderSummaryView.Item>> itemsByOrder =
-                orders.itemsOf(shown.stream().map(OrderSummaryRow::id).toList()).stream()
-                        .collect(Collectors.groupingBy(
-                                OrderItemRow::orderId,
-                                Collectors.mapping(
-                                        item -> new OrderSummaryView.Item(
-                                                item.productName(),
-                                                item.optionValues(),
-                                                item.imageId(),
-                                                item.quantity()),
-                                        Collectors.toList())));
-        Map<ShopId, ShopSummary> shopsById = shops.shops(
-                shown.stream().map(row -> new ShopId(row.shopId())).distinct().toList());
-        return new KeysetPage<>(
-                shown.stream()
-                        .map(row -> {
-                            ShopSummary shop = shopOf(shopsById, row.shopId());
-                            return new OrderSummaryView(
-                                    row.id(),
-                                    row.shopId(),
-                                    shop.name(),
-                                    shop.slug(),
-                                    row.status().name(),
-                                    row.placedAt(),
-                                    row.payableTotal().toMoney(),
-                                    itemsByOrder.getOrDefault(row.id(), List.of()));
-                        })
-                        .toList(),
-                next);
+        return new KeysetPage<>(OrderSummaries.of(shown, orders, shops), next);
     }
 
     /** How many of the Buyer's Orders have each status but {@code EXPIRED}, zero included, in the lifecycle's order. */
@@ -134,33 +103,7 @@ public class BuyerOrderQueryService {
         // Checkout creates the line with its Order, so every Order has one.
         OrderPayment payment = Objects.requireNonNull(
                 payments.lines(List.of(order.getId())).get(order.getId()), "Order without a Payment line");
-        CancelledBy cancelledBy = order.getCancelledBy();
-        CancelReason cancelReason = order.getCancelReason();
-        return new OrderDetailView(
-                order.getId(),
-                order.getShopId(),
-                shop.name(),
-                shop.slug(),
-                order.getStatus().name(),
-                order.getMerchandiseTotal(),
-                order.getShippingFee(),
-                order.getPayableTotal(),
-                order.getRecipientName(),
-                order.getRecipientPhone(),
-                order.getAddressLine(),
-                order.getPlacedAt(),
-                order.getConfirmedAt(),
-                order.getShippedAt(),
-                order.getCompletedAt(),
-                order.getCancelledAt(),
-                cancelledBy == null ? null : cancelledBy.name(),
-                cancelReason == null ? null : cancelReason.name(),
-                order.getCancelNote(),
-                order.getCarrierName(),
-                order.getTrackingNumber(),
-                payment.method(),
-                payment.lineStatus(),
-                order.getItems().stream().map(CheckoutView.ItemView::of).toList());
+        return OrderDetailView.of(order, shop, payment);
     }
 
     /** An Order's Shop: the foreign key keeps it, and Shops are never deleted. */

@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -65,4 +67,28 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             group by o.status
             """)
     List<StatusCountRow> buyerCounts(@Param("buyerId") UUID buyerId);
+
+    /** The Shop's Order with its items, in one query. */
+    @EntityGraph(attributePaths = "items")
+    Optional<Order> findByIdAndShopId(UUID id, UUID shopId);
+
+    /** A page of the Shop's Orders in these statuses, newest first. */
+    @Query(value = """
+                    select new com.trinhthanh.marketplace.order.internal.repository.OrderSummaryRow(
+                        o.id, o.shopId, o.status, o.placedAt, o.payableTotal)
+                    from Order o
+                    where o.shopId = :shopId and o.status in :statuses
+                    order by o.placedAt desc, o.id desc
+                    """, countQuery = "select count(o) from Order o where o.shopId = :shopId and o.status in :statuses")
+    Page<OrderSummaryRow> shopPage(
+            @Param("shopId") UUID shopId, @Param("statuses") Collection<OrderStatus> statuses, Pageable pageable);
+
+    /** How many of the Shop's Orders have each status, in one grouped query. A status with none is absent. */
+    @Query("""
+            select new com.trinhthanh.marketplace.order.internal.repository.StatusCountRow(o.status, count(o))
+            from Order o
+            where o.shopId = :shopId
+            group by o.status
+            """)
+    List<StatusCountRow> shopCounts(@Param("shopId") UUID shopId);
 }
