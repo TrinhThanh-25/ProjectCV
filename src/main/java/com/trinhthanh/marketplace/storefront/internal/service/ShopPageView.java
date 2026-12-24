@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 /** A visible Shop as its page shows it. */
 public record ShopPageView(
+        UUID id,
         String slug,
         String name,
         @Nullable String description,
@@ -13,4 +14,5 @@ public record ShopPageView(
         @Nullable UUID logoImageId,
         @Nullable UUID bannerImageId,
         Instant joinedAt,
-        long activeProductCount) {}
+        long activeProductCount,
+        long followerCount) {}

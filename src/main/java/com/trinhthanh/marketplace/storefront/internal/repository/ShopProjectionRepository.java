@@ -2,6 +2,7 @@ package com.trinhthanh.marketplace.storefront.internal.repository;
 
 import com.trinhthanh.marketplace.shop.event.ShopChangedEvent;
 import java.time.Instant;
+import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -15,8 +16,20 @@ public class ShopProjectionRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * Serialises snapshots of one row for the rest of the transaction. {@code ON CONFLICT (id)} only arbitrates the
+     * ID: two first inserts of the same row can still collide on the unique slug and fail with a duplicate key.
+     */
+    private void lockForUpsert(UUID id) {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))")
+                .param(id.toString())
+                .query()
+                .rowSet();
+    }
+
     /** Inserts the Shop or replaces it, only if the snapshot is newer than the stored one (ADR-0029). False means stale or repeated. */
     public boolean upsert(ShopChangedEvent event, Instant now) {
+        lockForUpsert(event.shopId());
         return jdbc.sql("""
                         INSERT INTO storefront_shops
                             (id, version, slug, name, description, address_line, logo_image_id, banner_image_id,

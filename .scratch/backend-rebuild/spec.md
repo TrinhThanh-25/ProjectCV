@@ -127,7 +127,7 @@ The order is from [Decide the implementation order](issues/17-decide-implementat
 | 14 | `momo-payment` | MoMo payment, partial refunds, retry until expiry, refunded email | | nothing new: it implements the designed states |
 | 15 | `vouchers` | Wallet and claims, vouchers in cart and checkout, admin and seller voucher management | `promotion` | voucher scopes; the platform voucher's share on cancel |
 | 16 | `reviews` | Reviews, public reads, my and pending reviews, admin hiding | `review` | review eligibility window; review rate limits |
-| 17 | `wishlist-and-follows` | Wishlist and followed shops | `engagement` | |
+| 17 | `wishlist-and-follows` | Wishlist and followed shops. Moved up to run right after step 9 `cart` (user decision, 2026-12-23) | `engagement` | |
 | 18 | `recommendations-and-feed` | Recommendations and the followed-shops feed | `recommendation` | recommendation algorithm |
 | 19 | `google-sign-in`, then `buy-now`, then `keyword-search` | One folder each | | Google: linking to an existing account with the same email |
 

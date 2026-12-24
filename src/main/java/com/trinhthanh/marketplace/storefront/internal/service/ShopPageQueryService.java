@@ -22,6 +22,7 @@ public class ShopPageQueryService {
         return pages.activeBySlug(slug)
                 .filter(shop -> shop.activeProductCount() > 0)
                 .map(s -> new ShopPageView(
+                        s.id(),
                         s.slug(),
                         s.name(),
                         s.description(),
@@ -29,7 +30,8 @@ public class ShopPageQueryService {
                         s.logoImageId(),
                         s.bannerImageId(),
                         s.joinedAt(),
-                        s.activeProductCount()))
+                        s.activeProductCount(),
+                        s.followerCount()))
                 .orElseThrow(() -> new ResourceNotFoundException(StorefrontErrorCode.STOREFRONT_SHOP_NOT_FOUND));
     }
 }

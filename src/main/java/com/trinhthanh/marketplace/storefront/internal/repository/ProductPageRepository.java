@@ -22,6 +22,7 @@ public class ProductPageRepository {
             @Nullable String description,
             List<UUID> categoryPath,
             List<UUID> imageIds,
+            UUID shopId,
             String shopSlug,
             String shopName,
             @Nullable UUID shopLogoImageId) {
@@ -62,7 +63,7 @@ public class ProductPageRepository {
     public Optional<ProductRow> visibleBySlug(String slug) {
         return jdbc.sql("""
                         SELECT p.id, p.slug, p.name, p.description, p.category_path, p.image_ids,
-                               s.slug AS shop_slug, s.name AS shop_name, s.logo_image_id
+                               s.id AS shop_id, s.slug AS shop_slug, s.name AS shop_name, s.logo_image_id
                         FROM storefront_products p
                         JOIN storefront_shops s ON s.id = p.shop_id
                         WHERE p.slug = ? AND p.status = 'ACTIVE' AND s.status = 'ACTIVE'
@@ -75,6 +76,7 @@ public class ProductPageRepository {
                         rs.getString("description"),
                         uuids(rs.getArray("category_path")),
                         uuids(rs.getArray("image_ids")),
+                        rs.getObject("shop_id", UUID.class),
                         rs.getString("shop_slug"),
                         rs.getString("shop_name"),
                         rs.getObject("logo_image_id", UUID.class)))

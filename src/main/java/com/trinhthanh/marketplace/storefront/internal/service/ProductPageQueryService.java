@@ -52,6 +52,7 @@ public class ProductPageQueryService {
                 .max(Comparator.naturalOrder())
                 .orElse(min);
         return new ProductPageView(
+                product.id(),
                 product.slug(),
                 product.name(),
                 product.description(),
@@ -61,6 +62,7 @@ public class ProductPageQueryService {
                 variants,
                 min,
                 max,
+                product.shopId(),
                 product.shopSlug(),
                 product.shopName(),
                 product.shopLogoImageId());

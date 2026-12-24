@@ -1,4 +1,4 @@
-package com.trinhthanh.marketplace.identity.internal.service;
+package com.trinhthanh.marketplace.shared.uuid;
 
 import java.security.SecureRandom;
 import java.time.Instant;

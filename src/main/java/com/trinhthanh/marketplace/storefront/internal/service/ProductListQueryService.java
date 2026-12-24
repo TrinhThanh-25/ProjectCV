@@ -46,12 +46,14 @@ public class ProductListQueryService {
         return new KeysetPage<>(
                 shown.stream()
                         .map(r -> new ProductCardView(
+                                r.id(),
                                 r.slug(),
                                 r.name(),
                                 r.imageId(),
                                 Money.of(r.minPrice().toPlainString(), r.currency()),
                                 Money.of(r.maxPrice().toPlainString(), r.currency()),
                                 r.inStock(),
+                                r.shopId(),
                                 r.shopSlug(),
                                 r.shopName()))
                         .toList(),

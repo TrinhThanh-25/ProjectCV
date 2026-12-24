@@ -19,11 +19,12 @@ PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005](../ad
 | `user` | `addresses` |
 | `shop` | `shops` |
 | `cart` | `cart_items` |
+| `engagement` | `wishlist_items`, `shop_follows` |
 | `catalog` | `categories`, `products`, `product_images`, `product_options`, `product_option_values`, `variants`, `variant_option_values` |
 | `inventory` | `stocks` |
 | `media` | `images` |
 | `notification` | `recipients` |
-| `storefront` | `storefront_products`, `storefront_product_options`, `storefront_product_option_values`, `storefront_variants`, `storefront_shops`, `storefront_stocks` |
+| `storefront` | `storefront_products`, `storefront_product_options`, `storefront_product_option_values`, `storefront_variants`, `storefront_shops`, `storefront_stocks`, `storefront_shop_follows` |
 | `platform` | `event_publication`, `shedlock`, `idempotency_keys` |
 
 Approved cross-module cascades: `addresses.user_id → users (id) ON DELETE CASCADE` (user decision, 2026-12-07). Users are suspended, not deleted ([ADR-0034](../adr/0034-user-business-status-is-suspended.md)), so the cascade only cleans up after a technical deletion.
@@ -99,4 +100,4 @@ Approved cross-module cascades: `addresses.user_id → users (id) ON DELETE CASC
 
 - **Expand/contract**, from the first production deploy: each migration stays compatible with the previous application version, so rolling back to the previous image is safe. Until then a migration MAY change a schema in one step.
 - **Search:** PostgreSQL full-text search with `unaccent`, plus `pg_trgm` for fuzzy matching. No external search engine.
-- **Business statuses** used instead of deletion: user `ACTIVE`/`SUSPENDED`, product `ACTIVE`/`HIDDEN`/`ARCHIVED`, shop `ACTIVE`/`INACTIVE` (`SUSPENDED` is planned with the admin Shop suspension). Cart items and expired reservations are hard-deleted.
+- **Business statuses** used instead of deletion: user `ACTIVE`/`SUSPENDED`, product `ACTIVE`/`HIDDEN`/`ARCHIVED`, shop `ACTIVE`/`INACTIVE` (`SUSPENDED` is planned with the admin Shop suspension), Follow `FOLLOWING`/`UNFOLLOWED` ([ADR](../adr/draft-follows-kept-as-a-status-for-ordered-snapshots.md)). Cart items, Wishlist items and expired reservations are hard-deleted.

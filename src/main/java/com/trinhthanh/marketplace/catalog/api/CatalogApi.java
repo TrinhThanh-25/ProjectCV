@@ -9,4 +9,7 @@ public interface CatalogApi {
 
     /** The Cart's view of each listed Variant, in one fixed set of queries. An unknown ID is absent from the map. */
     Map<UUID, CartVariant> cartVariants(Collection<UUID> variantIds);
+
+    /** The Wishlist's view of each listed Product, in one fixed set of queries. An unknown ID is absent from the map. */
+    Map<UUID, WishlistProduct> wishlistProducts(Collection<UUID> productIds);
 }

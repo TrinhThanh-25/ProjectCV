@@ -162,6 +162,7 @@ class ShopPageIT {
 
         assertThat(JsonPath.<Map<String, Object>>read(body, "$").keySet())
                 .containsExactlyInAnyOrder(
+                        "id",
                         "slug",
                         "name",
                         "description",
@@ -169,7 +170,8 @@ class ShopPageIT {
                         "logo",
                         "banner",
                         "joinedAt",
-                        "activeProductCount");
+                        "activeProductCount",
+                        "followerCount");
     }
 
     @Test

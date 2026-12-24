@@ -8,7 +8,7 @@ servers:
 paths:
   /api/v1/admin/shops:
     get:
-      operationId: list_5
+      operationId: list_7
       parameters:
       - in: query
         name: name
@@ -75,7 +75,7 @@ paths:
       - admin-shop-controller
   /api/v1/admin/users:
     get:
-      operationId: list_4
+      operationId: list_6
       parameters:
       - in: query
         name: q
@@ -575,7 +575,7 @@ paths:
       - cart-controller
   /api/v1/me/cart/items/{itemId}:
     delete:
-      operationId: remove
+      operationId: remove_1
       parameters:
       - in: path
         name: itemId
@@ -829,6 +829,99 @@ paths:
           description: A new code was sent; it expires at expiresAt
       tags:
       - email-verification-controller
+  /api/v1/me/followed-shops:
+    get:
+      operationId: list_5
+      parameters:
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPageFollowedShopResponse"
+          description: "One page of followed active Shops, newest followed first"
+        "400":
+          description: "VALIDATION_FAILED: a size out of range or a bad cursor"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - followed-shop-controller
+  /api/v1/me/followed-shops/{shopId}:
+    delete:
+      operationId: unfollow
+      parameters:
+      - in: path
+        name: shopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Shop is not followed, whether it was or not"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - followed-shop-controller
+    get:
+      operationId: following
+      parameters:
+      - in: path
+        name: shopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/FollowingResponse"
+          description: Whether the caller follows the Shop; false for an unknown one
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - followed-shop-controller
+    put:
+      operationId: follow
+      parameters:
+      - in: path
+        name: shopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Shop is followed, or already was"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "ENGAGEMENT_SHOP_NOT_FOUND: unknown or inactive"
+        "422":
+          description: "ENGAGEMENT_OWN_SHOP: the Shop is the caller's own"
+      tags:
+      - followed-shop-controller
   /api/v1/me/images:
     post:
       operationId: requestSlot
@@ -1010,7 +1103,7 @@ paths:
       tags:
       - session-controller
     get:
-      operationId: list_3
+      operationId: list_4
       responses:
         "200":
           content:
@@ -1037,6 +1130,99 @@ paths:
           description: OK
       tags:
       - session-controller
+  /api/v1/me/wishlist:
+    get:
+      operationId: list_3
+      parameters:
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPageWishlistItemResponse"
+          description: "One page of saved Products, newest saved first"
+        "400":
+          description: "VALIDATION_FAILED: a size out of range or a bad cursor"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - wishlist-controller
+  /api/v1/me/wishlist/products/{productId}:
+    delete:
+      operationId: remove
+      parameters:
+      - in: path
+        name: productId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Product is not on the Wishlist, whether it was or not"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - wishlist-controller
+    get:
+      operationId: saved
+      parameters:
+      - in: path
+        name: productId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SavedResponse"
+          description: Whether the caller saved the Product; false for an unknown
+            one
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - wishlist-controller
+    put:
+      operationId: save
+      parameters:
+      - in: path
+        name: productId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Product is saved, or already was"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "ENGAGEMENT_PRODUCT_NOT_FOUND: unknown, hidden, archived or\
+            \ of an inactive Shop"
+      tags:
+      - wishlist-controller
   /api/v1/products:
     get:
       operationId: list_2
@@ -2037,6 +2223,26 @@ components:
       required:
       - field
       - message
+    FollowedShopResponse:
+      type: object
+      properties:
+        followedAt:
+          type: string
+          format: date-time
+        logo:
+          $ref: "#/components/schemas/ImageResponse"
+        name:
+          type: string
+        shopId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+    FollowingResponse:
+      type: object
+      properties:
+        following:
+          type: boolean
     GoogleSignInRequest:
       type: object
       properties:
@@ -2100,6 +2306,15 @@ components:
         variantId:
           type: string
           format: uuid
+    KeysetPageFollowedShopResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/FollowedShopResponse"
+        nextCursor:
+          type: string
     KeysetPageProductCardResponse:
       type: object
       properties:
@@ -2107,6 +2322,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductCardResponse"
+        nextCursor:
+          type: string
+    KeysetPageWishlistItemResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/WishlistItemResponse"
         nextCursor:
           type: string
     LoginRequest:
@@ -2304,6 +2528,9 @@ components:
           - CATALOG_SKU_TAKEN
           - CATALOG_VARIANT_PUBLISHED
           - CONCURRENT_MODIFICATION
+          - ENGAGEMENT_OWN_SHOP
+          - ENGAGEMENT_PRODUCT_NOT_FOUND
+          - ENGAGEMENT_SHOP_NOT_FOUND
           - IDEMPOTENCY_KEY_PAYLOAD_MISMATCH
           - IDEMPOTENCY_REQUEST_IN_PROGRESS
           - IDENTITY_ACCOUNT_SUSPENDED
@@ -2383,6 +2610,9 @@ components:
     ProductCardResponse:
       type: object
       properties:
+        id:
+          type: string
+          format: uuid
         image:
           $ref: "#/components/schemas/ImageResponse"
         inStock:
@@ -2537,6 +2767,11 @@ components:
       required:
       - newPassword
       - token
+    SavedResponse:
+      type: object
+      properties:
+        saved:
+          type: boolean
     SessionResponse:
       type: object
       properties:
@@ -2569,6 +2804,16 @@ components:
           type: boolean
       required:
       - selected
+    Shop:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
     ShopGroup:
       type: object
       properties:
@@ -2588,6 +2833,9 @@ components:
     ShopRef:
       type: object
       properties:
+        id:
+          type: string
+          format: uuid
         name:
           type: string
         slug:
@@ -2799,3 +3047,32 @@ components:
           pattern: "\\d{6}"
       required:
       - code
+    WishlistItemResponse:
+      type: object
+      properties:
+        addedAt:
+          type: string
+          format: date-time
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        maxPrice:
+          $ref: "#/components/schemas/Money"
+        minPrice:
+          $ref: "#/components/schemas/Money"
+        name:
+          type: string
+        productId:
+          type: string
+          format: uuid
+        purchasable:
+          type: boolean
+        shop:
+          $ref: "#/components/schemas/Shop"
+        slug:
+          type: string
+        unavailableReason:
+          type: string
+          enum:
+          - PRODUCT_UNAVAILABLE
+          - SHOP_UNAVAILABLE
+          - OUT_OF_STOCK
