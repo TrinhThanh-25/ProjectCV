@@ -6,14 +6,14 @@ Covers stories 36–37 (P2).
 
 **Blocked by:** 03 (Buyer order history), whose detail mapping it reuses. It can run in parallel with 05–09.
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Order lifecycle](../spec.md) (Endpoints, Non-Functional Requirements 1, 3, 5 and 11)
 
-- [ ] **`GET /api/v1/admin/orders?status&shopId&buyerId&page&size`:** an offset `Page` of every Order by `placed_at` desc, `id` desc, any status. A fixed number of queries per page.
-- [ ] **`GET /api/v1/admin/orders/{id}`:** the detail with `buyerId`. Unknown → 404 `ORDER_NOT_FOUND`.
-- [ ] **Access:** `ADMIN` only, through the existing admin chain (403 otherwise).
-- [ ] **OpenAPI:** the committed spec is regenerated.
+- [x] **`GET /api/v1/admin/orders?status&shopId&buyerId&page&size`:** an offset `Page` of every Order by `placed_at` desc, `id` desc, any status. A fixed number of queries per page.
+- [x] **`GET /api/v1/admin/orders/{id}`:** the detail with `buyerId`. Unknown → 404 `ORDER_NOT_FOUND`.
+- [x] **Access:** `ADMIN` only, through the existing admin chain (403 otherwise).
+- [x] **OpenAPI:** the committed spec is regenerated.
 
 **Contended writes:** none.
 

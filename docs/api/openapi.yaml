@@ -6,6 +6,89 @@ servers:
 - description: The server that serves this document.
   url: /
 paths:
+  /api/v1/admin/orders:
+    get:
+      operationId: list_10
+      parameters:
+      - in: query
+        name: status
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: AWAITING_PAYMENT|AWAITING_CONFIRMATION|CONFIRMED|SHIPPED|COMPLETED|CANCELLED|EXPIRED
+      - in: query
+        name: shopId
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: buyerId
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OffsetPageOrderSummaryResponse"
+          description: "One page of Orders of any status, newest first"
+        "400":
+          description: "VALIDATION_FAILED: an unknown status, a malformed ID or a\
+            \ page or size out of range"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not an Admin"
+      tags:
+      - admin-order-controller
+  /api/v1/admin/orders/{id}:
+    get:
+      operationId: detail_4
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AdminOrderDetailResponse"
+          description: The Order with its Buyer's User ID
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not an Admin"
+        "404":
+          description: ORDER_NOT_FOUND
+      tags:
+      - admin-order-controller
   /api/v1/admin/shops:
     get:
       operationId: list_9
@@ -2418,6 +2501,58 @@ components:
         phone:
           type: string
         recipientName:
+          type: string
+    AdminOrderDetailResponse:
+      type: object
+      properties:
+        buyerId:
+          type: string
+          format: uuid
+        cancelNote:
+          type: string
+        cancelReason:
+          type: string
+        cancelledAt:
+          type: string
+          format: date-time
+        cancelledBy:
+          type: string
+        carrierName:
+          type: string
+        completedAt:
+          type: string
+          format: date-time
+        confirmedAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemResponse"
+        merchandiseTotal:
+          $ref: "#/components/schemas/Money"
+        payableTotal:
+          $ref: "#/components/schemas/Money"
+        payment:
+          $ref: "#/components/schemas/Payment"
+        placedAt:
+          type: string
+          format: date-time
+        recipient:
+          $ref: "#/components/schemas/Recipient"
+        shippedAt:
+          type: string
+          format: date-time
+        shippingFee:
+          $ref: "#/components/schemas/Money"
+        shop:
+          $ref: "#/components/schemas/OrderShopResponse"
+        status:
+          type: string
+        trackingNumber:
           type: string
     AdminShopDetailResponse:
       type: object

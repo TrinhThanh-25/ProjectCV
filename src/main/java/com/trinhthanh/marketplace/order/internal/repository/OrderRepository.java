@@ -87,6 +87,31 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     Page<OrderSummaryRow> shopPage(
             @Param("shopId") UUID shopId, @Param("statuses") Collection<OrderStatus> statuses, Pageable pageable);
 
+    /** The Order with its items, in one query. */
+    @EntityGraph(attributePaths = "items")
+    Optional<Order> findWithItemsById(UUID id);
+
+    /** A page of every Order, newest first, narrowed by each filter that is not null. */
+    @Query(value = """
+                    select new com.trinhthanh.marketplace.order.internal.repository.OrderSummaryRow(
+                        o.id, o.shopId, o.status, o.placedAt, o.payableTotal)
+                    from Order o
+                    where (:status is null or o.status = :status)
+                      and (:shopId is null or o.shopId = :shopId)
+                      and (:buyerId is null or o.buyerId = :buyerId)
+                    order by o.placedAt desc, o.id desc
+                    """, countQuery = """
+                    select count(o) from Order o
+                    where (:status is null or o.status = :status)
+                      and (:shopId is null or o.shopId = :shopId)
+                      and (:buyerId is null or o.buyerId = :buyerId)
+                    """)
+    Page<OrderSummaryRow> adminPage(
+            @Param("status") @Nullable OrderStatus status,
+            @Param("shopId") @Nullable UUID shopId,
+            @Param("buyerId") @Nullable UUID buyerId,
+            Pageable pageable);
+
     /** How many of the Shop's Orders have each status, in one grouped query. A status with none is absent. */
     @Query("""
             select new com.trinhthanh.marketplace.order.internal.repository.StatusCountRow(o.status, count(o))
