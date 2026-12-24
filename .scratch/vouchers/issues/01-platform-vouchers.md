@@ -6,7 +6,7 @@ Covers stories 1–7 and 9 (P1). Story 8 (terms locked after the first Redemptio
 
 **Blocked by:** None (can start immediately). Order-lifecycle is merged.
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Vouchers](../spec.md) (Modules and edges, Endpoints, Schema: `vouchers`, Error codes)
 
