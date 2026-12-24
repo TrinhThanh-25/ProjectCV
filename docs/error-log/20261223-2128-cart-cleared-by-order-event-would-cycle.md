@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** order / order-lifecycle
 - **Found by:** grill-with-docs for `order-lifecycle`, checked against the module table in `architecture.md`
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `6727cdb` docs: plan order-lifecycle with its spec, tickets and ADR
 
 ## What
 `docs/standards/transactions.md` (Checkout) listed "clearing the cart" among the work that runs after commit through events. `cart` would then have to listen to an `order` event, but `architecture.md` already gives `order` a dependency on `cart`, and `cart` depends only on `catalog`, `inventory`, `promotion` and `shop`. The listener would add the edge `cart → order` and make a cycle that Spring Modulith's verification rejects. The same line also had checkout start the MoMo payment through an event, while `concurrency.md` lists payment initiation as its own idempotent endpoint.
