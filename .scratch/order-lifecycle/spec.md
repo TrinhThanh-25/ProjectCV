@@ -9,6 +9,9 @@ Agreed with the user (2026-12-23) over three rounds of grilling (Q1–Q27, log: 
 - **Reservations publish `StockChangedEvent`.** Reserving, releasing and committing all change a Variant's available quantity, so `storefront`'s Product page has to follow them, just as it follows a Seller setting On-hand.
 - **Ticket order** (round 3 Q6, then to-tickets, 2026-12-24): auto-completion, the order emails and the Admin reads are P2, so they come after every P1 ticket (specs.md#tickets). Checkout is split into the core (01) and its hardening (02: key, rate limit, projection) so each fits one session (user decision). That makes ten tickets.
 - **Code comes with its first caller:** `InventoryApi.release` and `commit` arrive in tickets 07 and 05, and the three email events in ticket 09. The spec's design is unchanged.
+- **Checkout lives under `/me`** (ticket-review F-01, user decision 2026-12-24): `POST /api/v1/me/checkouts`. The Checkout is the caller's own resource (api.md § URL space), and the existing `/api/v1/me/**` chain secures it. The disposition's `/api/v1/checkouts` would have fallen to the catch-all chain, which denies it.
+- **One sorted `reserve` call per Checkout** (ticket-review F-02, user decision 2026-12-24): `InventoryApi.reserve` takes every Order's lines at once and locks the stock rows in ascending Variant ID across the whole Checkout, as concurrency.md requires. One call per Order could lock two Shops' Variants in opposite orders and deadlock.
+- **Other ticket-review fixes** (2026-12-24): the Schema carries persistence.md's audit columns (F-03); the email listener test states its outcome (F-04); the event is `OrderPlacedEvent` (F-05); ticket 01 adds `ORDER_NOT_FOUND`, `PaymentApi.lines` and the auto-completion index (F-06); `option_values` is `text[]` (F-09); the auto-completion job takes no row lock (F-10); prose says Order confirmation (F-11).
 - **`order` depends on `identity::api` and `identity::id`** for the email check (`IdentityApi`) and `UserId`. The `order` row of `architecture.md` gains them.
 
 Roadmap: steps 11–13 of [the backend rebuild roadmap](../backend-rebuild/spec.md#6-implementation-order-and-feature-folders), sharing one folder ([planning boundaries](../backend-rebuild/issues/18-define-feature-planning-boundaries.md)). It creates the `order` and `payment` modules and settles the order state machine (including the MoMo states that `momo-payment` builds), the order history filters, auto-completion's N and checkout's rate limit (OD-05).
@@ -35,7 +38,7 @@ The MoMo states (awaiting payment, expired, refunds) are designed here and built
 ### COD checkout (tickets 01–02)
 
 1. [P1] As a Buyer, I want to check out my Cart's selected items to one of my Addresses with cash on delivery, so that I can buy from several Shops at once.
-   - Independent test: a Cart with selected Variants of two Shops → `POST /api/v1/checkouts {addressId, paymentMethod: COD}` with an `Idempotency-Key` → 201 with one Checkout, two Orders in `AWAITING_CONFIRMATION`, and a COD Payment with one `UNPAID` line per Order.
+   - Independent test: a Cart with selected Variants of two Shops → `POST /api/v1/me/checkouts {addressId, paymentMethod: COD}` → 201 with one Checkout, two Orders in `AWAITING_CONFIRMATION`, and a COD Payment with one `UNPAID` line per Order.
 2. [P1] As a Buyer, I want each Order to show its merchandise total, its shipping fee and its payable amount, and the Payment to show the total, so that I know what I'll hand over.
    - Independent test: two items at known prices in one Shop → the Order's merchandise total is the sum of unit price × quantity, its shipping fee is the configured fee, its payable is their sum, and the Payment amount is the sum of the Orders' payables.
 3. [P1] As a Buyer, I want each Order to carry a copy of my Address and of each item's Product name, option values, Image, unit price and quantity, so that what I bought is recorded as it was.
@@ -81,9 +84,9 @@ The MoMo states (awaiting payment, expired, refunds) are designed here and built
 20. [P1] As a Seller, I want another Shop's Orders to look like they don't exist, and Orders not yet paid never to show, so that I only see real Orders of my own.
     - Independent test: another Shop's Order → 404 `ORDER_NOT_FOUND`; an `AWAITING_PAYMENT` Order arranged with `OrderFixtures` is missing from the list, the counts and the detail (404).
 
-### Seller confirm and ship (ticket 05)
+### Order confirmation and Shipping (ticket 05)
 
-21. [P1] As a Seller, I want to confirm an Order, so that the Buyer knows I accepted it.
+21. [P1] As a Seller, I want to give an Order its Order confirmation, so that the Buyer knows I accepted it.
     - Independent test: `POST /api/v1/seller/orders/{id}/confirm` → 204; the detail shows `CONFIRMED` and the confirmed time.
 22. [P1] As a Seller, I want to mark a confirmed Order shipped with an optional carrier name and tracking number, so that the Buyer can follow it.
     - Independent test: `POST /api/v1/seller/orders/{id}/ship {carrierName, trackingNumber}` → 204; the detail shows `SHIPPED`, the shipped time and both values.
@@ -142,7 +145,7 @@ The MoMo states (awaiting payment, expired, refunds) are designed here and built
 | 3 | Security | Buyer responses never carry the Shop owner's User ID. Seller responses carry the recipient copy needed to ship, never the Buyer's User ID or email. Only Admin responses carry `buyerId`. | Response records hold no such field (review); the detail ITs assert the field set. |
 | 4 | Limits | Checkout: 10 requests per minute per User through Bucket4j, then 429 with `Retry-After`, as the auth limits answer. The value is written into security.md's abuse-protection table, resolving OD-05 for checkout. | `CheckoutRateLimitIT`. |
 | 5 | Limits | The Buyer list is a keyset feed (`cursor`, `size`). The Seller and Admin lists are offset pages (`page`, `size`). `size` defaults to 20, at most 100. The order is fixed at newest first, with no `sort` parameter. | `BuyerOrderListIT`, `SellerOrderListIT`, `AdminOrderIT` (required test: paginated endpoint). |
-| 6 | Timing | Auto-completion 7 days after Shipping (`marketplace.order.auto-complete-after`, default `P7D`). The job runs hourly under ShedLock, 100 Orders per claim. | `AutoCompletionIT` with `TestClock`. |
+| 6 | Timing | Auto-completion 7 days after Shipping (`marketplace.order.auto-complete-after`, default `P7D`). The job runs hourly under ShedLock, at most 100 Orders per run. | `AutoCompletionIT` with `TestClock`. |
 | 7 | Money | Shipping fee `marketplace.order.shipping-fee`, default 30,000 VND, one per Order. Amounts are `numeric(19,2)` plus `currency` (persistence.md). The database checks `line_total = unit_price × quantity`, `payable = merchandise + shipping` and every amount ≥ 0. The Payment amount equals the sum of its lines. | `CheckoutIT`; migration constraints (review). |
 | 8 | Concurrency | N Buyers racing for the last M units of a Variant (N > M) give M successful checkouts and N − M refusals, and stock never goes below zero. Two checkouts of one Cart under different keys create Orders once. Seller confirm racing a Buyer cancel ends with exactly one of them applied. Confirm receipt racing auto-completion completes the Order once and publishes one event. | `CheckoutStockRaceIT`, `CheckoutCartRaceIT`, `OrderTransitionRaceIT`, `AutoCompletionRaceIT` (required test: contended write path). |
 | 9 | Idempotency | Checkout needs an `Idempotency-Key` (writer path, `IdempotencyApi.execute`). Confirm, ship, cancel and confirm receipt accept an optional key (concurrency.md). A replay answers the first outcome and never runs again. | `CheckoutIdempotencyIT`, `OrderTransitionIdempotencyIT`. |
@@ -161,19 +164,22 @@ The MoMo states (awaiting payment, expired, refunds) are designed here and built
   - `selectedForCheckout(UserId)`: takes the User row lock (as every Cart write does), and returns each selected item with its Cart item ID, Variant and Product IDs, Shop ID, Product name, option values, Image ID, current price, quantity and unavailable reason (null when it can be bought). The reasons come from the code that builds `GET /me/cart`.
   - `remove(UserId, cartItemIds)`.
   - Both join the caller's transaction and fail without one.
-- **`inventory`** gains Reservations on `InventoryApi`: `reserve(orderId, lines)`, `release(orderId)` and `commit(orderId)`. Each joins the caller's transaction and publishes one `StockChangedEvent` per Variant it changes.
-  - `reserve` updates `stocks` in ascending Variant ID with concurrency.md's conditional UPDATE. A row count of 0 throws 409 `INVENTORY_INSUFFICIENT_STOCK`, which rolls the whole checkout back.
+- **`inventory`** gains Reservations on `InventoryApi`: `reserve(lines)`, where each line names its Order, Variant and quantity, plus `release(orderId)` and `commit(orderId)`. Each joins the caller's transaction and publishes one `StockChangedEvent` per Variant it changes.
+  - `reserve` is called once per Checkout with every Order's lines, and updates `stocks` in ascending Variant ID across all of them with concurrency.md's conditional UPDATE. A row count of 0 throws 409 `INVENTORY_INSUFFICIENT_STOCK`, which rolls the whole checkout back.
   - `release` moves `reserved` back to `available`. `commit` takes it out of `reserved` for good, which lowers On-hand.
   - Both act only on the Order's `ACTIVE` rows and are guarded by status, so a repeat changes nothing.
 - **`notification`** listens to `order::event` for the four emails. It finds each address in its recipient directory by the `UserId` on the event.
 
 ### Schema (new Flyway migrations, one schema, UUIDv7 keys, plural names)
 
+The lists below are the business columns. The aggregate roots (`checkouts`, `orders`, `payments`) also carry `created_at`, `updated_at`, `created_by`, `updated_by` and `version`, and the child rows (`order_items`, `payment_lines`, `reservations`) carry `created_at` and `updated_at` (persistence.md § Tables and columns).
+
+
 - `checkouts(id, buyer_id, placed_at, version)`.
 - `orders(id, checkout_id, shop_id, buyer_id, status, merchandise_total, shipping_fee, payable_total, currency, recipient_name, recipient_phone, address_line, placed_at, confirmed_at, shipped_at, completed_at, cancelled_at, cancelled_by, cancel_reason, cancel_note, carrier_name, tracking_number, version)`, unique `(checkout_id, shop_id)`, plus indexes for each list's filter and newest-first order (buyer, shop, status). Shipping auto-completion reads `(status, shipped_at)`.
-- `order_items(id, order_id, variant_id, product_id, product_name, option_values, image_id, unit_price, quantity, line_total, currency)`. The image is the confirmed Image's ID, which is never deleted (backend-rebuild ticket 12).
+- `order_items(id, order_id, variant_id, product_id, product_name, option_values text[], image_id, unit_price, quantity, line_total, currency)`. The image is the confirmed Image's ID, which is never deleted (backend-rebuild ticket 12).
 - `payments(id, checkout_id unique, method, status, expires_at, amount, currency, version)`. `status` and `expires_at` stay null for COD.
-- `payment_lines(id, payment_id, order_id unique, amount, currency, status, paid_at, version)`.
+- `payment_lines(id, payment_id, order_id unique, amount, currency, status, paid_at)`. A line changes only through guarded UPDATEs.
 - `reservations(id, order_id, variant_id, quantity, status)` in `inventory`, status `ACTIVE`, `RELEASED` or `COMMITTED`, unique `(order_id, variant_id)`.
 - persistence.md's table ownership map gains `order`, `payment` and the `inventory` row's `reservations`.
 
@@ -207,10 +213,10 @@ The MoMo states (awaiting payment, expired, refunds) are designed here and built
 3. `CartApi.selectedForCheckout`, which takes the User row lock. Nothing selected → 422 `ORDER_NO_SELECTED_ITEMS`. Any unavailable reason → 422 `ORDER_ITEMS_UNAVAILABLE`, whose `items[]` extension lists `cartItemId` and `reason`.
 4. `AddressApi.find`: empty → 422 `ORDER_ADDRESS_NOT_FOUND`.
 5. Group the items by Shop. Create the Checkout and one Order per Shop with its copies and totals.
-6. `InventoryApi.reserve` per Order, rows in ascending Variant ID across the whole Checkout.
+6. One `InventoryApi.reserve` call with every Order's lines, rows in ascending Variant ID across the whole Checkout.
 7. `PaymentApi.create(checkoutId, COD, lines)`.
 8. `CartApi.remove`.
-9. Publish `OrderAwaitingConfirmationEvent` per Order (COD). 201 with the Checkout, its Orders and its Payment.
+9. Publish `OrderPlacedEvent` per Order (COD). 201 with the Checkout, its Orders and its Payment.
 
 ### Interfaces `order` calls in `payment` (`PaymentApi`)
 
@@ -224,7 +230,7 @@ The MoMo states (awaiting payment, expired, refunds) are designed here and built
 
 | Method and path | Who | Answer |
 |---|---|---|
-| `POST /api/v1/checkouts` | Buyer | 201 Checkout with Orders and Payment |
+| `POST /api/v1/me/checkouts` | Buyer | 201 Checkout with Orders and Payment |
 | `GET /api/v1/me/orders?status=&cursor=&size=` | Buyer | keyset page of summaries |
 | `GET /api/v1/me/orders/counts` | Buyer | count per status, `EXPIRED` excluded |
 | `GET /api/v1/me/orders/{id}` | Buyer | detail |
@@ -245,7 +251,7 @@ The MoMo states (awaiting payment, expired, refunds) are designed here and built
 
 ### Events (`order::event`, records, past tense)
 
-- `OrderAwaitingConfirmationEvent(orderId, checkoutId, buyerId, shopId, shopOwnerId, shopName, payable)`: the Buyer's order-placed email and the Seller's new-order email.
+- `OrderPlacedEvent(orderId, checkoutId, buyerId, shopId, shopOwnerId, shopName, payable)`: the Order has reached its Seller (at checkout for COD, after payment for MoMo). The Buyer's order-placed email and the Seller's new-order email.
 - `OrderShippedEvent(orderId, buyerId, shopName, carrierName, trackingNumber)`: the shipped email.
 - `OrderCompletedEvent(orderId, shopId, items(variantId, productId, quantity))`: no listener yet. `storefront`'s sold count and `recommendation` will consume it.
 - `OrderCancelledEvent(orderId, buyerId, shopOwnerId, shopName, cancelledBy, reason)`: an email to the side that didn't cancel.
@@ -255,8 +261,8 @@ The MoMo states (awaiting payment, expired, refunds) are designed here and built
 
 - **Auto-completion:**
   - Runs hourly under ShedLock.
-  - Claims up to 100 `SHIPPED` Orders whose `shipped_at` is at or before now − 7 days with `FOR UPDATE SKIP LOCKED`, in one short transaction.
-  - Completes each Order in its own transaction through the same transition as Confirm receipt. A failure is logged and the next Order goes on.
+  - Reads the IDs of up to 100 `SHIPPED` Orders whose `shipped_at` is at or before now − 7 days, with no row lock.
+  - Completes each Order in its own transaction through the same transition as Confirm receipt, whose status guard settles any race (a Buyer's confirm receipt, a second run). A failure is logged and the next Order goes on.
   - Reads the time from the injected `Clock`.
 - **Checkout expiry** (designed, built by `momo-payment`): every minute under ShedLock, in `order`. It calls `PaymentApi.expireOverdue`, then expires those Checkouts' Orders, releases their Reservations and voids their lines in the same transaction.
 
@@ -302,7 +308,7 @@ Setup goes through public APIs: Sellers with `SellerSupport`, Products and Stock
 | `CheckoutIT` | stories 1–9; refusal leaves nothing; totals; copies |
 | `CheckoutIdempotencyIT` | story 10; missing and malformed key |
 | `CheckoutRateLimitIT` | NFR 4 |
-| `CheckoutStockRaceIT`, `CheckoutCartRaceIT` | NFR 8: last units, one Cart under two keys |
+| `CheckoutStockRaceIT`, `CheckoutCartRaceIT` | NFR 8: last units, two Shops in opposite Cart order, one Cart under two keys |
 | `CheckoutStockProjectionIT` | NFR 10: the Product page follows Reservations |
 | `BuyerOrderListIT` | stories 11–13; keyset paging and `size` limit; `QueryCounter` |
 | `BuyerOrderDetailIT` | stories 14–16; ownership 404; `QueryCounter` |
@@ -313,7 +319,7 @@ Setup goes through public APIs: Sellers with `SellerSupport`, Products and Stock
 | `OrderTransitionRaceIT` | NFR 8: confirm against cancel, ship against Seller cancel |
 | `OrderTransitionIdempotencyIT` | one replay test per transition endpoint |
 | `AutoCompletionIT`, `AutoCompletionRaceIT` | story 31; the job against confirm receipt |
-| `OrderEmailIT` | stories 32–35; delivering an event twice leaves the same outcome as the other `notification` listeners (required test: event listener) |
+| `OrderEmailIT` | stories 32–35; a redelivered event sends the email again (at least once, ADR-0026) and stores nothing (required test: event listener) |
 | `AdminOrderIT` | stories 36–37; filters; 403; `QueryCounter` |
 | `OrderTest` | every status × action pair |
 
@@ -351,11 +357,11 @@ Tickets are in `issues/`, cut so that every P1 story comes before any P2 story. 
 
 | # | Ticket | Blocked by | Stories | Contended writes |
 |---|---|---|---|---|
-| [01](issues/01-cod-checkout.md) | COD checkout (`order` and `payment` are born; `CartApi`, `InventoryApi.reserve`, `PaymentApi.create`) | none | 1–9 | the last units of a Variant (`CheckoutStockRaceIT`); one Cart in two checkouts (`CheckoutCartRaceIT`) |
+| [01](issues/01-cod-checkout.md) | COD checkout (`order` and `payment` are born; `CartApi`, `InventoryApi.reserve`, `PaymentApi.create`) | none | 1–9 | the last units of a Variant and two Shops in opposite order (`CheckoutStockRaceIT`); one Cart in two checkouts (`CheckoutCartRaceIT`) |
 | [02](issues/02-checkout-hardening.md) | Checkout hardening (required key, rate limit, projection) | 01 | 10 | none new (`IdempotencyRaceIT` covers the key claim) |
 | [03](issues/03-buyer-order-history.md) | Buyer order history | 01 | 11–16 | none |
 | [04](issues/04-seller-order-reads.md) | Seller order reads | 01 | 17–20 | none |
-| [05](issues/05-seller-confirm-and-ship.md) | Seller confirm and ship (state machine, guarded transition, `InventoryApi.commit`) | 04 | 21–24 | confirm and ship of one Order (`OrderTransitionRaceIT`) |
+| [05](issues/05-seller-confirm-and-ship.md) | Order confirmation and Shipping (state machine, guarded transition, `InventoryApi.commit`) | 04 | 21–24 | confirm and ship of one Order (`OrderTransitionRaceIT`) |
 | [06](issues/06-confirm-receipt.md) | Confirm receipt (`PaymentApi.collect`, `OrderCompletedEvent`) | 05 | 25–26 | parallel confirm receipts (`OrderTransitionRaceIT`) |
 | [07](issues/07-cancel.md) | Buyer and Seller cancel (`InventoryApi.release`, `PaymentApi.voidLine`) | 05 | 27–30 | confirm against Buyer cancel, ship against Seller cancel (`OrderTransitionRaceIT`) |
 | [08](issues/08-auto-completion.md) | Auto-completion | 06 | 31 | the job against confirm receipt (`AutoCompletionRaceIT`) |

@@ -4,7 +4,9 @@
 
 Covers stories 27–30 (P1).
 
-**Blocked by:** 05 (Seller confirm and ship). It does not need 06.
+**Blocked by:** 05 (Order confirmation and Shipping). It does not need 06.
+
+Its tests read results through the Seller's Order detail (04), so it doesn't depend on 03.
 
 **Status:** ready-for-agent
 

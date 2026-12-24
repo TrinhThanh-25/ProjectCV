@@ -14,7 +14,7 @@ The order lifecycle has since been settled ([order-lifecycle spec](../../.scratc
 
 ## Decision
 - Reservations are rows `reservations(order_id, variant_id, quantity, status)` in `inventory`, one set per Order, with status `ACTIVE`, `RELEASED` or `COMMITTED`.
-- `InventoryApi.reserve(orderId, lines)` creates them at checkout. `release(orderId)` returns the quantity to available when the Order is cancelled or its Checkout expires. `commit(orderId)` takes it out of `reserved` for good when the Order **ships**, which lowers the On-hand quantity.
+- `InventoryApi.reserve(lines)` creates them at checkout, in one call with every Order's lines, locking the stock rows in ascending Variant ID across the whole Checkout. `release(orderId)` returns the quantity to available when the Order is cancelled or its Checkout expires. `commit(orderId)` takes it out of `reserved` for good when the Order **ships**, which lowers the On-hand quantity.
 - A Reservation carries no expiry time. The expiry job finds overdue Payments and releases their Orders' Reservations.
 - Rows are kept after release or commit.
 

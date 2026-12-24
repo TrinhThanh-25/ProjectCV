@@ -41,3 +41,9 @@ Settled by `api.md`: transitions are `POST` sub-resources returning 204 (Buyer `
 7. One draft ADR: a Reservation belongs to one Order and is committed at Shipping.
 
 Frontier empty.
+
+## Ticket review (2026-12-24)
+
+- F-01: checkout moves to `POST /api/v1/me/checkouts` (user decision). `/api/v1/checkouts` sat outside every audience prefix and the catch-all chain denies it.
+- F-02: `InventoryApi.reserve(lines)` takes every Order's lines in one call per Checkout, sorted by Variant ID (user decision).
+- F-03 to F-11 applied as proposed: audit columns, email redelivery outcome, `OrderPlacedEvent`, shared pieces in ticket 01, Seller detail for 06 and 07, keys in 01's tests after 02, `option_values text[]`, no row lock in auto-completion, Order confirmation wording.

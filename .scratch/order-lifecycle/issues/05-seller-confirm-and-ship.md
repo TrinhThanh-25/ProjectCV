@@ -1,6 +1,6 @@
-# 05: Seller confirm and ship
+# 05: Order confirmation and Shipping
 
-**What to build:** a Seller confirms an Order awaiting confirmation, then ships it with an optional carrier name and tracking number. Shipping takes the goods out of the Seller's On-hand quantity. Out-of-order actions answer 409, and repeating an action answers 204 and changes nothing.
+**What to build:** a Seller gives an Order awaiting it its Order confirmation, then ships it with an optional carrier name and tracking number. Shipping takes the goods out of the Seller's On-hand quantity. Out-of-order actions answer 409, and repeating an action answers 204 and changes nothing.
 
 Covers stories 21–24 (P1). It also builds the `Order` state machine and the guarded transition that 06, 07 and 08 reuse.
 
@@ -12,7 +12,7 @@ Spec: [Order lifecycle](../spec.md) (The state machine, Endpoints, Modules and e
 
 - [ ] **State machine:**
   - The `Order` entity holds the spec's full transition table, MoMo rows included, and rejects any other pair.
-  - `OrderErrorCode` gains `ORDER_NOT_FOUND` (if 03 hasn't added it) and `ORDER_INVALID_TRANSITION` (409).
+  - `OrderErrorCode` gains `ORDER_INVALID_TRANSITION` (409).
 - [ ] **Guarded transition:**
   - Each transition is one conditional UPDATE guarded by the expected status (concurrency.md, ADR-0029), setting the step's timestamp from the `Clock`.
   - Its side effects run only when a row changed.
