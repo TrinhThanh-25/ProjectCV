@@ -1,11 +1,11 @@
 # Voucher release on Cancellation would lock rows in the opposite order to checkout
 
 - **Date/time found:** 2026-12-24 20:52 (+07:00)
-- **Status:** open
+- **Status:** resolved
 - **Severity:** high
 - **Module / feature:** order, promotion / vouchers
 - **Found by:** ticket-review of `.scratch/vouchers` on `feat/vouchers`
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `6de9d91` docs(promotion): fix the vouchers spec and tickets after ticket review
 
 ## What
 Ticket 06 fixes checkout's lock order: User row, platform voucher, shop vouchers by id, then Stock. Today `BuyerOrderTransitionService.cancel` calls `inventory.release(orderId)` (Stock rows) and then `payments.voidLine`. Ticket 07 adds `releaseShop` and `releasePlatform` to Cancellation without saying where. Appended after the Stock release, a cancel holds a Stock row and waits for a voucher row while a checkout of the same voucher and Variant holds the voucher row and waits for the Stock row: a deadlock. No ticket races cancel against checkout, so no test would show it. Ticket 08 (expiry) has the same gap.

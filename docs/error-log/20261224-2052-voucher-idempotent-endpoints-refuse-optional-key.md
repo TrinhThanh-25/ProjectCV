@@ -1,11 +1,11 @@
 # Voucher apply, remove and deactivate refuse the optional Idempotency-Key that concurrency.md requires
 
 - **Date/time found:** 2026-12-24 20:52 (+07:00)
-- **Status:** open
+- **Status:** resolved
 - **Severity:** high
 - **Module / feature:** promotion, cart / vouchers
 - **Found by:** ticket-review of `.scratch/vouchers` on `feat/vouchers`
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `6de9d91` docs(promotion): fix the vouchers spec and tickets after ticket review
 
 ## What
 concurrency.md § Duplicate delivery: a state action (deactivate is named), a `PUT` and a `DELETE` "still accept an **optional** `Idempotency-Key`". Every existing Cart write carries `@Idempotent` (`CartController`). The vouchers spec NFR 9 says Claim, apply, remove and deactivate "are idempotent by design and take no key". Ticket 01's Documents section also omits concurrency.md § Idempotent requests, whose list of endpoints taking the optional key must name the voucher endpoints.

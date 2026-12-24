@@ -1,11 +1,11 @@
 # The voucher schema omits the audit columns and FK indexes persistence.md requires
 
 - **Date/time found:** 2026-12-24 20:52 (+07:00)
-- **Status:** open
+- **Status:** resolved
 - **Severity:** medium
 - **Module / feature:** promotion / vouchers
 - **Found by:** ticket-review of `.scratch/vouchers` on `feat/vouchers`
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `6de9d91` docs(promotion): fix the vouchers spec and tickets after ticket review
 
 ## What
 persistence.md § Tables and columns:

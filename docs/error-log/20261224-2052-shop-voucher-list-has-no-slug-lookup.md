@@ -1,11 +1,11 @@
 # The public shop voucher list cannot resolve a Shop by Slug or know its visibility
 
 - **Date/time found:** 2026-12-24 20:52 (+07:00)
-- **Status:** open
+- **Status:** resolved
 - **Severity:** high
 - **Module / feature:** promotion / vouchers
 - **Found by:** ticket-review of `.scratch/vouchers` on `feat/vouchers`
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `6de9d91` docs(promotion): fix the vouchers spec and tickets after ticket review
 
 ## What
 Ticket 03 and story 14 serve `GET /api/v1/shops/{slug}/vouchers` from `promotion`, answering "the same 404 as its Shop page". `promotion`'s only Shop edge is `shop::api`, and `ShopApi` has `sellerShop(owner)` and `shops(ids)` only: no lookup by Slug. The Shop page's visibility rule and its 404 (`STOREFRONT_SHOP_NOT_FOUND`) belong to `storefront`, and ADR-0014 says no module depends on `storefront`. The ticket names no new `ShopApi` method and no 404 code it could throw.
