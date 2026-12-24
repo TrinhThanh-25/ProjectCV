@@ -8,7 +8,7 @@
 - **Related issue / spec:** `.scratch/order-lifecycle/issues/02-checkout-hardening.md`
 - **Related commits:**
   - Introduced by: the uncommitted ticket 02 change (the checkout body moved from `checkoutCod` into the new private method `place`)
-  - Fixed by: uncommitted, committed with ticket 02
+  - Fixed by: 277750a, `feat(order): require an Idempotency-Key and rate-limit checkout`
 - **Related branch / PR:** docs/order-lifecycle
 
 ## What occurred
