@@ -86,6 +86,13 @@
         <Method name="place"/>
     </Match>
 
+    <!-- The logged values are the Voucher's and the Order's or Checkout's IDs: UUIDs, hex digits and hyphens only. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.promotion.internal.service.VoucherRedemptionService"/>
+        <Method name="~releaseShop|releasePlatform"/>
+    </Match>
+
     <!-- The logged value is the Voucher's ID, a UUID: hex digits and hyphens only. -->
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>

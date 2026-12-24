@@ -139,6 +139,25 @@ public interface VoucherRepository extends JpaRepository<Voucher, UUID> {
             """)
     int takeUse(@Param("id") UUID id, @Param("now") Instant now);
 
+    /** Deletes the Order's Shop-voucher Redemption and gives the use back, never below 0. Empty when there was none. */
+    @Query(nativeQuery = true, value = """
+            with gone as (delete from voucher_redemptions where order_id = :orderId returning voucher_id)
+            update vouchers set used_count = used_count - 1
+            where id in (select voucher_id from gone) and used_count > 0
+            returning id
+            """)
+    List<UUID> releaseShopUse(@Param("orderId") UUID orderId);
+
+    /** As {@link #releaseShopUse}, for the Checkout's Platform-voucher Redemption. */
+    @Query(nativeQuery = true, value = """
+            with gone as (delete from voucher_redemptions where checkout_id = :checkoutId and order_id is null
+                          returning voucher_id)
+            update vouchers set used_count = used_count - 1
+            where id in (select voucher_id from gone) and used_count > 0
+            returning id
+            """)
+    List<UUID> releasePlatformUse(@Param("checkoutId") UUID checkoutId);
+
     /** Whether the Voucher has no use left. Read from the database, not from an entity loaded earlier. */
     @Query(
             "select count(v) > 0 from Voucher v where v.id = :id and v.usageLimit is not null and v.usedCount >= v.usageLimit")

@@ -40,6 +40,7 @@ public class SellerOrderTransitionService {
     private final PaymentApi payments;
     private final Clock clock;
     private final OrderEvents events;
+    private final OrderVoucherRelease vouchers;
 
     SellerOrderTransitionService(
             OrderRepository orders,
@@ -47,7 +48,9 @@ public class SellerOrderTransitionService {
             InventoryApi inventory,
             PaymentApi payments,
             Clock clock,
-            OrderEvents events) {
+            OrderEvents events,
+            OrderVoucherRelease vouchers) {
+        this.vouchers = vouchers;
         this.orders = orders;
         this.shops = shops;
         this.inventory = inventory;
@@ -102,9 +105,11 @@ public class SellerOrderTransitionService {
                 clock.instant(),
                 seller.value());
         if (settle(changed, orderId, shopId, OrderStatus.AWAITING_CONFIRMATION, action)) {
+            Order cancelled = orders.findByIdAndShopId(orderId, shopId).orElseThrow();
+            vouchers.onCancelled(cancelled);
             inventory.release(orderId);
             payments.voidLine(orderId);
-            events.cancelled(orders.findByIdAndShopId(orderId, shopId).orElseThrow(), CancelledBy.SELLER, reason);
+            events.cancelled(cancelled, CancelledBy.SELLER, reason);
         }
     }
 

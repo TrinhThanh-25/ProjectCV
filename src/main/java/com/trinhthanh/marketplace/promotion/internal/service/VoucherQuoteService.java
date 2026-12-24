@@ -58,6 +58,16 @@ public class VoucherQuoteService implements PromotionApi {
     }
 
     @Override
+    public void releaseShop(UUID orderId) {
+        redemptions.releaseShop(orderId);
+    }
+
+    @Override
+    public void releasePlatform(UUID checkoutId) {
+        redemptions.releasePlatform(checkoutId);
+    }
+
+    @Override
     public void redeem(UserId buyer, UUID checkoutId, List<Redemption> toRedeem) {
         redemptions.redeem(buyer, checkoutId, toRedeem);
     }

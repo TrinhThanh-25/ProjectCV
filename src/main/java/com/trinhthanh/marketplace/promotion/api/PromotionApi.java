@@ -41,4 +41,13 @@ public interface PromotionApi {
      *     active, no use left, already redeemed by the Buyer) and the refused Voucher in its {@code voucherId} property
      */
     void redeem(UserId buyer, UUID checkoutId, List<Redemption> redemptions);
+
+    /**
+     * Frees the Order's Shop voucher in the caller's transaction: deletes the Redemption, then gives the use back with
+     * a guarded decrement. A no-op when the Order has no Redemption. Fails without a transaction.
+     */
+    void releaseShop(UUID orderId);
+
+    /** As {@link #releaseShop}, for the Checkout's Platform voucher. The caller decides that every Order is cancelled. */
+    void releasePlatform(UUID checkoutId);
 }

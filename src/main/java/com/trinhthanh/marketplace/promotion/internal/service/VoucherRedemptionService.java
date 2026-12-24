@@ -67,6 +67,20 @@ class VoucherRedemptionService {
         }
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    void releaseShop(UUID orderId) {
+        for (UUID id : vouchers.releaseShopUse(orderId)) {
+            log.info("Voucher {} released by Order {}: cancelled", id, orderId);
+        }
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    void releasePlatform(UUID checkoutId) {
+        for (UUID id : vouchers.releasePlatformUse(checkoutId)) {
+            log.info("Voucher {} released by Checkout {}: every Order cancelled", id, checkoutId);
+        }
+    }
+
     /** The refusal names the Voucher in its {@code voucherId} property, so checkout can tell the Buyer which one. */
     private static DomainException refused(UUID voucherId, PromotionErrorCode reason) {
         return new DomainException(reason, reason.description(), Map.of(), Map.of("voucherId", voucherId));

@@ -39,6 +39,7 @@ public class BuyerOrderTransitionService {
     private final ApplicationEventPublisher publisher;
     private final Clock clock;
     private final OrderEvents events;
+    private final OrderVoucherRelease vouchers;
 
     BuyerOrderTransitionService(
             OrderRepository orders,
@@ -46,7 +47,9 @@ public class BuyerOrderTransitionService {
             InventoryApi inventory,
             ApplicationEventPublisher publisher,
             Clock clock,
-            OrderEvents events) {
+            OrderEvents events,
+            OrderVoucherRelease vouchers) {
+        this.vouchers = vouchers;
         this.orders = orders;
         this.inventory = inventory;
         this.payments = payments;
@@ -78,6 +81,7 @@ public class BuyerOrderTransitionService {
             return;
         }
         log.info("Order {} {} -> {} by BUYER", orderId, OrderStatus.AWAITING_CONFIRMATION, action.to());
+        vouchers.onCancelled(current);
         inventory.release(orderId);
         payments.voidLine(orderId);
         events.cancelled(current, CancelledBy.BUYER, reason);

@@ -22,6 +22,9 @@ import org.springframework.data.repository.query.Param;
 /** Orders with their items. Every Buyer read is scoped to the caller's User ID, so another Buyer's Order is never reachable. */
 public interface OrderRepository extends JpaRepository<Order, UUID> {
 
+    /** Whether the Checkout has an Order that is not cancelled. */
+    boolean existsByCheckoutIdAndStatusNot(UUID checkoutId, OrderStatus status);
+
     /** The Buyer's Order with its items, in one query. */
     @EntityGraph(attributePaths = "items")
     Optional<Order> findByIdAndBuyerId(UUID id, UUID buyerId);

@@ -6,7 +6,7 @@ Covers stories 37–39 (P1).
 
 **Blocked by:** 06 (Checkout redeems).
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Vouchers](../spec.md) (`PromotionApi`: `releaseShop`, `releasePlatform`; Checkout and release flow)
 
