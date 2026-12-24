@@ -8,7 +8,7 @@
 - **Related issue / spec:** none (found running `./mvnw verify` on `feat/wishlist-and-follows`)
 - **Related commits:**
   - Introduced by: `1912399` feat(storefront): project Products and Shops and serve the Product page
-  - Fixed by: uncommitted
+  - Fixed by: `4cd1853` fix(storefront): serialise projection upserts and await each Stock delivery in test
 - **Related branch / PR:** `feat/wishlist-and-follows`
 
 ## What occurred

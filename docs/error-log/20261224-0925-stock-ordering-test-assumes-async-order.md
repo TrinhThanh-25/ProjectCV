@@ -8,7 +8,7 @@
 - **Related issue / spec:** none (found running `./mvnw verify` on `feat/wishlist-and-follows`)
 - **Related commits:**
   - Introduced by: `ff0a197` feat(storefront): show each Variant's stock on the Product page
-  - Fixed by: uncommitted
+  - Fixed by: `4cd1853` fix(storefront): serialise projection upserts and await each Stock delivery in test
 - **Related branch / PR:** `feat/wishlist-and-follows`
 
 ## What occurred
