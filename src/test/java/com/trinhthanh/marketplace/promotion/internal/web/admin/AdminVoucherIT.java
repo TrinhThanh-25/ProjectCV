@@ -9,9 +9,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
+import com.trinhthanh.marketplace.testsupport.CartSupport;
+import com.trinhthanh.marketplace.testsupport.ConfirmedImages;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.OrderSupport;
+import com.trinhthanh.marketplace.testsupport.RedemptionSupport;
 import com.trinhthanh.marketplace.testsupport.TestClock;
 import com.trinhthanh.marketplace.testsupport.VoucherSupport;
 import java.time.Duration;
@@ -37,11 +40,13 @@ class AdminVoucherIT {
     private final MockMvc mvc;
     private final IdentityDb db;
     private final TestClock clock;
+    private final ConfirmedImages images;
 
     AdminVoucherIT(MockMvc mvc, JdbcTemplate jdbc, TestClock clock) {
         this.mvc = mvc;
         this.db = new IdentityDb(jdbc);
         this.clock = clock;
+        this.images = new ConfirmedImages(mvc);
     }
 
     private Tokens admin() throws Exception {
@@ -278,5 +283,75 @@ class AdminVoucherIT {
 
     private static UUID id(String json) {
         return UUID.fromString(JsonPath.read(json, "$.id"));
+    }
+
+    /** An edit of {@link VoucherSupport#body}'s terms: the money terms as created, the rest as given. */
+    private static String sameMoneyTerms(String title, int usageLimit, Instant from, Instant until) {
+        return """
+                {"title":"%s","discountType":"PERCENTAGE","value":10,
+                 "minSpend":{"amount":"100000","currency":"VND"},"maxDiscount":{"amount":"50000","currency":"VND"},
+                 "usageLimit":%d,"validFrom":"%s","validUntil":"%s"}""".formatted(title, usageLimit, from, until);
+    }
+
+    private UUID usedGlobal(Tokens admin, Instant from, Instant until, int uses) throws Exception {
+        UUID id = id(create(admin, "GLOBAL", newCode(), from, until));
+        for (int i = 0; i < uses; i++) {
+            RedemptionSupport.usePlatformVoucher(mvc, db, CartSupport.listed(mvc, db, images), id);
+        }
+        return id;
+    }
+
+    @Test
+    @DisplayName("Story 8: after a Redemption, changing the type, value, minimum, maximum or an earlier end is 409")
+    void usedVoucherTermsAreLocked() throws Exception {
+        Tokens admin = admin();
+        Instant from = clock.instant();
+        Instant until = from.plus(Duration.ofDays(7));
+        UUID id = usedGlobal(admin, from, until, 1);
+
+        for (String edit : List.of(
+                VoucherSupport.editBody("T", 20, from, until),
+                sameMoneyTerms("T", 100, from, until).replace("\"value\":10", "\"value\":11"),
+                sameMoneyTerms("T", 100, from, until).replace("\"amount\":\"100000\"", "\"amount\":\"90000\""),
+                sameMoneyTerms("T", 100, from, until).replace("PERCENTAGE", "FIXED_AMOUNT"),
+                sameMoneyTerms("T", 100, from, until.minusSeconds(1)))) {
+            mvc.perform(VoucherSupport.edit(admin, id, edit))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("PROMOTION_TERMS_LOCKED"));
+        }
+        mvc.perform(VoucherSupport.read(admin, "/" + id))
+                .andExpect(jsonPath("$.value").value(10))
+                .andExpect(jsonPath("$.usedCount").value(1));
+    }
+
+    @Test
+    @DisplayName("Story 8: the same money terms with a new title, a later end and a higher limit are 200")
+    void unchangedLockedTermsAreAccepted() throws Exception {
+        Tokens admin = admin();
+        Instant from = clock.instant();
+        Instant until = from.plus(Duration.ofDays(7));
+        UUID id = usedGlobal(admin, from, until, 1);
+
+        mvc.perform(VoucherSupport.edit(
+                        admin, id, sameMoneyTerms("Renamed", 500, from, until.plus(Duration.ofDays(1)))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Renamed"))
+                .andExpect(jsonPath("$.usageLimit").value(500))
+                .andExpect(jsonPath("$.usedCount").value(1));
+    }
+
+    @Test
+    @DisplayName("Story 8: a usage limit below the count used is 422")
+    void usageLimitBelowUsedIs422() throws Exception {
+        Tokens admin = admin();
+        Instant from = clock.instant();
+        Instant until = from.plus(Duration.ofDays(7));
+        UUID id = usedGlobal(admin, from, until, 2);
+
+        mvc.perform(VoucherSupport.edit(admin, id, sameMoneyTerms("T", 1, from, until)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PROMOTION_USAGE_LIMIT_BELOW_USED"));
+        mvc.perform(VoucherSupport.edit(admin, id, sameMoneyTerms("T", 2, from, until)))
+                .andExpect(status().isOk());
     }
 }

@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.order.internal.entity;
 
+import com.trinhthanh.marketplace.shared.money.Money;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -7,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -40,6 +42,14 @@ public class Checkout {
     @Column(name = "placed_at", nullable = false, updatable = false)
     private Instant placedAt;
 
+    /** The code of the Platform voucher this Checkout took, kept after the voucher changes. Null when it took none. */
+    @Column(name = "platform_voucher_code", updatable = false)
+    private @Nullable String platformVoucherCode;
+
+    /** The whole Platform discount, which the Checkout's Orders take as shares. In the Money's currency, VND. */
+    @Column(name = "platform_discount_total", nullable = false, updatable = false)
+    private BigDecimal platformDiscountTotal = BigDecimal.ZERO;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -66,6 +76,18 @@ public class Checkout {
 
     public static Checkout place(UUID buyerId, Instant placedAt) {
         return new Checkout(buyerId, placedAt);
+    }
+
+    /** A Checkout that used a Platform voucher. */
+    public static Checkout place(UUID buyerId, Instant placedAt, String platformVoucherCode, Money platformDiscount) {
+        Checkout checkout = new Checkout(buyerId, placedAt);
+        checkout.platformVoucherCode = platformVoucherCode;
+        checkout.platformDiscountTotal = platformDiscount.amount();
+        return checkout;
+    }
+
+    public Money getPlatformDiscountTotal() {
+        return new Money(platformDiscountTotal, Money.VND);
     }
 
     @Override

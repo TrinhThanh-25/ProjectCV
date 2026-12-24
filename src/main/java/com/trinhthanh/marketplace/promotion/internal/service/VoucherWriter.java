@@ -97,20 +97,37 @@ class VoucherWriter {
         return VoucherView.from(vouchers.saveAndFlush(voucher), clock.instant());
     }
 
-    /** Replaces the terms. The version check makes a racing edit a 409 {@code CONCURRENT_MODIFICATION}. */
+    /** Replaces the terms of a Voucher it has locked. */
     @Transactional
     VoucherView editPlatform(UUID id, VoucherDetails d) {
-        return edit(findPlatform(id), d);
+        return edit(lockedPlatform(id), d);
     }
 
     @Transactional
     VoucherView editShop(UUID shopId, UUID id, VoucherDetails d) {
-        return edit(findShop(shopId, id), d);
+        return edit(lockedShop(shopId, id), d);
     }
 
+    /**
+     * The row is locked before it is read, so a Redemption cannot move {@code used_count} between the checks below
+     * and the write: a locked term changes only while no Redemption exists (ADR-0029: "or the row is locked first").
+     */
     private VoucherView edit(Voucher voucher, VoucherDetails d) {
         if (voucher.isDeactivated()) {
             throw new DomainException(PromotionErrorCode.PROMOTION_VOUCHER_DEACTIVATED);
+        }
+        @Nullable Integer limit = d.usageLimit();
+        if (limit != null && limit < voucher.getUsedCount()) {
+            throw new DomainException(PromotionErrorCode.PROMOTION_USAGE_LIMIT_BELOW_USED);
+        }
+        if (voucher.getUsedCount() > 0
+                && !voucher.keepsMoneyTerms(
+                        DiscountType.valueOf(d.discountType()),
+                        d.value(),
+                        d.minSpend(),
+                        d.maxDiscount(),
+                        d.validUntil())) {
+            throw new DomainException(PromotionErrorCode.PROMOTION_TERMS_LOCKED);
         }
         voucher.edit(
                 d.title(),
@@ -138,6 +155,18 @@ class VoucherWriter {
     private void deactivate(Voucher voucher) {
         voucher.deactivate(clock.instant());
         vouchers.saveAndFlush(voucher);
+    }
+
+    private Voucher lockedShop(UUID shopId, UUID id) {
+        return vouchers.findForUpdate(id)
+                .filter(v -> shopId.equals(v.getShopId()))
+                .orElseThrow(() -> new ResourceNotFoundException(PromotionErrorCode.PROMOTION_VOUCHER_NOT_FOUND));
+    }
+
+    private Voucher lockedPlatform(UUID id) {
+        return vouchers.findForUpdate(id)
+                .filter(v -> v.getKind() == VoucherKind.PLATFORM)
+                .orElseThrow(() -> new ResourceNotFoundException(PromotionErrorCode.PROMOTION_VOUCHER_NOT_FOUND));
     }
 
     /** A Voucher of another Shop, or a Platform voucher, is as absent as an unknown ID. */

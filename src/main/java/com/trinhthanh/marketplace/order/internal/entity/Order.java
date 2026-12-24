@@ -87,6 +87,24 @@ public class Order {
             column = @Column(name = "currency", nullable = false, insertable = false, updatable = false))
     private MoneyColumns payableTotal;
 
+    @Embedded
+    @AttributeOverride(name = "amount", column = @Column(name = "shop_discount", nullable = false))
+    @AttributeOverride(
+            name = "currency",
+            column = @Column(name = "currency", nullable = false, insertable = false, updatable = false))
+    private MoneyColumns shopDiscount;
+
+    @Embedded
+    @AttributeOverride(name = "amount", column = @Column(name = "platform_discount", nullable = false))
+    @AttributeOverride(
+            name = "currency",
+            column = @Column(name = "currency", nullable = false, insertable = false, updatable = false))
+    private MoneyColumns platformDiscount;
+
+    /** The code of the Shop voucher this Order took, kept after the voucher changes. Null when it took none. */
+    @Column(name = "shop_voucher_code", updatable = false)
+    private @Nullable String shopVoucherCode;
+
     /** Personal data copied from the Address: never logged. */
     @Column(name = "recipient_name", nullable = false, updatable = false)
     private String recipientName;
@@ -208,7 +226,37 @@ public class Order {
         order.merchandiseTotal = MoneyColumns.of(merchandise);
         order.shippingFee = MoneyColumns.of(shippingFee);
         order.payableTotal = MoneyColumns.of(merchandise.add(shippingFee));
+        order.shopDiscount = MoneyColumns.of(Money.zero(shippingFee.currency()));
+        order.platformDiscount = MoneyColumns.of(Money.zero(shippingFee.currency()));
         return order;
+    }
+
+    /** Takes the Shop voucher's discount off the merchandise. Shipping is never discounted. */
+    public void applyShopDiscount(Money discount, String voucherCode) {
+        shopDiscount = MoneyColumns.of(discount);
+        shopVoucherCode = voucherCode;
+        repriceAfterDiscounts();
+    }
+
+    /** Takes this Order's share of the Platform discount off the merchandise. */
+    public void applyPlatformDiscount(Money share) {
+        platformDiscount = MoneyColumns.of(share);
+        repriceAfterDiscounts();
+    }
+
+    private void repriceAfterDiscounts() {
+        payableTotal = MoneyColumns.of(getMerchandiseTotal()
+                .subtract(getShopDiscount())
+                .subtract(getPlatformDiscount())
+                .add(getShippingFee()));
+    }
+
+    public Money getShopDiscount() {
+        return shopDiscount.toMoney();
+    }
+
+    public Money getPlatformDiscount() {
+        return platformDiscount.toMoney();
     }
 
     /**

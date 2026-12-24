@@ -82,8 +82,10 @@ class AdminVoucherController {
     @ApiResponse(responseCode = "404", description = "PROMOTION_VOUCHER_NOT_FOUND", content = @Content)
     @ApiResponse(
             responseCode = "409",
-            description = "PROMOTION_VOUCHER_DEACTIVATED or CONCURRENT_MODIFICATION",
+            description = "PROMOTION_VOUCHER_DEACTIVATED, PROMOTION_TERMS_LOCKED (a used voucher's money terms)"
+                    + " or CONCURRENT_MODIFICATION",
             content = @Content)
+    @ApiResponse(responseCode = "422", description = "PROMOTION_USAGE_LIMIT_BELOW_USED", content = @Content)
     @PutMapping("/{id}")
     VoucherResponse edit(@PathVariable UUID id, @Valid @RequestBody PlatformVoucherEditRequest request) {
         return VoucherResponse.from(vouchers.editPlatform(id, request.details()));

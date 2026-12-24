@@ -26,7 +26,9 @@ import com.trinhthanh.marketplace.testsupport.CartSupport.Listed;
 import com.trinhthanh.marketplace.testsupport.ConfirmedImages;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.OrderSupport;
 import com.trinhthanh.marketplace.testsupport.QueryCounter;
+import com.trinhthanh.marketplace.testsupport.RedemptionSupport;
 import com.trinhthanh.marketplace.testsupport.TestClock;
 import com.trinhthanh.marketplace.testsupport.VoucherSupport;
 import java.time.Duration;
@@ -377,5 +379,44 @@ class CartVoucherIT {
         int many = QueryCounter.count(() -> mvc.perform(getCart(buyer)).andExpect(status().isOk()));
 
         assertThat(many).isEqualTo(few);
+    }
+
+    @Test
+    @DisplayName(
+            "Story 26: a voucher whose last use is taken is 422 PROMOTION_USAGE_EXHAUSTED, and the Cart is unchanged")
+    void exhaustedApplyIs422() throws Exception {
+        Listed shop = CartSupport.listed(mvc, db, images);
+        Instant now = clock.instant();
+        UUID voucher = idOf(
+                mvc,
+                shopCreate(
+                        shop.seller(),
+                        shopBody(newCode(), now.minus(DAY), now.plus(DAY))
+                                .replace("\"usageLimit\":100", "\"usageLimit\":1")));
+        RedemptionSupport.useShopVoucher(mvc, db, shop, voucher);
+        Tokens buyer = buyer();
+        addOk(mvc, buyer, shop.variant(), 1);
+
+        mvc.perform(applyShop(buyer, shopOf(buyer, 0), voucher))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PROMOTION_USAGE_EXHAUSTED"));
+        mvc.perform(getCart(buyer)).andExpect(jsonPath("$.shops[0].voucher").value((Object) null));
+    }
+
+    @Test
+    @DisplayName("Story 26: a voucher the Buyer has already redeemed is 422 PROMOTION_ALREADY_REDEEMED, Cart unchanged")
+    void alreadyRedeemedApplyIs422() throws Exception {
+        Listed shop = CartSupport.listed(mvc, db, images);
+        UUID voucher = shopVoucher(shop.seller(), "0");
+        RedemptionSupport.Shopper shopper = RedemptionSupport.shopper(mvc, db, shop, 1);
+        RedemptionSupport.applyShopVoucher(mvc, shopper, voucher);
+        OrderSupport.checkoutOk(mvc, shopper.buyer(), shopper.address());
+        addOk(mvc, shopper.buyer(), shop.variant(), 1);
+
+        mvc.perform(applyShop(shopper.buyer(), shopOf(shopper.buyer(), 0), voucher))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PROMOTION_ALREADY_REDEEMED"));
+        mvc.perform(getCart(shopper.buyer()))
+                .andExpect(jsonPath("$.shops[0].voucher").value((Object) null));
     }
 }

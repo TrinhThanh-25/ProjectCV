@@ -4,6 +4,7 @@ import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.order.exception.OrderErrorCode;
 import com.trinhthanh.marketplace.order.internal.entity.Order;
 import com.trinhthanh.marketplace.order.internal.entity.enums.OrderStatus;
+import com.trinhthanh.marketplace.order.internal.repository.CheckoutRepository;
 import com.trinhthanh.marketplace.order.internal.repository.OrderRepository;
 import com.trinhthanh.marketplace.order.internal.repository.OrderSummaryRow;
 import com.trinhthanh.marketplace.order.internal.repository.StatusCountRow;
@@ -41,11 +42,13 @@ public class BuyerOrderQueryService {
     private static final Set<OrderStatus> DEFAULT_STATUSES = EnumSet.complementOf(EnumSet.of(OrderStatus.EXPIRED));
 
     private final OrderRepository orders;
+    private final CheckoutRepository checkouts;
     private final ShopApi shops;
     private final PaymentApi payments;
 
-    BuyerOrderQueryService(OrderRepository orders, ShopApi shops, PaymentApi payments) {
+    BuyerOrderQueryService(OrderRepository orders, CheckoutRepository checkouts, ShopApi shops, PaymentApi payments) {
         this.orders = orders;
+        this.checkouts = checkouts;
         this.shops = shops;
         this.payments = payments;
     }
@@ -103,7 +106,11 @@ public class BuyerOrderQueryService {
         // Checkout creates the line with its Order, so every Order has one.
         OrderPayment payment = Objects.requireNonNull(
                 payments.lines(List.of(order.getId())).get(order.getId()), "Order without a Payment line");
-        return OrderDetailView.of(order, shop, payment);
+        return OrderDetailView.of(
+                order,
+                shop,
+                payment,
+                checkouts.platformVoucherCodeOf(order.getCheckoutId()).orElse(null));
     }
 
     /** An Order's Shop: the foreign key keeps it, and Shops are never deleted. */

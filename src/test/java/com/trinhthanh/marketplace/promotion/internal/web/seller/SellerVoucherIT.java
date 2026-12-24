@@ -9,9 +9,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
+import com.trinhthanh.marketplace.testsupport.CartSupport;
+import com.trinhthanh.marketplace.testsupport.ConfirmedImages;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.OrderSupport;
+import com.trinhthanh.marketplace.testsupport.RedemptionSupport;
 import com.trinhthanh.marketplace.testsupport.SellerSupport;
 import com.trinhthanh.marketplace.testsupport.TestClock;
 import com.trinhthanh.marketplace.testsupport.VoucherSupport;
@@ -34,11 +37,13 @@ class SellerVoucherIT {
     private final MockMvc mvc;
     private final IdentityDb db;
     private final TestClock clock;
+    private final ConfirmedImages images;
 
     SellerVoucherIT(MockMvc mvc, JdbcTemplate jdbc, TestClock clock) {
         this.mvc = mvc;
         this.db = new IdentityDb(jdbc);
         this.clock = clock;
+        this.images = new ConfirmedImages(mvc);
     }
 
     private Tokens seller() throws Exception {
@@ -199,5 +204,19 @@ class SellerVoucherIT {
     /** The body without its {@code instance} path, which names the route, so equal bodies are equal strings. */
     private static String text(MockHttpServletResponse response, UUID id) throws Exception {
         return response.getContentAsString().replace(id.toString(), "ID").replaceAll("\"instance\":\"[^\"]*\",", "");
+    }
+
+    @Test
+    @DisplayName("Story 11: a used Shop voucher's money terms lock the same way")
+    void usedVoucherTermsAreLocked() throws Exception {
+        Tokens seller = seller();
+        Instant now = clock.instant();
+        UUID id = VoucherSupport.createShopVoucher(mvc, seller, now);
+        RedemptionSupport.useShopVoucher(mvc, db, CartSupport.listedOf(mvc, seller, images), id);
+
+        mvc.perform(VoucherSupport.shopEdit(
+                        seller, id, VoucherSupport.editBody("Spring", 15, now, now.plus(Duration.ofDays(7)))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PROMOTION_TERMS_LOCKED"));
     }
 }

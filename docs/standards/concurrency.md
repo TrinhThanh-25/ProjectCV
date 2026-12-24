@@ -86,8 +86,10 @@ These apply when the thing they describe is built. None is yet.
 
 ### Vouchers
 
-- The usage limit is a conditional UPDATE on the counter (`used < max`).
-- The per-user limit is a unique constraint on `voucher_redemptions(voucher_id, user_id)`, whose violation maps to a domain error.
+- The usage limit is a conditional UPDATE on the counter. Redemption takes a use with `UPDATE vouchers SET used_count = used_count + 1 WHERE id = ? AND deactivated_at IS NULL AND now within the window AND (usage_limit IS NULL OR used_count < usage_limit)` and reads the row count (`VoucherRepository.takeUse`, [ADR-0029](../adr/0029-conditional-updates-carry-their-guard.md)). Zero rows is `PROMOTION_USAGE_EXHAUSTED` or `PROMOTION_VOUCHER_NOT_ACTIVE`, and checkout answers 422 `ORDER_VOUCHER_INELIGIBLE`. *(auto: `RedemptionRaceIT`)*
+- The per-user limit is the unique `voucher_redemptions(voucher_id, user_id)`. The Redemption is inserted `ON CONFLICT DO NOTHING`, and zero rows is `PROMOTION_ALREADY_REDEEMED`, so the failed insert never aborts the transaction. *(auto: `RedemptionRaceIT`)*
+- **Edit guard.** An edit of a voucher locks its row (`SELECT … FOR UPDATE`) before it reads `used_count`, which ADR-0029 allows in place of a guard in the UPDATE. A locked term (type, value, minimum spend, maximum discount, an earlier end) changes only while `used_count = 0`, and a usage limit never goes below `used_count`. `used_count` is not updatable by an entity write, only by the guarded UPDATEs. *(auto: `VoucherEditRaceIT`)*
+- **Lock order of every writer of voucher rows:** the User row, the Platform voucher, the Shop vouchers by ID, then Stock by Variant ID. Checkout takes the voucher rows inside `PromotionApi.redeem`, before `InventoryApi.reserve`. *(review)*
 
 ### Order state transitions
 

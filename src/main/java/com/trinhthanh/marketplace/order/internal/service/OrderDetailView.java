@@ -26,6 +26,10 @@ public record OrderDetailView(
         String status,
         Money merchandiseTotal,
         Money shippingFee,
+        Money shopDiscount,
+        Money platformDiscount,
+        @Nullable String shopVoucherCode,
+        @Nullable String platformVoucherCode,
         Money payableTotal,
         String recipientName,
         String recipientPhone,
@@ -48,7 +52,8 @@ public record OrderDetailView(
         items = List.copyOf(items);
     }
 
-    static OrderDetailView of(Order order, ShopSummary shop, OrderPayment payment) {
+    static OrderDetailView of(
+            Order order, ShopSummary shop, OrderPayment payment, @Nullable String platformVoucherCode) {
         CancelledBy cancelledBy = order.getCancelledBy();
         CancelReason cancelReason = order.getCancelReason();
         return new OrderDetailView(
@@ -59,6 +64,10 @@ public record OrderDetailView(
                 order.getStatus().name(),
                 order.getMerchandiseTotal(),
                 order.getShippingFee(),
+                order.getShopDiscount(),
+                order.getPlatformDiscount(),
+                order.getShopVoucherCode(),
+                platformVoucherCode,
                 order.getPayableTotal(),
                 order.getRecipientName(),
                 order.getRecipientPhone(),

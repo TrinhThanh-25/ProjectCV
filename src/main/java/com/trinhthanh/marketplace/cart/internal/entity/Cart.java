@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -103,6 +104,12 @@ public class Cart {
 
     public void removeShop(UUID shopId) {
         shopVouchers.removeIf(v -> v.getShopId().equals(shopId));
+    }
+
+    /** A checkout used the Platform voucher and the vouchers of these Shops, so they leave the Cart. */
+    public void clearAfterCheckout(Collection<UUID> checkedOutShops) {
+        platformVoucherId = null;
+        shopVouchers.removeIf(v -> checkedOutShops.contains(v.getShopId()));
     }
 
     @Override

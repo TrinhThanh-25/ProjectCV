@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.order.internal.service;
 import com.trinhthanh.marketplace.order.exception.OrderErrorCode;
 import com.trinhthanh.marketplace.order.internal.entity.Order;
 import com.trinhthanh.marketplace.order.internal.entity.enums.OrderStatus;
+import com.trinhthanh.marketplace.order.internal.repository.CheckoutRepository;
 import com.trinhthanh.marketplace.order.internal.repository.OrderRepository;
 import com.trinhthanh.marketplace.order.internal.repository.OrderSummaryRow;
 import com.trinhthanh.marketplace.payment.api.OrderPayment;
@@ -27,11 +28,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminOrderQueryService {
 
     private final OrderRepository orders;
+    private final CheckoutRepository checkouts;
     private final ShopApi shops;
     private final PaymentApi payments;
 
-    AdminOrderQueryService(OrderRepository orders, ShopApi shops, PaymentApi payments) {
+    AdminOrderQueryService(OrderRepository orders, CheckoutRepository checkouts, ShopApi shops, PaymentApi payments) {
         this.orders = orders;
+        this.checkouts = checkouts;
         this.shops = shops;
         this.payments = payments;
     }
@@ -59,6 +62,12 @@ public class AdminOrderQueryService {
         ShopSummary shop = Objects.requireNonNull(shops.shops(List.of(shopId)).get(shopId));
         OrderPayment payment = Objects.requireNonNull(
                 payments.lines(List.of(order.getId())).get(order.getId()), "Order without a Payment line");
-        return new AdminOrderDetailView(order.getBuyerId(), OrderDetailView.of(order, shop, payment));
+        return new AdminOrderDetailView(
+                order.getBuyerId(),
+                OrderDetailView.of(
+                        order,
+                        shop,
+                        payment,
+                        checkouts.platformVoucherCodeOf(order.getCheckoutId()).orElse(null)));
     }
 }

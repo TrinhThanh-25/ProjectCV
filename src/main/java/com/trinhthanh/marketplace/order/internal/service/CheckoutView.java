@@ -11,7 +11,13 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /** A placed Checkout with its Orders and its Payment. */
-public record CheckoutView(UUID id, Instant placedAt, List<OrderView> orders, PaymentSummary payment) {
+public record CheckoutView(
+        UUID id,
+        Instant placedAt,
+        @Nullable String platformVoucherCode,
+        Money platformDiscountTotal,
+        List<OrderView> orders,
+        PaymentSummary payment) {
 
     public CheckoutView {
         orders = List.copyOf(orders);
@@ -21,6 +27,8 @@ public record CheckoutView(UUID id, Instant placedAt, List<OrderView> orders, Pa
         return new CheckoutView(
                 checkout.getId(),
                 checkout.getPlacedAt(),
+                checkout.getPlatformVoucherCode(),
+                checkout.getPlatformDiscountTotal(),
                 orders.stream().map(OrderView::of).toList(),
                 payment);
     }
@@ -32,6 +40,9 @@ public record CheckoutView(UUID id, Instant placedAt, List<OrderView> orders, Pa
             String status,
             Money merchandiseTotal,
             Money shippingFee,
+            Money shopDiscount,
+            Money platformDiscount,
+            @Nullable String shopVoucherCode,
             Money payableTotal,
             String recipientName,
             String recipientPhone,
@@ -50,6 +61,9 @@ public record CheckoutView(UUID id, Instant placedAt, List<OrderView> orders, Pa
                     order.getStatus().name(),
                     order.getMerchandiseTotal(),
                     order.getShippingFee(),
+                    order.getShopDiscount(),
+                    order.getPlatformDiscount(),
+                    order.getShopVoucherCode(),
                     order.getPayableTotal(),
                     order.getRecipientName(),
                     order.getRecipientPhone(),

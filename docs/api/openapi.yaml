@@ -212,7 +212,10 @@ paths:
         "404":
           description: PROMOTION_VOUCHER_NOT_FOUND
         "409":
-          description: PROMOTION_VOUCHER_DEACTIVATED or CONCURRENT_MODIFICATION
+          description: "PROMOTION_VOUCHER_DEACTIVATED, PROMOTION_TERMS_LOCKED (a used\
+            \ voucher's money terms) or CONCURRENT_MODIFICATION"
+        "422":
+          description: PROMOTION_USAGE_LIMIT_BELOW_USED
       tags:
       - admin-voucher-controller
   /api/v1/admin/platform-vouchers/{id}/deactivate:
@@ -1106,7 +1109,9 @@ paths:
           description: INVENTORY_INSUFFICIENT_STOCK
         "422":
           description: "ORDER_NO_SELECTED_ITEMS, ORDER_ITEMS_UNAVAILABLE (items[]\
-            \ lists cartItemId and reason), ORDER_ADDRESS_NOT_FOUND or IDEMPOTENCY_KEY_PAYLOAD_MISMATCH"
+            \ lists cartItemId and reason), ORDER_VOUCHER_INELIGIBLE (voucherId and\
+            \ reason: an applied voucher no longer qualifies), ORDER_ADDRESS_NOT_FOUND\
+            \ or IDEMPOTENCY_KEY_PAYLOAD_MISMATCH"
         "429":
           description: RATE_LIMITED
       tags:
@@ -2844,7 +2849,10 @@ paths:
         "404":
           description: PROMOTION_VOUCHER_NOT_FOUND or SHOP_NOT_FOUND
         "409":
-          description: PROMOTION_VOUCHER_DEACTIVATED or CONCURRENT_MODIFICATION
+          description: "PROMOTION_VOUCHER_DEACTIVATED, PROMOTION_TERMS_LOCKED (a used\
+            \ voucher's money terms) or CONCURRENT_MODIFICATION"
+        "422":
+          description: PROMOTION_USAGE_LIMIT_BELOW_USED
       tags:
       - seller-voucher-controller
   /api/v1/seller/vouchers/{id}/deactivate:
@@ -3069,6 +3077,10 @@ components:
         placedAt:
           type: string
           format: date-time
+        platformDiscount:
+          $ref: "#/components/schemas/Money"
+        platformVoucherCode:
+          type: string
         recipient:
           $ref: "#/components/schemas/Recipient"
         shippedAt:
@@ -3078,6 +3090,10 @@ components:
           $ref: "#/components/schemas/Money"
         shop:
           $ref: "#/components/schemas/OrderShopResponse"
+        shopDiscount:
+          $ref: "#/components/schemas/Money"
+        shopVoucherCode:
+          type: string
         status:
           type: string
         trackingNumber:
@@ -3323,6 +3339,10 @@ components:
         placedAt:
           type: string
           format: date-time
+        platformDiscountTotal:
+          $ref: "#/components/schemas/Money"
+        platformVoucherCode:
+          type: string
     ClaimRequest:
       type: object
       properties:
@@ -3704,6 +3724,10 @@ components:
         placedAt:
           type: string
           format: date-time
+        platformDiscount:
+          $ref: "#/components/schemas/Money"
+        platformVoucherCode:
+          type: string
         recipient:
           $ref: "#/components/schemas/Recipient"
         shippedAt:
@@ -3713,6 +3737,10 @@ components:
           $ref: "#/components/schemas/Money"
         shop:
           $ref: "#/components/schemas/OrderShopResponse"
+        shopDiscount:
+          $ref: "#/components/schemas/Money"
+        shopVoucherCode:
+          type: string
         status:
           type: string
         trackingNumber:
@@ -3734,13 +3762,19 @@ components:
         placedAt:
           type: string
           format: date-time
+        platformDiscount:
+          $ref: "#/components/schemas/Money"
         recipient:
           $ref: "#/components/schemas/Recipient"
         shippingFee:
           $ref: "#/components/schemas/Money"
+        shopDiscount:
+          $ref: "#/components/schemas/Money"
         shopId:
           type: string
           format: uuid
+        shopVoucherCode:
+          type: string
         status:
           type: string
     OrderShopResponse:
@@ -3993,10 +4027,14 @@ components:
           - ORDER_ITEMS_UNAVAILABLE
           - ORDER_NOT_FOUND
           - ORDER_NO_SELECTED_ITEMS
+          - ORDER_VOUCHER_INELIGIBLE
           - PAYLOAD_TOO_LARGE
+          - PROMOTION_ALREADY_REDEEMED
           - PROMOTION_CODE_TAKEN
           - PROMOTION_MIN_SPEND_NOT_MET
+          - PROMOTION_TERMS_LOCKED
           - PROMOTION_USAGE_EXHAUSTED
+          - PROMOTION_USAGE_LIMIT_BELOW_USED
           - PROMOTION_VOUCHER_DEACTIVATED
           - PROMOTION_VOUCHER_NOT_ACTIVE
           - PROMOTION_VOUCHER_NOT_FOUND

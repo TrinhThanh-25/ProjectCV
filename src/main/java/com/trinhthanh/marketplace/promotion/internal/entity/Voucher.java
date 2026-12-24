@@ -79,7 +79,8 @@ public class Voucher {
     @Column(name = "usage_limit")
     private @Nullable Integer usageLimit;
 
-    @Column(name = "used_count", nullable = false)
+    /** Moved only by the guarded UPDATEs of a Redemption and its release, never by an entity write. */
+    @Column(name = "used_count", nullable = false, updatable = false)
     private int usedCount;
 
     @JdbcTypeCode(SqlTypes.CHAR)
@@ -181,6 +182,19 @@ public class Voucher {
         this.usageLimit = usageLimit;
         this.validFrom = validFrom;
         this.validUntil = validUntil;
+    }
+
+    /**
+     * Whether these terms leave the money terms of a used Voucher as they are: the discount type, value, minimum spend
+     * and maximum discount unchanged, and the end not moved earlier. Title, a later end and the usage limit may change.
+     */
+    public boolean keepsMoneyTerms(
+            DiscountType type, BigDecimal value, BigDecimal minimum, @Nullable BigDecimal maximum, Instant until) {
+        return discountType == type
+                && discountValue.compareTo(value) == 0
+                && minSpend.compareTo(minimum) == 0
+                && (maxDiscount == null ? maximum == null : maximum != null && maxDiscount.compareTo(maximum) == 0)
+                && !until.isBefore(validUntil);
     }
 
     /** Stops the Voucher for good. Repeating it keeps the first time. */

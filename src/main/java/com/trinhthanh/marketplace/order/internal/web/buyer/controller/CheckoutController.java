@@ -40,6 +40,7 @@ class CheckoutController {
     @ApiResponse(
             responseCode = "422",
             description = "ORDER_NO_SELECTED_ITEMS, ORDER_ITEMS_UNAVAILABLE (items[] lists cartItemId and reason),"
+                    + " ORDER_VOUCHER_INELIGIBLE (voucherId and reason: an applied voucher no longer qualifies),"
                     + " ORDER_ADDRESS_NOT_FOUND or IDEMPOTENCY_KEY_PAYLOAD_MISMATCH",
             content = @Content)
     @ApiResponse(responseCode = "429", description = "RATE_LIMITED", content = @Content)

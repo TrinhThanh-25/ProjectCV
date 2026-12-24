@@ -11,7 +11,7 @@ Covers stories 30–36 and story 8 (P1).
 
 **Blocked by:** 05 (Vouchers in the Cart).
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Vouchers](../spec.md) (`PromotionApi.redeem`, Checkout and release flow, Schema: `voucher_redemptions` and `order`, Error codes)
 

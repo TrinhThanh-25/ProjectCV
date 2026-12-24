@@ -93,6 +93,13 @@
         <Method name="~createPlatform|editPlatform|deactivatePlatform|createShop|editShop|deactivateShop"/>
     </Match>
 
+    <!-- The logged values are the Voucher's, the caller's and the Checkout's IDs: UUIDs, hex digits and hyphens only. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.promotion.internal.service.VoucherRedemptionService"/>
+        <Method name="redeem"/>
+    </Match>
+
     <!-- The logged values are the Order's ID (a UUID) and two status enum names. -->
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>

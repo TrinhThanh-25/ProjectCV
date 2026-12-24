@@ -10,9 +10,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
+import com.trinhthanh.marketplace.testsupport.CartSupport;
+import com.trinhthanh.marketplace.testsupport.ConfirmedImages;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.OrderSupport;
 import com.trinhthanh.marketplace.testsupport.QueryCounter;
+import com.trinhthanh.marketplace.testsupport.RedemptionSupport;
 import com.trinhthanh.marketplace.testsupport.TestClock;
 import com.trinhthanh.marketplace.testsupport.VoucherSupport;
 import java.time.Duration;
@@ -100,5 +104,28 @@ class VoucherWalletIT {
         int many = QueryCounter.count(() -> mvc.perform(wallet(buyer)).andExpect(status().isOk()));
 
         assertThat(many).isEqualTo(few);
+    }
+
+    @Test
+    @DisplayName("Story 16: a voucher the Buyer has redeemed leaves their wallet")
+    void redeemedVoucherLeavesWallet() throws Exception {
+        Tokens admin = AuthSupport.registerAdmin(mvc, db, AuthSupport.newEmail());
+        Instant now = clock.instant();
+        String code = create(admin, "GLOBAL", now.minus(DAY), now.plus(DAY));
+        List<String> ids = JsonPath.read(
+                mvc.perform(VoucherSupport.read(admin, "?size=100"))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(),
+                "$.content[?(@.code=='" + code + "')].id");
+        UUID id = UUID.fromString(ids.get(0));
+        RedemptionSupport.Shopper shopper =
+                RedemptionSupport.shopper(mvc, db, CartSupport.listed(mvc, db, new ConfirmedImages(mvc)), 2);
+        assertThat(codes(shopper.buyer())).contains(code);
+        RedemptionSupport.applyPlatformVoucher(mvc, shopper, id);
+
+        OrderSupport.checkoutOk(mvc, shopper.buyer(), shopper.address());
+
+        assertThat(codes(shopper.buyer())).doesNotContain(code);
     }
 }

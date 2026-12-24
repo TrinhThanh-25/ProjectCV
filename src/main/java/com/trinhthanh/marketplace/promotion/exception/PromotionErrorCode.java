@@ -10,7 +10,10 @@ public enum PromotionErrorCode implements ErrorCode {
     PROMOTION_VOUCHER_NOT_ACTIVE(422, "The Voucher is expired or deactivated."),
     PROMOTION_VOUCHER_NOT_IN_WALLET(422, "The Voucher is not in your wallet."),
     PROMOTION_MIN_SPEND_NOT_MET(422, "The selected items are below the Voucher's minimum spend."),
-    PROMOTION_USAGE_EXHAUSTED(422, "The Voucher has reached its usage limit.");
+    PROMOTION_USAGE_EXHAUSTED(422, "The Voucher has reached its usage limit."),
+    PROMOTION_ALREADY_REDEEMED(422, "You have already used this Voucher."),
+    PROMOTION_TERMS_LOCKED(409, "The Voucher has been used, so its money terms can no longer change."),
+    PROMOTION_USAGE_LIMIT_BELOW_USED(422, "The usage limit is below the number of times the Voucher has been used.");
 
     private final int httpStatus;
     private final String description;

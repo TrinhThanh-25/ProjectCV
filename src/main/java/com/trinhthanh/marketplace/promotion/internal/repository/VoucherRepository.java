@@ -2,15 +2,19 @@ package com.trinhthanh.marketplace.promotion.internal.repository;
 
 import com.trinhthanh.marketplace.promotion.internal.entity.Voucher;
 import com.trinhthanh.marketplace.promotion.internal.entity.enums.VoucherKind;
+import jakarta.persistence.LockModeType;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -74,13 +78,14 @@ public interface VoucherRepository extends JpaRepository<Voucher, UUID> {
 
     /**
      * The Voucher wallet: active or upcoming global Platform vouchers plus the code-only ones the User claimed, soonest
-     * ending first. Ticket 06 adds a {@code not exists} on Redemptions here.
+     * ending first. A voucher the User has redeemed has left it.
      */
     @Query(nativeQuery = true, value = """
             select v.* from vouchers v
             where v.kind = 'PLATFORM' and v.deactivated_at is null and v.valid_until > :now
               and (v.platform_kind = 'GLOBAL'
                    or exists (select 1 from voucher_claims c where c.voucher_id = v.id and c.user_id = :userId))
+              and not exists (select 1 from voucher_redemptions r where r.voucher_id = v.id and r.user_id = :userId)
             order by v.valid_until, v.id
             """)
     List<Voucher> wallet(@Param("userId") UUID userId, @Param("now") Instant now);
@@ -116,4 +121,50 @@ public interface VoucherRepository extends JpaRepository<Voucher, UUID> {
                      or exists (select 1 from voucher_claims c where c.voucher_id = v.id and c.user_id = :userId)))
             """)
     boolean heldBy(@Param("userId") UUID userId, @Param("voucherId") UUID voucherId);
+
+    /** Locks the Voucher's row until the transaction ends, so an edit reads a {@code used_count} no Redemption can move. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select v from Voucher v where v.id = :id")
+    Optional<Voucher> findForUpdate(@Param("id") UUID id);
+
+    /**
+     * Takes one use: the rule is in the UPDATE's own WHERE clause (ADR-0029), so N Buyers racing for the last M uses
+     * take exactly M. Returns 1, or 0 when the Voucher is deactivated, outside its window or has no use left.
+     */
+    @Modifying
+    @Query(nativeQuery = true, value = """
+            update vouchers set used_count = used_count + 1, updated_at = :now
+            where id = :id and deactivated_at is null and valid_from <= :now and valid_until > :now
+              and (usage_limit is null or used_count < usage_limit)
+            """)
+    int takeUse(@Param("id") UUID id, @Param("now") Instant now);
+
+    /** Whether the Voucher has no use left. Read from the database, not from an entity loaded earlier. */
+    @Query(
+            "select count(v) > 0 from Voucher v where v.id = :id and v.usageLimit is not null and v.usedCount >= v.usageLimit")
+    boolean isExhausted(@Param("id") UUID id);
+
+    /** Records a Redemption unless the User has one of this Voucher. Returns 1, or 0 for a repeat. */
+    @Modifying
+    @Query(nativeQuery = true, value = """
+            insert into voucher_redemptions (id, voucher_id, user_id, checkout_id, order_id, discount, currency,
+                                             created_at, updated_at)
+            values (:id, :voucherId, :userId, :checkoutId, :orderId, :discount, :currency, :now, :now)
+            on conflict (voucher_id, user_id) do nothing
+            """)
+    int redeemIfAbsent(
+            @Param("id") UUID id,
+            @Param("voucherId") UUID voucherId,
+            @Param("userId") UUID userId,
+            @Param("checkoutId") UUID checkoutId,
+            @Param("orderId") @Nullable UUID orderId,
+            @Param("discount") BigDecimal discount,
+            @Param("currency") String currency,
+            @Param("now") Instant now);
+
+    /** Which of these Vouchers the User has redeemed. */
+    @Query(
+            nativeQuery = true,
+            value = "select voucher_id from voucher_redemptions where user_id = :userId and voucher_id in :ids")
+    List<UUID> redeemedAmong(@Param("userId") UUID userId, @Param("ids") Collection<UUID> ids);
 }
