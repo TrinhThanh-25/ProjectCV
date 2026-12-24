@@ -5,7 +5,7 @@
 - **Severity:** high
 - **Module / feature:** order / order-lifecycle
 - **Found by:** ticket-review of `.scratch/order-lifecycle` on `docs/order-lifecycle`
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `2a27d55` docs(order): fix the order-lifecycle tickets after ticket review
 
 ## What
 The spec (Endpoints) and ticket 01 put checkout at `POST /api/v1/checkouts`. `api.md` § URL space puts the caller's own resources under `/api/v1/me/...`, and the security chains follow that: `AudienceSecurityConfiguration` covers only `/api/v1/admin/**`, `/api/v1/seller/**` and `/api/v1/me/**`, and `platform`'s last chain (`SecurityConfiguration.apiFilterChain`) denies every other `/api/v1/**` request. No ticket adds a rule for the path, so every signed-in Buyer would get 403. `SecuredEndpointsIT` would not catch it, because an anonymous request is refused either way.

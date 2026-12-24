@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** order / order-lifecycle
 - **Found by:** ticket-review of `.scratch/order-lifecycle` on `docs/order-lifecycle`
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `2a27d55` docs(order): fix the order-lifecycle tickets after ticket review
 
 ## What
 `testing.md` § Required tests requires an event listener to have a test that delivering the same event twice leaves the same state. Ticket 09 says a repeated delivery "behaves like the other `notification` listeners" and names `OrderEmailIT.repeatedEventBehavesLikeOtherListeners`, without saying what it asserts. The other listeners differ: the recipient-directory listeners keep one entry, while `AuthEmailService` accepts sending again (ADR-0026).

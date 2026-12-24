@@ -5,7 +5,7 @@
 - **Severity:** high
 - **Module / feature:** order / order-lifecycle
 - **Found by:** ticket-review of `.scratch/order-lifecycle` on `docs/order-lifecycle`
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `2a27d55` docs(order): fix the order-lifecycle tickets after ticket review
 
 ## What
 `concurrency.md` (Planned, Inventory) requires a multi-variant reservation to update rows in ascending Variant ID order, to avoid deadlocks. The spec (Checkout flow step 6) calls `InventoryApi.reserve(orderId, lines)` once per Order and also promises ascending Variant ID across the whole Checkout. Ticket 01 says the same. Per-Order calls sort only within each Order, so two checkouts holding Variants of the same two Shops can lock them in opposite orders and deadlock. `CheckoutStockRaceIT` races one Variant only, so it would not show this.
