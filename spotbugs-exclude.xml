@@ -97,7 +97,14 @@
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
         <Class name="com.trinhthanh.marketplace.order.internal.service.BuyerOrderTransitionService"/>
-        <Method name="~confirmReceipt|cancel"/>
+        <Method name="~confirmReceipt|cancel|autoComplete"/>
+    </Match>
+
+    <!-- The logged values are Order IDs (UUIDs), a count and status enum names; the exception is a logged throwable. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.order.internal.service.OrderAutoCompletionJob"/>
+        <Method name="~scheduledRun|run"/>
     </Match>
 
     <!-- A record of immutable values built from a fresh list, handed to listeners that only read it. -->

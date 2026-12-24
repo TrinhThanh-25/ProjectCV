@@ -6,12 +6,12 @@ Covers story 31 (P2).
 
 **Blocked by:** 06 (Confirm receipt).
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Order lifecycle](../spec.md) (Jobs, Non-Functional Requirements 6 and 8)
 
-- [ ] **Property:** `marketplace.order.auto-complete-after`, a `Duration`, default `P7D`.
-- [ ] **Job in `order`:**
+- [x] **Property:** `marketplace.order.auto-complete-after`, a `Duration`, default `P7D`.
+- [x] **Job in `order`:**
   - `@Scheduled` hourly under ShedLock.
   - It reads the IDs of up to 100 `SHIPPED` Orders with `shipped_at` at or before now − the property, through 01's `(status, shipped_at)` index, with no row lock.
   - Each Order then completes in its own transaction through 06's transition, whose status guard settles any race. A failure is logged and the next Order goes on.

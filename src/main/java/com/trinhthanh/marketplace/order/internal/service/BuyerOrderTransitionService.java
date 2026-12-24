@@ -94,11 +94,30 @@ public class BuyerOrderTransitionService {
             return;
         }
         log.info("Order {} {} -> {} by BUYER", orderId, OrderStatus.SHIPPED, action.to());
-        payments.collect(orderId);
+        onCompleted(current);
+    }
+
+    /**
+     * Auto-completion: the same transition as {@link #confirmReceipt}, for the platform. Returns whether this call
+     * completed the Order; false when a Buyer's confirm receipt (or another run) got there first.
+     */
+    @Transactional
+    public boolean autoComplete(UUID orderId) {
+        OrderAction action = OrderAction.AUTO_COMPLETE;
+        if (orders.autoComplete(orderId, OrderStatus.SHIPPED, action.to(), clock.instant()) == 0) {
+            return false;
+        }
+        log.info("Order {} {} -> {} by SYSTEM", orderId, OrderStatus.SHIPPED, action.to());
+        onCompleted(orders.findById(orderId).orElseThrow());
+        return true;
+    }
+
+    private void onCompleted(Order order) {
+        payments.collect(order.getId());
         publisher.publishEvent(new OrderCompletedEvent(
-                orderId,
-                current.getShopId(),
-                current.getItems().stream()
+                order.getId(),
+                order.getShopId(),
+                order.getItems().stream()
                         .map(item -> new OrderCompletedEvent.ItemEvent(
                                 item.getVariantId(), item.getProductId(), item.getQuantity()))
                         .toList()));

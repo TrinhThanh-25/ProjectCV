@@ -124,6 +124,8 @@ marketplace:
   order:
     # The flat shipping fee in VND added to every Order of a Checkout (one per Shop).
     shipping-fee: 30000
+    # A Shipped Order the Buyer hasn't confirmed is completed by the hourly job after this long (Auto-completion).
+    auto-complete-after: P7D
 
   # marketplace.images.public-base-url (required, no default, bound by ImageProperties in platform) is where images/ is
   # served publicly: CloudFront in prod (set by the deploy), MinIO's bucket URL locally (MARKETPLACE_IMAGES_PUBLICBASEURL

@@ -17,6 +17,7 @@ import com.trinhthanh.marketplace.media.internal.repository.ImageRepository;
 import com.trinhthanh.marketplace.notification.internal.integration.SmtpMailSender;
 import com.trinhthanh.marketplace.notification.internal.repository.RecipientRepository;
 import com.trinhthanh.marketplace.notification.internal.service.MailTemplates;
+import com.trinhthanh.marketplace.payment.api.PaymentApi;
 import com.trinhthanh.marketplace.platform.internal.repository.IdempotencyKeyRepository;
 import com.trinhthanh.marketplace.shop.api.ShopApi;
 import com.trinhthanh.marketplace.user.internal.repository.AddressRepository;
@@ -90,6 +91,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
             MailTemplates.class,
             IdempotencyKeyRepository.class,
             ShopApi.class,
+            PaymentApi.class,
             AddressRepository.class,
             EventPublicationRepository.class,
             PasswordEncoder.class

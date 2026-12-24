@@ -185,4 +185,23 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             @Param("to") OrderStatus to,
             @Param("now") Instant now,
             @Param("actor") UUID actor);
+
+    /** The IDs of up to {@code limit} Orders in {@code status} shipped at or before {@code cutoff}, oldest first. */
+    @Query("""
+            select o.id from Order o where o.status = :status and o.shippedAt <= :cutoff
+            order by o.shippedAt, o.id
+            """)
+    List<UUID> findIdsShippedUpTo(@Param("status") OrderStatus status, @Param("cutoff") Instant cutoff, Limit limit);
+
+    /** Moves the Order from {@code from} to COMPLETED for the platform. Zero rows means it is no longer in {@code from}. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update Order o set o.status = :to, o.completedAt = :now, o.version = o.version + 1, o.updatedAt = :now
+            where o.id = :id and o.status = :from
+            """)
+    int autoComplete(
+            @Param("id") UUID id,
+            @Param("from") OrderStatus from,
+            @Param("to") OrderStatus to,
+            @Param("now") Instant now);
 }
