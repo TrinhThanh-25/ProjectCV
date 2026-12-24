@@ -7,7 +7,10 @@ public enum PromotionErrorCode implements ErrorCode {
     PROMOTION_VOUCHER_NOT_FOUND(404, "The Voucher does not exist."),
     PROMOTION_CODE_TAKEN(409, "A Voucher with this code already exists."),
     PROMOTION_VOUCHER_DEACTIVATED(409, "The Voucher is deactivated and can no longer be edited."),
-    PROMOTION_VOUCHER_NOT_ACTIVE(422, "The Voucher is expired or deactivated.");
+    PROMOTION_VOUCHER_NOT_ACTIVE(422, "The Voucher is expired or deactivated."),
+    PROMOTION_VOUCHER_NOT_IN_WALLET(422, "The Voucher is not in your wallet."),
+    PROMOTION_MIN_SPEND_NOT_MET(422, "The selected items are below the Voucher's minimum spend."),
+    PROMOTION_USAGE_EXHAUSTED(422, "The Voucher has reached its usage limit.");
 
     private final int httpStatus;
     private final String description;

@@ -172,4 +172,26 @@ public final class CartSupport {
     public static UUID firstItem(MockMvc mvc, Tokens buyer) throws Exception {
         return UUID.fromString(JsonPath.read(cartJson(mvc, buyer), "$.shops[0].items[0].itemId"));
     }
+
+    public static MockHttpServletRequestBuilder applyPlatform(Tokens buyer, Object voucherId) {
+        return put(BASE + "/platform-voucher")
+                .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"voucherId\":\"" + voucherId + "\"}");
+    }
+
+    public static MockHttpServletRequestBuilder removePlatform(Tokens buyer) {
+        return delete(BASE + "/platform-voucher").header(HttpHeaders.AUTHORIZATION, buyer.bearer());
+    }
+
+    public static MockHttpServletRequestBuilder applyShop(Tokens buyer, Object shopId, Object voucherId) {
+        return put(BASE + "/shops/" + shopId + "/voucher")
+                .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"voucherId\":\"" + voucherId + "\"}");
+    }
+
+    public static MockHttpServletRequestBuilder removeShop(Tokens buyer, Object shopId) {
+        return delete(BASE + "/shops/" + shopId + "/voucher").header(HttpHeaders.AUTHORIZATION, buyer.bearer());
+    }
 }

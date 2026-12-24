@@ -946,6 +946,48 @@ paths:
             \ CART_VARIANT_OUT_OF_STOCK"
       tags:
       - cart-controller
+  /api/v1/me/cart/platform-voucher:
+    delete:
+      operationId: removePlatformVoucher
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart without a Platform voucher; the same when none was
+            applied
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - cart-controller
+    put:
+      operationId: applyPlatformVoucher
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyVoucherRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart with the Platform voucher applied; it replaces any
+            earlier one
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND
+        "422":
+          description: "PROMOTION_VOUCHER_NOT_IN_WALLET, PROMOTION_VOUCHER_NOT_ACTIVE,\
+            \ PROMOTION_MIN_SPEND_NOT_MET or PROMOTION_USAGE_EXHAUSTED"
+      tags:
+      - cart-controller
   /api/v1/me/cart/selection:
     put:
       operationId: selectAll
@@ -973,6 +1015,62 @@ paths:
           description: VALIDATION_FAILED
         "401":
           description: AUTHENTICATION_REQUIRED
+      tags:
+      - cart-controller
+  /api/v1/me/cart/shops/{shopId}/voucher:
+    delete:
+      operationId: removeShopVoucher
+      parameters:
+      - in: path
+        name: shopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart without the Shop's voucher; the same when none was
+            applied
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - cart-controller
+    put:
+      operationId: applyShopVoucher
+      parameters:
+      - in: path
+        name: shopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyVoucherRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart with the Shop voucher applied; it replaces any earlier
+            one
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND
+        "422":
+          description: "CART_SHOP_NOT_IN_CART, PROMOTION_VOUCHER_NOT_ACTIVE, PROMOTION_MIN_SPEND_NOT_MET\
+            \ or PROMOTION_USAGE_EXHAUSTED"
       tags:
       - cart-controller
   /api/v1/me/checkouts:
@@ -3091,6 +3189,30 @@ components:
             - ADMIN
         status:
           type: string
+    AppliedVoucher:
+      type: object
+      properties:
+        applicable:
+          type: boolean
+        code:
+          type: string
+        reason:
+          type: string
+        savings:
+          $ref: "#/components/schemas/Money"
+        title:
+          type: string
+        voucherId:
+          type: string
+          format: uuid
+    ApplyVoucherRequest:
+      type: object
+      properties:
+        voucherId:
+          type: string
+          format: uuid
+      required:
+      - voucherId
     AvatarRequest:
       type: object
       properties:
@@ -3118,16 +3240,28 @@ components:
       properties:
         merchandiseTotal:
           $ref: "#/components/schemas/Money"
+        platformDiscount:
+          $ref: "#/components/schemas/Money"
+        platformVoucher:
+          $ref: "#/components/schemas/AppliedVoucher"
         selectedCount:
           type: integer
           format: int32
         selectedQuantity:
           type: integer
           format: int32
+        shopDiscountTotal:
+          $ref: "#/components/schemas/Money"
         shops:
           type: array
           items:
             $ref: "#/components/schemas/ShopGroup"
+        subtotal:
+          $ref: "#/components/schemas/Money"
+        wallet:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoucherOffer"
     CategoryResponse:
       type: object
       properties:
@@ -3798,6 +3932,7 @@ components:
           - CART_ITEM_NOT_FOUND
           - CART_OWN_PRODUCT
           - CART_QUANTITY_EXCEEDS_STOCK
+          - CART_SHOP_NOT_IN_CART
           - CART_VARIANT_OF_OTHER_PRODUCT
           - CART_VARIANT_OUT_OF_STOCK
           - CART_VARIANT_UNAVAILABLE
@@ -3860,9 +3995,12 @@ components:
           - ORDER_NO_SELECTED_ITEMS
           - PAYLOAD_TOO_LARGE
           - PROMOTION_CODE_TAKEN
+          - PROMOTION_MIN_SPEND_NOT_MET
+          - PROMOTION_USAGE_EXHAUSTED
           - PROMOTION_VOUCHER_DEACTIVATED
           - PROMOTION_VOUCHER_NOT_ACTIVE
           - PROMOTION_VOUCHER_NOT_FOUND
+          - PROMOTION_VOUCHER_NOT_IN_WALLET
           - RATE_LIMITED
           - SHOP_ALREADY_EXISTS
           - SHOP_NAME_TAKEN
@@ -4189,6 +4327,12 @@ components:
           type: string
         subtotal:
           $ref: "#/components/schemas/Money"
+        voucher:
+          $ref: "#/components/schemas/AppliedVoucher"
+        vouchers:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoucherOffer"
     ShopRef:
       type: object
       properties:
@@ -4444,6 +4588,20 @@ components:
           pattern: "\\d{6}"
       required:
       - code
+    VoucherOffer:
+      type: object
+      properties:
+        code:
+          type: string
+        reason:
+          type: string
+        savings:
+          $ref: "#/components/schemas/Money"
+        title:
+          type: string
+        voucherId:
+          type: string
+          format: uuid
     VoucherResponse:
       type: object
       properties:

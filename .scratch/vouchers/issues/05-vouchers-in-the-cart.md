@@ -11,7 +11,7 @@ Covers stories 22–29 (P1).
 
 **Blocked by:** 02 (Shop vouchers), 04 (Voucher wallet and Claim).
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Vouchers](../spec.md) (`PromotionApi`: `quote`, `checkApplicable`; Schema: `cart`; Endpoints; Error codes)
 

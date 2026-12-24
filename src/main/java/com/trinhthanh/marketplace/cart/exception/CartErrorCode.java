@@ -10,7 +10,8 @@ public enum CartErrorCode implements ErrorCode {
     CART_QUANTITY_EXCEEDS_STOCK(422, "There is not enough stock for that quantity."),
     CART_OWN_PRODUCT(422, "You cannot buy from your own Shop."),
     CART_VARIANT_OF_OTHER_PRODUCT(422, "That Variant does not belong to this Product."),
-    CART_FULL(422, "Your Cart is full. Remove an item before adding another.");
+    CART_FULL(422, "Your Cart is full. Remove an item before adding another."),
+    CART_SHOP_NOT_IN_CART(422, "You have no item from this Shop in your Cart.");
 
     private final int httpStatus;
     private final String description;

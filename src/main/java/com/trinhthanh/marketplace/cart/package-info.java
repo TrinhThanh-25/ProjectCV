@@ -3,7 +3,7 @@
  * table {@code cart_items}. Depends on {@code shared}, on {@code identity::api} and {@code identity::id} (the caller
  * and {@code UserLockApi}, which serialises every write on one Cart), on {@code catalog::api} (the Variants' names,
  * prices and Images), on {@code inventory::api} (what is available) and on {@code shop::api} and {@code shop::id}
- * (the Shops' names and whether they are active). It never reads {@code storefront}: that is events only and may lag. Exposes {@code cart::api}
+ * (the Shops' names and whether they are active) and on {@code promotion::api} (what the applied vouchers save). It never reads {@code storefront}: that is events only and may lag. Exposes {@code cart::api}
  * ({@code CartApi}), which checkout calls inside its own transaction to read and remove the selected items.
  */
 @NullMarked
@@ -17,7 +17,8 @@
             "catalog::api",
             "inventory::api",
             "shop::api",
-            "shop::id"
+            "shop::id",
+            "promotion::api"
         })
 package com.trinhthanh.marketplace.cart;
 

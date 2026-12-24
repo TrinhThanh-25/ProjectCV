@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.promotion.internal.repository;
 import com.trinhthanh.marketplace.promotion.internal.entity.Voucher;
 import com.trinhthanh.marketplace.promotion.internal.entity.enums.VoucherKind;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -96,4 +97,23 @@ public interface VoucherRepository extends JpaRepository<Voucher, UUID> {
             @Param("voucherId") UUID voucherId,
             @Param("userId") UUID userId,
             @Param("now") Instant now);
+
+    /** The active vouchers of these Shops (in their window, not deactivated), soonest ending first. */
+    @Query("""
+            select v from Voucher v
+            where v.shopId in :shopIds and v.deactivatedAt is null
+              and v.validFrom <= :now and v.validUntil > :now
+            order by v.validUntil, v.id
+            """)
+    List<Voucher> activeOfShops(@Param("shopIds") Collection<UUID> shopIds, @Param("now") Instant now);
+
+    /** Whether the User holds this Platform voucher: it is global, or they claimed it. Its status does not matter. */
+    @Query(nativeQuery = true, value = """
+            select exists (
+              select 1 from vouchers v
+              where v.id = :voucherId and v.kind = 'PLATFORM'
+                and (v.platform_kind = 'GLOBAL'
+                     or exists (select 1 from voucher_claims c where c.voucher_id = v.id and c.user_id = :userId)))
+            """)
+    boolean heldBy(@Param("userId") UUID userId, @Param("voucherId") UUID voucherId);
 }

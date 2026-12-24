@@ -2,7 +2,9 @@ package com.trinhthanh.marketplace.cart.internal.web.buyer.controller;
 
 import com.trinhthanh.marketplace.cart.internal.service.CartQueryService;
 import com.trinhthanh.marketplace.cart.internal.service.CartService;
+import com.trinhthanh.marketplace.cart.internal.service.CartVoucherService;
 import com.trinhthanh.marketplace.cart.internal.web.buyer.request.AddCartItemRequest;
+import com.trinhthanh.marketplace.cart.internal.web.buyer.request.ApplyVoucherRequest;
 import com.trinhthanh.marketplace.cart.internal.web.buyer.request.ChangeVariantRequest;
 import com.trinhthanh.marketplace.cart.internal.web.buyer.request.SetQuantityRequest;
 import com.trinhthanh.marketplace.cart.internal.web.buyer.request.SetSelectionRequest;
@@ -31,12 +33,19 @@ import org.springframework.web.bind.annotation.RestController;
 class CartController {
 
     private final CartService cart;
+    private final CartVoucherService vouchers;
     private final CartQueryService queries;
     private final CurrentUserApi currentUser;
     private final ImageUrls imageUrls;
 
-    CartController(CartService cart, CartQueryService queries, CurrentUserApi currentUser, ImageUrls imageUrls) {
+    CartController(
+            CartService cart,
+            CartVoucherService vouchers,
+            CartQueryService queries,
+            CurrentUserApi currentUser,
+            ImageUrls imageUrls) {
         this.cart = cart;
+        this.vouchers = vouchers;
         this.queries = queries;
         this.currentUser = currentUser;
         this.imageUrls = imageUrls;
@@ -115,5 +124,55 @@ class CartController {
     @PutMapping("/selection")
     CartResponse selectAll(@Valid @RequestBody SetSelectionRequest request) {
         return CartResponse.from(cart.selectAll(currentUser.id(), request.selected()), imageUrls);
+    }
+
+    @ApiResponse(
+            responseCode = "200",
+            description = "The Cart with the Platform voucher applied; it replaces any earlier one")
+    @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "404", description = "PROMOTION_VOUCHER_NOT_FOUND", content = @Content)
+    @ApiResponse(
+            responseCode = "422",
+            description =
+                    "PROMOTION_VOUCHER_NOT_IN_WALLET, PROMOTION_VOUCHER_NOT_ACTIVE, PROMOTION_MIN_SPEND_NOT_MET or PROMOTION_USAGE_EXHAUSTED",
+            content = @Content)
+    @PutMapping("/platform-voucher")
+    CartResponse applyPlatformVoucher(@Valid @RequestBody ApplyVoucherRequest request) {
+        return CartResponse.from(vouchers.applyPlatform(currentUser.id(), request.voucherId()), imageUrls);
+    }
+
+    @ApiResponse(
+            responseCode = "200",
+            description = "The Cart without a Platform voucher; the same when none was applied")
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @DeleteMapping("/platform-voucher")
+    CartResponse removePlatformVoucher() {
+        return CartResponse.from(vouchers.removePlatform(currentUser.id()), imageUrls);
+    }
+
+    @ApiResponse(
+            responseCode = "200",
+            description = "The Cart with the Shop voucher applied; it replaces any earlier one")
+    @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "404", description = "PROMOTION_VOUCHER_NOT_FOUND", content = @Content)
+    @ApiResponse(
+            responseCode = "422",
+            description =
+                    "CART_SHOP_NOT_IN_CART, PROMOTION_VOUCHER_NOT_ACTIVE, PROMOTION_MIN_SPEND_NOT_MET or PROMOTION_USAGE_EXHAUSTED",
+            content = @Content)
+    @PutMapping("/shops/{shopId}/voucher")
+    CartResponse applyShopVoucher(@PathVariable UUID shopId, @Valid @RequestBody ApplyVoucherRequest request) {
+        return CartResponse.from(vouchers.applyShop(currentUser.id(), shopId, request.voucherId()), imageUrls);
+    }
+
+    @ApiResponse(
+            responseCode = "200",
+            description = "The Cart without the Shop's voucher; the same when none was applied")
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @DeleteMapping("/shops/{shopId}/voucher")
+    CartResponse removeShopVoucher(@PathVariable UUID shopId) {
+        return CartResponse.from(vouchers.removeShop(currentUser.id(), shopId), imageUrls);
     }
 }

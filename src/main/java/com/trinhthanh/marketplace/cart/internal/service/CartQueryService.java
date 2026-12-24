@@ -1,22 +1,30 @@
 package com.trinhthanh.marketplace.cart.internal.service;
 
 import com.trinhthanh.marketplace.cart.api.UnavailableReason;
+import com.trinhthanh.marketplace.cart.internal.entity.Cart;
 import com.trinhthanh.marketplace.cart.internal.entity.CartItem;
 import com.trinhthanh.marketplace.cart.internal.repository.CartItemRepository;
+import com.trinhthanh.marketplace.cart.internal.repository.CartRepository;
 import com.trinhthanh.marketplace.catalog.api.CartVariant;
 import com.trinhthanh.marketplace.catalog.api.CatalogApi;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.inventory.api.InventoryApi;
+import com.trinhthanh.marketplace.promotion.api.Basket;
+import com.trinhthanh.marketplace.promotion.api.Basket.ShopBasket;
+import com.trinhthanh.marketplace.promotion.api.PromotionApi;
+import com.trinhthanh.marketplace.promotion.api.Quote;
 import com.trinhthanh.marketplace.shared.money.Money;
 import com.trinhthanh.marketplace.shop.api.ShopApi;
 import com.trinhthanh.marketplace.shop.api.ShopSummary;
 import com.trinhthanh.marketplace.shop.id.ShopId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -33,9 +41,19 @@ public class CartQueryService {
     private final CatalogApi catalog;
     private final InventoryApi inventory;
     private final ShopApi shops;
+    private final CartRepository carts;
+    private final PromotionApi promotion;
 
-    CartQueryService(CartItemRepository items, CatalogApi catalog, InventoryApi inventory, ShopApi shops) {
+    CartQueryService(
+            CartItemRepository items,
+            CatalogApi catalog,
+            InventoryApi inventory,
+            ShopApi shops,
+            CartRepository carts,
+            PromotionApi promotion) {
         this.items = items;
+        this.carts = carts;
+        this.promotion = promotion;
         this.catalog = catalog;
         this.inventory = inventory;
         this.shops = shops;
@@ -83,9 +101,39 @@ public class CartQueryService {
             }
             total = total.add(subtotal);
             groups.add(new CartView.ShopGroup(
-                    entry.getKey().value(), shop.name(), shop.slug(), entry.getValue(), subtotal));
+                    entry.getKey().value(), shop.name(), shop.slug(), entry.getValue(), subtotal, null, List.of()));
         }
-        return new CartView(groups, count, quantity, total);
+
+        Optional<Cart> header = carts.findByUserId(user.value());
+        Map<UUID, UUID> shopVouchers = new HashMap<>();
+        header.ifPresent(
+                cart -> cart.getShopVouchers().forEach(v -> shopVouchers.put(v.getShopId(), v.getVoucherId())));
+        Quote quote = promotion.quote(
+                user,
+                new Basket(
+                        groups.stream()
+                                .map(g -> new ShopBasket(
+                                        new ShopId(g.shopId()), g.subtotal(), shopVouchers.get(g.shopId())))
+                                .toList(),
+                        header.map(Cart::getPlatformVoucherId).orElse(null)));
+        List<CartView.ShopGroup> priced = new ArrayList<>();
+        for (int i = 0; i < groups.size(); i++) {
+            CartView.ShopGroup g = groups.get(i);
+            Quote.ShopQuote q = quote.shops().get(i);
+            priced.add(new CartView.ShopGroup(
+                    g.shopId(), g.name(), g.slug(), g.items(), g.subtotal(), q.applied(), q.offers()));
+        }
+        Money subtotal = total.subtract(quote.shopDiscountTotal()).subtract(quote.platformDiscount());
+        return new CartView(
+                priced,
+                count,
+                quantity,
+                total,
+                quote.platform(),
+                quote.wallet(),
+                quote.shopDiscountTotal(),
+                quote.platformDiscount(),
+                subtotal);
     }
 
     private static CartView.Item view(CartItem item, CartVariant variant, ShopSummary shop, int available) {

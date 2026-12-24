@@ -182,9 +182,18 @@ class CartViewIT {
         addOk(mvc, buyer, listed.variant(), 1);
         String cart = cartJson(mvc, buyer);
         assertThat(JsonPath.<Map<String, Object>>read(cart, "$").keySet())
-                .isEqualTo(Set.of("shops", "selectedCount", "selectedQuantity", "merchandiseTotal"));
+                .isEqualTo(Set.of(
+                        "shops",
+                        "selectedCount",
+                        "selectedQuantity",
+                        "merchandiseTotal",
+                        "platformVoucher",
+                        "wallet",
+                        "shopDiscountTotal",
+                        "platformDiscount",
+                        "subtotal"));
         assertThat(JsonPath.<Map<String, Object>>read(cart, "$.shops[0]").keySet())
-                .isEqualTo(Set.of("shopId", "name", "slug", "items", "subtotal"));
+                .isEqualTo(Set.of("shopId", "name", "slug", "items", "subtotal", "voucher", "vouchers"));
         assertThat(JsonPath.<Map<String, Object>>read(cart, "$.shops[0].items[0]")
                         .keySet())
                 .isEqualTo(Set.of(

@@ -127,4 +127,21 @@ public final class VoucherSupport {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"code\":\"" + code + "\"}");
     }
+
+    /** {@code body} with this minimum spend in place of the default 100000. */
+    public static String withMinSpend(String body, String minSpend) {
+        return body.replace("\"minSpend\":{\"amount\":\"100000\"", "\"minSpend\":{\"amount\":\"" + minSpend + "\"");
+    }
+
+    /** {@code body} with a fixed amount discount of this value in place of 10 percent. */
+    public static String withFixed(String body, int value) {
+        return body.replace(
+                "\"discountType\":\"PERCENTAGE\",\"value\":10", "\"discountType\":\"FIXED_AMOUNT\",\"value\":" + value);
+    }
+
+    /** Sends a create request and returns the new voucher's ID. */
+    public static UUID idOf(MockMvc mvc, MockHttpServletRequestBuilder create) throws Exception {
+        String json = mvc.perform(create).andReturn().getResponse().getContentAsString();
+        return UUID.fromString(JsonPath.read(json, "$.id"));
+    }
 }
