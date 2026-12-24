@@ -111,4 +111,25 @@ public final class OrderSupport {
     public static MockHttpServletRequestBuilder sellerOrderDetail(Tokens seller, Object orderId) {
         return get(SELLER_ORDERS + "/" + orderId).header(HttpHeaders.AUTHORIZATION, seller.bearer());
     }
+
+    public static MockHttpServletRequestBuilder sellerConfirm(Tokens seller, Object orderId) {
+        return post(SELLER_ORDERS + "/" + orderId + "/confirm").header(HttpHeaders.AUTHORIZATION, seller.bearer());
+    }
+
+    /** Ship with this JSON body, or with none when {@code body} is null. */
+    public static MockHttpServletRequestBuilder sellerShip(Tokens seller, Object orderId, String body) {
+        MockHttpServletRequestBuilder request =
+                post(SELLER_ORDERS + "/" + orderId + "/ship").header(HttpHeaders.AUTHORIZATION, seller.bearer());
+        return body == null
+                ? request
+                : request.contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    /** A COD Order of {@code quantity} units of the Listed Variant, placed by a new Buyer. */
+    public static UUID placedOrder(MockMvc mvc, IdentityDb db, CartSupport.Listed listed, int quantity)
+            throws Exception {
+        Tokens buyer = verifiedBuyer(mvc, db);
+        CartSupport.addOk(mvc, buyer, listed.variant(), quantity);
+        return placeOne(mvc, buyer, address(mvc, buyer));
+    }
 }

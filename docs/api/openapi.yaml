@@ -987,7 +987,7 @@ paths:
       - image-controller
   /api/v1/me/images/{id}/confirm:
     post:
-      operationId: confirm
+      operationId: confirm_1
       parameters:
       - in: path
         name: id
@@ -1520,6 +1520,73 @@ paths:
         "404":
           description: "SHOP_NOT_FOUND, or ORDER_NOT_FOUND: unknown, another Shop's\
             \ or not yet paid"
+      tags:
+      - seller-order-controller
+  /api/v1/seller/orders/{id}/confirm:
+    post:
+      operationId: confirm
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: The Order is CONFIRMED (also when it already was)
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: "SHOP_NOT_FOUND, or ORDER_NOT_FOUND: unknown, another Shop's\
+            \ or not yet paid"
+        "409":
+          description: "ORDER_INVALID_TRANSITION: the Order is not awaiting confirmation"
+      tags:
+      - seller-order-controller
+  /api/v1/seller/orders/{id}/ship:
+    post:
+      operationId: ship
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShipRequest"
+      responses:
+        "204":
+          description: The Order is SHIPPED (also when it already was)
+        "400":
+          description: "VALIDATION_FAILED: a value over 100 characters"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: "SHOP_NOT_FOUND, or ORDER_NOT_FOUND: unknown, another Shop's\
+            \ or not yet paid"
+        "409":
+          description: "ORDER_INVALID_TRANSITION: the Order is not confirmed"
       tags:
       - seller-order-controller
   /api/v1/seller/products:
@@ -2999,6 +3066,7 @@ components:
           - NOT_ACCEPTABLE
           - NOT_FOUND
           - ORDER_ADDRESS_NOT_FOUND
+          - ORDER_INVALID_TRANSITION
           - ORDER_ITEMS_UNAVAILABLE
           - ORDER_NOT_FOUND
           - ORDER_NO_SELECTED_ITEMS
@@ -3251,6 +3319,17 @@ components:
           type: boolean
       required:
       - selected
+    ShipRequest:
+      type: object
+      properties:
+        carrierName:
+          type: string
+          maxLength: 100
+          minLength: 0
+        trackingNumber:
+          type: string
+          maxLength: 100
+          minLength: 0
     Shop:
       type: object
       properties:

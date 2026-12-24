@@ -7,11 +7,13 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -91,4 +93,39 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             group by o.status
             """)
     List<StatusCountRow> shopCounts(@Param("shopId") UUID shopId);
+
+    /**
+     * Moves the Shop's Order from {@code from} to CONFIRMED (concurrency.md#conditional-updates). Zero rows means it
+     * is unknown, another Shop's or no longer in {@code from}.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update Order o set o.status = :to, o.confirmedAt = :now, o.version = o.version + 1,
+                o.updatedAt = :now, o.updatedBy = :actor
+            where o.id = :id and o.shopId = :shopId and o.status = :from
+            """)
+    int confirm(
+            @Param("id") UUID id,
+            @Param("shopId") UUID shopId,
+            @Param("from") OrderStatus from,
+            @Param("to") OrderStatus to,
+            @Param("now") Instant now,
+            @Param("actor") UUID actor);
+
+    /** As {@link #confirm}, for Shipping: it also stores the carrier and tracking number. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update Order o set o.status = :to, o.shippedAt = :now, o.carrierName = :carrier,
+                o.trackingNumber = :tracking, o.version = o.version + 1, o.updatedAt = :now, o.updatedBy = :actor
+            where o.id = :id and o.shopId = :shopId and o.status = :from
+            """)
+    int ship(
+            @Param("id") UUID id,
+            @Param("shopId") UUID shopId,
+            @Param("from") OrderStatus from,
+            @Param("to") OrderStatus to,
+            @Param("carrier") @Nullable String carrier,
+            @Param("tracking") @Nullable String tracking,
+            @Param("now") Instant now,
+            @Param("actor") UUID actor);
 }

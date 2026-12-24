@@ -7,7 +7,8 @@ public enum OrderErrorCode implements ErrorCode {
     ORDER_NO_SELECTED_ITEMS(422, "Select at least one Cart item to check out."),
     ORDER_ITEMS_UNAVAILABLE(422, "Some selected items cannot be bought."),
     ORDER_ADDRESS_NOT_FOUND(422, "The Address does not exist."),
-    ORDER_NOT_FOUND(404, "The Order does not exist.");
+    ORDER_NOT_FOUND(404, "The Order does not exist."),
+    ORDER_INVALID_TRANSITION(409, "The Order is not in a status that allows this action.");
 
     private final int httpStatus;
     private final String description;

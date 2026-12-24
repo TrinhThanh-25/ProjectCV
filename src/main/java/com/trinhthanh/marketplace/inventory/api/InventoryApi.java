@@ -41,6 +41,13 @@ public interface InventoryApi {
      */
     void reserve(List<ReservationLine> lines);
 
+    /**
+     * Takes the Order's {@code ACTIVE} Reservations out of Stock for good (Shipping): each becomes {@code COMMITTED}
+     * and {@code reserved} drops by its quantity, so On-hand drops and available stays. Only {@code ACTIVE} rows
+     * count, so a repeat changes nothing. Publishes a {@code StockChangedEvent} per Variant it changes.
+     */
+    void commit(UUID orderId);
+
     /** Removes the Stock of a deleted Variant. */
     void delete(UUID variantId);
 }

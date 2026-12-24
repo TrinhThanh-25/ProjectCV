@@ -1,8 +1,11 @@
 package com.trinhthanh.marketplace.order.internal.entity;
 
+import com.trinhthanh.marketplace.order.exception.OrderErrorCode;
 import com.trinhthanh.marketplace.order.internal.entity.enums.CancelReason;
 import com.trinhthanh.marketplace.order.internal.entity.enums.CancelledBy;
+import com.trinhthanh.marketplace.order.internal.entity.enums.OrderAction;
 import com.trinhthanh.marketplace.order.internal.entity.enums.OrderStatus;
+import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.money.Money;
 import com.trinhthanh.marketplace.shared.money.MoneyColumns;
 import jakarta.persistence.AttributeOverride;
@@ -206,6 +209,18 @@ public class Order {
         order.shippingFee = MoneyColumns.of(shippingFee);
         order.payableTotal = MoneyColumns.of(merchandise.add(shippingFee));
         return order;
+    }
+
+    /**
+     * The status {@code action} leads to from the current one.
+     *
+     * @throws DomainException with {@code ORDER_INVALID_TRANSITION} for any pair the state machine does not hold
+     */
+    public OrderStatus statusAfter(OrderAction action) {
+        if (!action.allowedFrom(status)) {
+            throw new DomainException(OrderErrorCode.ORDER_INVALID_TRANSITION);
+        }
+        return action.to();
     }
 
     public Money getMerchandiseTotal() {

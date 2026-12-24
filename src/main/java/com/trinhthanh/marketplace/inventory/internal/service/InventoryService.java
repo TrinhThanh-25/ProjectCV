@@ -5,6 +5,7 @@ import com.trinhthanh.marketplace.inventory.api.ReservationLine;
 import com.trinhthanh.marketplace.inventory.event.StockChangedEvent;
 import com.trinhthanh.marketplace.inventory.exception.InventoryErrorCode;
 import com.trinhthanh.marketplace.inventory.internal.entity.Reservation;
+import com.trinhthanh.marketplace.inventory.internal.entity.enums.ReservationStatus;
 import com.trinhthanh.marketplace.inventory.internal.repository.ReservationRepository;
 import com.trinhthanh.marketplace.inventory.internal.repository.StockRepository;
 import com.trinhthanh.marketplace.shared.error.DomainException;
@@ -71,6 +72,22 @@ class InventoryService implements InventoryApi {
         reservations.saveAll(ordered.stream()
                 .map(line -> Reservation.active(line.orderId(), line.variantId(), line.quantity()))
                 .toList());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void commit(UUID orderId) {
+        // The status flip is the guard: a repeat, or a racing commit, finds no ACTIVE row to flip and changes nothing.
+        for (Reservation held :
+                reservations.findByOrderIdAndStatusOrderByVariantId(orderId, ReservationStatus.ACTIVE)) {
+            if (reservations.commit(held.getId(), clock.instant()) == 0) {
+                continue;
+            }
+            if (stocks.commit(held.getVariantId(), held.getQuantity(), clock.instant()) == 0) {
+                throw new IllegalStateException("Reservation " + held.getId() + " is not held by its Stock");
+            }
+            publishSnapshot(held.getVariantId());
+        }
     }
 
     /** The write holds the row's lock until commit, so this read sees exactly what it wrote. */
