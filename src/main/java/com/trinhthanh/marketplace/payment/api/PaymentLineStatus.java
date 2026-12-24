@@ -1,7 +1,8 @@
 package com.trinhthanh.marketplace.payment.api;
 
-/** Where one Order's share of a Payment stands. {@code VOIDED} arrives with its first caller. */
+/** Where one Order's share of a Payment stands. The refund statuses arrive with MoMo. */
 public enum PaymentLineStatus {
     UNPAID,
-    PAID
+    PAID,
+    VOIDED
 }

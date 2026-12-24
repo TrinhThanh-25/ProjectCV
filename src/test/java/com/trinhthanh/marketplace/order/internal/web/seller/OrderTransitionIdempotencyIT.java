@@ -1,7 +1,9 @@
 package com.trinhthanh.marketplace.order.internal.web.seller;
 
 import static com.trinhthanh.marketplace.testsupport.OrderSupport.IDEMPOTENCY_KEY;
+import static com.trinhthanh.marketplace.testsupport.OrderSupport.buyerCancel;
 import static com.trinhthanh.marketplace.testsupport.OrderSupport.confirmReceipt;
+import static com.trinhthanh.marketplace.testsupport.OrderSupport.sellerCancel;
 import static com.trinhthanh.marketplace.testsupport.OrderSupport.sellerConfirm;
 import static com.trinhthanh.marketplace.testsupport.OrderSupport.sellerShip;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -96,5 +98,57 @@ class OrderTransitionIdempotencyIT {
                         "select version from orders where id = ?::uuid and status = 'COMPLETED'",
                         placed.order().toString()))
                 .isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A Buyer cancel replayed under one key answers 204 again and releases once")
+    void buyerCancelReplays() throws Exception {
+        Listed listed = CartSupport.listed(mvc, db, images);
+        CartSupport.setOnHand(mvc, listed, 0, 5);
+        Placed placed = OrderSupport.placed(mvc, db, listed, 2);
+        String key = UUID.randomUUID().toString();
+
+        mvc.perform(buyerCancel(placed.buyer(), placed.order(), null).header(IDEMPOTENCY_KEY, key))
+                .andExpect(status().isNoContent());
+        mvc.perform(buyerCancel(placed.buyer(), placed.order(), null).header(IDEMPOTENCY_KEY, key))
+                .andExpect(status().isNoContent());
+
+        assertThat(IdentityDb.count(
+                        jdbc,
+                        "select version from orders where id = ?::uuid and status = 'CANCELLED'",
+                        placed.order().toString()))
+                .isEqualTo(1);
+        assertThat(IdentityDb.count(
+                        jdbc,
+                        "select available from stocks where variant_id = ?::uuid",
+                        listed.variant().toString()))
+                .isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("A Seller cancel replayed under one key answers 204 again and releases once")
+    void sellerCancelReplays() throws Exception {
+        Listed listed = CartSupport.listed(mvc, db, images);
+        CartSupport.setOnHand(mvc, listed, 0, 5);
+        UUID order = OrderSupport.placedOrder(mvc, db, listed, 2);
+        String key = UUID.randomUUID().toString();
+        String body = """
+                {"reason":"OUT_OF_STOCK"}""";
+
+        mvc.perform(sellerCancel(listed.seller(), order, body).header(IDEMPOTENCY_KEY, key))
+                .andExpect(status().isNoContent());
+        mvc.perform(sellerCancel(listed.seller(), order, body).header(IDEMPOTENCY_KEY, key))
+                .andExpect(status().isNoContent());
+
+        assertThat(IdentityDb.count(
+                        jdbc,
+                        "select version from orders where id = ?::uuid and status = 'CANCELLED'",
+                        order.toString()))
+                .isEqualTo(1);
+        assertThat(IdentityDb.count(
+                        jdbc,
+                        "select available from stocks where variant_id = ?::uuid",
+                        listed.variant().toString()))
+                .isEqualTo(5);
     }
 }

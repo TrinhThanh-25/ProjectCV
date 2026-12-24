@@ -8,22 +8,22 @@ Covers stories 27–30 (P1).
 
 Its tests read results through the Seller's Order detail (04), so it doesn't depend on 03.
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Order lifecycle](../spec.md) (The state machine: cancellation reasons, Endpoints, Interfaces `order` calls in `payment`)
 
-- [ ] **`POST /api/v1/me/orders/{id}/cancel {reason?, note?}`:** 204.
+- [x] **`POST /api/v1/me/orders/{id}/cancel {reason?, note?}`:** 204.
   - `AWAITING_CONFIRMATION` → `CANCELLED`, cancelled by `BUYER`.
   - Reason one of `CHANGED_MIND`, `ORDERED_BY_MISTAKE`, `FOUND_CHEAPER`, `OTHER`; note up to 500 characters.
-- [ ] **`POST /api/v1/seller/orders/{id}/cancel {reason, note?}`:** 204.
+- [x] **`POST /api/v1/seller/orders/{id}/cancel {reason, note?}`:** 204.
   - From `AWAITING_CONFIRMATION` or `CONFIRMED`, cancelled by `SELLER`.
   - Reason required: `OUT_OF_STOCK`, `CANNOT_SHIP_TO_ADDRESS`, `BUYER_REQUEST`, `OTHER`.
-- [ ] **Side effects** (through 05's guarded transition, only when a row changed):
+- [x] **Side effects** (through 05's guarded transition, only when a row changed):
   - `InventoryApi.release(orderId)`: `ACTIVE` → `RELEASED`, `reserved` back to `available`, guarded by status, with a `StockChangedEvent` per Variant.
   - `PaymentApi.voidLine(orderId)`: `UNPAID` → `VOIDED`.
-- [ ] **Optional `Idempotency-Key`** on both endpoints. A repeat is 204 with no change.
-- [ ] **Documents:** the `inventory` row of `architecture.md` names `release`.
-- [ ] **OpenAPI:** the committed spec is regenerated.
+- [x] **Optional `Idempotency-Key`** on both endpoints. A repeat is 204 with no change.
+- [x] **Documents:** the `inventory` row of `architecture.md` names `release`.
+- [x] **OpenAPI:** the committed spec is regenerated.
 
 **Contended writes:**
 - Seller confirm racing a Buyer cancel.

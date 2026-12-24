@@ -31,4 +31,16 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
             @Param("now") Instant now,
             @Param("paid") String paid,
             @Param("unpaid") String unpaid);
+
+    /** Moves the Order's line from UNPAID to VOIDED, guarded by the status. */
+    @Modifying
+    @Query(value = """
+            update payment_lines set status = :voided, updated_at = :now
+            where order_id = :orderId and status = :unpaid
+            """, nativeQuery = true)
+    int voidLine(
+            @Param("orderId") UUID orderId,
+            @Param("now") Instant now,
+            @Param("voided") String voided,
+            @Param("unpaid") String unpaid);
 }

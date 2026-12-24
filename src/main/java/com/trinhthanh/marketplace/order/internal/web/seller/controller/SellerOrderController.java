@@ -7,6 +7,7 @@ import com.trinhthanh.marketplace.order.internal.web.buyer.request.OrderListPara
 import com.trinhthanh.marketplace.order.internal.web.buyer.response.OrderCountResponse;
 import com.trinhthanh.marketplace.order.internal.web.buyer.response.OrderDetailResponse;
 import com.trinhthanh.marketplace.order.internal.web.buyer.response.OrderSummaryResponse;
+import com.trinhthanh.marketplace.order.internal.web.seller.request.SellerCancelRequest;
 import com.trinhthanh.marketplace.order.internal.web.seller.request.ShipRequest;
 import com.trinhthanh.marketplace.shared.idempotency.Idempotent;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
@@ -132,5 +133,27 @@ class SellerOrderController {
     void ship(@PathVariable UUID id, @Valid @RequestBody(required = false) @Nullable ShipRequest request) {
         ShipRequest details = request == null ? new ShipRequest(null, null) : request;
         transitions.ship(currentUser.id(), id, details.carrierName(), details.trackingNumber());
+    }
+
+    @ApiResponse(responseCode = "204", description = "The Order is CANCELLED (also when it already was)")
+    @ApiResponse(
+            responseCode = "400",
+            description = "VALIDATION_FAILED: no reason, an unknown one or a note over 500 characters",
+            content = @Content)
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "FORBIDDEN: not a Seller", content = @Content)
+    @ApiResponse(
+            responseCode = "404",
+            description = "SHOP_NOT_FOUND, or ORDER_NOT_FOUND: unknown, another Shop's or not yet paid",
+            content = @Content)
+    @ApiResponse(
+            responseCode = "409",
+            description = "ORDER_INVALID_TRANSITION: the Order is already shipped or completed",
+            content = @Content)
+    @Idempotent
+    @PostMapping("/{id}/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void cancel(@PathVariable UUID id, @Valid @RequestBody SellerCancelRequest request) {
+        transitions.cancel(currentUser.id(), id, request.reason().reason(), request.note());
     }
 }

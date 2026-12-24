@@ -4,9 +4,12 @@ import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.inventory.api.InventoryApi;
 import com.trinhthanh.marketplace.order.exception.OrderErrorCode;
 import com.trinhthanh.marketplace.order.internal.entity.Order;
+import com.trinhthanh.marketplace.order.internal.entity.enums.CancelReason;
+import com.trinhthanh.marketplace.order.internal.entity.enums.CancelledBy;
 import com.trinhthanh.marketplace.order.internal.entity.enums.OrderAction;
 import com.trinhthanh.marketplace.order.internal.entity.enums.OrderStatus;
 import com.trinhthanh.marketplace.order.internal.repository.OrderRepository;
+import com.trinhthanh.marketplace.payment.api.PaymentApi;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
 import com.trinhthanh.marketplace.shop.api.ShopApi;
@@ -34,12 +37,15 @@ public class SellerOrderTransitionService {
     private final OrderRepository orders;
     private final ShopApi shops;
     private final InventoryApi inventory;
+    private final PaymentApi payments;
     private final Clock clock;
 
-    SellerOrderTransitionService(OrderRepository orders, ShopApi shops, InventoryApi inventory, Clock clock) {
+    SellerOrderTransitionService(
+            OrderRepository orders, ShopApi shops, InventoryApi inventory, PaymentApi payments, Clock clock) {
         this.orders = orders;
         this.shops = shops;
         this.inventory = inventory;
+        this.payments = payments;
         this.clock = clock;
     }
 
@@ -69,6 +75,27 @@ public class SellerOrderTransitionService {
                 seller.value());
         if (settle(changed, orderId, shopId, OrderStatus.CONFIRMED, action)) {
             inventory.commit(orderId);
+        }
+    }
+
+    /** Cancellation by the Seller, from {@code AWAITING_CONFIRMATION} or {@code CONFIRMED}: the Stock goes back, the line is voided. */
+    @Transactional
+    public void cancel(UserId seller, UUID orderId, CancelReason reason, @Nullable String note) {
+        UUID shopId = shops.sellerShop(seller).id().value();
+        OrderAction action = OrderAction.SELLER_CANCEL;
+        int changed = orders.cancelByShop(
+                orderId,
+                shopId,
+                EnumSet.of(OrderStatus.AWAITING_CONFIRMATION, OrderStatus.CONFIRMED),
+                action.to(),
+                CancelledBy.SELLER,
+                reason,
+                note,
+                clock.instant(),
+                seller.value());
+        if (settle(changed, orderId, shopId, OrderStatus.AWAITING_CONFIRMATION, action)) {
+            inventory.release(orderId);
+            payments.voidLine(orderId);
         }
     }
 

@@ -1,6 +1,8 @@
 package com.trinhthanh.marketplace.order.internal.repository;
 
 import com.trinhthanh.marketplace.order.internal.entity.Order;
+import com.trinhthanh.marketplace.order.internal.entity.enums.CancelReason;
+import com.trinhthanh.marketplace.order.internal.entity.enums.CancelledBy;
 import com.trinhthanh.marketplace.order.internal.entity.enums.OrderStatus;
 import java.time.Instant;
 import java.util.Collection;
@@ -126,6 +128,44 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             @Param("to") OrderStatus to,
             @Param("carrier") @Nullable String carrier,
             @Param("tracking") @Nullable String tracking,
+            @Param("now") Instant now,
+            @Param("actor") UUID actor);
+
+    /**
+     * Cancels the Shop's Order if it is in one of {@code from}. Zero rows means it is unknown, another Shop's or past
+     * cancelling.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update Order o set o.status = :to, o.cancelledAt = :now, o.cancelledBy = :by, o.cancelReason = :reason,
+                o.cancelNote = :note, o.version = o.version + 1, o.updatedAt = :now, o.updatedBy = :actor
+            where o.id = :id and o.shopId = :shopId and o.status in :from
+            """)
+    int cancelByShop(
+            @Param("id") UUID id,
+            @Param("shopId") UUID shopId,
+            @Param("from") Collection<OrderStatus> from,
+            @Param("to") OrderStatus to,
+            @Param("by") CancelledBy by,
+            @Param("reason") CancelReason reason,
+            @Param("note") @Nullable String note,
+            @Param("now") Instant now,
+            @Param("actor") UUID actor);
+
+    /** As {@link #cancelByShop}, for the Buyer's own Order. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update Order o set o.status = :to, o.cancelledAt = :now, o.cancelledBy = :by, o.cancelReason = :reason,
+                o.cancelNote = :note, o.version = o.version + 1, o.updatedAt = :now, o.updatedBy = :actor
+            where o.id = :id and o.buyerId = :actor and o.status in :from
+            """)
+    int cancelByBuyer(
+            @Param("id") UUID id,
+            @Param("from") Collection<OrderStatus> from,
+            @Param("to") OrderStatus to,
+            @Param("by") CancelledBy by,
+            @Param("reason") @Nullable CancelReason reason,
+            @Param("note") @Nullable String note,
             @Param("now") Instant now,
             @Param("actor") UUID actor);
 

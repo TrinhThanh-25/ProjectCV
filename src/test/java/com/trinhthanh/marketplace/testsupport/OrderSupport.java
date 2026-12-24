@@ -129,6 +129,25 @@ public final class OrderSupport {
         return post(ORDERS + "/" + orderId + "/confirm-receipt").header(HttpHeaders.AUTHORIZATION, buyer.bearer());
     }
 
+    /** Buyer cancel with this JSON body, or with none when {@code body} is null. */
+    public static MockHttpServletRequestBuilder buyerCancel(Tokens buyer, Object orderId, String body) {
+        return withBody(
+                post(ORDERS + "/" + orderId + "/cancel").header(HttpHeaders.AUTHORIZATION, buyer.bearer()), body);
+    }
+
+    /** Seller cancel with this JSON body, or with none when {@code body} is null. */
+    public static MockHttpServletRequestBuilder sellerCancel(Tokens seller, Object orderId, String body) {
+        return withBody(
+                post(SELLER_ORDERS + "/" + orderId + "/cancel").header(HttpHeaders.AUTHORIZATION, seller.bearer()),
+                body);
+    }
+
+    private static MockHttpServletRequestBuilder withBody(MockHttpServletRequestBuilder request, String body) {
+        return body == null
+                ? request
+                : request.contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
     /** A COD Order and the Buyer who placed it. */
     public record Placed(Tokens buyer, UUID order) {}
 

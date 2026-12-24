@@ -1,9 +1,12 @@
 package com.trinhthanh.marketplace.order.internal.service;
 
 import com.trinhthanh.marketplace.identity.id.UserId;
+import com.trinhthanh.marketplace.inventory.api.InventoryApi;
 import com.trinhthanh.marketplace.order.event.OrderCompletedEvent;
 import com.trinhthanh.marketplace.order.exception.OrderErrorCode;
 import com.trinhthanh.marketplace.order.internal.entity.Order;
+import com.trinhthanh.marketplace.order.internal.entity.enums.CancelReason;
+import com.trinhthanh.marketplace.order.internal.entity.enums.CancelledBy;
 import com.trinhthanh.marketplace.order.internal.entity.enums.OrderAction;
 import com.trinhthanh.marketplace.order.internal.entity.enums.OrderStatus;
 import com.trinhthanh.marketplace.order.internal.repository.OrderRepository;
@@ -15,6 +18,7 @@ import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,15 +35,48 @@ public class BuyerOrderTransitionService {
 
     private final OrderRepository orders;
     private final PaymentApi payments;
+    private final InventoryApi inventory;
     private final ApplicationEventPublisher publisher;
     private final Clock clock;
 
     BuyerOrderTransitionService(
-            OrderRepository orders, PaymentApi payments, ApplicationEventPublisher publisher, Clock clock) {
+            OrderRepository orders,
+            PaymentApi payments,
+            InventoryApi inventory,
+            ApplicationEventPublisher publisher,
+            Clock clock) {
         this.orders = orders;
+        this.inventory = inventory;
         this.payments = payments;
         this.publisher = publisher;
         this.clock = clock;
+    }
+
+    /** Cancellation by the Buyer, only before Order confirmation: the Stock goes back, the line is voided. */
+    @Transactional
+    public void cancel(UserId buyer, UUID orderId, @Nullable CancelReason reason, @Nullable String note) {
+        OrderAction action = OrderAction.BUYER_CANCEL;
+        int changed = orders.cancelByBuyer(
+                orderId,
+                EnumSet.of(OrderStatus.AWAITING_CONFIRMATION),
+                action.to(),
+                CancelledBy.BUYER,
+                reason,
+                note,
+                clock.instant(),
+                buyer.value());
+        Order current = orders.findByIdAndBuyerId(orderId, buyer.value())
+                .filter(found -> !UNPAID.contains(found.getStatus()))
+                .orElseThrow(() -> new ResourceNotFoundException(OrderErrorCode.ORDER_NOT_FOUND));
+        if (changed == 0) {
+            if (current.getStatus() != action.to()) {
+                throw new DomainException(OrderErrorCode.ORDER_INVALID_TRANSITION);
+            }
+            return;
+        }
+        log.info("Order {} {} -> {} by BUYER", orderId, OrderStatus.AWAITING_CONFIRMATION, action.to());
+        inventory.release(orderId);
+        payments.voidLine(orderId);
     }
 
     /** Receipt: {@code SHIPPED} to {@code COMPLETED}; a COD line counts as collected. */

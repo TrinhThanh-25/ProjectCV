@@ -38,6 +38,12 @@ class PaymentService implements PaymentApi {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
+    public void voidLine(UUID orderId) {
+        payments.voidLine(orderId, clock.instant(), PaymentLineStatus.VOIDED.name(), PaymentLineStatus.UNPAID.name());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
     public PaymentSummary create(UUID checkoutId, PaymentMethod method, List<NewPaymentLine> lines) {
         Payment payment = payments.save(Payment.of(
                 checkoutId,

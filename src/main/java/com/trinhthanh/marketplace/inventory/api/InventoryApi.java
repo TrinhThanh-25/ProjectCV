@@ -48,6 +48,13 @@ public interface InventoryApi {
      */
     void commit(UUID orderId);
 
+    /**
+     * Gives the Order's {@code ACTIVE} Reservations back (Cancellation): each becomes {@code RELEASED} and its quantity
+     * moves from {@code reserved} to available. Only {@code ACTIVE} rows count, so a repeat changes nothing. Publishes
+     * a {@code StockChangedEvent} per Variant it changes.
+     */
+    void release(UUID orderId);
+
     /** Removes the Stock of a deleted Variant. */
     void delete(UUID variantId);
 }

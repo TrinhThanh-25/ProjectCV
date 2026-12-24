@@ -90,6 +90,21 @@ class InventoryService implements InventoryApi {
         }
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void release(UUID orderId) {
+        for (Reservation held :
+                reservations.findByOrderIdAndStatusOrderByVariantId(orderId, ReservationStatus.ACTIVE)) {
+            if (reservations.release(held.getId(), clock.instant()) == 0) {
+                continue;
+            }
+            if (stocks.release(held.getVariantId(), held.getQuantity(), clock.instant()) == 0) {
+                throw new IllegalStateException("Reservation " + held.getId() + " is not held by its Stock");
+            }
+            publishSnapshot(held.getVariantId());
+        }
+    }
+
     /** The write holds the row's lock until commit, so this read sees exactly what it wrote. */
     private void publishSnapshot(UUID variantId) {
         Object[] row = stocks.snapshot(variantId).getFirst();

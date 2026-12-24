@@ -97,7 +97,7 @@
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
         <Class name="com.trinhthanh.marketplace.order.internal.service.BuyerOrderTransitionService"/>
-        <Method name="confirmReceipt"/>
+        <Method name="~confirmReceipt|cancel"/>
     </Match>
 
     <!-- A record of immutable values built from a fresh list, handed to listeners that only read it. -->

@@ -1085,6 +1085,41 @@ paths:
           description: "ORDER_NOT_FOUND: unknown, or another Buyer's"
       tags:
       - buyer-order-controller
+  /api/v1/me/orders/{id}/cancel:
+    post:
+      operationId: cancel_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BuyerCancelRequest"
+      responses:
+        "204":
+          description: The Order is CANCELLED (also when it already was)
+        "400":
+          description: "VALIDATION_FAILED: an unknown reason or a note over 500 characters"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "ORDER_NOT_FOUND: unknown, another Buyer's or not yet paid"
+        "409":
+          description: "ORDER_INVALID_TRANSITION: the Seller has already confirmed\
+            \ the Order"
+      tags:
+      - buyer-order-controller
   /api/v1/me/orders/{id}/confirm-receipt:
     post:
       operationId: confirmReceipt
@@ -1547,6 +1582,46 @@ paths:
         "404":
           description: "SHOP_NOT_FOUND, or ORDER_NOT_FOUND: unknown, another Shop's\
             \ or not yet paid"
+      tags:
+      - seller-order-controller
+  /api/v1/seller/orders/{id}/cancel:
+    post:
+      operationId: cancel
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SellerCancelRequest"
+        required: true
+      responses:
+        "204":
+          description: The Order is CANCELLED (also when it already was)
+        "400":
+          description: "VALIDATION_FAILED: no reason, an unknown one or a note over\
+            \ 500 characters"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: "SHOP_NOT_FOUND, or ORDER_NOT_FOUND: unknown, another Shop's\
+            \ or not yet paid"
+        "409":
+          description: "ORDER_INVALID_TRANSITION: the Order is already shipped or\
+            \ completed"
       tags:
       - seller-order-controller
   /api/v1/seller/orders/{id}/confirm:
@@ -2459,6 +2534,20 @@ components:
           format: uuid
       required:
       - imageId
+    BuyerCancelRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 500
+          minLength: 0
+        reason:
+          type: string
+          enum:
+          - CHANGED_MIND
+          - ORDERED_BY_MISTAKE
+          - FOUND_CHEAPER
+          - OTHER
     CartResponse:
       type: object
       properties:
@@ -2994,6 +3083,7 @@ components:
           enum:
           - UNPAID
           - PAID
+          - VOIDED
     PaymentLineResponse:
       type: object
       properties:
@@ -3007,6 +3097,7 @@ components:
           enum:
           - UNPAID
           - PAID
+          - VOIDED
     PaymentResponse:
       type: object
       properties:
@@ -3316,6 +3407,22 @@ components:
       properties:
         saved:
           type: boolean
+    SellerCancelRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 500
+          minLength: 0
+        reason:
+          type: string
+          enum:
+          - OUT_OF_STOCK
+          - CANNOT_SHIP_TO_ADDRESS
+          - BUYER_REQUEST
+          - OTHER
+      required:
+      - reason
     SessionResponse:
       type: object
       properties:
