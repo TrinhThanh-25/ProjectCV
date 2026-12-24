@@ -14,4 +14,8 @@ public interface VoucherRepository extends JpaRepository<Voucher, UUID> {
     Page<Voucher> findByKind(VoucherKind kind, Pageable pageable);
 
     Optional<Voucher> findByIdAndKind(UUID id, VoucherKind kind);
+
+    Page<Voucher> findByShopId(UUID shopId, Pageable pageable);
+
+    Optional<Voucher> findByIdAndShopId(UUID id, UUID shopId);
 }

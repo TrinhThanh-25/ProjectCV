@@ -145,6 +145,24 @@ public class Voucher {
         return voucher;
     }
 
+    /** A Shop voucher with no use yet. The caller has validated the terms. */
+    public static Voucher shop(
+            UUID shopId,
+            String code,
+            String currency,
+            String title,
+            DiscountType discountType,
+            BigDecimal discountValue,
+            BigDecimal minSpend,
+            @Nullable BigDecimal maxDiscount,
+            @Nullable Integer usageLimit,
+            Instant validFrom,
+            Instant validUntil) {
+        Voucher voucher = new Voucher(VoucherKind.SHOP, shopId, null, code, currency);
+        voucher.edit(title, discountType, discountValue, minSpend, maxDiscount, usageLimit, validFrom, validUntil);
+        return voucher;
+    }
+
     /** Replaces every editable term. */
     public void edit(
             String title,

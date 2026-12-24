@@ -6,7 +6,7 @@ Covers stories 10–12 (P1).
 
 **Blocked by:** 01 (Platform vouchers).
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Vouchers](../spec.md) (Endpoints, Schema: `vouchers`, Error codes)
 

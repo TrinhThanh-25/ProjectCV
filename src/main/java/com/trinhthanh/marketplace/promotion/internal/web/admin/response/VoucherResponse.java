@@ -6,14 +6,13 @@ import com.trinhthanh.marketplace.shared.money.Money;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Currency;
-import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** A Platform voucher with every term, how often it was used and its status now. */
+/** A voucher with every term; {@code kind} is the platform kind, absent for a Shop voucher, how often it was used and its status now. */
 public record VoucherResponse(
         UUID id,
-        String kind,
+        @Nullable String kind,
         String code,
         String title,
         String discountType,
@@ -32,7 +31,7 @@ public record VoucherResponse(
         BigDecimal cap = v.maxDiscount();
         return new VoucherResponse(
                 v.id(),
-                Objects.requireNonNull(v.platformKind()), // set for every Platform voucher
+                v.platformKind(),
                 v.code(),
                 v.title(),
                 v.discountType(),

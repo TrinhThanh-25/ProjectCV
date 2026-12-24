@@ -66,6 +66,45 @@ public final class VoucherSupport {
         return get(PLATFORM + pathAndQuery).header(HttpHeaders.AUTHORIZATION, admin.bearer());
     }
 
+    public static final String SHOP = "/api/v1/seller/vouchers";
+
+    /** A valid Seller create body: {@link #body} without the kind. */
+    public static String shopBody(String code, Instant validFrom, Instant validUntil) {
+        return body("GLOBAL", code, validFrom, validUntil).replace("\"kind\":\"GLOBAL\",", "");
+    }
+
+    public static MockHttpServletRequestBuilder shopCreate(Tokens seller, String body) {
+        return post(SHOP)
+                .header(HttpHeaders.AUTHORIZATION, seller.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+    }
+
+    public static MockHttpServletRequestBuilder shopEdit(Tokens seller, Object id, String body) {
+        return put(SHOP + "/" + id)
+                .header(HttpHeaders.AUTHORIZATION, seller.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+    }
+
+    public static MockHttpServletRequestBuilder shopDeactivate(Tokens seller, Object id) {
+        return post(SHOP + "/" + id + "/deactivate").header(HttpHeaders.AUTHORIZATION, seller.bearer());
+    }
+
+    public static MockHttpServletRequestBuilder shopRead(Tokens seller, String pathAndQuery) {
+        return get(SHOP + pathAndQuery).header(HttpHeaders.AUTHORIZATION, seller.bearer());
+    }
+
+    /** Creates a Shop voucher active around {@code now} and returns its ID. */
+    public static UUID createShopVoucher(MockMvc mvc, Tokens seller, Instant now) throws Exception {
+        String json = mvc.perform(shopCreate(
+                        seller, shopBody(newCode(), now.minus(Duration.ofDays(1)), now.plus(Duration.ofDays(30)))))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return UUID.fromString(JsonPath.read(json, "$.id"));
+    }
+
     /** Creates an active, global Platform voucher and returns its ID. */
     public static UUID createGlobal(MockMvc mvc, Tokens admin, Instant now) throws Exception {
         String json = mvc.perform(create(

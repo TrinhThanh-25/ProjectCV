@@ -90,7 +90,7 @@
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
         <Class name="com.trinhthanh.marketplace.promotion.internal.service.VoucherService"/>
-        <Method name="~createPlatform|editPlatform|deactivatePlatform"/>
+        <Method name="~createPlatform|editPlatform|deactivatePlatform|createShop|editShop|deactivateShop"/>
     </Match>
 
     <!-- The logged values are the Order's ID (a UUID) and two status enum names. -->

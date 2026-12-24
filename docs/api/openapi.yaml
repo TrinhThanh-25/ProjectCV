@@ -8,7 +8,7 @@ servers:
 paths:
   /api/v1/admin/orders:
     get:
-      operationId: list_11
+      operationId: list_12
       parameters:
       - in: query
         name: status
@@ -64,7 +64,7 @@ paths:
       - admin-order-controller
   /api/v1/admin/orders/{id}:
     get:
-      operationId: detail_5
+      operationId: detail_6
       parameters:
       - in: path
         name: id
@@ -91,7 +91,7 @@ paths:
       - admin-order-controller
   /api/v1/admin/platform-vouchers:
     get:
-      operationId: list_2
+      operationId: list_3
       parameters:
       - in: query
         name: page
@@ -121,7 +121,7 @@ paths:
       tags:
       - admin-voucher-controller
     post:
-      operationId: create_3
+      operationId: create_4
       parameters:
       - in: header
         name: Idempotency-Key
@@ -156,7 +156,7 @@ paths:
       - admin-voucher-controller
   /api/v1/admin/platform-vouchers/{id}:
     get:
-      operationId: detail
+      operationId: detail_1
       parameters:
       - in: path
         name: id
@@ -182,7 +182,7 @@ paths:
       tags:
       - admin-voucher-controller
     put:
-      operationId: edit_1
+      operationId: edit_2
       parameters:
       - in: path
         name: id
@@ -217,7 +217,7 @@ paths:
       - admin-voucher-controller
   /api/v1/admin/platform-vouchers/{id}/deactivate:
     post:
-      operationId: deactivate_1
+      operationId: deactivate_2
       parameters:
       - in: path
         name: id
@@ -240,7 +240,7 @@ paths:
       - admin-voucher-controller
   /api/v1/admin/shops:
     get:
-      operationId: list_10
+      operationId: list_11
       parameters:
       - in: query
         name: name
@@ -288,7 +288,7 @@ paths:
       - admin-shop-controller
   /api/v1/admin/shops/{id}:
     get:
-      operationId: detail_4
+      operationId: detail_5
       parameters:
       - in: path
         name: id
@@ -307,7 +307,7 @@ paths:
       - admin-shop-controller
   /api/v1/admin/users:
     get:
-      operationId: list_9
+      operationId: list_10
       parameters:
       - in: query
         name: q
@@ -373,7 +373,7 @@ paths:
       - admin-user-controller
   /api/v1/admin/users/{id}:
     get:
-      operationId: detail_3
+      operationId: detail_4
       parameters:
       - in: path
         name: id
@@ -601,7 +601,7 @@ paths:
       - me-controller
   /api/v1/me/addresses:
     get:
-      operationId: list_1
+      operationId: list_2
       responses:
         "200":
           content:
@@ -616,7 +616,7 @@ paths:
       tags:
       - address-controller
     post:
-      operationId: create_2
+      operationId: create_3
       parameters:
       - in: header
         name: Idempotency-Key
@@ -697,7 +697,7 @@ paths:
       tags:
       - address-controller
     put:
-      operationId: edit
+      operationId: edit_1
       parameters:
       - in: path
         name: id
@@ -1101,7 +1101,7 @@ paths:
       - email-verification-controller
   /api/v1/me/followed-shops:
     get:
-      operationId: list_8
+      operationId: list_9
       parameters:
       - in: query
         name: cursor
@@ -1238,7 +1238,7 @@ paths:
       - image-controller
   /api/v1/me/orders:
     get:
-      operationId: list_7
+      operationId: list_8
       parameters:
       - in: query
         name: status
@@ -1294,7 +1294,7 @@ paths:
       - buyer-order-controller
   /api/v1/me/orders/{id}:
     get:
-      operationId: detail_2
+      operationId: detail_3
       parameters:
       - in: path
         name: id
@@ -1516,7 +1516,7 @@ paths:
       tags:
       - session-controller
     get:
-      operationId: list_6
+      operationId: list_7
       responses:
         "200":
           content:
@@ -1545,7 +1545,7 @@ paths:
       - session-controller
   /api/v1/me/wishlist:
     get:
-      operationId: list_5
+      operationId: list_6
       parameters:
       - in: query
         name: cursor
@@ -1638,7 +1638,7 @@ paths:
       - wishlist-controller
   /api/v1/products:
     get:
-      operationId: list_4
+      operationId: list_5
       parameters:
       - in: query
         name: category
@@ -1727,7 +1727,7 @@ paths:
       - product-page-controller
   /api/v1/seller/orders:
     get:
-      operationId: list_3
+      operationId: list_4
       parameters:
       - in: query
         name: status
@@ -1790,7 +1790,7 @@ paths:
       - seller-order-controller
   /api/v1/seller/orders/{id}:
     get:
-      operationId: detail_1
+      operationId: detail_2
       parameters:
       - in: path
         name: id
@@ -1925,7 +1925,7 @@ paths:
       - seller-order-controller
   /api/v1/seller/products:
     get:
-      operationId: list
+      operationId: list_1
       parameters:
       - in: query
         name: sort
@@ -1980,7 +1980,7 @@ paths:
       tags:
       - product-controller
     post:
-      operationId: create_1
+      operationId: create_2
       parameters:
       - in: header
         name: Idempotency-Key
@@ -2522,7 +2522,7 @@ paths:
       - shop-controller
   /api/v1/seller/shop/deactivate:
     post:
-      operationId: deactivate
+      operationId: deactivate_1
       parameters:
       - in: header
         name: Idempotency-Key
@@ -2570,6 +2570,157 @@ paths:
           description: SHOP_NOT_FOUND
       tags:
       - shop-controller
+  /api/v1/seller/vouchers:
+    get:
+      operationId: list
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OffsetPageVoucherResponse"
+          description: "One page of the Shop's vouchers, newest first"
+        "400":
+          description: "VALIDATION_FAILED: a page or size out of range"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+      tags:
+      - seller-voucher-controller
+    post:
+      operationId: create_1
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShopVoucherRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VoucherResponse"
+          description: "The created Voucher, with a usedCount of 0"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+        "409":
+          description: PROMOTION_CODE_TAKEN
+        "422":
+          description: IDEMPOTENCY_KEY_PAYLOAD_MISMATCH
+      tags:
+      - seller-voucher-controller
+  /api/v1/seller/vouchers/{id}:
+    get:
+      operationId: detail
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VoucherResponse"
+          description: The Voucher
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND or SHOP_NOT_FOUND
+      tags:
+      - seller-voucher-controller
+    put:
+      operationId: edit
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformVoucherEditRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VoucherResponse"
+          description: The Voucher with its new terms
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND or SHOP_NOT_FOUND
+        "409":
+          description: PROMOTION_VOUCHER_DEACTIVATED or CONCURRENT_MODIFICATION
+      tags:
+      - seller-voucher-controller
+  /api/v1/seller/vouchers/{id}/deactivate:
+    post:
+      operationId: deactivate
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Voucher is deactivated, also when it already was"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND or SHOP_NOT_FOUND
+      tags:
+      - seller-voucher-controller
   /api/v1/shops/{slug}:
     get:
       operationId: page
@@ -3921,6 +4072,44 @@ components:
           type: string
         status:
           type: string
+    ShopVoucherRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          pattern: "[A-Z0-9]{4,20}"
+        discountType:
+          type: string
+          pattern: FIXED_AMOUNT|PERCENTAGE
+        maxDiscount:
+          $ref: "#/components/schemas/Money"
+        minSpend:
+          $ref: "#/components/schemas/Money"
+        title:
+          type: string
+          maxLength: 100
+          minLength: 0
+        usageLimit:
+          type: integer
+          format: int32
+          minimum: 1
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+        value:
+          type: integer
+          format: int64
+          minimum: 1
+      required:
+      - code
+      - discountType
+      - title
+      - validFrom
+      - validUntil
+      - value
     StartEmailChangeRequest:
       type: object
       properties:

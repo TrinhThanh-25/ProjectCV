@@ -13,14 +13,13 @@ import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
 import com.trinhthanh.marketplace.shared.money.Money;
 import java.time.Clock;
-import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * One attempt to write a Platform voucher, in one transaction. A unique violation rolls it back and surfaces to
+ * One attempt to write a voucher, in one transaction. A unique violation rolls it back and surfaces to
  * {@link VoucherService}, which decides what it means.
  */
 @Service
@@ -51,8 +50,7 @@ class VoucherWriter {
     }
 
     private VoucherView insert(String kind, String code, VoucherDetails d) {
-        // Flush now so a unique violation happens here, inside the attempt, and not at commit.
-        Voucher voucher = vouchers.saveAndFlush(Voucher.platform(
+        return save(Voucher.platform(
                 PlatformKind.valueOf(kind),
                 code,
                 Money.VND.getCurrencyCode(),
@@ -64,13 +62,53 @@ class VoucherWriter {
                 d.usageLimit(),
                 d.validFrom(),
                 d.validUntil()));
-        return VoucherView.from(voucher, clock.instant());
+    }
+
+    /** Like {@link #createPlatform}, for the Seller's Shop. */
+    @Transactional
+    VoucherView createShop(UserId seller, UUID shopId, String code, VoucherDetails d, @Nullable IdempotentRequest key) {
+        if (key == null) {
+            return insertShop(shopId, code, d);
+        }
+        return idempotency.execute(
+                IdempotencyApi.scope(seller.value(), "shop-voucher-create"),
+                key,
+                VoucherView.class,
+                () -> insertShop(shopId, code, d));
+    }
+
+    private VoucherView insertShop(UUID shopId, String code, VoucherDetails d) {
+        return save(Voucher.shop(
+                shopId,
+                code,
+                Money.VND.getCurrencyCode(),
+                d.title(),
+                DiscountType.valueOf(d.discountType()),
+                d.value(),
+                d.minSpend(),
+                d.maxDiscount(),
+                d.usageLimit(),
+                d.validFrom(),
+                d.validUntil()));
+    }
+
+    private VoucherView save(Voucher voucher) {
+        // Flush now so a unique violation happens here, inside the attempt, and not at commit.
+        return VoucherView.from(vouchers.saveAndFlush(voucher), clock.instant());
     }
 
     /** Replaces the terms. The version check makes a racing edit a 409 {@code CONCURRENT_MODIFICATION}. */
     @Transactional
     VoucherView editPlatform(UUID id, VoucherDetails d) {
-        Voucher voucher = find(id);
+        return edit(findPlatform(id), d);
+    }
+
+    @Transactional
+    VoucherView editShop(UUID shopId, UUID id, VoucherDetails d) {
+        return edit(findShop(shopId, id), d);
+    }
+
+    private VoucherView edit(Voucher voucher, VoucherDetails d) {
         if (voucher.isDeactivated()) {
             throw new DomainException(PromotionErrorCode.PROMOTION_VOUCHER_DEACTIVATED);
         }
@@ -89,13 +127,26 @@ class VoucherWriter {
     /** Deactivation is guarded by the entity: a repeat keeps the first time and changes nothing. */
     @Transactional
     void deactivatePlatform(UUID id) {
-        Instant now = clock.instant();
-        Voucher voucher = find(id);
-        voucher.deactivate(now);
+        deactivate(findPlatform(id));
+    }
+
+    @Transactional
+    void deactivateShop(UUID shopId, UUID id) {
+        deactivate(findShop(shopId, id));
+    }
+
+    private void deactivate(Voucher voucher) {
+        voucher.deactivate(clock.instant());
         vouchers.saveAndFlush(voucher);
     }
 
-    private Voucher find(UUID id) {
+    /** A Voucher of another Shop, or a Platform voucher, is as absent as an unknown ID. */
+    private Voucher findShop(UUID shopId, UUID id) {
+        return vouchers.findByIdAndShopId(id, shopId)
+                .orElseThrow(() -> new ResourceNotFoundException(PromotionErrorCode.PROMOTION_VOUCHER_NOT_FOUND));
+    }
+
+    private Voucher findPlatform(UUID id) {
         return vouchers.findByIdAndKind(id, VoucherKind.PLATFORM)
                 .orElseThrow(() -> new ResourceNotFoundException(PromotionErrorCode.PROMOTION_VOUCHER_NOT_FOUND));
     }

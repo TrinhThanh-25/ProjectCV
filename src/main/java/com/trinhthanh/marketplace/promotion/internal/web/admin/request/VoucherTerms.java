@@ -5,15 +5,15 @@ import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 /** The checks the create and edit bodies share (spec NFR 5). Each is true when the field is absent: {@code @NotNull} reports that. */
-final class VoucherTerms {
+public final class VoucherTerms {
 
     private VoucherTerms() {}
 
-    static boolean valueFits(@Nullable String type, @Nullable Long value) {
+    public static boolean valueFits(@Nullable String type, @Nullable Long value) {
         return !"PERCENTAGE".equals(type) || value == null || value <= 100;
     }
 
-    static boolean vnd(@Nullable Money money, boolean mayBeZero) {
+    public static boolean vnd(@Nullable Money money, boolean mayBeZero) {
         return money == null
                 || (money.currency().equals(Money.VND)
                         && (mayBeZero
@@ -21,7 +21,7 @@ final class VoucherTerms {
                                 : money.amount().signum() > 0));
     }
 
-    static boolean windowIsOrdered(@Nullable Instant from, @Nullable Instant until) {
+    public static boolean windowIsOrdered(@Nullable Instant from, @Nullable Instant until) {
         return from == null || until == null || until.isAfter(from);
     }
 }

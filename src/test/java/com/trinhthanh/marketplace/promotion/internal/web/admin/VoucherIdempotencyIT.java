@@ -10,6 +10,7 @@ import com.trinhthanh.marketplace.testsupport.AuthSupport;
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.SellerSupport;
 import com.trinhthanh.marketplace.testsupport.TestClock;
 import com.trinhthanh.marketplace.testsupport.VoucherSupport;
 import java.time.Duration;
@@ -48,6 +49,25 @@ class VoucherIdempotencyIT {
         MockHttpServletRequestBuilder request = keyed(
                 VoucherSupport.create(admin, VoucherSupport.body("GLOBAL", code, now, now.plus(Duration.ofDays(7)))),
                 "voucher-create");
+
+        MockHttpServletResponse first = response(mvc, request);
+        MockHttpServletResponse second = response(mvc, request);
+
+        assertThat(first.getStatus()).isEqualTo(201);
+        assertThat(seen(second)).isEqualTo(seen(first));
+        assertThat(jdbc.queryForObject("select count(*) from vouchers where code = ?", Integer.class, code))
+                .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("NFR 9: a Seller's create replayed under one key answers the same 201 and keeps one voucher")
+    void sellerCreateReplays() throws Exception {
+        Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
+        Instant now = clock.instant();
+        String code = VoucherSupport.newCode();
+        MockHttpServletRequestBuilder request = keyed(
+                VoucherSupport.shopCreate(seller, VoucherSupport.shopBody(code, now, now.plus(Duration.ofDays(7)))),
+                "shop-voucher-create");
 
         MockHttpServletResponse first = response(mvc, request);
         MockHttpServletResponse second = response(mvc, request);
