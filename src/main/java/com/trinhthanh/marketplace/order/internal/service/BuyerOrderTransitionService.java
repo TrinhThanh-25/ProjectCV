@@ -38,18 +38,21 @@ public class BuyerOrderTransitionService {
     private final InventoryApi inventory;
     private final ApplicationEventPublisher publisher;
     private final Clock clock;
+    private final OrderEvents events;
 
     BuyerOrderTransitionService(
             OrderRepository orders,
             PaymentApi payments,
             InventoryApi inventory,
             ApplicationEventPublisher publisher,
-            Clock clock) {
+            Clock clock,
+            OrderEvents events) {
         this.orders = orders;
         this.inventory = inventory;
         this.payments = payments;
         this.publisher = publisher;
         this.clock = clock;
+        this.events = events;
     }
 
     /** Cancellation by the Buyer, only before Order confirmation: the Stock goes back, the line is voided. */
@@ -77,6 +80,7 @@ public class BuyerOrderTransitionService {
         log.info("Order {} {} -> {} by BUYER", orderId, OrderStatus.AWAITING_CONFIRMATION, action.to());
         inventory.release(orderId);
         payments.voidLine(orderId);
+        events.cancelled(current, CancelledBy.BUYER, reason);
     }
 
     /** Receipt: {@code SHIPPED} to {@code COMPLETED}; a COD line counts as collected. */

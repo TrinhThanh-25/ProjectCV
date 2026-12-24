@@ -39,14 +39,21 @@ public class SellerOrderTransitionService {
     private final InventoryApi inventory;
     private final PaymentApi payments;
     private final Clock clock;
+    private final OrderEvents events;
 
     SellerOrderTransitionService(
-            OrderRepository orders, ShopApi shops, InventoryApi inventory, PaymentApi payments, Clock clock) {
+            OrderRepository orders,
+            ShopApi shops,
+            InventoryApi inventory,
+            PaymentApi payments,
+            Clock clock,
+            OrderEvents events) {
         this.orders = orders;
         this.shops = shops;
         this.inventory = inventory;
         this.payments = payments;
         this.clock = clock;
+        this.events = events;
     }
 
     /** Order confirmation: {@code AWAITING_CONFIRMATION} to {@code CONFIRMED}. */
@@ -75,6 +82,7 @@ public class SellerOrderTransitionService {
                 seller.value());
         if (settle(changed, orderId, shopId, OrderStatus.CONFIRMED, action)) {
             inventory.commit(orderId);
+            events.shipped(orders.findByIdAndShopId(orderId, shopId).orElseThrow());
         }
     }
 
@@ -96,6 +104,7 @@ public class SellerOrderTransitionService {
         if (settle(changed, orderId, shopId, OrderStatus.AWAITING_CONFIRMATION, action)) {
             inventory.release(orderId);
             payments.voidLine(orderId);
+            events.cancelled(orders.findByIdAndShopId(orderId, shopId).orElseThrow(), CancelledBy.SELLER, reason);
         }
     }
 

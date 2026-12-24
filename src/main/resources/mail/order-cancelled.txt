@@ -1,0 +1,5 @@
+Xin chào,
+
+Đơn hàng [[${orderId}]] tại cửa hàng [[${shopName}]] đã bị hủy bởi: [[${actor}]].
+
+Lý do: [[${reason}]]

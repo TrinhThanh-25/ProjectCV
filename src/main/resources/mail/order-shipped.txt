@@ -1,0 +1,6 @@
+Xin chào,
+
+Đơn hàng [[${orderId}]] từ cửa hàng [[${shopName}]] đã được giao cho đơn vị vận chuyển.
+
+Đơn vị vận chuyển: [[${carrier}]]
+Mã vận đơn: [[${tracking}]]

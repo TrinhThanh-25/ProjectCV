@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Đơn hàng đã được đặt</title>
+</head>
+<body style="font-family: Arial, sans-serif; color: #222;">
+<p>Xin chào,</p>
+<p>Đơn hàng <strong th:text="${orderId}">orderId</strong> của bạn tại cửa hàng <strong th:text="${shopName}">shopName</strong> đã được đặt, tổng thanh toán <strong th:text="${total}">total</strong> (thanh toán khi nhận hàng).</p>
+<p>Cửa hàng sẽ xác nhận đơn sớm.</p>
+</body>
+</html>

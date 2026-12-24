@@ -128,7 +128,8 @@ class AutoCompletionIT {
     void oneFailureDoesntStopTheBatch() throws Exception {
         UUID failing = shippedOrder();
         UUID fine = shippedOrder();
-        doThrow(new IllegalStateException("boom")).when((PaymentApi) AopTestUtils.getUltimateTargetObject(payments))
+        doThrow(new IllegalStateException("boom"))
+                .when((PaymentApi) AopTestUtils.getUltimateTargetObject(payments))
                 .collect(eq(failing));
         clock.advance(SEVEN_DAYS.plusMinutes(1));
 

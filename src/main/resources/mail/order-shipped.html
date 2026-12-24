@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Đơn hàng đang được giao</title>
+</head>
+<body style="font-family: Arial, sans-serif; color: #222;">
+<p>Xin chào,</p>
+<p>Đơn hàng <strong th:text="${orderId}">orderId</strong> từ cửa hàng <strong th:text="${shopName}">shopName</strong> đã được giao cho đơn vị vận chuyển.</p>
+<p>Đơn vị vận chuyển: <strong th:text="${carrier}">carrier</strong></p>
+<p>Mã vận đơn: <strong th:text="${tracking}">tracking</strong></p>
+</body>
+</html>

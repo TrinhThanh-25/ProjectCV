@@ -61,6 +61,7 @@ public class CheckoutService {
     private final Clock clock;
     private final NamedLimitApi checkoutLimit;
     private final IdempotencyApi idempotency;
+    private final OrderEvents events;
 
     CheckoutService(
             IdentityApi identity,
@@ -73,7 +74,8 @@ public class CheckoutService {
             ShippingFee shippingFee,
             Clock clock,
             RateLimitApi rateLimits,
-            IdempotencyApi idempotency) {
+            IdempotencyApi idempotency,
+            OrderEvents events) {
         this.identity = identity;
         this.cart = cart;
         this.addresses = addresses;
@@ -85,6 +87,7 @@ public class CheckoutService {
         this.clock = clock;
         this.checkoutLimit = rateLimits.limit(CHECKOUT_LIMIT);
         this.idempotency = idempotency;
+        this.events = events;
     }
 
     /**
@@ -163,6 +166,7 @@ public class CheckoutService {
                         .map(order -> new NewPaymentLine(order.getId(), order.getPayableTotal()))
                         .toList());
         cart.remove(buyer, items.stream().map(CheckoutItem::cartItemId).toList());
+        events.placed(placed);
         log.info("Checkout {} placed by User {} with {} Orders", checkout.getId(), buyer.value(), placed.size());
         return CheckoutView.of(checkout, placed, payment);
     }
