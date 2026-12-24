@@ -7,8 +7,8 @@
 - **Module / feature:** order / COD checkout
 - **Related issue / spec:** `.scratch/order-lifecycle/issues/01-cod-checkout.md`
 - **Related commits:**
-  - Introduced by: uncommitted (ticket 01's work in progress)
-  - Fixed by: uncommitted (committed with ticket 01)
+  - Introduced by: never committed (caught before `3e3a342`)
+  - Fixed by: `3e3a342` feat(order): check out the selected Cart items with cash on delivery
 - **Related branch / PR:** `docs/order-lifecycle`
 
 ## What occurred
