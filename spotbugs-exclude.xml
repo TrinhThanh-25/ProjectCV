@@ -83,7 +83,7 @@
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
         <Class name="com.trinhthanh.marketplace.order.internal.service.CheckoutService"/>
-        <Method name="checkoutCod"/>
+        <Method name="place"/>
     </Match>
 
     <!-- The logged values are a Product's, Shop's, Variant's or User's ID (a UUID) and a version number. -->

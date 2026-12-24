@@ -99,7 +99,7 @@ marketplace:
     max-request-body-size: 1MB
   rate-limit:
     # security.md#abuse-protection. Bucket4j, in memory. "requests" per "per", refilled steadily, per key (an IP, a
-    # normalised email or a Session). Review creation and checkout are still open decisions.
+    # normalised email or a Session). Review creation is still an open decision.
     limits:
       login-ip: {requests: 20, per: 1m}
       login-account: {requests: 10, per: 1m}
@@ -118,6 +118,8 @@ marketplace:
       password-reset-submit-ip: {requests: 20, per: 1h}
       # Image upload slots: per User, no per-IP limit.
       image-slot-user: {requests: 30, per: 1h}
+      # Checkout: per User, taken before the Idempotency-Key is claimed, so a replay counts too.
+      checkout-user: {requests: 10, per: 1m}
 
   order:
     # The flat shipping fee in VND added to every Order of a Checkout (one per Shop).

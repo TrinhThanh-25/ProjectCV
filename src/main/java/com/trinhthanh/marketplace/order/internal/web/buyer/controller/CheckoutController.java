@@ -4,6 +4,7 @@ import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
 import com.trinhthanh.marketplace.order.internal.service.CheckoutService;
 import com.trinhthanh.marketplace.order.internal.web.buyer.request.CheckoutRequest;
 import com.trinhthanh.marketplace.order.internal.web.buyer.response.CheckoutResponse;
+import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.user.id.AddressId;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -38,13 +39,14 @@ class CheckoutController {
     @ApiResponse(responseCode = "409", description = "INVENTORY_INSUFFICIENT_STOCK", content = @Content)
     @ApiResponse(
             responseCode = "422",
-            description = "ORDER_NO_SELECTED_ITEMS, ORDER_ITEMS_UNAVAILABLE (items[] lists cartItemId and reason) or"
-                    + " ORDER_ADDRESS_NOT_FOUND",
+            description = "ORDER_NO_SELECTED_ITEMS, ORDER_ITEMS_UNAVAILABLE (items[] lists cartItemId and reason),"
+                    + " ORDER_ADDRESS_NOT_FOUND or IDEMPOTENCY_KEY_PAYLOAD_MISMATCH",
             content = @Content)
+    @ApiResponse(responseCode = "429", description = "RATE_LIMITED", content = @Content)
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    CheckoutResponse checkout(@Valid @RequestBody CheckoutRequest request) {
+    CheckoutResponse checkout(@Valid @RequestBody CheckoutRequest request, IdempotentRequest key) {
         return CheckoutResponse.from(
-                checkouts.checkoutCod(currentUser.id(), new AddressId(request.addressId())), imageUrls);
+                checkouts.checkoutCod(currentUser.id(), new AddressId(request.addressId()), key), imageUrls);
     }
 }

@@ -21,6 +21,7 @@ marketplace:
       password-reset-ip: {requests: 100000, per: 1h}
       password-reset-account: {requests: 100000, per: 1h}
       password-reset-submit-ip: {requests: 100000, per: 1h}
+      checkout-user: {requests: 100000, per: 1m}
   # The Google client IDs of the test apps (TestGoogleIdToken). The key source is the test server (GoogleKeysTestServer).
   google:
     client-ids:

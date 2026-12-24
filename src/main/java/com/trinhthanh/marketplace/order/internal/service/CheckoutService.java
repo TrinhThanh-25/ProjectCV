@@ -16,6 +16,10 @@ import com.trinhthanh.marketplace.payment.api.NewPaymentLine;
 import com.trinhthanh.marketplace.payment.api.PaymentApi;
 import com.trinhthanh.marketplace.payment.api.PaymentMethod;
 import com.trinhthanh.marketplace.payment.api.PaymentSummary;
+import com.trinhthanh.marketplace.platform.api.IdempotencyApi;
+import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
+import com.trinhthanh.marketplace.platform.api.NamedLimitApi;
+import com.trinhthanh.marketplace.platform.api.RateLimitApi;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.money.Money;
 import com.trinhthanh.marketplace.shop.id.ShopId;
@@ -35,11 +39,16 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Turns the selected items of a Buyer's Cart into one Order per Shop, in one local transaction (ADR-0007): the Cart
  * read and removal, the Reservations, the Checkout, its Orders and its Payment commit together or not at all. Locks in
- * a fixed order: the User row (through {@link CartApi}), then the Stock rows in ascending Variant ID.
+ * a fixed order: the User row (through {@link CartApi}), then the Stock rows in ascending Variant ID. The required
+ * {@code Idempotency-Key} is claimed in the same transaction, so a retry answers the first Checkout and a refusal leaves
+ * the key free.
  */
 @Slf4j
 @Service
 public class CheckoutService {
+
+    /** The entry of {@code marketplace.rate-limit.limits} that holds the per-User checkout limit. */
+    static final String CHECKOUT_LIMIT = "checkout-user";
 
     private final IdentityApi identity;
     private final CartApi cart;
@@ -50,6 +59,8 @@ public class CheckoutService {
     private final OrderRepository orders;
     private final Money shippingFee;
     private final Clock clock;
+    private final NamedLimitApi checkoutLimit;
+    private final IdempotencyApi idempotency;
 
     CheckoutService(
             IdentityApi identity,
@@ -60,7 +71,9 @@ public class CheckoutService {
             CheckoutRepository checkouts,
             OrderRepository orders,
             ShippingFee shippingFee,
-            Clock clock) {
+            Clock clock,
+            RateLimitApi rateLimits,
+            IdempotencyApi idempotency) {
         this.identity = identity;
         this.cart = cart;
         this.addresses = addresses;
@@ -70,11 +83,25 @@ public class CheckoutService {
         this.orders = orders;
         this.shippingFee = shippingFee.perOrder();
         this.clock = clock;
+        this.checkoutLimit = rateLimits.limit(CHECKOUT_LIMIT);
+        this.idempotency = idempotency;
     }
 
-    /** Checks out the caller's selected Cart items to one of their Addresses, cash on delivery. */
+    /**
+     * Checks out the caller's selected Cart items to one of their Addresses, cash on delivery. The rate limit is taken
+     * before the key is claimed, so a replay counts toward it too.
+     */
     @Transactional
-    public CheckoutView checkoutCod(UserId buyer, AddressId addressId) {
+    public CheckoutView checkoutCod(UserId buyer, AddressId addressId, IdempotentRequest key) {
+        checkoutLimit.take(buyer.value().toString());
+        return idempotency.execute(
+                IdempotencyApi.scope(buyer.value(), "checkout"),
+                key,
+                CheckoutView.class,
+                () -> place(buyer, addressId));
+    }
+
+    private CheckoutView place(UserId buyer, AddressId addressId) {
         if (!identity.isEmailVerified(buyer)) {
             throw new DomainException(IdentityErrorCode.IDENTITY_EMAIL_NOT_VERIFIED);
         }

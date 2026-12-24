@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 public final class OrderSupport {
 
     public static final String CHECKOUTS = "/api/v1/me/checkouts";
+    public static final String IDEMPOTENCY_KEY = "Idempotency-Key";
     public static final String RECIPIENT = "Nguyen Van A";
     public static final String PHONE = "0901234567";
     public static final String LINE = "45 Le Loi, District 1, Ho Chi Minh City";
@@ -43,15 +44,27 @@ public final class OrderSupport {
 
     /** A COD checkout to this Address. */
     public static MockHttpServletRequestBuilder checkout(Tokens buyer, UUID addressId) {
-        return checkoutWith(buyer, """
-                {"addressId":"%s","paymentMethod":"COD"}""".formatted(addressId));
+        return checkoutWith(buyer, codBody(addressId));
     }
 
+    /** A checkout with this body and a fresh {@code Idempotency-Key}. */
     public static MockHttpServletRequestBuilder checkoutWith(Tokens buyer, String body) {
+        return unkeyedCheckout(buyer, body)
+                .header(IDEMPOTENCY_KEY, UUID.randomUUID().toString());
+    }
+
+    /** A checkout with this body and no {@code Idempotency-Key}: the test adds its own, or none. */
+    public static MockHttpServletRequestBuilder unkeyedCheckout(Tokens buyer, String body) {
         return post(CHECKOUTS)
                 .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
+    }
+
+    /** The COD checkout body for this Address. */
+    public static String codBody(UUID addressId) {
+        return """
+                {"addressId":"%s","paymentMethod":"COD"}""".formatted(addressId);
     }
 
     /** Checks out and returns the 201 body. */

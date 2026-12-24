@@ -8,7 +8,7 @@ Engineering decisions not made yet. Before implementing anything that depends on
 
 ## Open
 
-- **OD-05 · Rate limit values.** The Bucket4j limits for review creation and checkout, and the Caddy per-IP limits. Decided with those features. (The auth values are in [security.md](security.md#abuse-protection).)
+- **OD-05 · Rate limit values.** The Bucket4j limit for review creation, and the Caddy per-IP limits. Decided with those features. (The auth and checkout values are in [security.md](security.md#abuse-protection).)
 - **OD-07 · CORS allowlist.** The production frontend origin(s). Decided once the frontend domain is known.
 
 ## Resolved
