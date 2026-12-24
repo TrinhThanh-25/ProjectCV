@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** order / buyer order history
 - **Found by:** code-review Standards axis on `docs/order-lifecycle` (ticket 03, uncommitted)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `d1325d0` feat(order): list, count and show the Buyer's Orders
 
 ## What
 `BuyerOrderQueryService.counts` returned `List<StatusCount>`. architecture.md's naming table says a record a service returns to its callers takes the `*View` suffix, and "a class takes the suffix of its role".

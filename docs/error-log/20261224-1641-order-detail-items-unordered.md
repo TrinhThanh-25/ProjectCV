@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** order / buyer order history
 - **Found by:** code-review Spec axis on `docs/order-lifecycle` (ticket 03, uncommitted)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `d1325d0` feat(order): list, count and show the Buyer's Orders
 
 ## What
 `Order.items` was a `@OneToMany` list with no `@OrderBy`, loaded by `OrderRepository.findByIdAndBuyerId` through an entity graph. The list query sorts items by ID, but the detail could return them in any order. Story 16 asks for an Order that "stays as it was", and `BuyerOrderDetailIT` compares whole bodies, which would turn flaky with more than one item.

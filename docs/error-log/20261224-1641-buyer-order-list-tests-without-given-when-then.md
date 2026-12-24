@@ -5,7 +5,7 @@
 - **Severity:** low
 - **Module / feature:** order / buyer order history (tests)
 - **Found by:** code-review Standards axis on `docs/order-lifecycle` (ticket 03, uncommitted)
-- **Fixed by:** `uncommitted`
+- **Fixed by:** `d1325d0` feat(order): list, count and show the Buyer's Orders
 
 ## What
 In `BuyerOrderListIT`, `unknownStatusIs400`, `sizeAbove100Is400` and `tamperedCursorIs400` had no sections, and `filtersByStatus` and `expiredOnlyUnderItsFilter` merged the action and the assertions under `// when / then`. testing.md says each test has given / when / then sections.
