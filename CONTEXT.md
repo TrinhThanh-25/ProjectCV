@@ -41,19 +41,21 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Option / Option value** | A variant dimension (colour) and one of its values (red). | Attribute (for variant dimensions) |
 | **Stock** | A Variant's available quantity (for sale) and reserved quantity (held by Reservations). | Inventory (for the quantity) |
 | **On-hand quantity** | How many units of a Variant the Seller has: available plus reserved. The Seller sets it, never available or reserved directly. | Stock level, inventory count |
-| **Reservation** | Stock held for a Checkout until it is paid, expired or released. | Hold, lock |
+| **Reservation** | Stock held for one Order from checkout until the Order ships, when it leaves the On-hand quantity, or until the Order is cancelled or expires, when it returns to available. | Hold, lock |
 | **Cart** | A buyer's pending items, shown grouped by Shop. | Basket |
 | **Cart item** | One Variant in a Cart, with its quantity and whether it is selected. Only selected items go to checkout; the rest stay. An item whose Product, Shop or Stock no longer allows buying stays in the Cart, marked unpurchasable, until the Buyer removes it. | Cart line, cart entry |
 | **Checkout** | One buyer purchase. It holds the total Payment and any platform voucher, and splits into one Order per Shop. | Parent order, order group |
 | **Order** | One Shop's part of a Checkout. Has its own lifecycle, cancellation and refund. | Sub-order |
 | **Order item** | One Variant in an Order, with its quantity and the price paid. | Line item, order line |
-| **Order confirmation** | An Order being accepted for fulfilment: once its Payment succeeds, or at once for COD. | Confirm (alone, for an Order) |
+| **Order confirmation** | A Seller accepting an Order for fulfilment. The Order awaits it from checkout for COD, or once its Payment succeeds for MoMo. Until it happens the Buyer may cancel. | Confirm (alone, for an Order), order acceptance |
 | **Payment** | Money for a Checkout, through COD or MoMo. It has one line per Order. | Transaction (ambiguous with DB transactions) |
 | **Payment attempt** | One try at paying a MoMo Payment. After a failed attempt the buyer may start another until the Checkout expires. | Retry payment (as an entity) |
-| **Checkout expiry** | An unpaid MoMo Checkout lapsing after its payment timeout, which releases its Reservations and voucher usage. | Timeout (as a noun) |
-| **Cancellation** | Ending one Order before it ships, by its Buyer or its Seller. It releases that Order's Reservations and shop voucher usage. | Void |
-| **Refund** | Money returned through MoMo for one cancelled Order of a paid Payment. | Chargeback |
+| **Checkout expiry** | An unpaid MoMo Checkout lapsing after its payment timeout. Its Orders end as expired, never as cancelled, and their Reservations and voucher usage are released. A Seller never sees an Order that was not paid. | Timeout (as a noun) |
+| **Cancellation** | Ending one Order before it ships, by its Buyer (until Order confirmation) or its Seller (until shipping), with a reason chosen from a fixed list. It releases that Order's Reservations and shop voucher usage. An Order ending through Checkout expiry is not cancelled. | Void |
+| **Refund** | Money returned through MoMo for one cancelled Order of a paid Payment. It belongs to the Payment: the Order stays cancelled whatever the Refund's outcome. | Chargeback |
+| **Shipping** | A Seller handing a confirmed Order to a carrier, optionally with the carrier's name and a tracking number. Its Reservations leave the On-hand quantity, and it can no longer be cancelled. | Dispatch, fulfilment |
 | **Confirm receipt** | A Buyer stating they received an Order, which completes it. It stands in for delivery confirmation, since there is no carrier. | Mark delivered |
+| **Auto-completion** | The platform completing a shipped Order whose Buyer has not confirmed receipt, a fixed number of days after Shipping. | Auto-confirm |
 | **IPN** | MoMo's server-to-server payment notification (webhook). | Callback (when the webhook is meant) |
 | **Voucher** | A discount code with redemption rules and usage limits. It is either a Platform voucher or a Shop voucher. | Coupon |
 | **Platform voucher** | A Voucher the platform issues, applied to a whole Checkout. It is either global (every Buyer has it) or code-only (a Buyer must Claim it). | Global coupon |

@@ -80,8 +80,9 @@ These apply when the thing they describe is built. None is yet.
   UPDATE stocks SET available = available - :q, reserved = reserved + :q
   WHERE variant_id = :v AND available >= :q
   ```
+  A row count of 0 fails the whole checkout with 409 `INVENTORY_INSUFFICIENT_STOCK`.
 - A multi-variant reservation updates rows in ascending variant-ID order, to avoid deadlocks.
-- Reservations are rows (`reservations(checkout_id, variant_id, qty, expires_at, status)`), released or committed by ID.
+- Reservations are rows (`reservations(order_id, variant_id, qty, status)`), one set per Order. They are released by the Order's Cancellation or Checkout expiry, and committed (taken out of `reserved` for good) by its Shipping. They carry no expiry time: the MoMo deadline is on the Payment. ([draft ADR](../adr/draft-reservations-belong-to-an-order-committed-at-shipping.md))
 
 ### Vouchers
 
@@ -91,6 +92,7 @@ These apply when the thing they describe is built. None is yet.
 ### Order state transitions
 
 - A state machine inside the `Order` entity rejects invalid transitions.
+- Each transition is a conditional UPDATE guarded by the expected status ([ADR-0029](../adr/0029-conditional-updates-carry-their-guard.md)). Its side effects (releasing or committing Reservations, the Payment line, the event) run only when a row changed. The loser reloads the Order: 204 if it already has the status it wanted, else 409 `ORDER_INVALID_TRANSITION`.
 
 ### Idempotent requests
 
