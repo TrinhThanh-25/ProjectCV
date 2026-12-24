@@ -63,6 +63,7 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Voucher wallet** | The platform vouchers a buyer may apply: every global voucher plus the code-only ones they have claimed. | Allocation |
 | **Claim** | A buyer adding a code-only platform voucher to their wallet by entering its code. | Redeem (that is Redemption) |
 | **Redemption** | One use of a Voucher by a User. | |
+| **Platform discount share** | The part of a Checkout's platform voucher discount that one Order carries, split by the Orders' amounts. A cancelled Order's share is not handed back. | Allocation (that is the old per-user quantity) |
 | **Review** | A buyer's rating and text for a purchased Product, optionally with images. An Admin may hide one, which removes it from public lists and ratings. | |
 | **Pending review** | An order item its Buyer may still review but hasn't. | Unreviewed order |
 | **Wishlist** | The Products a Buyer saved to come back to, each at most once. A saved Product that is hidden, archived, sold out, or whose Shop is no longer active stays on it, marked unpurchasable, until the Buyer removes it. | Favourites, saved products |
