@@ -58,8 +58,9 @@ class StockProjectionOrderingIT {
     void sameSnapshotTwiceChangesNothing() {
         UUID variant = UUID.randomUUID();
 
-        Snapshots.publish(
-                publisher, tx, jdbc, new StockChangedEvent(variant, 2, 20), new StockChangedEvent(variant, 2, 99));
+        // Listeners run asynchronously, so each delivery is awaited: "twice" means a second delivery after the first.
+        Snapshots.publish(publisher, tx, jdbc, new StockChangedEvent(variant, 2, 20));
+        Snapshots.publish(publisher, tx, jdbc, new StockChangedEvent(variant, 2, 99));
 
         assertThat(availableOf(variant)).isEqualTo(20);
     }

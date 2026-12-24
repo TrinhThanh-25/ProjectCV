@@ -25,11 +25,23 @@ public class ProductProjectionRepository {
     }
 
     /**
+     * Serialises snapshots of one row for the rest of the transaction. {@code ON CONFLICT (id)} only arbitrates the
+     * ID: two first inserts of the same row can still collide on the unique slug and fail with a duplicate key.
+     */
+    private void lockForUpsert(UUID id) {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))")
+                .param(id.toString())
+                .query()
+                .rowSet();
+    }
+
+    /**
      * Inserts the Product or replaces it, only if the snapshot is newer than the stored one (ADR-0029). False means
      * stale or repeated: nothing changed. The row stays locked until the transaction ends, so a second snapshot of the
      * same Product waits and is then checked against this one.
      */
     public boolean upsert(ProductChangedEvent event, Instant now) {
+        lockForUpsert(event.productId());
         List<Money> prices = event.variants().stream()
                 .map(ProductChangedEvent.VariantEvent::price)
                 .toList();
