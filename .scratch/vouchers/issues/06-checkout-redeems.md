@@ -15,7 +15,7 @@ Covers stories 30–36 and story 8 (P1).
 
 Spec: [Vouchers](../spec.md) (`PromotionApi.redeem`, Checkout and release flow, Schema: `voucher_redemptions` and `order`, Error codes)
 
-- [ ] **Migration (`promotion`):** creates `voucher_redemptions` with unique `(voucher_id, user_id)`.
+- [ ] **Migration (`promotion`):** creates `voucher_redemptions` with unique `(voucher_id, user_id)` and the indexes and audit columns the spec's Schema lists.
 - [ ] **Migration (`order`):**
   - `orders` gains `shop_discount`, `platform_discount` and `shop_voucher_code`.
   - `checkouts` gains `platform_voucher_code` and `platform_discount_total`.
@@ -29,7 +29,7 @@ Spec: [Vouchers](../spec.md) (`PromotionApi.redeem`, Checkout and release flow, 
 - [ ] **Cart clearing:** removing the checked-out items also clears the platform voucher and the checked-out Shops' vouchers.
 - [ ] **Responses:** Checkout, Order lists and Order details (Buyer and Seller) show the discounts and voucher codes.
 - [ ] **Locked terms (story 8):**
-  - `PATCH` of a locked term when `usedCount` > 0: 409 `PROMOTION_TERMS_LOCKED`.
+  - A `PUT` that changes a locked term when `usedCount` > 0: 409 `PROMOTION_TERMS_LOCKED`. Re-sending the same values with a new title, a later end or a higher limit: 200.
   - A `usageLimit` below `usedCount`: 422 `PROMOTION_USAGE_LIMIT_BELOW_USED`.
   - The edit's UPDATE carries the `used_count = 0` guard for locked terms (ADR-0029).
 - [ ] **Wallet:** excludes redeemed vouchers. This is 04's filter, now testable.
@@ -53,8 +53,10 @@ Spec: [Vouchers](../spec.md) (`PromotionApi.redeem`, Checkout and release flow, 
 | Story 33 | `CheckoutVoucherIT.lastUseTakenIs422` |
 | Story 34 | `CheckoutVoucherIT.usedVouchersLeaveCart` |
 | Story 35 | `CheckoutVoucherIT.deselectedShopKeepsVoucher` |
-| Story 36 | `CheckoutVoucherIT.orderDetailShowsDiscounts` (Buyer and Seller) |
-| Story 8 | `AdminVoucherIT.usedVoucherTermsAreLocked`, `AdminVoucherIT.usageLimitBelowUsedIs422` |
+| Story 36 | `CheckoutVoucherIT.orderDetailShowsDiscounts` (Buyer and Seller), `CheckoutVoucherIT.orderListsShowPayableAfterDiscount` |
+| Story 26 (the cases that need a Redemption, moved from ticket 05) | `CartVoucherIT.exhaustedApplyIs422`, `CartVoucherIT.alreadyRedeemedApplyIs422` (Cart unchanged) |
+| Story 8 | `AdminVoucherIT.usedVoucherTermsAreLocked`, `AdminVoucherIT.unchangedLockedTermsAreAccepted`, `AdminVoucherIT.usageLimitBelowUsedIs422` |
+| Story 11 (Seller vouchers lock the same way) | `SellerVoucherIT.usedVoucherTermsAreLocked` |
 | Story 16 (redeemed excluded) | `VoucherWalletIT.redeemedVoucherLeavesWallet` |
 | NFR 7 / Required test: contended write | `RedemptionRaceIT.lastUsesGoToM`, `RedemptionRaceIT.usedCountNeverExceedsLimit`, `VoucherEditRaceIT.editAgainstFirstRedemption` |
 | NFR 10 | `CheckoutVoucherIT.statementsGrowOnlyPerVoucher` (`QueryCounter`) |

@@ -11,6 +11,13 @@ Settled while writing the spec:
   - Editing a deactivated voucher answers 409 `PROMOTION_VOUCHER_DEACTIVATED`.
   - A usage limit below the count used answers 422 `PROMOTION_USAGE_LIMIT_BELOW_USED`.
   - Applying a shop voucher for a Shop with no item in the Cart answers 422 `CART_SHOP_NOT_IN_CART`.
+- **`ShopApi.publicShop(slug)`** (ticket-review F-03, user decision 2026-12-24): `shop` answers the Shop for a Slug only when it is `ACTIVE`, the same rule the Shop page uses. Otherwise it throws `SHOP_NOT_FOUND`. `promotion` can't read `storefront` (ADR-0014).
+- **Edit is a full `PUT`** (ticket-review F-01, 2026-12-24): api.md allows no `PATCH`. The body holds every editable field. After the first Redemption, a locked field is refused only when its value changes, so re-sending the same values succeeds.
+- **The optional `Idempotency-Key` is for voucher create only** (ticket-review F-02, user decision 2026-12-24). Edit, deactivate, Cart apply and remove, and Claim are naturally idempotent and take no key: their repeats are tested directly (NFR 9). Ticket 01 narrows concurrency.md § Duplicate delivery to match. The existing `@Idempotent` Cart writes keep their key.
+- **Status codes** (ticket-review F-06, user decision 2026-12-24):
+  - A new Claim answers 201 and a repeated one 200, per api.md.
+  - The voucher `DELETE`s answer 200 with the recomputed Cart. That deviates from api.md § Methods (a delete returns 204). The reason: like apply, the client needs the recalculated Cart at once, without a follow-up `GET /me/cart`.
+- **Redemptions are hard-deleted on release** (ticket-review F-10, user decision 2026-12-24). A released Redemption has no business meaning left, since the Order keeps its amounts and voucher codes. Deleting it frees the unique `(voucher_id, user_id)` for reuse without a partial index.
 - **The checkout row serialises the platform release.** Releasing the platform voucher when the last Order is cancelled locks the Checkout row first. Two cancels of one Checkout's Orders therefore release it exactly once.
 
 Dispositions: [Decide the fate of cart and voucher features](../backend-rebuild/issues/09-dispose-cart-and-vouchers.md). Planning boundary: [backend-rebuild ticket 18](../backend-rebuild/issues/18-define-feature-planning-boundaries.md) (voucher scopes, OD-12; the platform voucher's share on cancel).
@@ -75,11 +82,11 @@ Every story is P1: the feature is not usable without each group, and the five gr
 6. [P1] As an Admin, I want a platform voucher's detail, so that I can check its terms.
    - Independent test: `GET /api/v1/admin/platform-vouchers/{id}` → every term plus `usedCount` and status. An unknown id → 404 `PROMOTION_VOUCHER_NOT_FOUND`.
 7. [P1] As an Admin, I want to edit any term of a voucher nobody has used, so that I can fix mistakes.
-   - Independent test: `PATCH …/{id}` changing value and minimum spend on an unused voucher → 200 with the new terms.
+   - Independent test: `PUT …/{id}` with every editable field, changing value and minimum spend on an unused voucher → 200 with the new terms.
 8. [P1] As an Admin, I want a used voucher's money terms locked, so that Buyers who used it and Buyers still using it get the same deal.
-   - Independent test: after one Redemption, `PATCH` of `discountType`, `value`, `minSpend`, `maxDiscount` or an earlier `validUntil` → 409 `PROMOTION_TERMS_LOCKED`. The title, a later `validUntil` and a higher `usageLimit` → 200. A `usageLimit` below `usedCount` → 422 `PROMOTION_USAGE_LIMIT_BELOW_USED`.
+   - Independent test: after one Redemption, a `PUT` that changes `discountType`, `value`, `minSpend` or `maxDiscount`, or moves `validUntil` earlier → 409 `PROMOTION_TERMS_LOCKED`. The same values re-sent with a new title, a later `validUntil` or a higher `usageLimit` → 200. A `usageLimit` below `usedCount` → 422 `PROMOTION_USAGE_LIMIT_BELOW_USED`.
 9. [P1] As an Admin, I want to deactivate a voucher, so that I can stop a promotion early.
-   - Independent test: `POST …/{id}/deactivate` → 204, and a repeat → 204. The voucher's status is `DEACTIVATED`, it leaves the public list and wallets, and any `PATCH` → 409 `PROMOTION_VOUCHER_DEACTIVATED`.
+   - Independent test: `POST …/{id}/deactivate` → 204, and a repeat → 204. The voucher's status is `DEACTIVATED`, it leaves the public list and wallets, and any `PUT` → 409 `PROMOTION_VOUCHER_DEACTIVATED`.
 
 ### Seller: shop voucher management
 
@@ -88,14 +95,14 @@ Every story is P1: the feature is not usable without each group, and the five gr
 11. [P1] As a Seller, I want to list, view, edit and deactivate my Shop's vouchers under the same rules as an Admin, so that I can manage my promotions.
     - Independent test: the stories 5–9 checks against `/api/v1/seller/vouchers`, scoped to the caller's Shop.
 12. [P1] As a Seller, I want another Shop's vouchers to be invisible to me, so that Shops can't touch each other's promotions.
-    - Independent test: `GET`, `PATCH` or deactivate of another Shop's voucher id → the same 404 `PROMOTION_VOUCHER_NOT_FOUND` body as an unknown id.
+    - Independent test: `GET`, `PUT` or deactivate of another Shop's voucher id → the same 404 `PROMOTION_VOUCHER_NOT_FOUND` body as an unknown id.
 
 ### Public reads
 
 13. [P1] As anyone, I want to see the active global platform vouchers, so that I know what the platform offers.
     - Independent test: an active global, an upcoming global, a code-only and a deactivated voucher → anonymous `GET /api/v1/vouchers` lists only the active global one, ordered by `validUntil` ascending.
 14. [P1] As anyone, I want to see a Shop's active vouchers, so that I know what it offers.
-    - Independent test: `GET /api/v1/shops/{slug}/vouchers` lists that Shop's active, non-deactivated vouchers by `validUntil` ascending. A Shop that isn't publicly visible answers the same 404 as its Shop page.
+    - Independent test: `GET /api/v1/shops/{slug}/vouchers` lists that Shop's active, non-deactivated vouchers by `validUntil` ascending. An unknown Slug and an inactive Shop's Slug answer the same 404 `SHOP_NOT_FOUND` body.
 15. [P1] As anyone, I want to see upcoming vouchers too, so that I can plan a purchase.
     - Independent test: `?availability=upcoming` on either list returns only vouchers whose window hasn't started.
 
@@ -104,13 +111,13 @@ Every story is P1: the feature is not usable without each group, and the five gr
 16. [P1] As a Buyer, I want to see my voucher wallet, so that I know which platform vouchers I can apply.
     - Independent test: `GET /api/v1/me/voucher-wallet` lists every active or upcoming global voucher plus the code-only ones I claimed. It excludes vouchers I have redeemed and deactivated or expired ones.
 17. [P1] As a Buyer, I want to Claim a code-only voucher by entering its code, so that it enters my wallet.
-    - Independent test: `POST /api/v1/me/voucher-wallet/claims {code: "summer10"}` → 200 with the voucher. It then appears in my wallet and in no other Buyer's.
+    - Independent test: `POST /api/v1/me/voucher-wallet/claims {code: "summer10"}` → 201 with the voucher. It then appears in my wallet and in no other Buyer's.
 18. [P1] As a Buyer, I want a repeated Claim to just succeed, so that a double tap does no harm.
-    - Independent test: the same Claim twice → 200 both times, and one wallet entry.
+    - Independent test: the same Claim twice → 201, then 200, and one wallet entry.
 19. [P1] As a Buyer, I want a wrong code and a code that doesn't exist to look the same, so that nobody can probe for codes.
     - Independent test: an unknown code, a shop voucher's code and a global voucher's code → the same 404 `PROMOTION_VOUCHER_NOT_FOUND` body.
 20. [P1] As a Buyer, I want to be told when a code has expired or been deactivated, so that I don't keep trying.
-    - Independent test: Claim of an expired or deactivated code-only voucher → 422 `PROMOTION_VOUCHER_NOT_ACTIVE`. An upcoming one → 200.
+    - Independent test: Claim of an expired or deactivated code-only voucher → 422 `PROMOTION_VOUCHER_NOT_ACTIVE`. An upcoming one → 201.
 21. [P1] As the platform, I want Claim attempts rate-limited per User, so that codes can't be guessed by brute force.
     - Independent test: 10 Claims within 15 minutes succeed or fail normally, and the 11th → 429 with `Retry-After`.
 
@@ -172,13 +179,13 @@ Every story is P1: the feature is not usable without each group, and the five gr
 | 2 | Security | The Seller's Shop is resolved from the principal, never from the request. Another Shop's voucher answers the same 404 body as an unknown one (required test: ownership rule). | `SellerVoucherIT`. |
 | 3 | Security | A Claim with a wrong code, a shop code or a global code answers the same 404 body. Public and wallet responses never carry `usedCount`, `usageLimit` or a code-only voucher another Buyer claimed. | `VoucherClaimIT`; the list ITs assert the field set. |
 | 4 | Limits | Claim: 10 attempts per User per 15 minutes through Bucket4j (`RateLimitApi`), success and failure alike, then 429 with `Retry-After`. The value is written into security.md's abuse-protection table, adding Claim to OD-05's resolved items. | `VoucherClaimRateLimitIT`. |
-| 5 | Limits | Codes: `[A-Z0-9]{4,20}` after uppercasing. Title 1–100 characters. Percentage 1–100, fixed amount > 0. Minimum spend ≥ 0, maximum discount > 0 if set, usage limit ≥ 1 if set. `validUntil` > `validFrom`. Lists are offset pages, `size` default 20, at most 100. | `AdminVoucherIT`, `SellerVoucherIT` (validation); the list ITs (required test: paginated endpoint). |
+| 5 | Limits | Codes: `[A-Z0-9]{4,20}` after uppercasing. Title 1–100 characters. Percentage 1–100, fixed amount > 0. Minimum spend ≥ 0, maximum discount > 0 if set, usage limit ≥ 1 if set. `validUntil` > `validFrom`. The Admin and Seller lists are offset pages (`page`, `size`). The public lists are keyset feeds (`cursor`, `size`) on `(validUntil, id)`, per api.md § Pagination (ticket-review F-05). An undecodable cursor gets 400 `VALIDATION_FAILED`. `size` defaults to 20, at most 100. | `AdminVoucherIT`, `SellerVoucherIT` (validation); the list ITs (required test: paginated endpoint). |
 | 6 | Money | Amounts are `numeric(19,2)` plus `currency`, in whole đồng. A percentage discount is rounded down to a whole đồng, then capped by the maximum discount and by its base. It is 0 when the base is below minimum spend or ≤ 0. The platform discount's base is Σ(merchandise − shop discount). Its split is proportional and rounded down, with the remainder given one đồng at a time in Order-id order, never above an Order's merchandise − shop discount. The database checks `payable = merchandise − shop_discount − platform_discount + shipping` and `shop_discount + platform_discount ≤ merchandise`. | `VoucherDiscountTest`, `PlatformDiscountSplitTest` (unit); `CheckoutVoucherIT`; migration constraints (review). |
-| 7 | Concurrency | `used_count` never exceeds `usage_limit`: N Buyers racing for the last M uses give M Redemptions. One Buyer never holds two Redemptions of one voucher (unique `(voucher_id, user_id)`). Two concurrent Claims of one voucher by one Buyer leave one Claim. Editing locked terms racing the first Redemption ends with either the edit refused or the Redemption on the new terms, never a Redemption on terms that changed after it. Two cancels of one Checkout's Orders release the platform voucher once. A release racing a Redemption of the last use never takes `used_count` below 0 or above the limit. | `RedemptionRaceIT`, `VoucherClaimRaceIT`, `VoucherEditRaceIT`, `VoucherReleaseRaceIT` (required test: contended write path). |
+| 7 | Concurrency | `used_count` never exceeds `usage_limit`: N Buyers racing for the last M uses give M Redemptions. One Buyer never holds two Redemptions of one voucher (unique `(voucher_id, user_id)`). Two concurrent Claims of one voucher by one Buyer leave one Claim. Editing locked terms racing the first Redemption ends with either the edit refused or the Redemption on the new terms, never a Redemption on terms that changed after it. Two cancels of one Checkout's Orders release the platform voucher once. A release racing a Redemption of the last use never takes `used_count` below 0 or above the limit. A cancel racing another Buyer's checkout of the same vouchers and Variant both finish, with no deadlock. | `RedemptionRaceIT`, `VoucherClaimRaceIT`, `VoucherEditRaceIT`, `VoucherReleaseRaceIT` (required test: contended write path). |
 | 8 | Consistency | Redemption runs inside checkout's single local transaction (ADR-0007): an ineligible or exhausted voucher rolls back the whole checkout. Release runs in the same transaction as the Cancellation or the Checkout expiry that causes it. | `CheckoutVoucherIT` (refusal leaves nothing); `VoucherReleaseIT`. |
-| 9 | Idempotency | Voucher create (Admin and Seller) accepts an optional `Idempotency-Key` (concurrency.md). Claim, apply, remove and deactivate are idempotent by design and take no key. | `VoucherIdempotencyIT`; the repeat tests in stories 9, 18, 24, 25. |
+| 9 | Idempotency | Voucher create (Admin and Seller) accepts an optional `Idempotency-Key`, because a duplicate create makes a second voucher. Edit (`PUT`), deactivate, Cart apply and remove, and Claim take no key. Each is naturally idempotent: a `PUT` stores the same state, deactivate is guarded, and a Claim is `ON CONFLICT DO NOTHING` on `(voucher_id, user_id)`. Their repeats are tested as plain repeats, not replays. This narrows concurrency.md § Duplicate delivery for new endpoints (F-02, user decision 2026-12-24). | `VoucherIdempotencyIT` (create replay); the repeat tests `AdminVoucherIT.repeatedEditIsSame` and those of stories 9, 18, 24, 25. |
 | 10 | Performance | `GET /me/cart` with vouchers, the wallet and every list are built in a fixed number of queries, whatever the number of Shops, items or vouchers. Checkout adds a fixed number of statements per voucher applied. | `QueryCounter` guards in `CartVoucherIT`, `VoucherWalletIT` and the list ITs (required test: heavy read endpoint). |
-| 11 | Retention | Vouchers and Claims are never deleted (deactivation only). A Redemption row is deleted only when its usage is released. The Order keeps its discount amounts and voucher codes regardless. | Review. |
+| 11 | Retention | Vouchers and Claims are never deleted (deactivation only). A Redemption row is deleted only when its usage is released, a deliberate hard delete (F-10). The Order keeps its discount amounts and voucher codes regardless. | Review. |
 | 12 | Observability | One INFO line per voucher create, edit and deactivate (voucher ID, actor role), per Redemption (voucher ID, User ID, Checkout ID) and per release (voucher ID, Checkout or Order ID, cause). The codes Buyers enter at Claim are never logged. | Review. |
 
 ## Implementation Decisions
@@ -189,7 +196,7 @@ Every story is P1: the feature is not usable without each group, and the five gr
   - Edges, declared in its `package-info` (ADR-0037):
     - `shared`;
     - `platform` (`RateLimitApi` for Claim, `IdempotencyApi` for the optional create key);
-    - `shop::api` and `shop::id` (the Seller's Shop, a Shop's visibility by Slug);
+    - `shop::api` and `shop::id` (the Seller's Shop; `publicShop(slug)` for the public shop voucher list);
     - `identity::api` and `identity::id` (the caller).
   - It depends on neither `cart` nor `order`.
 - **`cart` gains `promotion::api`.** It stores which vouchers are applied, and asks `promotion` to quote them.
@@ -208,6 +215,7 @@ Every story is P1: the feature is not usable without each group, and the five gr
   - then the `voucher_redemptions` insert. Its unique-constraint violation maps to `PROMOTION_ALREADY_REDEEMED`.
   - Zero rows updated throws `PROMOTION_USAGE_EXHAUSTED` or `PROMOTION_VOUCHER_NOT_ACTIVE`.
 - **`releaseShop(orderId)` and `releasePlatform(checkoutId)`**: delete the Redemption row, then the guarded `UPDATE … SET used_count = used_count - 1 WHERE id = ? AND used_count > 0`. A missing row is a no-op, so a repeated release is harmless.
+- **Reason values** (`reason` in the Cart response and in `ORDER_VOUCHER_INELIGIBLE`): `PROMOTION_VOUCHER_NOT_IN_WALLET`, `PROMOTION_VOUCHER_NOT_ACTIVE`, `PROMOTION_MIN_SPEND_NOT_MET`, `PROMOTION_USAGE_EXHAUSTED`, `PROMOTION_ALREADY_REDEEMED`, and `NO_SELECTED_ITEMS` (a Shop with an applied voucher but no selected item). The first five are the error codes of the same names. `NO_SELECTED_ITEMS` is only a reason, never an error code.
 - **Discount rules:** the pure function behind every number is a voucher's terms applied to a base amount, plus the Platform discount share split over a list of (Order key, cap). Both live in `promotion` and are unit-tested.
 
 ### Checkout and release flow
@@ -219,8 +227,12 @@ Everything below runs in the existing checkout transaction (order-lifecycle).
 - **Redeem:** after the Orders are created, `order` calls `redeem`. A refusal from the guarded UPDATE (another Buyer took the last use) is mapped to `ORDER_VOUCHER_INELIGIBLE` and rolls back everything.
 - **Lock order:** the User row (`CartApi`), the platform voucher row, the shop voucher rows by id, then Stock by Variant id. It matches legacy and transactions.md's checkout section.
 - **Cart clearing:** the removal of checked-out items also clears the platform voucher and the checked-out Shops' vouchers.
-- **Cancellation:** in its transaction, `order` calls `releaseShop(orderId)` if the Order used a shop voucher. If the Checkout has a platform voucher, it then locks the Checkout row (`SELECT … FOR UPDATE`). If every Order of the Checkout is now cancelled, it calls `releasePlatform(checkoutId)`.
-- **Checkout expiry** (the job `momo-payment` builds) calls both releases for the expired Checkout in its transaction.
+- **One lock order for every writer of voucher rows** (ticket-review F-04, 2026-12-24): platform vouchers, then shop vouchers by id, then Stock. Checkout, Cancellation and Checkout expiry all follow it, so none can hold a Stock row while waiting for a voucher row that another holds.
+- **Cancellation:** in its transaction, after the guarded status change and **before** `InventoryApi.release`:
+  - If the Checkout has a platform voucher, `order` locks the Checkout row (`SELECT … FOR UPDATE`, a row checkout never locks). If every Order of the Checkout is now cancelled, it calls `releasePlatform(checkoutId)`.
+  - It then calls `releaseShop(orderId)` if the Order used a shop voucher.
+  - Only then does it call `InventoryApi.release` and `PaymentApi.voidLine`.
+- **Checkout expiry** (the job `momo-payment` builds): in its transaction, before releasing Reservations, it releases every expired Checkout's platform vouchers, ordered by voucher id. It then releases their shop vouchers, ordered by voucher id.
 
 ### Endpoints
 
@@ -229,17 +241,18 @@ Everything below runs in the existing checkout transaction (order-lifecycle).
 | `POST /api/v1/admin/platform-vouchers` | Admin | 201, voucher (optional `Idempotency-Key`) |
 | `GET /api/v1/admin/platform-vouchers?page=&size=` | Admin | offset page, newest first, with `usedCount` and status |
 | `GET /api/v1/admin/platform-vouchers/{id}` | Admin | detail |
-| `PATCH /api/v1/admin/platform-vouchers/{id}` | Admin | 200, voucher |
+| `PUT /api/v1/admin/platform-vouchers/{id}` | Admin | 200, voucher |
 | `POST /api/v1/admin/platform-vouchers/{id}/deactivate` | Admin | 204 |
-| `POST`, `GET`, `GET {id}`, `PATCH {id}`, `POST {id}/deactivate` under `/api/v1/seller/vouchers` | Seller | as above, scoped to the caller's Shop |
-| `GET /api/v1/vouchers?availability=&page=&size=` | public | global platform vouchers, `validUntil` ascending |
-| `GET /api/v1/shops/{slug}/vouchers?availability=&page=&size=` | public | the Shop's vouchers, `validUntil` ascending |
+| `POST`, `GET`, `GET {id}`, `PUT {id}`, `POST {id}/deactivate` under `/api/v1/seller/vouchers` | Seller | as above, scoped to the caller's Shop |
+| `GET /api/v1/vouchers?availability=&cursor=&size=` | public | keyset feed of global platform vouchers, `validUntil` ascending, then id |
+| `GET /api/v1/shops/{slug}/vouchers?availability=&cursor=&size=` | public | keyset feed of the Shop's vouchers, `validUntil` ascending, then id |
 | `GET /api/v1/me/voucher-wallet` | Buyer | wallet, `validUntil` ascending, unpaged (bounded by what an Admin issues) |
-| `POST /api/v1/me/voucher-wallet/claims` `{code}` | Buyer | 200, voucher |
+| `POST /api/v1/me/voucher-wallet/claims` `{code}` | Buyer | 201 for a new Claim, 200 for a repeat, voucher |
 | `PUT` / `DELETE /api/v1/me/cart/platform-voucher` `{voucherId}` | Buyer | 200, Cart |
 | `PUT` / `DELETE /api/v1/me/cart/shops/{shopId}/voucher` `{voucherId}` | Buyer | 200, Cart |
 
 - The Cart writes take the caller's User row lock first, like every Cart write.
+- The voucher `DELETE`s answer 200 with the Cart, a deviation from api.md recorded above (F-06).
 - `availability` is `active` (default) or `upcoming`.
 - The Cart, Checkout and Order responses gain the fields in stories 27–29, 30 and 36.
 
@@ -248,7 +261,7 @@ Everything below runs in the existing checkout transaction (order-lifecycle).
 All new tables come in new Flyway migrations, one per owning module. No existing migration is edited.
 
 - **`promotion`:**
-  - `vouchers(id, kind PLATFORM|SHOP, shop_id, platform_kind GLOBAL|CODE_ONLY, code, title, discount_type FIXED_AMOUNT|PERCENTAGE, discount_value, min_spend, max_discount, usage_limit, used_count, currency, valid_from, valid_until, deactivated_at, created_at, version)`.
+  - `vouchers(id, kind PLATFORM|SHOP, shop_id, platform_kind GLOBAL|CODE_ONLY, code, title, discount_type FIXED_AMOUNT|PERCENTAGE, discount_value, min_spend, max_discount, usage_limit, used_count, currency, valid_from, valid_until, deactivated_at, created_at, updated_at, created_by, updated_by, version)`, an aggregate root (persistence.md).
   - Its checks:
     - `shop_id` is set exactly when `kind = SHOP`, and `platform_kind` exactly when `kind = PLATFORM`;
     - the percentage is ≤ 100 and every value > 0;
@@ -258,11 +271,12 @@ All new tables come in new Flyway migrations, one per owning module. No existing
     - `(code) WHERE kind = 'PLATFORM'`;
     - `(shop_id, code) WHERE kind = 'SHOP'`.
   - Indexes for each list: `(kind, platform_kind, valid_until)` and `(shop_id, valid_until)`.
-  - `voucher_claims(voucher_id, user_id, claimed_at)`, primary key `(voucher_id, user_id)`. A Claim inserts with `ON CONFLICT DO NOTHING`.
-  - `voucher_redemptions(id, voucher_id, user_id, checkout_id, order_id, discount, currency, redeemed_at)`, unique `(voucher_id, user_id)`. `order_id` is set for shop vouchers and null for platform vouchers.
+  - `voucher_claims(id, voucher_id, user_id, created_at, updated_at)`, unique `(voucher_id, user_id)`, index `(user_id)` for the wallet. `created_at` is the Claim time. A Claim inserts with `ON CONFLICT DO NOTHING` on the unique constraint.
+  - `voucher_redemptions(id, voucher_id, user_id, checkout_id, order_id, discount, currency, created_at, updated_at)`, unique `(voucher_id, user_id)`, indexes on `user_id`, `checkout_id` and `order_id`. `created_at` is the Redemption time. `order_id` is set for shop vouchers and null for platform vouchers.
 - **`cart`:**
-  - `carts(user_id PK, platform_voucher_id)`, created on first use.
-  - `cart_shop_vouchers(user_id, shop_id, voucher_id)`, unique `(user_id, shop_id)`.
+  - `carts(id, user_id, platform_voucher_id, created_at, updated_at, created_by, updated_by, version)`, unique `(user_id)`, index `(platform_voucher_id)`, created on first use.
+  - `cart_shop_vouchers(id, cart_id, shop_id, voucher_id, created_at, updated_at)`, unique `(cart_id, shop_id)`, indexes on `shop_id` and `voucher_id`.
+  - Every table above has `id` as a UUIDv7 primary key, and an index on each foreign-key column a key doesn't cover (persistence.md, ticket-review F-08).
 - **`order`:**
   - `orders` gains `shop_discount` (default 0), `platform_discount` (default 0) and `shop_voucher_code`, and its `payable` check is replaced as in NFR 6.
   - `checkouts` gains `platform_voucher_code` and `platform_discount_total` (default 0).
@@ -278,9 +292,10 @@ All new tables come in new Flyway migrations, one per owning module. No existing
 | `PROMOTION_USAGE_EXHAUSTED` | 422 | the usage limit is reached |
 | `PROMOTION_ALREADY_REDEEMED` | 422 | the Buyer has already used this voucher |
 | `PROMOTION_CODE_TAKEN` | 409 | the code exists in that scope |
-| `PROMOTION_TERMS_LOCKED` | 409 | editing a locked term after the first Redemption |
+| `PROMOTION_TERMS_LOCKED` | 409 | a `PUT` that changes a locked term after the first Redemption |
 | `PROMOTION_VOUCHER_DEACTIVATED` | 409 | editing a deactivated voucher |
 | `PROMOTION_USAGE_LIMIT_BELOW_USED` | 422 | a usage limit below `usedCount` |
+| `SHOP_NOT_FOUND` (owned by `shop`) | 404 | the shop voucher list's Slug is unknown or its Shop isn't `ACTIVE` |
 | `CART_SHOP_NOT_IN_CART` | 422 | applying a shop voucher for a Shop with no item in the Cart |
 | `ORDER_VOUCHER_INELIGIBLE` | 422 | checkout with an applied voucher that no longer qualifies, with `voucherId` and `reason` in the problem details |
 
@@ -291,6 +306,7 @@ The Cart apply endpoints answer `promotion`'s codes unchanged.
 | With | Document | Change |
 |---|---|---|
 | Ticket 01 | architecture.md | the `promotion` row becomes `built`, with its edges |
+| Ticket 01 | concurrency.md § Duplicate delivery, § Idempotent requests | new naturally idempotent endpoints take no key; voucher create joins the optional-key list (F-02) |
 | Tickets 01, 04, 06 | persistence.md | the ownership map gains `promotion`'s tables as each is created |
 | Ticket 04 | security.md, open-decisions.md | the Claim limit, and OD-05 notes Claim as resolved |
 | Ticket 05 | architecture.md | the `cart` row gains `promotion::api` and its two tables |
@@ -330,12 +346,12 @@ A good test drives the public HTTP API and asserts responses and later reads. It
 | `VoucherClaimIT` | stories 17–20 |
 | `VoucherClaimRateLimitIT` | story 21, NFR 4 |
 | `VoucherClaimRaceIT` | NFR 7: parallel Claims of one voucher by one Buyer |
-| `CartVoucherIT` | stories 22–29; `QueryCounter` across several Shops |
+| `CartVoucherIT` | stories 22–29 (the exhausted and already-redeemed cases of story 26 with ticket 06); `QueryCounter` across several Shops |
 | `CheckoutVoucherIT` | stories 30–36; refusal leaves nothing |
 | `RedemptionRaceIT` | story 33, NFR 7: the last M uses among N Buyers |
 | `VoucherEditRaceIT` | NFR 7: locked edit against the first Redemption |
 | `VoucherReleaseIT` | stories 37–40 |
-| `VoucherReleaseRaceIT` | NFR 7: two cancels of one Checkout; release against a Redemption of the last use |
+| `VoucherReleaseRaceIT` | NFR 7: two cancels of one Checkout; release against a Redemption of the last use; cancel against a checkout of the same vouchers and Variant (lock order) |
 | `VoucherDiscountTest`, `PlatformDiscountSplitTest` | NFR 6 |
 
 ### Prior art
@@ -377,11 +393,11 @@ Tickets are in `issues/`, one file each, carrying their Requirements → tests t
 |---|---|---|---|---|
 | [01](issues/01-platform-vouchers.md) | Platform vouchers (`promotion` is born) | none | 1–7, 9 | one code created twice (`VoucherCodeRaceIT`) |
 | [02](issues/02-shop-vouchers.md) | Shop vouchers | 01 | 10–12 | one shop code created twice (`VoucherCodeRaceIT`) |
-| [03](issues/03-public-voucher-lists.md) | Public voucher lists | 02 | 13–15 | none |
+| [03](issues/03-public-voucher-lists.md) | Public voucher lists (`ShopApi.publicShop`) | 02 | 13–15 | none |
 | [04](issues/04-voucher-wallet-and-claim.md) | Voucher wallet and Claim | 01 | 16–21 | parallel Claims (`VoucherClaimRaceIT`) |
 | [05](issues/05-vouchers-in-the-cart.md) | Vouchers in the Cart (`quote`, `checkApplicable`, `carts` tables) | 02, 04 | 22–29 | none new: the User row lock (`CartAddRaceIT`) |
 | [06](issues/06-checkout-redeems.md) | Checkout redeems (discount columns, split, `redeem`, locked terms) | 05 | 8, 30–36 | the last uses (`RedemptionRaceIT`); locked edit against the first Redemption (`VoucherEditRaceIT`) |
-| [07](issues/07-release-on-cancellation.md) | Release on Cancellation | 06 | 37–39 | two cancels of one Checkout; release against Redemption (`VoucherReleaseRaceIT`) |
+| [07](issues/07-release-on-cancellation.md) | Release on Cancellation | 06 | 37–39 | two cancels of one Checkout; release against Redemption; cancel against checkout of the same vouchers and Variant (`VoucherReleaseRaceIT`) |
 | [08](issues/08-release-on-checkout-expiry.md) | Release on Checkout expiry | 07, `momo-payment`'s expiry job | 40 | none new |
 
 04 can run in parallel with 02 and 03 once 01 is done: it touches the wallet and Claim classes only. Everything from 05 onwards runs one after the other.

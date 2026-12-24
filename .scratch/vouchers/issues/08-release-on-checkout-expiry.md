@@ -10,7 +10,9 @@ Covers story 40 (P1).
 
 Spec: [Vouchers](../spec.md) (Checkout and release flow)
 
-- [ ] **Checkout expiry:** inside the expiry job's transaction, for each expired Checkout, `releaseShop` for each of its Orders that used a shop voucher, and `releasePlatform` for the Checkout.
+- [ ] **Checkout expiry:** inside the expiry job's transaction, **before** Reservations are released, following the lock order (spec F-04):
+  1. `releasePlatform` for every expired Checkout that has a platform voucher, ordered by voucher id.
+  2. `releaseShop` for every expired Order that used a shop voucher, ordered by voucher id.
 - [ ] **Logging:** the release log line gives `cause` = expiry.
 - [ ] **Documents:** transactions.md's Checkout section names the voucher release in the expiry job.
 

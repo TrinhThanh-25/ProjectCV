@@ -20,7 +20,7 @@ Spec: [Vouchers](../spec.md) (Modules and edges, Endpoints, Schema: `vouchers`, 
   - Takes an optional `Idempotency-Key`.
 - [ ] **`GET /api/v1/admin/platform-vouchers?page=&size=`:** an offset page, newest first. Each entry has `usedCount` and a status (`UPCOMING`, `ACTIVE`, `EXPIRED`, `DEACTIVATED`) derived from the injected `Clock`.
 - [ ] **`GET /api/v1/admin/platform-vouchers/{id}`:** the detail. An unknown id: 404 `PROMOTION_VOUCHER_NOT_FOUND`.
-- [ ] **`PATCH /api/v1/admin/platform-vouchers/{id}`:** edits any term while `usedCount` is 0.
+- [ ] **`PUT /api/v1/admin/platform-vouchers/{id}`:** takes every editable field and edits any term while `usedCount` is 0. A repeat with the same body answers the same 200, with no key (spec NFR 9).
   - A deactivated voucher: 409 `PROMOTION_VOUCHER_DEACTIVATED`.
   - Uses optimistic locking (`version`).
 - [ ] **`POST /api/v1/admin/platform-vouchers/{id}/deactivate`:** 204, and 204 again on a repeat.
@@ -28,6 +28,8 @@ Spec: [Vouchers](../spec.md) (Modules and edges, Endpoints, Schema: `vouchers`, 
 - [ ] **Security:** `/api/v1/admin/platform-vouchers/**` needs `ADMIN`.
 - [ ] **Test support:** a new `VoucherSupport` creates vouchers over HTTP.
 - [ ] **Documents:**
+  - concurrency.md § Duplicate delivery: a naturally idempotent `PUT`, `DELETE` or state action added from now on takes no `Idempotency-Key`. The endpoints the standard already lists keep their optional key (F-02, user decision 2026-12-24).
+  - concurrency.md § Idempotent requests: the list of optional-key endpoints gains voucher create (Admin and Seller).
   - architecture.md: the `promotion` row becomes `built`, with its edges.
   - persistence.md: the ownership map gains `vouchers`.
 - [ ] **OpenAPI:** the committed spec is regenerated.
@@ -42,7 +44,7 @@ Spec: [Vouchers](../spec.md) (Modules and edges, Endpoints, Schema: `vouchers`, 
 | Story 4 | `AdminVoucherIT.duplicateCodeIs409` (case-insensitive) |
 | Story 5 | `AdminVoucherIT.listsNewestFirstWithStatus` (`TestClock` for each status) |
 | Story 6 | `AdminVoucherIT.detail`, `AdminVoucherIT.unknownIdIs404` |
-| Story 7 | `AdminVoucherIT.editsUnusedVoucher` |
+| Story 7 | `AdminVoucherIT.editsUnusedVoucher`, `AdminVoucherIT.repeatedEditIsSame` |
 | Story 9 | `AdminVoucherIT.deactivateIsRepeatable`, `AdminVoucherIT.editDeactivatedIs409` |
 | NFR 1 / Required test: secured endpoint | `SecuredEndpointsIT` (automatic), `AdminVoucherIT.nonAdminIs403` |
 | NFR 5 / Required test: paginated endpoint | `AdminVoucherIT.pageSizeIsCapped` |

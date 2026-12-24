@@ -10,7 +10,7 @@ Covers stories 10–12 (P1).
 
 Spec: [Vouchers](../spec.md) (Endpoints, Schema: `vouchers`, Error codes)
 
-- [ ] **Endpoints under `/api/v1/seller/vouchers`:** `POST`, `GET`, `GET {id}`, `PATCH {id}` and `POST {id}/deactivate`.
+- [ ] **Endpoints under `/api/v1/seller/vouchers`:** `POST`, `GET`, `GET {id}`, `PUT {id}` and `POST {id}/deactivate`.
   - They reuse 01's validation, statuses and edit rules.
   - The vouchers are `kind = SHOP`, with no `platform_kind`.
 - [ ] **The caller's Shop:** resolved through `ShopApi` from the principal, never from the request. A Seller with no Shop: 404 `SHOP_NOT_FOUND`.

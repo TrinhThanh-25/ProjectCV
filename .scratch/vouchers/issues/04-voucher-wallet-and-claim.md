@@ -10,12 +10,12 @@ Covers stories 16–21 (P1). Redemptions don't exist until 06, so this ticket's 
 
 Spec: [Vouchers](../spec.md) (Endpoints, Schema: `voucher_claims`, NFR 3, NFR 4)
 
-- [ ] **Migration:** creates `voucher_claims(voucher_id, user_id, claimed_at)`, primary key `(voucher_id, user_id)`.
+- [ ] **Migration:** creates `voucher_claims(id, voucher_id, user_id, created_at, updated_at)`, unique `(voucher_id, user_id)`, with an index on `user_id` (spec Schema).
 - [ ] **`GET /api/v1/me/voucher-wallet`:** active and upcoming global vouchers, plus claimed code-only ones.
   - Excludes deactivated and expired vouchers, and redeemed ones once 06 adds Redemptions.
   - Ordered by `validUntil` ascending, unpaged.
 - [ ] **`POST /api/v1/me/voucher-wallet/claims {code}`:** the code is uppercased, then matched against code-only platform vouchers only.
-  - Found and active or upcoming: insert `ON CONFLICT DO NOTHING`, then 200 with the voucher.
+  - Found and active or upcoming: insert `ON CONFLICT DO NOTHING`, then 201 with the voucher for a new Claim, or 200 for a repeat. No `Idempotency-Key` (spec NFR 9).
   - Expired or deactivated: 422 `PROMOTION_VOUCHER_NOT_ACTIVE`.
   - Anything else: 404 `PROMOTION_VOUCHER_NOT_FOUND`, the same body every time.
 - [ ] **Rate limit:** 10 Claim attempts per User per 15 minutes through `RateLimitApi`, success and failure alike, then 429 with `Retry-After`.
@@ -26,7 +26,7 @@ Spec: [Vouchers](../spec.md) (Endpoints, Schema: `voucher_claims`, NFR 3, NFR 4)
   - persistence.md: the ownership map gains `voucher_claims`.
 - [ ] **OpenAPI:** the committed spec is regenerated.
 
-**Contended writes:** parallel Claims of one voucher by one Buyer leave one row, and every call answers 200 (`VoucherClaimRaceIT`).
+**Contended writes:** parallel Claims of one voucher by one Buyer leave one row. One call answers 201 and the rest 200 (`VoucherClaimRaceIT`).
 
 | Requirement | Test |
 |---|---|

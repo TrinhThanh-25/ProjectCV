@@ -18,13 +18,14 @@ Spec: [Vouchers](../spec.md) (`PromotionApi`: `quote`, `checkApplicable`; Schema
 - [ ] **Discount rules:** the pure discount function and the Platform discount share split live in `promotion`, with `VoucherDiscountTest` and `PlatformDiscountSplitTest` (NFR 6).
 - [ ] **`PromotionApi.quote(buyer, basket)` and `checkApplicable(buyer, voucherId, target)`**, per the spec. `quote` is a pure read with a fixed number of queries.
 - [ ] **Migration (`cart`):**
-  - `carts(user_id PK, platform_voucher_id)`, created on first use.
-  - `cart_shop_vouchers(user_id, shop_id, voucher_id)`, unique `(user_id, shop_id)`.
+  - `carts(id, user_id, platform_voucher_id, created_at, updated_at, created_by, updated_by, version)`, unique `(user_id)`, created on first use.
+  - `cart_shop_vouchers(id, cart_id, shop_id, voucher_id, created_at, updated_at)`, unique `(cart_id, shop_id)`.
+  - The foreign-key indexes the spec's Schema lists.
 - [ ] **`PUT /api/v1/me/cart/platform-voucher {voucherId}` and `PUT /api/v1/me/cart/shops/{shopId}/voucher {voucherId}`:** 200 with the Cart.
   - They take the User row lock first, run `checkApplicable`, then store the voucher, replacing any earlier one.
   - A Shop with no item in the Cart: 422 `CART_SHOP_NOT_IN_CART`.
   - `promotion`'s codes pass through unchanged.
-- [ ] **`DELETE` on both paths:** 200 with the Cart, and the same on a repeat.
+- [ ] **`DELETE` on both paths:** 200 with the Cart, and the same on a repeat. This is the deviation from api.md the spec records (F-06). Apply and remove take no `Idempotency-Key` (spec NFR 9).
 - [ ] **`GET /api/v1/me/cart` additions,** computed by `quote` on selected items:
   - Per Shop: the applied voucher (`applicable`, `reason`, `savings`) and the Shop's active vouchers, each with savings or a reason.
   - Top level: the applied platform voucher and the wallet with savings.
@@ -42,7 +43,7 @@ Spec: [Vouchers](../spec.md) (`PromotionApi`: `quote`, `checkApplicable`; Schema
 | Story 23 | `CartVoucherIT.appliesShopVoucher`, `CartVoucherIT.otherShopsVoucherIs404`, `CartVoucherIT.shopNotInCartIs422` |
 | Story 24 | `CartVoucherIT.secondApplyReplaces`, `CartVoucherIT.repeatApplyIsSame` |
 | Story 25 | `CartVoucherIT.removeIsRepeatable` |
-| Story 26 | `CartVoucherIT.ineligibleApplyIs422` (parameterised: minimum spend, not active, usage exhausted; Cart unchanged) |
+| Story 26 | `CartVoucherIT.ineligibleApplyIs422` (parameterised: minimum spend, not active; Cart unchanged). The usage-exhausted and already-redeemed cases need Redemptions and are tested in ticket 06 (ticket-review F-07). |
 | Story 27 | `CartVoucherIT.listsCandidatesWithSavings` (selected items only) |
 | Story 28 | `CartVoucherIT.appliedVoucherFlaggedWhenBelowMinSpend`, `CartVoucherIT.deselectedShopFlaggedNoSelectedItems` |
 | Story 29 | `CartVoucherIT.totalsAfterDiscount` |
