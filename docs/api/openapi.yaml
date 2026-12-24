@@ -1543,6 +1543,57 @@ paths:
           description: OK
       tags:
       - session-controller
+  /api/v1/me/voucher-wallet:
+    get:
+      operationId: wallet
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PublicVoucherResponse"
+          description: "The wallet, soonest-ending first, unpaged"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - voucher-wallet-controller
+  /api/v1/me/voucher-wallet/claims:
+    post:
+      operationId: claim
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClaimRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PublicVoucherResponse"
+          description: "Already claimed: the voucher"
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PublicVoucherResponse"
+          description: "A new Claim: the voucher"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "PROMOTION_VOUCHER_NOT_FOUND: no code-only voucher has this\
+            \ code"
+        "422":
+          description: "PROMOTION_VOUCHER_NOT_ACTIVE: expired or deactivated"
+        "429":
+          description: "RATE_LIMITED, with Retry-After"
+      tags:
+      - voucher-wallet-controller
   /api/v1/me/wishlist:
     get:
       operationId: list_6
@@ -3138,6 +3189,15 @@ components:
         placedAt:
           type: string
           format: date-time
+    ClaimRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 50
+          minLength: 0
+      required:
+      - code
     CodeRequestedResponse:
       type: object
       properties:
@@ -3801,6 +3861,7 @@ components:
           - PAYLOAD_TOO_LARGE
           - PROMOTION_CODE_TAKEN
           - PROMOTION_VOUCHER_DEACTIVATED
+          - PROMOTION_VOUCHER_NOT_ACTIVE
           - PROMOTION_VOUCHER_NOT_FOUND
           - RATE_LIMITED
           - SHOP_ALREADY_EXISTS

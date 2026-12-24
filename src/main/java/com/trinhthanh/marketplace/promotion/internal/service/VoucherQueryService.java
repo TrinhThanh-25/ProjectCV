@@ -104,6 +104,15 @@ public class VoucherQueryService {
                 shown.stream().map(v -> VoucherView.from(v, now)).toList(), next);
     }
 
+    /** The User's Voucher wallet, soonest-ending first, in one query. */
+    @Transactional(readOnly = true)
+    public List<VoucherView> wallet(UserId user) {
+        Instant now = clock.instant();
+        return vouchers.wallet(user.value(), now).stream()
+                .map(v -> VoucherView.from(v, now))
+                .toList();
+    }
+
     /** A voucher of another Shop is as absent as an unknown ID. */
     @Transactional(readOnly = true)
     public VoucherView shop(UserId seller, UUID id) {

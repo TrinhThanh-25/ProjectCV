@@ -6,7 +6,7 @@ Covers stories 16–21 (P1). Redemptions don't exist until 06, so this ticket's 
 
 **Blocked by:** 01 (Platform vouchers). It can run in parallel with 02 and 03.
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Vouchers](../spec.md) (Endpoints, Schema: `voucher_claims`, NFR 3, NFR 4)
 

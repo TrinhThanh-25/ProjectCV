@@ -23,7 +23,7 @@ PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005](../ad
 | `catalog` | `categories`, `products`, `product_images`, `product_options`, `product_option_values`, `variants`, `variant_option_values` |
 | `inventory` | `stocks`, `reservations` |
 | `order` | `checkouts`, `orders`, `order_items` |
-| `promotion` | `vouchers` |
+| `promotion` | `vouchers`, `voucher_claims` |
 | `payment` | `payments`, `payment_lines` |
 | `media` | `images` |
 | `notification` | `recipients` |

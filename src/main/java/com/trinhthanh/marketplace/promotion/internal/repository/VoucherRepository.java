@@ -10,6 +10,7 @@ import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -60,4 +61,39 @@ public interface VoucherRepository extends JpaRepository<Voucher, UUID> {
             @Param("afterUntil") Instant afterUntil,
             @Param("afterId") UUID afterId,
             Limit limit);
+
+    /** A code-only Platform voucher by its (uppercase) code. */
+    @Query("""
+            select v from Voucher v
+            where v.kind = com.trinhthanh.marketplace.promotion.internal.entity.enums.VoucherKind.PLATFORM
+              and v.platformKind = com.trinhthanh.marketplace.promotion.internal.entity.enums.PlatformKind.CODE_ONLY
+              and v.code = :code
+            """)
+    Optional<Voucher> findCodeOnly(@Param("code") String code);
+
+    /**
+     * The Voucher wallet: active or upcoming global Platform vouchers plus the code-only ones the User claimed, soonest
+     * ending first. Ticket 06 adds a {@code not exists} on Redemptions here.
+     */
+    @Query(nativeQuery = true, value = """
+            select v.* from vouchers v
+            where v.kind = 'PLATFORM' and v.deactivated_at is null and v.valid_until > :now
+              and (v.platform_kind = 'GLOBAL'
+                   or exists (select 1 from voucher_claims c where c.voucher_id = v.id and c.user_id = :userId))
+            order by v.valid_until, v.id
+            """)
+    List<Voucher> wallet(@Param("userId") UUID userId, @Param("now") Instant now);
+
+    /** Records a Claim unless the User already has it. Returns 1 for a new Claim and 0 for a repeat. */
+    @Modifying
+    @Query(nativeQuery = true, value = """
+            insert into voucher_claims (id, voucher_id, user_id, created_at, updated_at)
+            values (:id, :voucherId, :userId, :now, :now)
+            on conflict (voucher_id, user_id) do nothing
+            """)
+    int claimIfAbsent(
+            @Param("id") UUID id,
+            @Param("voucherId") UUID voucherId,
+            @Param("userId") UUID userId,
+            @Param("now") Instant now);
 }

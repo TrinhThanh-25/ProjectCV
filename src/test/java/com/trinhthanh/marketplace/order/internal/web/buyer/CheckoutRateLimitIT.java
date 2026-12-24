@@ -23,7 +23,11 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 @IntegrationTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "marketplace.rate-limit.limits.checkout-user.requests=10")
+@TestPropertySource(
+        properties = {
+            "marketplace.rate-limit.limits.checkout-user.requests=10",
+            "marketplace.rate-limit.limits.voucher-claim-user.requests=10"
+        })
 class CheckoutRateLimitIT {
 
     private final MockMvc mvc;

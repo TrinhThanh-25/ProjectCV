@@ -120,6 +120,8 @@ marketplace:
       image-slot-user: {requests: 30, per: 1h}
       # Checkout: per User, taken before the Idempotency-Key is claimed, so a replay counts too.
       checkout-user: {requests: 10, per: 1m}
+      # Voucher Claim: per User, success and failure alike.
+      voucher-claim-user: {requests: 10, per: 15m}
 
   order:
     # The flat shipping fee in VND added to every Order of a Checkout (one per Shop).

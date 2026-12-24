@@ -114,4 +114,17 @@ public final class VoucherSupport {
                 .getContentAsString();
         return UUID.fromString(JsonPath.read(json, "$.id"));
     }
+
+    public static final String WALLET = "/api/v1/me/voucher-wallet";
+
+    public static MockHttpServletRequestBuilder wallet(Tokens buyer) {
+        return get(WALLET).header(HttpHeaders.AUTHORIZATION, buyer.bearer());
+    }
+
+    public static MockHttpServletRequestBuilder claim(Tokens buyer, String code) {
+        return post(WALLET + "/claims")
+                .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"" + code + "\"}");
+    }
 }

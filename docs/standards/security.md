@@ -66,7 +66,7 @@ Rationale:
 
 ## Abuse protection
 
-- Bucket4j rate limits (in memory, single instance), per IP and per account. Values are configuration properties. A hit returns 429 `RATE_LIMITED` with `Retry-After`. *(config: `marketplace.rate-limit`; auto: `AuthRateLimitIT`, `PasswordResetRateLimitIT`, `VerificationSendRateLimitIT`, `SlotRateLimitIT`, `GoogleRateLimitIT`, `CheckoutRateLimitIT`)*
+- Bucket4j rate limits (in memory, single instance), per IP and per account. Values are configuration properties. A hit returns 429 `RATE_LIMITED` with `Retry-After`. *(config: `marketplace.rate-limit`; auto: `AuthRateLimitIT`, `PasswordResetRateLimitIT`, `VerificationSendRateLimitIT`, `SlotRateLimitIT`, `GoogleRateLimitIT`, `CheckoutRateLimitIT`, `VoucherClaimRateLimitIT`)*
 
   | Endpoint | Per IP | Per account |
   |---|---|---|
@@ -79,6 +79,7 @@ Rationale:
   | request an Image upload slot | — | 30 / hour per User |
   | Google sign-in (ID-token exchange) | 20 / minute | — |
   | checkout (taken before the `Idempotency-Key` is claimed, so a replay counts too) | — | 10 / minute per User |
+  | voucher Claim (success and failure alike; the entered code is never logged) | — | 10 / 15 minutes per User |
 
 - **Rate-limit names:** each name a caller takes from `RateLimitApi` is checked against `marketplace.rate-limit.limits` when the caller's bean is built, and a missing name stops startup. *(auto: `Bucket4jRateLimiterTest`, `AuthRateLimitTest`, `SlotRateLimitConfigTest`)*
 - The Google sign-in limit is checked before the ID token is, so a rejected token uses up the allowance as well. It is per IP only, because the account is unknown until the token is verified. *(auto: `GoogleRateLimitIT`)*
