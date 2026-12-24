@@ -6,7 +6,7 @@ Covers stories 13–15 (P1).
 
 **Blocked by:** 02 (Shop vouchers).
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Vouchers](../spec.md) (Endpoints)
 

@@ -45,6 +45,14 @@ public class ShopQueryService implements ShopApi {
 
     @Override
     @Transactional(readOnly = true)
+    public ShopId publicShop(String slug) {
+        return shops.findIdBySlugAndStatus(slug, ShopStatus.ACTIVE)
+                .map(ShopId::new)
+                .orElseThrow(() -> new ResourceNotFoundException(ShopErrorCode.SHOP_NOT_FOUND));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Map<ShopId, ShopSummary> shops(Collection<ShopId> ids) {
         Map<ShopId, ShopSummary> found = new HashMap<>();
         if (!ids.isEmpty()) {

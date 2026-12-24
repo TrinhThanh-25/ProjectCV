@@ -24,6 +24,9 @@ public interface ShopRepository extends JpaRepository<Shop, UUID> {
     @Query("select s from Shop s where s.ownerId = :ownerId")
     Optional<Shop> findLockedByOwnerId(@Param("ownerId") UUID ownerId);
 
+    @Query("select s.id from Shop s where s.slug = :slug and s.status = :status")
+    Optional<UUID> findIdBySlugAndStatus(@Param("slug") String slug, @Param("status") ShopStatus status);
+
     boolean existsByOwnerId(UUID ownerId);
 
     /** Every slug that is {@code base} or {@code base-<something>}: one query to find the lowest free suffix. */

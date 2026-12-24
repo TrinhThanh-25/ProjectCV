@@ -2735,6 +2735,85 @@ paths:
           description: STOREFRONT_SHOP_NOT_FOUND
       tags:
       - shop-page-controller
+  /api/v1/shops/{slug}/vouchers:
+    get:
+      operationId: ofShop
+      parameters:
+      - in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: availability
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: active|upcoming
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPagePublicVoucherResponse"
+          description: "One page of the Shop's vouchers, soonest-ending first"
+        "400":
+          description: "VALIDATION_FAILED: a bad availability, size or cursor"
+        "404":
+          description: "SHOP_NOT_FOUND: unknown or inactive"
+      tags:
+      - public-voucher-controller
+  /api/v1/vouchers:
+    get:
+      operationId: global
+      parameters:
+      - in: query
+        name: availability
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: active|upcoming
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPagePublicVoucherResponse"
+          description: "One page of global Platform vouchers, soonest-ending first"
+        "400":
+          description: "VALIDATION_FAILED: a bad availability, size or cursor"
+      tags:
+      - public-voucher-controller
 components:
   schemas:
     AddCartItemRequest:
@@ -3213,6 +3292,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductCardResponse"
+        nextCursor:
+          type: string
+    KeysetPagePublicVoucherResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicVoucherResponse"
         nextCursor:
           type: string
     KeysetPageWishlistItemResponse:
@@ -3877,6 +3965,31 @@ components:
           $ref: "#/components/schemas/ImageResponse"
         displayName:
           type: string
+    PublicVoucherResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        discountType:
+          type: string
+        id:
+          type: string
+          format: uuid
+        maxDiscount:
+          $ref: "#/components/schemas/Money"
+        minSpend:
+          $ref: "#/components/schemas/Money"
+        title:
+          type: string
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+        value:
+          type: integer
+          format: int64
     Recipient:
       type: object
       properties:
