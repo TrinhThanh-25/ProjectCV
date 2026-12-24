@@ -45,8 +45,10 @@ public final class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     ResponseEntity<Object> handleDomain(DomainException ex, HttpServletRequest request) {
         ResponseEntity.BodyBuilder response = ResponseEntity.status(ex.code().httpStatus());
         ex.responseHeaders().forEach(response::header);
-        return response.body(
-                Problems.of(ex.code(), ex.code().httpStatus(), ex.getMessage(), request.getRequestURI(), List.of()));
+        ProblemDetail problem =
+                Problems.of(ex.code(), ex.code().httpStatus(), ex.getMessage(), request.getRequestURI(), List.of());
+        ex.properties().forEach(problem::setProperty);
+        return response.body(problem);
     }
 
     @ExceptionHandler(ParameterException.class)

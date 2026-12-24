@@ -118,6 +118,15 @@ public class ProbeController {
                 ProbeCode.PROBE_BUSY, "The probe is busy.", Map.of(HttpHeaders.RETRY_AFTER, "30", "X-Probe", "busy"));
     }
 
+    @GetMapping("/api/v1/me/listed")
+    public String listed() {
+        throw new DomainException(
+                ProbeCode.PROBE_CONFLICT,
+                "The probe is taken.",
+                Map.of(),
+                Map.of("items", List.of(Map.of("name", "first"))));
+    }
+
     @GetMapping("/api/v1/me/stale")
     public String stale() {
         throw new OptimisticLockingFailureException("stale row");

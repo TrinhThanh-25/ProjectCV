@@ -743,6 +743,35 @@ paths:
           description: AUTHENTICATION_REQUIRED
       tags:
       - cart-controller
+  /api/v1/me/checkouts:
+    post:
+      operationId: checkout
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CheckoutResponse"
+          description: The Checkout with one Order per Shop and its Payment
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: IDENTITY_EMAIL_NOT_VERIFIED
+        "409":
+          description: INVENTORY_INSUFFICIENT_STOCK
+        "422":
+          description: "ORDER_NO_SELECTED_ITEMS, ORDER_ITEMS_UNAVAILABLE (items[]\
+            \ lists cartItemId and reason) or ORDER_ADDRESS_NOT_FOUND"
+      tags:
+      - checkout-controller
   /api/v1/me/email-change:
     post:
       operationId: start
@@ -2204,6 +2233,33 @@ components:
           format: uuid
       required:
       - variantId
+    CheckoutRequest:
+      type: object
+      properties:
+        addressId:
+          type: string
+          format: uuid
+        paymentMethod:
+          type: string
+          pattern: ^COD$
+      required:
+      - addressId
+      - paymentMethod
+    CheckoutResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderResponse"
+        payment:
+          $ref: "#/components/schemas/PaymentResponse"
+        placedAt:
+          type: string
+          format: date-time
     CodeRequestedResponse:
       type: object
       properties:
@@ -2301,6 +2357,33 @@ components:
           - SHOP_UNAVAILABLE
           - OUT_OF_STOCK
           - EXCEEDS_STOCK
+        unitPrice:
+          $ref: "#/components/schemas/Money"
+        variantId:
+          type: string
+          format: uuid
+    ItemResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        lineTotal:
+          $ref: "#/components/schemas/Money"
+        optionValues:
+          type: array
+          items:
+            type: string
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        quantity:
+          type: integer
+          format: int32
         unitPrice:
           $ref: "#/components/schemas/Money"
         variantId:
@@ -2469,6 +2552,32 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ValueResponse"
+    OrderResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemResponse"
+        merchandiseTotal:
+          $ref: "#/components/schemas/Money"
+        payableTotal:
+          $ref: "#/components/schemas/Money"
+        placedAt:
+          type: string
+          format: date-time
+        recipient:
+          $ref: "#/components/schemas/Recipient"
+        shippingFee:
+          $ref: "#/components/schemas/Money"
+        shopId:
+          type: string
+          format: uuid
+        status:
+          type: string
     PageInfo:
       type: object
       properties:
@@ -2494,6 +2603,34 @@ components:
           minLength: 0
       required:
       - email
+    PaymentLineResponse:
+      type: object
+      properties:
+        amount:
+          $ref: "#/components/schemas/Money"
+        orderId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - UNPAID
+    PaymentResponse:
+      type: object
+      properties:
+        amount:
+          $ref: "#/components/schemas/Money"
+        id:
+          type: string
+          format: uuid
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentLineResponse"
+        method:
+          type: string
+          enum:
+          - COD
     ProblemDetails:
       type: object
       description: RFC 9457 Problem Details. The code is the only problem identity
@@ -2553,6 +2690,7 @@ components:
           - IDENTITY_VERIFICATION_CODE_EXPIRED
           - IDENTITY_VERIFICATION_CODE_INVALID
           - INTERNAL_ERROR
+          - INVENTORY_INSUFFICIENT_STOCK
           - INVENTORY_ON_HAND_BELOW_RESERVED
           - MALFORMED_REQUEST
           - MEDIA_IMAGE_NOT_FOUND
@@ -2564,6 +2702,10 @@ components:
           - METHOD_NOT_ALLOWED
           - NOT_ACCEPTABLE
           - NOT_FOUND
+          - ORDER_ADDRESS_NOT_FOUND
+          - ORDER_ITEMS_UNAVAILABLE
+          - ORDER_NOT_FOUND
+          - ORDER_NO_SELECTED_ITEMS
           - PAYLOAD_TOO_LARGE
           - RATE_LIMITED
           - SHOP_ALREADY_EXISTS
@@ -2727,6 +2869,15 @@ components:
         avatar:
           $ref: "#/components/schemas/ImageResponse"
         displayName:
+          type: string
+    Recipient:
+      type: object
+      properties:
+        addressLine:
+          type: string
+        name:
+          type: string
+        phone:
           type: string
     RefreshRequest:
       type: object

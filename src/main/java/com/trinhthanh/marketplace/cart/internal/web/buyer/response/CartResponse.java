@@ -1,7 +1,7 @@
 package com.trinhthanh.marketplace.cart.internal.web.buyer.response;
 
+import com.trinhthanh.marketplace.cart.api.UnavailableReason;
 import com.trinhthanh.marketplace.cart.internal.service.CartView;
-import com.trinhthanh.marketplace.cart.internal.service.UnavailableReason;
 import com.trinhthanh.marketplace.shared.image.ImageResponse;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.shared.money.Money;

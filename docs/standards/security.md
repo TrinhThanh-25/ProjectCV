@@ -40,7 +40,7 @@ Rationale:
 - The backend checks a Google ID token's signature, `iss`, `aud` (an allowlist of our client IDs), `exp` and `email_verified`, then issues our own tokens. *(review)*
 - A Linked Google account is matched by Google `sub`, never by email. *(auto: `GoogleSignInIT`)*
 - A verified Google email that matches an existing unverified User clears that User's password and Login lockout and revokes every Session before linking, which closes pre-account takeover. *(auto: `GoogleLinkExistingUserIT`, `GoogleTakeoverRaceIT`)*
-- Email verification is required before checkout and seller registration (403 `IDENTITY_EMAIL_NOT_VERIFIED`). Seller registration is built *(auto: `SellerRegistrationIT.unverifiedUserIsRefused`)*; checkout is not yet *(review)*.
+- Email verification is required before checkout and seller registration (403 `IDENTITY_EMAIL_NOT_VERIFIED`). *(auto: `SellerRegistrationIT.unverifiedUserIsRefused`, `CheckoutIT.unverifiedEmailIs403`)*
 - A Verification code is 6 digits, valid for 5 minutes, and burned after 5 wrong attempts. *(auto: `VerificationCodeRulesIT`, `EmailVerificationIT`)*
 - A Verification code is stored as HMAC-SHA256 with a server secret, never as a plain hash. *(review)*
 - Only the newest Verification code a User was sent is valid. *(auto: `VerificationCodeRulesIT`)*

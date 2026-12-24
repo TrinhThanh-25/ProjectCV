@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.inventory.api;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -29,6 +30,16 @@ public interface InventoryApi {
      * no Stock row is absent: read it as 0.
      */
     Map<UUID, Integer> available(Collection<UUID> variantIds);
+
+    /**
+     * Holds the lines' quantities: each moves from available to reserved and is recorded as an {@code ACTIVE}
+     * Reservation of its Order. Called once per Checkout with every Order's lines: the Stock rows are locked in
+     * ascending Variant ID across all of them, so two checkouts never lock the same rows in opposite orders.
+     *
+     * @throws com.trinhthanh.marketplace.shared.error.DomainException with {@code INVENTORY_INSUFFICIENT_STOCK} if a
+     *     Variant has less available than its line asks for; the caller's whole transaction then rolls back
+     */
+    void reserve(List<ReservationLine> lines);
 
     /** Removes the Stock of a deleted Variant. */
     void delete(UUID variantId);

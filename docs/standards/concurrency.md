@@ -67,6 +67,13 @@ Rationale: [ADR-0008](../adr/0008-database-enforced-concurrency-control.md), [AD
   ```sql
   UPDATE stocks SET available = :onHand - reserved WHERE variant_id = :v AND reserved <= :onHand
   ```
+- Stock is reserved with an atomic conditional UPDATE, and a row count of 0 fails the whole checkout with 409 `INVENTORY_INSUFFICIENT_STOCK`: *(auto: `CheckoutStockRaceIT.moreBuyersThanUnitsNeverOversell`)*
+  ```sql
+  UPDATE stocks SET available = available - :q, reserved = reserved + :q
+  WHERE variant_id = :v AND available >= :q
+  ```
+- `InventoryApi.reserve` takes every Order's lines of one Checkout in one call and updates the rows in ascending Variant ID across all of them, to avoid deadlocks. *(auto: `CheckoutStockRaceIT.opposingCartOrdersDontDeadlock`)*
+- Reservations are rows (`reservations(order_id, variant_id, quantity, status)`), one set per Order, created `ACTIVE`. They carry no expiry time: the MoMo deadline is on the Payment. *(config: `V2026_12_24_1600__create_reservations.sql`)*
 - `InventoryApi` writes join the caller's transaction and fail without one, so a refusal rolls the caller's changes back too. *(review)*
 
 ## Planned
@@ -75,14 +82,7 @@ These apply when the thing they describe is built. None is yet.
 
 ### Inventory
 
-- Stock is reserved with an atomic conditional UPDATE, and a row count of 0 means insufficient stock:
-  ```sql
-  UPDATE stocks SET available = available - :q, reserved = reserved + :q
-  WHERE variant_id = :v AND available >= :q
-  ```
-  A row count of 0 fails the whole checkout with 409 `INVENTORY_INSUFFICIENT_STOCK`.
-- A multi-variant reservation updates rows in ascending variant-ID order, to avoid deadlocks.
-- Reservations are rows (`reservations(order_id, variant_id, qty, status)`), one set per Order. They are released by the Order's Cancellation or Checkout expiry, and committed (taken out of `reserved` for good) by its Shipping. They carry no expiry time: the MoMo deadline is on the Payment. ([draft ADR](../adr/draft-reservations-belong-to-an-order-committed-at-shipping.md))
+- A Reservation is released by the Order's Cancellation or Checkout expiry, and committed (taken out of `reserved` for good) by its Shipping, acting only on the Order's `ACTIVE` rows. ([draft ADR](../adr/draft-reservations-belong-to-an-order-committed-at-shipping.md))
 
 ### Vouchers
 

@@ -1,4 +1,4 @@
-package com.trinhthanh.marketplace.cart.internal.service;
+package com.trinhthanh.marketplace.cart.api;
 
 /** Why a Cart item cannot be bought, in the order the reasons are checked: the one the Buyer can't fix comes first. */
 public enum UnavailableReason {

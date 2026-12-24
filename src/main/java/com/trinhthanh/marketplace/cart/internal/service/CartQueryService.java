@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.cart.internal.service;
 
+import com.trinhthanh.marketplace.cart.api.UnavailableReason;
 import com.trinhthanh.marketplace.cart.internal.entity.CartItem;
 import com.trinhthanh.marketplace.cart.internal.repository.CartItemRepository;
 import com.trinhthanh.marketplace.catalog.api.CartVariant;

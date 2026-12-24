@@ -21,7 +21,9 @@ PostgreSQL schema, Flyway migrations, and JPA usage. Rationale: [ADR-0005](../ad
 | `cart` | `cart_items` |
 | `engagement` | `wishlist_items`, `shop_follows` |
 | `catalog` | `categories`, `products`, `product_images`, `product_options`, `product_option_values`, `variants`, `variant_option_values` |
-| `inventory` | `stocks` |
+| `inventory` | `stocks`, `reservations` |
+| `order` | `checkouts`, `orders`, `order_items` |
+| `payment` | `payments`, `payment_lines` |
 | `media` | `images` |
 | `notification` | `recipients` |
 | `storefront` | `storefront_products`, `storefront_product_options`, `storefront_product_option_values`, `storefront_variants`, `storefront_shops`, `storefront_stocks`, `storefront_shop_follows` |

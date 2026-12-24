@@ -79,6 +79,13 @@
         <Method name="register"/>
     </Match>
 
+    <!-- The logged values are the Checkout's and the caller's IDs (UUIDs) and a count. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.order.internal.service.CheckoutService"/>
+        <Method name="checkoutCod"/>
+    </Match>
+
     <!-- The logged values are a Product's, Shop's, Variant's or User's ID (a UUID) and a version number. -->
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>

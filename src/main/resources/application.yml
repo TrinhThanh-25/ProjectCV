@@ -119,6 +119,10 @@ marketplace:
       # Image upload slots: per User, no per-IP limit.
       image-slot-user: {requests: 30, per: 1h}
 
+  order:
+    # The flat shipping fee in VND added to every Order of a Checkout (one per Shop).
+    shipping-fee: 30000
+
   # marketplace.images.public-base-url (required, no default, bound by ImageProperties in platform) is where images/ is
   # served publicly: CloudFront in prod (set by the deploy), MinIO's bucket URL locally (MARKETPLACE_IMAGES_PUBLICBASEURL
   # in .env). An Image URL is that plus /images/{id}/{size}.webp (ADR-0030).

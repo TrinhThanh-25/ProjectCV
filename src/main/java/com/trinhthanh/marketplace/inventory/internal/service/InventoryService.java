@@ -1,13 +1,18 @@
 package com.trinhthanh.marketplace.inventory.internal.service;
 
 import com.trinhthanh.marketplace.inventory.api.InventoryApi;
+import com.trinhthanh.marketplace.inventory.api.ReservationLine;
 import com.trinhthanh.marketplace.inventory.event.StockChangedEvent;
 import com.trinhthanh.marketplace.inventory.exception.InventoryErrorCode;
+import com.trinhthanh.marketplace.inventory.internal.entity.Reservation;
+import com.trinhthanh.marketplace.inventory.internal.repository.ReservationRepository;
 import com.trinhthanh.marketplace.inventory.internal.repository.StockRepository;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Clock;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
@@ -20,11 +25,17 @@ import org.springframework.transaction.annotation.Transactional;
 class InventoryService implements InventoryApi {
 
     private final StockRepository stocks;
+    private final ReservationRepository reservations;
     private final Clock clock;
     private final ApplicationEventPublisher publisher;
 
-    InventoryService(StockRepository stocks, Clock clock, ApplicationEventPublisher publisher) {
+    InventoryService(
+            StockRepository stocks,
+            ReservationRepository reservations,
+            Clock clock,
+            ApplicationEventPublisher publisher) {
         this.stocks = stocks;
+        this.reservations = reservations;
         this.publisher = publisher;
         this.clock = clock;
     }
@@ -42,7 +53,28 @@ class InventoryService implements InventoryApi {
         if (stocks.setOnHand(variantId, onHand, clock.instant()) == 0) {
             throw new DomainException(InventoryErrorCode.INVENTORY_ON_HAND_BELOW_RESERVED);
         }
-        // The update holds the row's lock until commit, so this read sees exactly what it wrote.
+        publishSnapshot(variantId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void reserve(List<ReservationLine> lines) {
+        List<ReservationLine> ordered = lines.stream()
+                .sorted(Comparator.comparing(ReservationLine::variantId))
+                .toList();
+        for (ReservationLine line : ordered) {
+            if (stocks.reserve(line.variantId(), line.quantity(), clock.instant()) == 0) {
+                throw new DomainException(InventoryErrorCode.INVENTORY_INSUFFICIENT_STOCK);
+            }
+            publishSnapshot(line.variantId());
+        }
+        reservations.saveAll(ordered.stream()
+                .map(line -> Reservation.active(line.orderId(), line.variantId(), line.quantity()))
+                .toList());
+    }
+
+    /** The write holds the row's lock until commit, so this read sees exactly what it wrote. */
+    private void publishSnapshot(UUID variantId) {
         Object[] row = stocks.snapshot(variantId).getFirst();
         publisher.publishEvent(
                 new StockChangedEvent(variantId, ((Number) row[1]).longValue(), ((Number) row[0]).intValue()));

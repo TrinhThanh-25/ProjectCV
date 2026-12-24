@@ -1,0 +1,50 @@
+package com.trinhthanh.marketplace.order.internal.web.buyer.controller;
+
+import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
+import com.trinhthanh.marketplace.order.internal.service.CheckoutService;
+import com.trinhthanh.marketplace.order.internal.web.buyer.request.CheckoutRequest;
+import com.trinhthanh.marketplace.order.internal.web.buyer.response.CheckoutResponse;
+import com.trinhthanh.marketplace.shared.image.ImageUrls;
+import com.trinhthanh.marketplace.user.id.AddressId;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** The caller's Checkouts: turning the selected Cart items into Orders. */
+@RestController
+@RequestMapping("/api/v1/me/checkouts")
+class CheckoutController {
+
+    private final CheckoutService checkouts;
+    private final CurrentUserApi currentUser;
+    private final ImageUrls imageUrls;
+
+    CheckoutController(CheckoutService checkouts, CurrentUserApi currentUser, ImageUrls imageUrls) {
+        this.checkouts = checkouts;
+        this.currentUser = currentUser;
+        this.imageUrls = imageUrls;
+    }
+
+    @ApiResponse(responseCode = "201", description = "The Checkout with one Order per Shop and its Payment")
+    @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(responseCode = "403", description = "IDENTITY_EMAIL_NOT_VERIFIED", content = @Content)
+    @ApiResponse(responseCode = "409", description = "INVENTORY_INSUFFICIENT_STOCK", content = @Content)
+    @ApiResponse(
+            responseCode = "422",
+            description = "ORDER_NO_SELECTED_ITEMS, ORDER_ITEMS_UNAVAILABLE (items[] lists cartItemId and reason) or"
+                    + " ORDER_ADDRESS_NOT_FOUND",
+            content = @Content)
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    CheckoutResponse checkout(@Valid @RequestBody CheckoutRequest request) {
+        return CheckoutResponse.from(
+                checkouts.checkoutCod(currentUser.id(), new AddressId(request.addressId())), imageUrls);
+    }
+}

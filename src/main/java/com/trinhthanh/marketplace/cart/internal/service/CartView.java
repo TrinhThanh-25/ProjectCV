@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.cart.internal.service;
 
+import com.trinhthanh.marketplace.cart.api.UnavailableReason;
 import com.trinhthanh.marketplace.shared.money.Money;
 import java.time.Instant;
 import java.util.List;

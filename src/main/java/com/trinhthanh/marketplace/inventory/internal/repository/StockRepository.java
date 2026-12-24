@@ -32,6 +32,18 @@ public interface StockRepository extends JpaRepository<Stock, UUID> {
             """)
     int setOnHand(@Param("variantId") UUID variantId, @Param("onHand") int onHand, @Param("now") Instant now);
 
+    /**
+     * Moves {@code quantity} from available to reserved unless less is available (concurrency.md#stock). Zero rows
+     * means the guard failed (or the Variant has no Stock).
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update Stock s set s.available = s.available - :quantity, s.reserved = s.reserved + :quantity,
+                s.version = s.version + 1, s.updatedAt = :now
+            where s.variantId = :variantId and s.available >= :quantity
+            """)
+    int reserve(@Param("variantId") UUID variantId, @Param("quantity") int quantity, @Param("now") Instant now);
+
     /** The Stock as {@code [available, version]}, read in the transaction that wrote it. */
     @Query("select s.available, s.version from Stock s where s.variantId = :variantId")
     List<Object[]> snapshot(@Param("variantId") UUID variantId);

@@ -232,6 +232,17 @@ class ProblemDetailsAdviceTest {
     }
 
     @Test
+    @DisplayName("A domain exception's extension members are written into the problem body")
+    void domainExceptionProperties() throws Exception {
+        // when
+        ResultActions result = mvc.perform(get("/api/v1/me/listed"));
+
+        // then
+        problem(result, 409, "PROBE_CONFLICT")
+                .andExpect(jsonPath("$.items[0].name").value("first"));
+    }
+
+    @Test
     @DisplayName("A missing domain resource answers with its module's 404 code")
     void resourceNotFound() throws Exception {
         // when
