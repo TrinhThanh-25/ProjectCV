@@ -28,8 +28,8 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
- * One Order's share of a Payment. It changes only through guarded UPDATEs (added with collect and void). The
- * {@code paid_at} column is mapped with its first writer.
+ * One Order's share of a Payment. It changes only through guarded UPDATEs (collect now, void later). Nothing reads
+ * {@code paid_at} yet, so it is not mapped.
  */
 @Entity
 @Table(name = "payment_lines")

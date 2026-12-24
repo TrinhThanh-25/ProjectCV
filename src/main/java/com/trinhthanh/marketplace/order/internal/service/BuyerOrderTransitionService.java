@@ -1,0 +1,69 @@
+package com.trinhthanh.marketplace.order.internal.service;
+
+import com.trinhthanh.marketplace.identity.id.UserId;
+import com.trinhthanh.marketplace.order.event.OrderCompletedEvent;
+import com.trinhthanh.marketplace.order.exception.OrderErrorCode;
+import com.trinhthanh.marketplace.order.internal.entity.Order;
+import com.trinhthanh.marketplace.order.internal.entity.enums.OrderAction;
+import com.trinhthanh.marketplace.order.internal.entity.enums.OrderStatus;
+import com.trinhthanh.marketplace.order.internal.repository.OrderRepository;
+import com.trinhthanh.marketplace.payment.api.PaymentApi;
+import com.trinhthanh.marketplace.shared.error.DomainException;
+import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
+import java.time.Clock;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * The Buyer's transitions of their own Orders. Like {@link SellerOrderTransitionService}, each is one UPDATE guarded
+ * by the expected status and the Buyer; its side effects run only when a row changed, and a repeat answers as done.
+ */
+@Slf4j
+@Service
+public class BuyerOrderTransitionService {
+
+    private static final Set<OrderStatus> UNPAID = EnumSet.of(OrderStatus.AWAITING_PAYMENT, OrderStatus.EXPIRED);
+
+    private final OrderRepository orders;
+    private final PaymentApi payments;
+    private final ApplicationEventPublisher publisher;
+    private final Clock clock;
+
+    BuyerOrderTransitionService(
+            OrderRepository orders, PaymentApi payments, ApplicationEventPublisher publisher, Clock clock) {
+        this.orders = orders;
+        this.payments = payments;
+        this.publisher = publisher;
+        this.clock = clock;
+    }
+
+    /** Receipt: {@code SHIPPED} to {@code COMPLETED}; a COD line counts as collected. */
+    @Transactional
+    public void confirmReceipt(UserId buyer, UUID orderId) {
+        OrderAction action = OrderAction.CONFIRM_RECEIPT;
+        int changed = orders.complete(orderId, OrderStatus.SHIPPED, action.to(), clock.instant(), buyer.value());
+        Order current = orders.findByIdAndBuyerId(orderId, buyer.value())
+                .filter(found -> !UNPAID.contains(found.getStatus()))
+                .orElseThrow(() -> new ResourceNotFoundException(OrderErrorCode.ORDER_NOT_FOUND));
+        if (changed == 0) {
+            if (current.getStatus() != action.to()) {
+                throw new DomainException(OrderErrorCode.ORDER_INVALID_TRANSITION);
+            }
+            return;
+        }
+        log.info("Order {} {} -> {} by BUYER", orderId, OrderStatus.SHIPPED, action.to());
+        payments.collect(orderId);
+        publisher.publishEvent(new OrderCompletedEvent(
+                orderId,
+                current.getShopId(),
+                current.getItems().stream()
+                        .map(item -> new OrderCompletedEvent.ItemEvent(
+                                item.getVariantId(), item.getProductId(), item.getQuantity()))
+                        .toList()));
+    }
+}

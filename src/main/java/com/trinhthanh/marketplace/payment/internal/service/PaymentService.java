@@ -8,6 +8,7 @@ import com.trinhthanh.marketplace.payment.api.PaymentMethod;
 import com.trinhthanh.marketplace.payment.api.PaymentSummary;
 import com.trinhthanh.marketplace.payment.internal.entity.Payment;
 import com.trinhthanh.marketplace.payment.internal.repository.PaymentRepository;
+import java.time.Clock;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -22,9 +23,17 @@ import org.springframework.transaction.annotation.Transactional;
 class PaymentService implements PaymentApi {
 
     private final PaymentRepository payments;
+    private final Clock clock;
 
-    PaymentService(PaymentRepository payments) {
+    PaymentService(PaymentRepository payments, Clock clock) {
         this.payments = payments;
+        this.clock = clock;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void collect(UUID orderId) {
+        payments.collect(orderId, clock.instant(), PaymentLineStatus.PAID.name(), PaymentLineStatus.UNPAID.name());
     }
 
     @Override

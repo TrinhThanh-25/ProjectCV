@@ -128,4 +128,21 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             @Param("tracking") @Nullable String tracking,
             @Param("now") Instant now,
             @Param("actor") UUID actor);
+
+    /**
+     * Moves the Buyer's Order from {@code from} to COMPLETED. Zero rows means it is unknown, another Buyer's or no
+     * longer in {@code from}.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update Order o set o.status = :to, o.completedAt = :now, o.version = o.version + 1,
+                o.updatedAt = :now, o.updatedBy = :actor
+            where o.id = :id and o.buyerId = :actor and o.status = :from
+            """)
+    int complete(
+            @Param("id") UUID id,
+            @Param("from") OrderStatus from,
+            @Param("to") OrderStatus to,
+            @Param("now") Instant now,
+            @Param("actor") UUID actor);
 }

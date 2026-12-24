@@ -125,6 +125,27 @@ public final class OrderSupport {
                 : request.contentType(MediaType.APPLICATION_JSON).content(body);
     }
 
+    public static MockHttpServletRequestBuilder confirmReceipt(Tokens buyer, Object orderId) {
+        return post(ORDERS + "/" + orderId + "/confirm-receipt").header(HttpHeaders.AUTHORIZATION, buyer.bearer());
+    }
+
+    /** A COD Order and the Buyer who placed it. */
+    public record Placed(Tokens buyer, UUID order) {}
+
+    public static Placed placed(MockMvc mvc, IdentityDb db, CartSupport.Listed listed, int quantity) throws Exception {
+        Tokens buyer = verifiedBuyer(mvc, db);
+        CartSupport.addOk(mvc, buyer, listed.variant(), quantity);
+        return new Placed(buyer, placeOne(mvc, buyer, address(mvc, buyer)));
+    }
+
+    /** As {@link #placed}, confirmed and shipped by the Listed Variant's Seller. */
+    public static Placed shipped(MockMvc mvc, IdentityDb db, CartSupport.Listed listed, int quantity) throws Exception {
+        Placed placed = placed(mvc, db, listed, quantity);
+        mvc.perform(sellerConfirm(listed.seller(), placed.order())).andReturn();
+        mvc.perform(sellerShip(listed.seller(), placed.order(), null)).andReturn();
+        return placed;
+    }
+
     /** A COD Order of {@code quantity} units of the Listed Variant, placed by a new Buyer. */
     public static UUID placedOrder(MockMvc mvc, IdentityDb db, CartSupport.Listed listed, int quantity)
             throws Exception {

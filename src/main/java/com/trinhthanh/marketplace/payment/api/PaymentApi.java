@@ -13,4 +13,7 @@ public interface PaymentApi {
 
     /** Each listed Order's method and line status, in one query. An Order with no line is absent. */
     Map<UUID, OrderPayment> lines(Collection<UUID> orderIds);
+
+    /** Marks the Order's {@code UNPAID} line {@code PAID}, as when a COD Order is received. Does nothing if it is not unpaid. */
+    void collect(UUID orderId);
 }

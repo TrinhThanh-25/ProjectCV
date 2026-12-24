@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.order.internal.web.seller;
 
 import static com.trinhthanh.marketplace.testsupport.OrderSupport.IDEMPOTENCY_KEY;
+import static com.trinhthanh.marketplace.testsupport.OrderSupport.confirmReceipt;
 import static com.trinhthanh.marketplace.testsupport.OrderSupport.sellerConfirm;
 import static com.trinhthanh.marketplace.testsupport.OrderSupport.sellerShip;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -12,6 +13,7 @@ import com.trinhthanh.marketplace.testsupport.ConfirmedImages;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.OrderSupport;
+import com.trinhthanh.marketplace.testsupport.OrderSupport.Placed;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -73,6 +75,26 @@ class OrderTransitionIdempotencyIT {
                         jdbc,
                         "select available + reserved from stocks where variant_id = ?::uuid",
                         listed.variant().toString()))
+                .isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A confirm receipt replayed under one key answers 204 again and applies once")
+    void confirmReceiptReplays() throws Exception {
+        Listed listed = CartSupport.listed(mvc, db, images);
+        CartSupport.setOnHand(mvc, listed, 0, 5);
+        Placed placed = OrderSupport.shipped(mvc, db, listed, 1);
+        String key = UUID.randomUUID().toString();
+
+        mvc.perform(confirmReceipt(placed.buyer(), placed.order()).header(IDEMPOTENCY_KEY, key))
+                .andExpect(status().isNoContent());
+        mvc.perform(confirmReceipt(placed.buyer(), placed.order()).header(IDEMPOTENCY_KEY, key))
+                .andExpect(status().isNoContent());
+
+        assertThat(IdentityDb.count(
+                        jdbc,
+                        "select version from orders where id = ?::uuid and status = 'COMPLETED'",
+                        placed.order().toString()))
                 .isEqualTo(3);
     }
 }

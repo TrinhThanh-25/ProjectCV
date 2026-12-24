@@ -1085,6 +1085,33 @@ paths:
           description: "ORDER_NOT_FOUND: unknown, or another Buyer's"
       tags:
       - buyer-order-controller
+  /api/v1/me/orders/{id}/confirm-receipt:
+    post:
+      operationId: confirmReceipt
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: The Order is COMPLETED (also when it already was)
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "ORDER_NOT_FOUND: unknown, another Buyer's or not yet paid"
+        "409":
+          description: "ORDER_INVALID_TRANSITION: the Order is not shipped"
+      tags:
+      - buyer-order-controller
   /api/v1/me/password:
     post:
       operationId: change
@@ -2966,6 +2993,7 @@ components:
           type: string
           enum:
           - UNPAID
+          - PAID
     PaymentLineResponse:
       type: object
       properties:
@@ -2978,6 +3006,7 @@ components:
           type: string
           enum:
           - UNPAID
+          - PAID
     PaymentResponse:
       type: object
       properties:

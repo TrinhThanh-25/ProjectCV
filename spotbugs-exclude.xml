@@ -93,6 +93,19 @@
         <Method name="settle"/>
     </Match>
 
+    <!-- The logged values are the Order's ID (a UUID) and two status enum names. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.order.internal.service.BuyerOrderTransitionService"/>
+        <Method name="confirmReceipt"/>
+    </Match>
+
+    <!-- A record of immutable values built from a fresh list, handed to listeners that only read it. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="com.trinhthanh.marketplace.order.event.OrderCompletedEvent"/>
+    </Match>
+
     <!-- The logged values are a Product's, Shop's, Variant's or User's ID (a UUID) and a version number. -->
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>

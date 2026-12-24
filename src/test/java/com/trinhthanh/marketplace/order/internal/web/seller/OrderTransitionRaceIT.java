@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.order.internal.web.seller;
 
+import static com.trinhthanh.marketplace.testsupport.OrderSupport.confirmReceipt;
 import static com.trinhthanh.marketplace.testsupport.OrderSupport.sellerConfirm;
 import static com.trinhthanh.marketplace.testsupport.OrderSupport.sellerShip;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,6 +12,7 @@ import com.trinhthanh.marketplace.testsupport.ConfirmedImages;
 import com.trinhthanh.marketplace.testsupport.IdentityDb;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.OrderSupport;
+import com.trinhthanh.marketplace.testsupport.OrderSupport.Placed;
 import com.trinhthanh.marketplace.testsupport.RaceSupport;
 import java.util.List;
 import java.util.UUID;
@@ -80,5 +82,27 @@ class OrderTransitionRaceIT {
                 .isEqualTo(3);
         assertThat(IdentityDb.count(jdbc, "select reserved from stocks where variant_id = ?::uuid", variant))
                 .isZero();
+    }
+
+    @Test
+    @DisplayName("Parallel confirm receipts of one Order all answer 204 and complete it once")
+    void parallelConfirmReceiptsCompleteOnce() throws Exception {
+        Listed listed = CartSupport.listed(mvc, db, images);
+        CartSupport.setOnHand(mvc, listed, 0, 5);
+        Placed placed = OrderSupport.shipped(mvc, db, listed, 1);
+
+        List<Integer> statuses = RaceSupport.raceAll(
+                6,
+                () -> mvc.perform(confirmReceipt(placed.buyer(), placed.order()))
+                        .andReturn()
+                        .getResponse()
+                        .getStatus());
+
+        assertThat(statuses).containsOnly(204);
+        assertThat(IdentityDb.count(
+                        jdbc,
+                        "select version from orders where id = ?::uuid and status = 'COMPLETED'",
+                        placed.order().toString()))
+                .isEqualTo(3);
     }
 }
