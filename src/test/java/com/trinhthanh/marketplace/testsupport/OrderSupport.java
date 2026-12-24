@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.testsupport;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.jayway.jsonpath.JsonPath;
@@ -10,10 +11,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Arranges Buyers ready to check out and builds the checkout requests, all over HTTP. */
+/** Arranges Buyers ready to check out, checks out and reads Orders, all over HTTP. */
 public final class OrderSupport {
 
     public static final String CHECKOUTS = "/api/v1/me/checkouts";
+    public static final String ORDERS = "/api/v1/me/orders";
     public static final String IDEMPOTENCY_KEY = "Idempotency-Key";
     public static final String RECIPIENT = "Nguyen Van A";
     public static final String PHONE = "0901234567";
@@ -75,5 +77,23 @@ public final class OrderSupport {
                     "checkout answered " + response.getStatus() + ": " + response.getContentAsString());
         }
         return response.getContentAsString();
+    }
+
+    /** Checks out the Buyer's selected items and returns the one Order's ID. */
+    public static UUID placeOne(MockMvc mvc, Tokens buyer, UUID addressId) throws Exception {
+        return UUID.fromString(JsonPath.read(checkoutOk(mvc, buyer, addressId), "$.orders[0].id"));
+    }
+
+    /** {@code GET /api/v1/me/orders} with this query string (may be empty). */
+    public static MockHttpServletRequestBuilder listOrders(Tokens buyer, String query) {
+        return get(ORDERS + (query.isEmpty() ? "" : "?" + query)).header(HttpHeaders.AUTHORIZATION, buyer.bearer());
+    }
+
+    public static MockHttpServletRequestBuilder orderCounts(Tokens buyer) {
+        return get(ORDERS + "/counts").header(HttpHeaders.AUTHORIZATION, buyer.bearer());
+    }
+
+    public static MockHttpServletRequestBuilder orderDetail(Tokens buyer, Object orderId) {
+        return get(ORDERS + "/" + orderId).header(HttpHeaders.AUTHORIZATION, buyer.bearer());
     }
 }

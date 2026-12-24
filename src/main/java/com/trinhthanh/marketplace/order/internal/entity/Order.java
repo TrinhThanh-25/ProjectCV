@@ -1,5 +1,7 @@
 package com.trinhthanh.marketplace.order.internal.entity;
 
+import com.trinhthanh.marketplace.order.internal.entity.enums.CancelReason;
+import com.trinhthanh.marketplace.order.internal.entity.enums.CancelledBy;
 import com.trinhthanh.marketplace.order.internal.entity.enums.OrderStatus;
 import com.trinhthanh.marketplace.shared.money.Money;
 import com.trinhthanh.marketplace.shared.money.MoneyColumns;
@@ -14,6 +16,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
@@ -34,7 +37,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 /**
  * One Shop's part of a Checkout (CONTEXT.md: Order), with copies of the Address and of each item as they were at
  * checkout. The three amounts share one {@code currency} column, so only the merchandise total writes it. The step
- * times, the Cancellation and the Shipping columns are mapped with the transitions that write them.
+ * times, the Cancellation and the Shipping columns are read here and written by the transitions.
  */
 @Entity
 @Table(name = "orders")
@@ -94,7 +97,39 @@ public class Order {
     @Column(name = "placed_at", nullable = false, updatable = false)
     private Instant placedAt;
 
+    @Column(name = "confirmed_at")
+    private @Nullable Instant confirmedAt;
+
+    @Column(name = "shipped_at")
+    private @Nullable Instant shippedAt;
+
+    @Column(name = "completed_at")
+    private @Nullable Instant completedAt;
+
+    @Column(name = "cancelled_at")
+    private @Nullable Instant cancelledAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancelled_by")
+    private @Nullable CancelledBy cancelledBy;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancel_reason")
+    private @Nullable CancelReason cancelReason;
+
+    /** Free text from the cancelling side: never logged. */
+    @Column(name = "cancel_note")
+    private @Nullable String cancelNote;
+
+    @Column(name = "carrier_name")
+    private @Nullable String carrierName;
+
+    @Column(name = "tracking_number")
+    private @Nullable String trackingNumber;
+
+    /** In ID order, so the detail and every other read list them the same way. */
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
     private List<OrderItem> items = new ArrayList<>();
 
     @CreatedDate

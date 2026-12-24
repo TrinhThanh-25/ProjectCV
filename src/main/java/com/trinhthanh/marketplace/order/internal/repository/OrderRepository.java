@@ -1,8 +1,68 @@
 package com.trinhthanh.marketplace.order.internal.repository;
 
 import com.trinhthanh.marketplace.order.internal.entity.Order;
+import com.trinhthanh.marketplace.order.internal.entity.enums.OrderStatus;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-/** Orders with their items. */
-public interface OrderRepository extends JpaRepository<Order, UUID> {}
+/** Orders with their items. Every Buyer read is scoped to the caller's User ID, so another Buyer's Order is never reachable. */
+public interface OrderRepository extends JpaRepository<Order, UUID> {
+
+    /** The Buyer's Order with its items, in one query. */
+    @EntityGraph(attributePaths = "items")
+    Optional<Order> findByIdAndBuyerId(UUID id, UUID buyerId);
+
+    /** The first page of the Buyer's Orders in these statuses, newest first. */
+    @Query("""
+            select new com.trinhthanh.marketplace.order.internal.repository.OrderSummaryRow(
+                o.id, o.shopId, o.status, o.placedAt, o.payableTotal)
+            from Order o
+            where o.buyerId = :buyerId and o.status in :statuses
+            order by o.placedAt desc, o.id desc
+            """)
+    List<OrderSummaryRow> buyerFirstPage(
+            @Param("buyerId") UUID buyerId, @Param("statuses") Collection<OrderStatus> statuses, Limit limit);
+
+    /** As {@link #buyerFirstPage}, for the rows after the cursor {@code (placedAt, id)}. */
+    @Query("""
+            select new com.trinhthanh.marketplace.order.internal.repository.OrderSummaryRow(
+                o.id, o.shopId, o.status, o.placedAt, o.payableTotal)
+            from Order o
+            where o.buyerId = :buyerId and o.status in :statuses
+              and (o.placedAt < :at or (o.placedAt = :at and o.id < :id))
+            order by o.placedAt desc, o.id desc
+            """)
+    List<OrderSummaryRow> buyerPageAfter(
+            @Param("buyerId") UUID buyerId,
+            @Param("statuses") Collection<OrderStatus> statuses,
+            @Param("at") Instant at,
+            @Param("id") UUID id,
+            Limit limit);
+
+    /** The items of these Orders, in one query. */
+    @Query("""
+            select new com.trinhthanh.marketplace.order.internal.repository.OrderItemRow(
+                i.order.id, i.productName, i.optionValues, i.imageId, i.quantity)
+            from OrderItem i
+            where i.order.id in :orderIds
+            order by i.id
+            """)
+    List<OrderItemRow> itemsOf(@Param("orderIds") Collection<UUID> orderIds);
+
+    /** How many of the Buyer's Orders have each status, in one grouped query. A status with none is absent. */
+    @Query("""
+            select new com.trinhthanh.marketplace.order.internal.repository.StatusCountRow(o.status, count(o))
+            from Order o
+            where o.buyerId = :buyerId
+            group by o.status
+            """)
+    List<StatusCountRow> buyerCounts(@Param("buyerId") UUID buyerId);
+}

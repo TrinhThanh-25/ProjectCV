@@ -8,7 +8,7 @@ servers:
 paths:
   /api/v1/admin/shops:
     get:
-      operationId: list_7
+      operationId: list_8
       parameters:
       - in: query
         name: name
@@ -56,7 +56,7 @@ paths:
       - admin-shop-controller
   /api/v1/admin/shops/{id}:
     get:
-      operationId: detail_1
+      operationId: detail_2
       parameters:
       - in: path
         name: id
@@ -75,7 +75,7 @@ paths:
       - admin-shop-controller
   /api/v1/admin/users:
     get:
-      operationId: list_6
+      operationId: list_7
       parameters:
       - in: query
         name: q
@@ -141,7 +141,7 @@ paths:
       - admin-user-controller
   /api/v1/admin/users/{id}:
     get:
-      operationId: detail
+      operationId: detail_1
       parameters:
       - in: path
         name: id
@@ -869,7 +869,7 @@ paths:
       - email-verification-controller
   /api/v1/me/followed-shops:
     get:
-      operationId: list_5
+      operationId: list_6
       parameters:
       - in: query
         name: cursor
@@ -1004,6 +1004,87 @@ paths:
           description: The Image is confirmed; its three public URLs
       tags:
       - image-controller
+  /api/v1/me/orders:
+    get:
+      operationId: list_5
+      parameters:
+      - in: query
+        name: status
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: AWAITING_PAYMENT|AWAITING_CONFIRMATION|CONFIRMED|SHIPPED|COMPLETED|CANCELLED|EXPIRED
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPageOrderSummaryResponse"
+          description: "One page of the caller's Orders, newest first"
+        "400":
+          description: "VALIDATION_FAILED: an unknown status, a size out of range\
+            \ or a bad cursor"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - buyer-order-controller
+  /api/v1/me/orders/counts:
+    get:
+      operationId: counts
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrderCountResponse"
+          description: "A count for every status but EXPIRED, zero included, in the\
+            \ lifecycle's order"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - buyer-order-controller
+  /api/v1/me/orders/{id}:
+    get:
+      operationId: detail
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OrderDetailResponse"
+          description: "The Order with its items, steps, Payment line and Shipping"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "ORDER_NOT_FOUND: unknown, or another Buyer's"
+      tags:
+      - buyer-order-controller
   /api/v1/me/password:
     post:
       operationId: change
@@ -2407,6 +2488,15 @@ components:
             $ref: "#/components/schemas/FollowedShopResponse"
         nextCursor:
           type: string
+    KeysetPageOrderSummaryResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderSummaryResponse"
+        nextCursor:
+          type: string
     KeysetPageProductCardResponse:
       type: object
       properties:
@@ -2561,6 +2651,63 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ValueResponse"
+    OrderCountResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int64
+        status:
+          type: string
+    OrderDetailResponse:
+      type: object
+      properties:
+        cancelNote:
+          type: string
+        cancelReason:
+          type: string
+        cancelledAt:
+          type: string
+          format: date-time
+        cancelledBy:
+          type: string
+        carrierName:
+          type: string
+        completedAt:
+          type: string
+          format: date-time
+        confirmedAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemResponse"
+        merchandiseTotal:
+          $ref: "#/components/schemas/Money"
+        payableTotal:
+          $ref: "#/components/schemas/Money"
+        payment:
+          $ref: "#/components/schemas/Payment"
+        placedAt:
+          type: string
+          format: date-time
+        recipient:
+          $ref: "#/components/schemas/Recipient"
+        shippedAt:
+          type: string
+          format: date-time
+        shippingFee:
+          $ref: "#/components/schemas/Money"
+        shop:
+          $ref: "#/components/schemas/OrderShopResponse"
+        status:
+          type: string
+        trackingNumber:
+          type: string
     OrderResponse:
       type: object
       properties:
@@ -2585,6 +2732,35 @@ components:
         shopId:
           type: string
           format: uuid
+        status:
+          type: string
+    OrderShopResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+    OrderSummaryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Item"
+        payableTotal:
+          $ref: "#/components/schemas/Money"
+        placedAt:
+          type: string
+          format: date-time
+        shop:
+          $ref: "#/components/schemas/OrderShopResponse"
         status:
           type: string
     PageInfo:
@@ -2612,6 +2788,17 @@ components:
           minLength: 0
       required:
       - email
+    Payment:
+      type: object
+      properties:
+        method:
+          type: string
+          enum:
+          - COD
+        status:
+          type: string
+          enum:
+          - UNPAID
     PaymentLineResponse:
       type: object
       properties:
