@@ -5,7 +5,8 @@ import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.internal.repository.UserRepository;
 import com.trinhthanh.marketplace.identity.profile.ProfileApi;
-import com.trinhthanh.marketplace.identity.profile.ProfileView;
+import com.trinhthanh.marketplace.identity.profileread.ProfileReadApi;
+import com.trinhthanh.marketplace.identity.profileread.ProfileView;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.time.Clock;
 import java.time.Instant;
@@ -15,9 +16,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The Profile on the {@code users} row, for {@code user} ({@link ProfileApi}). */
+/** The Profile on the {@code users} row, ({@link ProfileApi} for {@code user}, {@link ProfileReadApi} for any module). */
 @Service
-public class IdentityProfileService implements ProfileApi {
+public class IdentityProfileService implements ProfileApi, ProfileReadApi {
 
     private final UserRepository users;
     private final Clock clock;

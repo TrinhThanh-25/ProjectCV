@@ -1,0 +1,51 @@
+package com.trinhthanh.marketplace.review.internal.service;
+
+import com.trinhthanh.marketplace.identity.id.UserId;
+import com.trinhthanh.marketplace.review.exception.ReviewErrorCode;
+import com.trinhthanh.marketplace.shared.error.DomainException;
+import java.util.UUID;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+
+/**
+ * Writing a Review. Not transactional itself: the attempt is one transaction in {@link ReviewWriter}, so the unique
+ * violation of the race loser can be answered here, outside it. The constraint name decides the answer (concurrency.md:
+ * the database decides, never an earlier read).
+ */
+@Service
+public class ReviewService {
+
+    private final ReviewWriter writer;
+
+    ReviewService(ReviewWriter writer) {
+        this.writer = writer;
+    }
+
+    /**
+     * Creates the caller's Review of one Order item.
+     *
+     * @throws DomainException with {@code REVIEW_ORDER_ITEM_NOT_FOUND}, {@code REVIEW_ALREADY_EXISTS},
+     *     {@code REVIEW_WINDOW_CLOSED} or {@code REVIEW_IMAGE_INVALID}
+     */
+    public ReviewView create(UserId buyer, UUID orderItemId, ReviewDetails details) {
+        try {
+            return writer.create(buyer, orderItemId, details);
+        } catch (DataIntegrityViolationException ex) {
+            if (violated(ex, "uk_reviews_order_item_id")) {
+                throw new DomainException(ReviewErrorCode.REVIEW_ALREADY_EXISTS);
+            }
+            throw ex;
+        }
+    }
+
+    /** Reads the constraint name Hibernate took from the driver's error, not the message text. */
+    private static boolean violated(DataIntegrityViolationException ex, String constraint) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (t instanceof ConstraintViolationException c) {
+                return constraint.equals(c.getConstraintName());
+            }
+        }
+        return false;
+    }
+}

@@ -2,7 +2,8 @@ package com.trinhthanh.marketplace.user.internal.service;
 
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.identity.profile.ProfileApi;
-import com.trinhthanh.marketplace.identity.profile.ProfileView;
+import com.trinhthanh.marketplace.identity.profileread.ProfileReadApi;
+import com.trinhthanh.marketplace.identity.profileread.ProfileView;
 import com.trinhthanh.marketplace.media.api.MediaApi;
 import java.util.Set;
 import java.util.UUID;
@@ -14,16 +15,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProfileService {
 
     private final ProfileApi profiles;
+    private final ProfileReadApi reads;
     private final MediaApi media;
 
-    public ProfileService(ProfileApi profiles, MediaApi media) {
+    public ProfileService(ProfileApi profiles, ProfileReadApi reads, MediaApi media) {
         this.profiles = profiles;
+        this.reads = reads;
         this.media = media;
     }
 
     @Transactional(readOnly = true)
     public ProfileView profileOf(UserId userId) {
-        return profiles.profileOf(userId);
+        return reads.profileOf(userId);
     }
 
     /**
@@ -35,7 +38,7 @@ public class ProfileService {
     public ProfileView setAvatar(UserId userId, UUID imageId) {
         media.requireUsable(Set.of(imageId), userId.value());
         profiles.changeAvatar(userId, imageId);
-        return profiles.profileOf(userId);
+        return reads.profileOf(userId);
     }
 
     /** Removes the caller's Avatar, also when there is none. The Image is kept. */
@@ -48,6 +51,6 @@ public class ProfileService {
     @Transactional
     public ProfileView rename(UserId userId, String displayName) {
         profiles.rename(userId, displayName);
-        return profiles.profileOf(userId);
+        return reads.profileOf(userId);
     }
 }

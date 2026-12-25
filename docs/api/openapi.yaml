@@ -121,7 +121,7 @@ paths:
       tags:
       - admin-voucher-controller
     post:
-      operationId: create_4
+      operationId: create_5
       parameters:
       - in: header
         name: Idempotency-Key
@@ -619,7 +619,7 @@ paths:
       tags:
       - address-controller
     post:
-      operationId: create_3
+      operationId: create_4
       parameters:
       - in: header
         name: Idempotency-Key
@@ -1617,6 +1617,35 @@ paths:
             \ or not confirmed"
       tags:
       - profile-controller
+  /api/v1/me/reviews:
+    post:
+      operationId: create_3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReviewResponse"
+          description: The created Review
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "REVIEW_ORDER_ITEM_NOT_FOUND: unknown, someone else's, or its\
+            \ Order is not completed"
+        "409":
+          description: REVIEW_ALREADY_EXISTS
+        "422":
+          description: REVIEW_WINDOW_CLOSED or REVIEW_IMAGE_INVALID
+      tags:
+      - review-controller
   /api/v1/me/seller-registration:
     post:
       operationId: register
@@ -3389,6 +3418,31 @@ components:
         expiresAt:
           type: string
           format: date-time
+    CreateReviewRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        imageIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 10
+          minItems: 0
+        orderItemId:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          format: int32
+          maximum: 5
+          minimum: 1
+      required:
+      - orderItemId
+      - rating
     FieldViolation:
       type: object
       description: One rejected field.
@@ -4106,6 +4160,10 @@ components:
           - PROMOTION_VOUCHER_NOT_FOUND
           - PROMOTION_VOUCHER_NOT_IN_WALLET
           - RATE_LIMITED
+          - REVIEW_ALREADY_EXISTS
+          - REVIEW_IMAGE_INVALID
+          - REVIEW_ORDER_ITEM_NOT_FOUND
+          - REVIEW_WINDOW_CLOSED
           - SHOP_ALREADY_EXISTS
           - SHOP_NAME_TAKEN
           - SHOP_NOT_FOUND
@@ -4341,6 +4399,46 @@ components:
       required:
       - newPassword
       - token
+    ReviewResponse:
+      type: object
+      properties:
+        comment:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImageResponse"
+        optionValues:
+          type: array
+          items:
+            type: string
+        productId:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          format: int32
+        reviewer:
+          $ref: "#/components/schemas/Reviewer"
+        updatedAt:
+          type: string
+          format: date-time
+        windowEndsAt:
+          type: string
+          format: date-time
+    Reviewer:
+      type: object
+      properties:
+        avatar:
+          $ref: "#/components/schemas/ImageResponse"
+        displayName:
+          type: string
     SavedResponse:
       type: object
       properties:

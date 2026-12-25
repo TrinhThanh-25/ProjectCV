@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.user.internal.web.buyer.response;
 
-import com.trinhthanh.marketplace.identity.profile.ProfileView;
+import com.trinhthanh.marketplace.identity.profileread.ProfileView;
 import com.trinhthanh.marketplace.shared.image.ImageResponse;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import org.jspecify.annotations.Nullable;

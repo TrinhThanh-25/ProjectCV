@@ -330,7 +330,8 @@ class ArchitectureRulesTest {
                     folder = folder.contains(".") ? folder.substring(folder.indexOf('.') + 1) : "";
                     String name = item.getSimpleName();
                     boolean allowed = switch (folder) {
-                        case "api", "profile" -> name.endsWith("Api") || item.isRecord() || item.isEnum();
+                        case "api", "profile", "profileread" ->
+                            name.endsWith("Api") || item.isRecord() || item.isEnum();
                         case "event" -> name.endsWith("Event") && item.isRecord();
                         case "id" -> item.isRecord() && item.isAssignableTo(TypedId.class);
                         case "exception" -> name.endsWith("ErrorCode") && item.isEnum();
@@ -342,8 +343,9 @@ class ArchitectureRulesTest {
                     }
                 }
             })
-            .as("A module's public types live in api, profile, event, id or exception, never in the root package"
-                    + " (architecture.md#module-structure)");
+            .as(
+                    "A module's public types live in api, profile, profileread, event, id or exception, never in the root package"
+                            + " (architecture.md#module-structure)");
 
     @ArchTest
     static final ArchRule webClassesLiveInTheirFolder = classes()

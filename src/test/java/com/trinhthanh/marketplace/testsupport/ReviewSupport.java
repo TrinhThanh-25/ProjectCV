@@ -1,11 +1,13 @@
 package com.trinhthanh.marketplace.testsupport;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.OrderSupport.Placed;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -13,6 +15,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 public final class ReviewSupport {
 
     public static final String PENDING = "/api/v1/me/pending-reviews";
+
+    public static final String REVIEWS = "/api/v1/me/reviews";
 
     private ReviewSupport() {}
 
@@ -42,5 +46,28 @@ public final class ReviewSupport {
 
     public static String pendingJson(MockMvc mvc, Tokens buyer, String query) throws Exception {
         return mvc.perform(pending(buyer, query)).andReturn().getResponse().getContentAsString();
+    }
+
+    /** {@code POST /api/v1/me/reviews} with a raw JSON body. */
+    public static MockHttpServletRequestBuilder createReview(Tokens buyer, String body) {
+        return post(REVIEWS)
+                .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+    }
+
+    /** The body of a create: no comment, no images. */
+    public static String reviewBody(UUID orderItemId, int rating) {
+        return """
+                {"orderItemId":"%s","rating":%d}""".formatted(orderItemId, rating);
+    }
+
+    /** The body of a create with a comment and images. */
+    public static String reviewBody(UUID orderItemId, int rating, String comment, UUID... imageIds) {
+        String ids = java.util.Arrays.stream(imageIds)
+                .map(id -> "\"" + id + "\"")
+                .collect(java.util.stream.Collectors.joining(","));
+        return """
+                {"orderItemId":"%s","rating":%d,"comment":"%s","imageIds":[%s]}""".formatted(orderItemId, rating, comment, ids);
     }
 }

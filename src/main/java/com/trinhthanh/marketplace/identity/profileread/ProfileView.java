@@ -1,4 +1,4 @@
-package com.trinhthanh.marketplace.identity.profile;
+package com.trinhthanh.marketplace.identity.profileread;
 
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;

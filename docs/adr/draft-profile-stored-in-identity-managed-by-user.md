@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-13
 - Related: [Identity owns accounts and the access token](draft-identity-owns-accounts-and-the-access-token.md), which kept the User whole and placed the avatar in `user` to avoid a cycle. Decided in `.scratch/profile-and-avatar` (Q3, Q6, Q8).
+- Amended: 2026-12-25 (`profileOf` moved to the read-only `identity::profile-read`; see the Note)
 - Amends: [ADR-0037](0037-module-edges-declared-in-code.md) (new edges below).
 
 ## Context
@@ -25,3 +26,6 @@ A Profile is a User's display name and Avatar (CONTEXT.md). The display name is 
 - architecture.md's `identity` row stores the Profile, and the `user` row manages it. The edges are added to `user/package-info.java` and the table by the tickets that first use them.
 - A future field on the Profile follows the same path: a column on `users`, a `ProfileApi` method, and an endpoint in `user`.
 - `ProfileApi.changeAvatar` is a trust boundary inside the monolith. The boundary test is what keeps it safe.
+
+## Note (2026-12-25)
+`ProfileApi.profileOf` and `ProfileView` moved to the read-only named interface `identity::profile-read` (`ProfileReadApi`), which any module may use: `review` stores the reviewer's display name and Avatar on a Review. Nothing is trusted on a read, so the boundary only had to protect the writes. `ProfileApi` keeps `rename` and `changeAvatar` and stays `user`-only.

@@ -14,7 +14,7 @@ Each module's root package mixed service interfaces, events, typed IDs, error co
   - `event`: event records.
   - `id`: typed IDs (records implementing `TypedId`).
   - `exception`: the module's `*ErrorCode` enum.
-  - `profile`: `identity`'s `ProfileApi` and `ProfileView`, kept apart from `api` because only `user` may depend on it.
+  - `profile`: `identity`'s `ProfileApi` (the Profile writes), kept apart from `api` because only `user` may depend on it. Its read side, `ProfileReadApi` and `ProfileView`, is `profile-read`, open to every module.
 - The root package holds only `package-info.java`.
 - `allowedDependencies` names each named interface a module uses (`identity::api`, `identity::id`), never a bare module name.
 - `@ConfigurationProperties` records live in `internal.config.properties`, beside the configuration classes that bind them.

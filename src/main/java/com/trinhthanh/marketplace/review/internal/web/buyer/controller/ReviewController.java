@@ -1,0 +1,48 @@
+package com.trinhthanh.marketplace.review.internal.web.buyer.controller;
+
+import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
+import com.trinhthanh.marketplace.review.internal.service.ReviewService;
+import com.trinhthanh.marketplace.review.internal.web.buyer.request.CreateReviewRequest;
+import com.trinhthanh.marketplace.review.internal.web.buyer.response.ReviewResponse;
+import com.trinhthanh.marketplace.shared.image.ImageUrls;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** The caller's own Reviews. The Buyer is always the caller, never a body field (security.md#authorization). */
+@RestController
+@RequestMapping("/api/v1/me/reviews")
+class ReviewController {
+
+    private final ReviewService reviews;
+    private final CurrentUserApi currentUser;
+    private final ImageUrls imageUrls;
+
+    ReviewController(ReviewService reviews, CurrentUserApi currentUser, ImageUrls imageUrls) {
+        this.reviews = reviews;
+        this.currentUser = currentUser;
+        this.imageUrls = imageUrls;
+    }
+
+    @ApiResponse(responseCode = "201", description = "The created Review")
+    @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
+    @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
+    @ApiResponse(
+            responseCode = "404",
+            description = "REVIEW_ORDER_ITEM_NOT_FOUND: unknown, someone else's, or its Order is not completed",
+            content = @Content)
+    @ApiResponse(responseCode = "409", description = "REVIEW_ALREADY_EXISTS", content = @Content)
+    @ApiResponse(responseCode = "422", description = "REVIEW_WINDOW_CLOSED or REVIEW_IMAGE_INVALID", content = @Content)
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    ReviewResponse create(@Valid @RequestBody CreateReviewRequest request) {
+        return ReviewResponse.from(
+                reviews.create(currentUser.id(), request.orderItemId(), request.details()), imageUrls);
+    }
+}
