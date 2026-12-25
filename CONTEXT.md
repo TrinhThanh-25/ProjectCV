@@ -45,6 +45,7 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Cart** | A buyer's pending items, shown grouped by Shop. | Basket |
 | **Cart item** | One Variant in a Cart, with its quantity and whether it is selected. Only selected items go to checkout; the rest stay. An item whose Product, Shop or Stock no longer allows buying stays in the Cart, marked unpurchasable, until the Buyer removes it. | Cart line, cart entry |
 | **Checkout** | One buyer purchase. It holds the total Payment and any platform voucher, and splits into one Order per Shop. | Parent order, order group |
+| **Buy now** | A Checkout of one Variant and quantity, started from a Product page without the Cart. The Cart is never read or changed by it. | Direct checkout, express checkout |
 | **Order** | One Shop's part of a Checkout. Has its own lifecycle, cancellation and refund. | Sub-order |
 | **Order item** | One Variant in an Order, with its quantity and the price paid. | Line item, order line |
 | **Order confirmation** | A Seller accepting an Order for fulfilment. The Order awaits it from checkout for COD, or once its Payment succeeds for MoMo. Until it happens the Buyer may cancel. | Confirm (alone, for an Order), order acceptance |
