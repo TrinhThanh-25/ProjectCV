@@ -15,9 +15,10 @@ Spec: [Buy now](../spec.md) (Request, `CartApi.buyNow`, `PromotionApi.requireOfS
 - [ ] **`CartApi.buyNow`:** returns `BuyNowBasket` as the spec describes.
   - `Propagation.MANDATORY`. No lock and no write.
   - The unavailable reason comes from `CartQueryService`'s `reasonOf`, shared rather than copied. An unknown Variant is `PRODUCT_UNAVAILABLE`.
-  - `requireOfScope` runs for each voucher ID given, then `quote` runs on a one-Shop `Basket`.
+  - It stops before any voucher work when the Buyer owns the Shop or the Variant isn't visible (unknown, `PRODUCT_UNAVAILABLE`, `SHOP_UNAVAILABLE`).
+  - Otherwise `requireOfScope` runs for each voucher ID given, then `quote` runs on a one-Shop `Basket`.
 - [ ] **`CheckoutItem.cartItemId`** becomes nullable. **`UnavailableItem`** gains `variantId` on both paths.
-- [ ] **`CheckoutService`:** the read splits (`selectedForCheckout` or `buyNow`). Buy now refuses `ownShop` with 422 `ORDER_OWN_PRODUCT` first, then shares every later step, and skips `CartApi.remove`. The rate limit and the idempotency scope are unchanged.
+- [ ] **`CheckoutService`:** the read splits (`selectedForCheckout` or `buyNow`). The refusals follow the spec's one order: email, own Shop (422 `ORDER_OWN_PRODUCT`), visibility, voucher scope, Stock, voucher eligibility. Buy now then shares every later step, and skips `CartApi.remove`. The rate limit and the idempotency scope are unchanged.
 - [ ] **Error code:** `ORDER_OWN_PRODUCT` (422).
 - [ ] **Controller:** the `@ApiResponse` list gains 404 `PROMOTION_VOUCHER_NOT_FOUND` and `ORDER_OWN_PRODUCT`.
 - [ ] **`OrderSupport`:** a buy-now helper.
@@ -26,6 +27,7 @@ Spec: [Buy now](../spec.md) (Request, `CartApi.buyNow`, `PromotionApi.requireOfS
   - transactions.md § Checkout: the buy-now path.
   - concurrency.md § Vouchers: the lock order without the User row.
   - security.md § Abuse protection: the checkout limit covers both paths.
+  - concurrency.md § Idempotent requests: `BuyNowIdempotencyIT` joins the auto list.
 - [ ] **OpenAPI:** the committed spec is regenerated.
 
 **Contended writes:**
@@ -38,13 +40,14 @@ Spec: [Buy now](../spec.md) (Request, `CartApi.buyNow`, `PromotionApi.requireOfS
 | Story 2 | `BuyNowIT.cartIsUntouched` (same Variant selected, a Shop voucher applied) |
 | Story 3 | `BuyNowIT.unknownVariantIsRefused`, `BuyNowIT.hiddenProductIsRefused`, `BuyNowIT.deactivatedShopIsRefused`, `BuyNowIT.outOfStockIsRefused`, `BuyNowIT.quantityAboveStockIsRefused` |
 | Story 4 | `BuyNowIT.ownShopIs422` |
+| Spec refusal order | `BuyNowIT.refusalOrder` (an unverified Seller's own Variant: 403; a verified one: 422 `ORDER_OWN_PRODUCT`; an unknown Variant with a `shopVoucherId`: 422 `ORDER_ITEMS_UNAVAILABLE`, not 404) |
 | Story 5 | `BuyNowIdempotencyIT.replayAnswersTheFirstCheckout` |
 | Story 6 | `BuyNowIT.unverifiedEmailIs403`, `BuyNowIT.otherUsersAddressIs422`, `CheckoutRateLimitIT.buyNowCountsTowardTheSameLimit` |
 | Story 7 | `BuyNowVoucherIT.shopVoucherDiscountsTheOrder` |
 | Story 8 | `BuyNowVoucherIT.platformVoucherDiscountsTheOrder` (leaves the wallet) |
 | Story 9 | `BuyNowVoucherIT.ineligibleVoucherIs422` (minimum spend, expired, used up, already used, not in wallet) |
 | Story 10, NFR 2 | `BuyNowVoucherIT.wrongScopeVoucherIs404` (unknown, Platform as Shop, another Shop's, Shop as Platform) |
-| Story 11 | `BuyNowVoucherIT.cartKeepsTheRedeemedPlatformVoucher` |
+| Story 11 | `BuyNowVoucherIT.cartKeepsTheRedeemedPlatformVoucher` (reason `PROMOTION_ALREADY_REDEEMED`) |
 | NFR 1 | `SecuredEndpointsIT` (automatic); `BuyNowIT.unverifiedEmailIs403` |
 | NFR 3 | `BuyNowIT.quantityBelowOneIs400`, `BuyNowIdempotencyIT.keyReusedWithCartBodyIs422` |
 | NFR 4 | `BuyNowVoucherIT.payableIsNetOfDiscountsPlusShipping` |

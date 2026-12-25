@@ -1,11 +1,18 @@
 # Buy now
 
 Status: ready-for-agent
-Agreed with the user (2026-12-25) over two rounds of grilling (every recommendation accepted), plus one question settled while writing the spec.
+Agreed with the user (2026-12-25) over two rounds of grilling (every recommendation accepted), plus one question settled while writing the spec. The ticket-review findings F-01 to F-05 were applied the same day.
 
 Settled while writing the spec:
 - **Voucher IDs from the request are scope-checked first** (user decision, 2026-12-25). `PromotionApi.quote` trusts its voucher IDs, because the Cart checked each one when it was applied. Buy now's IDs come straight from the request. So an unknown voucher, a Platform voucher sent as `shopVoucherId`, another Shop's voucher, or a Shop voucher sent as `platformVoucherId` answers 404 `PROMOTION_VOUCHER_NOT_FOUND` on both endpoints, the same answer Cart apply gives. A real voucher of the right scope that doesn't qualify is still a flag on the quote and 422 `ORDER_VOUCHER_INELIGIBLE` on checkout.
-- **An unknown Variant on the quote** answers 422 `ORDER_ITEMS_UNAVAILABLE` with the reason `PRODUCT_UNAVAILABLE`, as on checkout: there is nothing to show a flag on.
+- **A Variant the Buyer can't see is refused, never shown** (ticket-review F-01, user decision 2026-12-25). An unknown Variant, a Product that isn't `ACTIVE`, or a Shop that isn't active answers 422 `ORDER_ITEMS_UNAVAILABLE` (reason `PRODUCT_UNAVAILABLE` or `SHOP_UNAVAILABLE`) on the quote as on checkout, with no Product data. The quote flags only the Stock reasons.
+- **One refusal order** (ticket-review F-02 and F-03, 2026-12-25), on both endpoints:
+  1. a verified email (403 `IDENTITY_EMAIL_NOT_VERIFIED`, checkout only);
+  2. the Buyer's own Shop (422 `ORDER_OWN_PRODUCT`);
+  3. an unknown Variant, or a Product or Shop that isn't visible (422 `ORDER_ITEMS_UNAVAILABLE`), so an unknown Variant with a `shopVoucherId` is 422, never 404;
+  4. voucher scope (404 `PROMOTION_VOUCHER_NOT_FOUND`);
+  5. the Stock reasons `OUT_OF_STOCK` and `EXCEEDS_STOCK` (422 `ORDER_ITEMS_UNAVAILABLE` on checkout, a flag on the quote);
+  6. voucher eligibility (422 `ORDER_VOUCHER_INELIGIBLE` on checkout, a flag on the quote).
 - **Own-shop check:** `cart` can't throw an `ORDER_` code, so `CartApi` reports that the Buyer owns the Variant's Shop, and `order` refuses with `ORDER_OWN_PRODUCT`.
 
 ## Problem Statement
@@ -54,7 +61,7 @@ Everything else is the cart path's: the verified-email gate, the required `Idemp
 10. [P2] As a Buyer, I get 404 for a voucher ID that doesn't exist or doesn't fit where I put it, so that a wrong ID is never priced.
     - Independent test: an unknown ID, a Platform voucher as `shopVoucherId`, another Shop's voucher, and a Shop voucher as `platformVoucherId` each answer 404 `PROMOTION_VOUCHER_NOT_FOUND`.
 11. [P2] As a Buyer, I want a Platform voucher that is also applied in my Cart to stay there after I use it on buy now, flagged as no longer usable, so that the Cart never changes behind my back.
-    - Independent test: after buy now redeems it, `GET /me/cart` still shows the voucher applied, not applicable, with the reason the quote gives a redeemed voucher (`PROMOTION_ALREADY_REDEEMED` or `PROMOTION_VOUCHER_NOT_IN_WALLET`, whichever the vouchers code already answers; the test pins the one it finds).
+    - Independent test: after buy now redeems it, `GET /me/cart` still shows the voucher applied, not applicable, with the reason `PROMOTION_ALREADY_REDEEMED`.
 
 ### Buyer: buy-now quote
 
@@ -65,17 +72,17 @@ Everything else is the cart path's: the verified-email gate, the required `Idemp
 12. [P2] As a Buyer, I want to see the line total, the discounts, the shipping fee and the total I'll pay before I buy now, so that I never pay an amount I didn't see.
     - Independent test: the quote's amounts equal the amounts of the buy-now checkout placed right after with the same parameters.
 13. [P2] As a Buyer, I want the quote to show why the item or a voucher doesn't qualify instead of refusing, so that I can fix my choice on the same screen.
-    - Independent test: an out-of-stock Variant answers 200 with `purchasable: false` and its reason; a voucher below minimum spend answers 200 with `applicable: false` and its reason.
+    - Independent test: an out-of-stock Variant answers 200 with `purchasable: false` and its reason; a voucher below minimum spend answers 200 with `applicable: false` and its reason. A Product or Shop that isn't visible is refused instead (story 15).
 14. [P2] As a Buyer, I want the quote to list the Shop's vouchers and my wallet with what each would save, so that I can pick the best one.
     - Independent test: the quote lists the Shop's active vouchers and the wallet's vouchers, each with its savings or reason.
-15. [P2] As a Buyer, I get a refusal only when there is nothing to quote: my own Shop's Variant, an unknown Variant, or a voucher ID that doesn't exist or doesn't fit.
-    - Independent test: 422 `ORDER_OWN_PRODUCT`, 422 `ORDER_ITEMS_UNAVAILABLE`, and 404 `PROMOTION_VOUCHER_NOT_FOUND`.
+15. [P2] As a Buyer, I get a refusal only when there is nothing to quote: my own Shop's Variant, an unknown Variant, a Product or Shop that isn't visible, or a voucher ID that doesn't exist or doesn't fit.
+    - Independent test: 422 `ORDER_OWN_PRODUCT`; 422 `ORDER_ITEMS_UNAVAILABLE` with no Product data for an unknown Variant, a hidden Product and an inactive Shop; and 404 `PROMOTION_VOUCHER_NOT_FOUND`.
 
 ## Non-Functional Requirements
 
 | # | Area | Requirement | How it is checked |
 |---|---|---|---|
-| 1 | Security | Both endpoints are under `/api/v1/me/**` and need a signed-in User (401). Checkout needs a verified email (403). The quote does not: it writes nothing and shows only public Product facts and the caller's own wallet. | `SecuredEndpointsIT` (automatic); `BuyNowIT.unverifiedEmailIs403`; `BuyNowQuoteIT.unverifiedEmailMayQuote`. |
+| 1 | Security | Both endpoints are under `/api/v1/me/**` and need a signed-in User (401). Checkout needs a verified email (403). The quote does not: it writes nothing and shows only public Product facts and the caller's own wallet. A Variant whose Product or Shop isn't visible reveals nothing on either endpoint: the refusal carries only `variantId` and the reason. | `SecuredEndpointsIT` (automatic); `BuyNowIT.unverifiedEmailIs403`; `BuyNowQuoteIT.unverifiedEmailMayQuote`, `BuyNowQuoteIT.hiddenProductRevealsNothing`, `BuyNowQuoteIT.inactiveShopRevealsNothing`. |
 | 2 | Security | A voucher ID from the request is checked for existence and scope before anything is priced or redeemed (404 `PROMOTION_VOUCHER_NOT_FOUND`, the same body for every case). | `BuyNowVoucherIT.wrongScopeVoucherIs404`; `BuyNowQuoteIT.wrongScopeVoucherIs404`. |
 | 3 | Limits | `quantity` ≥ 1, with no other cap than the available Stock: a larger quantity is the `EXCEEDS_STOCK` reason, never capped. Checkout shares the `checkout-user` limit (10 per minute per User, taken before the key is claimed) and the `checkout` idempotency scope: one key reused with a different body answers 422 `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH`. The quote has no rate limit and no key. | `BuyNowIT.quantityBelowOneIs400`, `BuyNowIT.quantityAboveStockIsRefused`; `CheckoutRateLimitIT.buyNowCountsTowardTheSameLimit`; `BuyNowIdempotencyIT`. |
 | 4 | Money | The Order's payable is merchandise − shop discount − Platform discount + shipping fee, the same rule and database check as the cart path. The quote's amounts are computed by the same code as the checkout's, so they are equal for the same state. | `BuyNowVoucherIT`; `BuyNowQuoteIT.amountsMatchTheCheckout`. |
@@ -112,7 +119,8 @@ No new module and no new edge. `order` keeps calling `cart::api` for what can be
 `BuyNowBasket buyNow(UserId buyer, UUID variantId, int quantity, @Nullable UUID shopVoucherId, @Nullable UUID platformVoucherId)`:
 - Joins the caller's transaction and fails without one (read-only for the quote). Writes nothing and locks nothing: no `cart_items` or `carts` row, no User row.
 - Reads the Variant, its Shop and the available Stock the way `CartQueryService` does, and decides the unavailable reason with the same `reasonOf`. An unknown Variant is `PRODUCT_UNAVAILABLE`.
-- Calls `PromotionApi.requireOfScope` for each voucher ID given, then `PromotionApi.quote` on a one-Shop `Basket` with the item's line total (zero when it can't be bought).
+- Stops there, with no voucher check and no quote, when the Buyer owns the Shop, the Variant is unknown, or the reason is `PRODUCT_UNAVAILABLE` or `SHOP_UNAVAILABLE` (steps 2–3 of the refusal order).
+- Otherwise calls `PromotionApi.requireOfScope` for each voucher ID given, then `PromotionApi.quote` on a one-Shop `Basket` with the item's line total (zero when it can't be bought).
 - Returns `BuyNowBasket(CheckoutCart cart, boolean ownShop, int availableQuantity, ShopView shop, List<Offer> shopOffers, List<Offer> wallet)`. `cart` holds the one item and the vouchers' `Applied`; the rest serves the quote. Checkout uses `cart`, so `CheckoutService` places a buy-now Checkout through the same code as a cart one.
 
 `CheckoutItem.cartItemId` becomes nullable: it is null on buy now. `UnavailableItem` gains `variantId`, so `ORDER_ITEMS_UNAVAILABLE` lists `items[{cartItemId, variantId, reason}]` on both paths, with `cartItemId` null on buy now. That is an additive change to the cart path's error body.
@@ -123,9 +131,9 @@ No new module and no new edge. `order` keeps calling `cart::api` for what can be
 
 ### Checkout flow
 
-`CheckoutService` splits where it reads its items: the cart path calls `CartApi.selectedForCheckout`, and buy now calls `CartApi.buyNow`. Then:
-- buy now refuses `ownShop` with 422 `ORDER_OWN_PRODUCT` before anything else is checked;
-- everything after the read is shared: the unavailable check, the voucher check (`ORDER_VOUCHER_INELIGIBLE`), the Address, the Checkout and its one Order, the split, `redeem`, `reserve` and the Payment;
+`CheckoutService` splits where it reads its items: the cart path calls `CartApi.selectedForCheckout`, and buy now calls `CartApi.buyNow`. The refusals follow the one order at the top of this spec. Then:
+- buy now refuses `ownShop` with 422 `ORDER_OWN_PRODUCT` right after the read;
+- everything after that is shared: the unavailable check, the voucher check (`ORDER_VOUCHER_INELIGIBLE`), the Address, the Checkout and its one Order, the split, `redeem`, `reserve` and the Payment;
 - buy now skips `CartApi.remove`;
 - `OrderPlacedEvent` is published as on the cart path.
 
@@ -139,7 +147,7 @@ No new module and no new edge. `order` keeps calling `cart::api` for what can be
 - `shopVouchers` and `wallet`: the Shop's offers and the Buyer's wallet, each with `savings` or `reason`.
 - `merchandiseTotal`, `shopDiscount`, `platformDiscount`, `shippingFee`, `payableTotal`. When the item can't be bought, the merchandise and both discounts are 0 and `payableTotal` is 0, as the Cart's totals count only purchasable items.
 
-The refusals are 422 `ORDER_OWN_PRODUCT`, 422 `ORDER_ITEMS_UNAVAILABLE` (unknown Variant only) and 404 `PROMOTION_VOUCHER_NOT_FOUND`.
+The refusals, in the order at the top of this spec, are 422 `ORDER_OWN_PRODUCT`, 422 `ORDER_ITEMS_UNAVAILABLE` (an unknown Variant, or a Product or Shop that isn't visible, with no Product data) and 404 `PROMOTION_VOUCHER_NOT_FOUND`.
 
 ### Error codes
 
@@ -198,6 +206,7 @@ A good test drives the public HTTP API and asserts responses and later reads. It
 - **Removing a voucher from the Cart when buy now redeems it:** rejected. The vouchers spec rejected automatic removal, and the Cart is never touched.
 - **A `source` column on Checkout:** rejected until something reads it (grilling Q8).
 - **Refusing on the quote when the item or a voucher doesn't qualify:** rejected for flags, as `GET /me/cart` shows them (round 2 Q1).
+- **Showing a hidden Product or an inactive Shop's Product on the quote:** rejected. It would reveal what Buyers can't see (ticket-review F-01).
 - **A rate limit or key on the quote:** rejected. It writes nothing, like `GET /me/cart`.
 
 ## Issues
