@@ -2,9 +2,11 @@ package com.trinhthanh.marketplace.promotion.api;
 
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.shared.money.Money;
+import com.trinhthanh.marketplace.shop.id.ShopId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** What other modules may ask of {@code promotion} synchronously. Only {@link #redeem} writes, and it joins the caller's transaction. */
 public interface PromotionApi {
@@ -14,6 +16,15 @@ public interface PromotionApi {
      * {@code GET /me/cart} and checkout both use. A fixed number of queries, whatever the size of the basket.
      */
     Quote quote(UserId buyer, Basket basket);
+
+    /**
+     * The scope half of {@link #checkApplicable}: with a Shop, the Voucher must be that Shop's Shop voucher; without
+     * one, a Platform voucher. Takes no lock.
+     *
+     * @throws com.trinhthanh.marketplace.shared.error.ResourceNotFoundException with {@code PROMOTION_VOUCHER_NOT_FOUND}
+     *     when the Voucher is unknown or is not of that scope
+     */
+    void requireOfScope(UUID voucherId, @Nullable ShopId shopId);
 
     /**
      * The check an apply endpoint runs.

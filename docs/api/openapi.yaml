@@ -1105,15 +1105,69 @@ paths:
           description: AUTHENTICATION_REQUIRED
         "403":
           description: IDENTITY_EMAIL_NOT_VERIFIED
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND
         "409":
           description: INVENTORY_INSUFFICIENT_STOCK
         "422":
-          description: "ORDER_NO_SELECTED_ITEMS, ORDER_ITEMS_UNAVAILABLE (items[]\
-            \ lists cartItemId and reason), ORDER_VOUCHER_INELIGIBLE (voucherId and\
-            \ reason: an applied voucher no longer qualifies), ORDER_ADDRESS_NOT_FOUND\
+          description: "ORDER_NO_SELECTED_ITEMS, ORDER_OWN_PRODUCT, ORDER_ITEMS_UNAVAILABLE\
+            \ (items[] lists cartItemId, null on buy now, variantId and reason), ORDER_VOUCHER_INELIGIBLE\
+            \ (voucherId and reason: an applied voucher no longer qualifies), ORDER_ADDRESS_NOT_FOUND\
             \ or IDEMPOTENCY_KEY_PAYLOAD_MISMATCH"
         "429":
           description: RATE_LIMITED
+      tags:
+      - checkout-controller
+  /api/v1/me/checkouts/buy-now-quote:
+    get:
+      operationId: buyNowQuote
+      parameters:
+      - in: query
+        name: variantId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: quantity
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+      - in: query
+        name: shopVoucherId
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: platformVoucherId
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BuyNowQuoteResponse"
+          description: "What the buy now would cost, with flags instead of refusals"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND
+        "422":
+          description: "ORDER_OWN_PRODUCT or ORDER_ITEMS_UNAVAILABLE (an unknown Variant,\
+            \ or a Product or Shop that is not visible: items[] lists only variantId\
+            \ and reason)"
       tags:
       - checkout-controller
   /api/v1/me/email-change:
@@ -3424,6 +3478,54 @@ components:
           format: uuid
       required:
       - imageId
+    BuyNow:
+      type: object
+      properties:
+        platformVoucherId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+        shopVoucherId:
+          type: string
+          format: uuid
+        variantId:
+          type: string
+          format: uuid
+      required:
+      - quantity
+      - variantId
+    BuyNowQuoteResponse:
+      type: object
+      properties:
+        item:
+          $ref: "#/components/schemas/Item"
+        merchandiseTotal:
+          $ref: "#/components/schemas/Money"
+        payableTotal:
+          $ref: "#/components/schemas/Money"
+        platformDiscount:
+          $ref: "#/components/schemas/Money"
+        platformVoucher:
+          $ref: "#/components/schemas/AppliedVoucher"
+        shippingFee:
+          $ref: "#/components/schemas/Money"
+        shop:
+          $ref: "#/components/schemas/Shop"
+        shopDiscount:
+          $ref: "#/components/schemas/Money"
+        shopVoucher:
+          $ref: "#/components/schemas/AppliedVoucher"
+        shopVouchers:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoucherOffer"
+        wallet:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoucherOffer"
     BuyerCancelRequest:
       type: object
       properties:
@@ -3505,6 +3607,8 @@ components:
         addressId:
           type: string
           format: uuid
+        buyNow:
+          $ref: "#/components/schemas/BuyNow"
         paymentMethod:
           type: string
           pattern: ^COD$
@@ -4339,6 +4443,7 @@ components:
           - ORDER_ITEMS_UNAVAILABLE
           - ORDER_NOT_FOUND
           - ORDER_NO_SELECTED_ITEMS
+          - ORDER_OWN_PRODUCT
           - ORDER_VOUCHER_INELIGIBLE
           - PAYLOAD_TOO_LARGE
           - PROMOTION_ALREADY_REDEEMED

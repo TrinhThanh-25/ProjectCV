@@ -57,4 +57,20 @@ class CheckoutRateLimitIT {
         Tokens other = OrderSupport.verifiedBuyer(mvc, db);
         mvc.perform(checkout(other, OrderSupport.address(mvc, other))).andExpect(status().isUnprocessableContent());
     }
+
+    @Test
+    @DisplayName("Buy-now story 6, NFR 3: buy-now requests use up the same allowance as cart checkouts")
+    void buyNowCountsTowardTheSameLimit() throws Exception {
+        Tokens buyer = OrderSupport.verifiedBuyer(mvc, db);
+        UUID address = OrderSupport.address(mvc, buyer);
+        for (int i = 0; i < 10; i++) {
+            mvc.perform(OrderSupport.buyNow(buyer, address, UUID.randomUUID(), 1))
+                    .andExpect(status().isUnprocessableContent());
+        }
+
+        mvc.perform(checkout(buyer, address)).andExpect(status().isTooManyRequests());
+        mvc.perform(OrderSupport.buyNow(buyer, address, UUID.randomUUID(), 1))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+    }
 }

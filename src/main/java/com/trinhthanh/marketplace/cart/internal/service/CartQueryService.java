@@ -157,8 +157,7 @@ public class CartQueryService {
     }
 
     /** The first reason that applies, or null when the item can be bought. */
-    private static @Nullable UnavailableReason reasonOf(
-            CartVariant variant, ShopSummary shop, int available, int quantity) {
+    static @Nullable UnavailableReason reasonOf(CartVariant variant, ShopSummary shop, int available, int quantity) {
         if (!variant.productActive()) {
             return UnavailableReason.PRODUCT_UNAVAILABLE;
         }
