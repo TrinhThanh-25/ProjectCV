@@ -8,7 +8,7 @@ servers:
 paths:
   /api/v1/admin/orders:
     get:
-      operationId: list_13
+      operationId: list_15
       parameters:
       - in: query
         name: status
@@ -91,7 +91,7 @@ paths:
       - admin-order-controller
   /api/v1/admin/platform-vouchers:
     get:
-      operationId: list_3
+      operationId: list_4
       parameters:
       - in: query
         name: page
@@ -243,7 +243,7 @@ paths:
       - admin-voucher-controller
   /api/v1/admin/shops:
     get:
-      operationId: list_12
+      operationId: list_14
       parameters:
       - in: query
         name: name
@@ -310,7 +310,7 @@ paths:
       - admin-shop-controller
   /api/v1/admin/users:
     get:
-      operationId: list_11
+      operationId: list_13
       parameters:
       - in: query
         name: q
@@ -604,7 +604,7 @@ paths:
       - me-controller
   /api/v1/me/addresses:
     get:
-      operationId: list_2
+      operationId: list_3
       responses:
         "200":
           content:
@@ -1204,7 +1204,7 @@ paths:
       - email-verification-controller
   /api/v1/me/followed-shops:
     get:
-      operationId: list_10
+      operationId: list_12
       parameters:
       - in: query
         name: cursor
@@ -1341,7 +1341,7 @@ paths:
       - image-controller
   /api/v1/me/orders:
     get:
-      operationId: list_9
+      operationId: list_11
       parameters:
       - in: query
         name: status
@@ -1498,7 +1498,7 @@ paths:
       - password-controller
   /api/v1/me/pending-reviews:
     get:
-      operationId: list_8
+      operationId: list_10
       parameters:
       - in: query
         name: cursor
@@ -1618,6 +1618,35 @@ paths:
       tags:
       - profile-controller
   /api/v1/me/reviews:
+    get:
+      operationId: list_2
+      parameters:
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPageMyReviewResponse"
+          description: "One page of the caller's Reviews, newest first"
+        "400":
+          description: "VALIDATION_FAILED: a size out of range or a bad cursor"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - my-review-controller
     post:
       operationId: create_3
       parameters:
@@ -1686,7 +1715,7 @@ paths:
       tags:
       - session-controller
     get:
-      operationId: list_7
+      operationId: list_9
       responses:
         "200":
           content:
@@ -1766,7 +1795,7 @@ paths:
       - voucher-wallet-controller
   /api/v1/me/wishlist:
     get:
-      operationId: list_6
+      operationId: list_8
       parameters:
       - in: query
         name: cursor
@@ -1859,7 +1888,7 @@ paths:
       - wishlist-controller
   /api/v1/products:
     get:
-      operationId: list_5
+      operationId: list_6
       parameters:
       - in: query
         name: category
@@ -1932,6 +1961,62 @@ paths:
             \ a reversed price range"
       tags:
       - product-list-controller
+  /api/v1/products/{productId}/review-statistics:
+    get:
+      operationId: statistics
+      parameters:
+      - in: path
+        name: productId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReviewStatisticsResponse"
+          description: "The average, count and star counts; no average and all zeros\
+            \ for a Product with no Reviews or an unknown one"
+      tags:
+      - product-review-controller
+  /api/v1/products/{productId}/reviews:
+    get:
+      operationId: list_7
+      parameters:
+      - in: path
+        name: productId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPageProductReviewResponse"
+          description: "One page of the Product's Reviews, newest first; empty for\
+            \ an unknown Product"
+        "400":
+          description: "VALIDATION_FAILED: an unknown parameter, a size out of range\
+            \ or a bad cursor"
+      tags:
+      - product-review-controller
   /api/v1/products/{slug}:
     get:
       operationId: page_1
@@ -1948,7 +2033,7 @@ paths:
       - product-page-controller
   /api/v1/seller/orders:
     get:
-      operationId: list_4
+      operationId: list_5
       parameters:
       - in: query
         name: status
@@ -3582,6 +3667,15 @@ components:
             $ref: "#/components/schemas/FollowedShopResponse"
         nextCursor:
           type: string
+    KeysetPageMyReviewResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/MyReviewResponse"
+        nextCursor:
+          type: string
     KeysetPageOrderSummaryResponse:
       type: object
       properties:
@@ -3607,6 +3701,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductCardResponse"
+        nextCursor:
+          type: string
+    KeysetPageProductReviewResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductReviewResponse"
         nextCursor:
           type: string
     KeysetPagePublicVoucherResponse:
@@ -3690,6 +3793,32 @@ components:
           type: boolean
         zero:
           type: boolean
+    MyReviewResponse:
+      type: object
+      properties:
+        comment:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImageResponse"
+        product:
+          $ref: "#/components/schemas/Product"
+        rating:
+          type: integer
+          format: int32
+        updatedAt:
+          type: string
+          format: date-time
+        windowEndsAt:
+          type: string
+          format: date-time
     OffsetPageAdminShopResponse:
       type: object
       properties:
@@ -4212,6 +4341,20 @@ components:
       - status
       - title
       - type
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        name:
+          type: string
+        optionValues:
+          type: array
+          items:
+            type: string
     ProductCardResponse:
       type: object
       properties:
@@ -4294,6 +4437,33 @@ components:
       required:
       - categoryId
       - name
+    ProductReviewResponse:
+      type: object
+      properties:
+        comment:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImageResponse"
+        optionValues:
+          type: array
+          items:
+            type: string
+        rating:
+          type: integer
+          format: int32
+        reviewer:
+          $ref: "#/components/schemas/Reviewer"
+        updatedAt:
+          type: string
+          format: date-time
     ProductSummaryResponse:
       type: object
       properties:
@@ -4439,6 +4609,19 @@ components:
         windowEndsAt:
           type: string
           format: date-time
+    ReviewStatisticsResponse:
+      type: object
+      properties:
+        average:
+          type: number
+        breakdown:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        count:
+          type: integer
+          format: int64
     Reviewer:
       type: object
       properties:

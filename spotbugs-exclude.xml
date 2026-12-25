@@ -40,6 +40,11 @@
         <Bug pattern="SERVLET_PARAMETER"/>
         <Class name="com.trinhthanh.marketplace.storefront.internal.web.buyer.controller.ProductListController"/>
     </Match>
+    <!-- The same whitelist check for the Product's review list (ticket 04; ticket 07 adds its filters). -->
+    <Match>
+        <Bug pattern="SERVLET_PARAMETER"/>
+        <Class name="com.trinhthanh.marketplace.review.internal.web.buyer.controller.ProductReviewController"/>
+    </Match>
 
     <!-- Services and the API security helper keep a reference to Spring-managed singletons (other services,
          repositories, the Clock, the encoder) and, in media, the S3 clients, that the container injects. They never hand them out, and copying a

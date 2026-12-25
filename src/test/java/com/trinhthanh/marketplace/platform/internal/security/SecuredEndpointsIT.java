@@ -43,6 +43,8 @@ class SecuredEndpointsIT {
             "GET /api/v1/categories",
             "GET /api/v1/products",
             "GET /api/v1/products/{slug}",
+            "GET /api/v1/products/{productId}/reviews",
+            "GET /api/v1/products/{productId}/review-statistics",
             "GET /api/v1/shops/{slug}",
             "GET /api/v1/vouchers",
             "GET /api/v1/shops/{slug}/vouchers");

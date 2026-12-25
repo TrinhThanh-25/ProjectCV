@@ -86,6 +86,8 @@ class SecurityConfiguration {
                                 HttpMethod.GET,
                                 "/api/v1/products",
                                 "/api/v1/products/*",
+                                "/api/v1/products/*/reviews",
+                                "/api/v1/products/*/review-statistics",
                                 "/api/v1/shops/*",
                                 "/api/v1/vouchers",
                                 "/api/v1/shops/*/vouchers")

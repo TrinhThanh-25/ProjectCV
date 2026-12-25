@@ -2,7 +2,10 @@ package com.trinhthanh.marketplace.review.internal.repository;
 
 import com.trinhthanh.marketplace.review.internal.entity.Review;
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -41,4 +44,38 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
             @Param("shopId") UUID shopId,
             @Param("rating") int rating,
             @Param("now") Instant now);
+
+    /** The first page of the Buyer's Reviews, newest first. */
+    @Query("select r from Review r where r.buyerId = :buyerId order by r.createdAt desc, r.id desc")
+    List<Review> firstPageOfBuyer(@Param("buyerId") UUID buyerId, Limit limit);
+
+    /** The Buyer's Reviews after the cursor {@code (createdAt, id)}, newest first. */
+    @Query("""
+            select r from Review r
+            where r.buyerId = :buyerId and (r.createdAt < :at or (r.createdAt = :at and r.id < :id))
+            order by r.createdAt desc, r.id desc
+            """)
+    List<Review> pageOfBuyerAfter(
+            @Param("buyerId") UUID buyerId, @Param("at") Instant at, @Param("id") UUID id, Limit limit);
+
+    /** The first page of the Product's Reviews, newest first. */
+    @Query("select r from Review r where r.productId = :productId order by r.createdAt desc, r.id desc")
+    List<Review> firstPageOfProduct(@Param("productId") UUID productId, Limit limit);
+
+    /** The Product's Reviews after the cursor {@code (createdAt, id)}, newest first. */
+    @Query("""
+            select r from Review r
+            where r.productId = :productId and (r.createdAt < :at or (r.createdAt = :at and r.id < :id))
+            order by r.createdAt desc, r.id desc
+            """)
+    List<Review> pageOfProductAfter(
+            @Param("productId") UUID productId, @Param("at") Instant at, @Param("id") UUID id, Limit limit);
+
+    /** The Product's rating totals, or empty while it has none. */
+    @Query(nativeQuery = true, value = """
+            select rating_sum as ratingSum, rating_count as ratingCount, stars_1 as stars1, stars_2 as stars2,
+                   stars_3 as stars3, stars_4 as stars4, stars_5 as stars5
+            from product_rating_stats where id = :productId
+            """)
+    Optional<RatingBreakdown> breakdownOf(@Param("productId") UUID productId);
 }

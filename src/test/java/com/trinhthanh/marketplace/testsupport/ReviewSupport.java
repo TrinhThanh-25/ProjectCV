@@ -4,10 +4,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
+import com.trinhthanh.marketplace.testsupport.CartSupport.Listed;
 import com.trinhthanh.marketplace.testsupport.OrderSupport.Placed;
+import java.time.Duration;
 import java.util.UUID;
+import org.awaitility.Awaitility;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -75,5 +79,54 @@ public final class ReviewSupport {
                 .collect(java.util.stream.Collectors.joining(","));
         return """
                 {"orderItemId":"%s","rating":%d,"comment":"%s","imageIds":[%s]}""".formatted(orderItemId, rating, comment, ids);
+    }
+
+    /** A Buyer who reviewed a Product: the Buyer, their email and the 201 body of the Review. */
+    public record Reviewed(Tokens buyer, String email, String json) {}
+
+    /**
+     * A new verified Buyer completes an Order of the Listed Product, then reviews it with {@code rating} and
+     * {@code imageCount} photos of their own. Waits for the listener to record the item.
+     */
+    public static Reviewed reviewed(
+            MockMvc mvc, JdbcTemplate jdbc, Listed listed, int rating, String comment, int imageCount)
+            throws Exception {
+        IdentityDb db = new IdentityDb(jdbc);
+        String email = AuthSupport.newEmail();
+        Tokens buyer = AuthSupport.register(mvc, email, true);
+        db.markEmailVerified(email);
+        return reviewedBy(mvc, jdbc, buyer, email, listed, rating, comment, imageCount);
+    }
+
+    /** As {@link #reviewed} for a Buyer who already exists. */
+    public static Reviewed reviewedBy(
+            MockMvc mvc,
+            JdbcTemplate jdbc,
+            Tokens buyer,
+            String email,
+            Listed listed,
+            int rating,
+            String comment,
+            int imageCount)
+            throws Exception {
+        Placed placed = received(mvc, buyer, listed);
+        Awaitility.await()
+                .atMost(Duration.ofSeconds(5))
+                .until(() -> jdbc.queryForObject(
+                                "select count(*) from reviewable_items where order_id = ?",
+                                Integer.class,
+                                placed.order())
+                        >= 1);
+        UUID item = jdbc.queryForObject("select id from order_items where order_id = ?", UUID.class, placed.order());
+        ConfirmedImages images = new ConfirmedImages(mvc);
+        UUID[] photos = new UUID[imageCount];
+        for (int i = 0; i < imageCount; i++) {
+            photos[i] = images.confirmedJpeg(buyer);
+        }
+        String json = mvc.perform(createReview(buyer, reviewBody(item, rating, comment, photos)))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return new Reviewed(buyer, email, json);
     }
 }
