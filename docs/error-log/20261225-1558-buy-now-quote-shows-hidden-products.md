@@ -5,7 +5,7 @@
 - **Severity:** high
 - **Module / feature:** order / buy-now
 - **Found by:** ticket-review of `.scratch/buy-now` on `docs/buy-now`
-- **Fixed by:** `uncommitted` docs: resolve the buy-now ticket-review findings
+- **Fixed by:** `cf6402b` docs: resolve the buy-now ticket-review findings
 
 ## What
 `.scratch/buy-now/spec.md` § Quote endpoint answers 200 with the item's name, slug, option values, image and price whenever the Variant exists, and only flags `PRODUCT_UNAVAILABLE` or `SHOP_UNAVAILABLE`. Story 13 and ticket 02 `BuyNowQuoteIT.unavailableItemIsFlagged` follow it. So any signed-in User who has a Variant ID can read a `HIDDEN` (never published) or `ARCHIVED` Product, or a Product of a deactivated or suspended Shop. That contradicts the spec's own NFR 1 ("shows only public Product facts") and `CONTEXT.md` (**Product**: visible to Buyers only while it is `ACTIVE` and its Shop is active).

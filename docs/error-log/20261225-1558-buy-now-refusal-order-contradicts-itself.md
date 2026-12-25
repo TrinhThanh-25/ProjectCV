@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** order / buy-now
 - **Found by:** ticket-review of `.scratch/buy-now` on `docs/buy-now`
-- **Fixed by:** `uncommitted` docs: resolve the buy-now ticket-review findings
+- **Fixed by:** `cf6402b` docs: resolve the buy-now ticket-review findings
 
 ## What
 `.scratch/buy-now/spec.md` § Checkout flow says buy now refuses `ownShop` with 422 `ORDER_OWN_PRODUCT` "before anything else is checked". But the same spec has `CartApi.buyNow` run `requireOfScope` (404 `PROMOTION_VOUCHER_NOT_FOUND`) inside the read that produces `ownShop`. And `CheckoutService.place` checks the verified email (403) before it reads any items. An unverified Seller buying their own Variant with a wrong voucher ID could get any one of 403, 404 or 422, and the two tickets' tests could pin different answers.

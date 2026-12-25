@@ -5,7 +5,7 @@
 - **Severity:** medium
 - **Module / feature:** order / buy-now
 - **Found by:** ticket-review of `.scratch/buy-now` on `docs/buy-now`
-- **Fixed by:** `uncommitted` docs: resolve the buy-now ticket-review findings
+- **Fixed by:** `cf6402b` docs: resolve the buy-now ticket-review findings
 
 ## What
 `.scratch/buy-now/spec.md` § `CartApi.buyNow` calls `PromotionApi.requireOfScope(voucherId, shopId)` with the Variant's Shop. It also says an unknown Variant becomes `PRODUCT_UNAVAILABLE`, which leaves no Shop to check a `shopVoucherId` against. The spec doesn't say whether that request answers 422 `ORDER_ITEMS_UNAVAILABLE` or 404 `PROMOTION_VOUCHER_NOT_FOUND`, on checkout or on the quote.
