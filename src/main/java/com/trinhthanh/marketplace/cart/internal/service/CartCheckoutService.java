@@ -108,7 +108,7 @@ class CartCheckoutService implements CartApi {
                 variant == null ? null : shops.shops(List.of(variant.shopId())).get(variant.shopId());
         if (variant == null || shop == null) {
             return new BuyNowBasket(
-                    new CheckoutCart(List.of(), Map.of(), null, zero), false, 0, null, List.of(), List.of());
+                    new CheckoutCart(List.of(), Map.of(), null, zero), false, 0, null, null, List.of(), List.of());
         }
         int available = inventory.available(List.of(variantId)).getOrDefault(variantId, 0);
         @Nullable UnavailableReason reason = CartQueryService.reasonOf(variant, shop, available, quantity);
@@ -132,6 +132,7 @@ class CartCheckoutService implements CartApi {
                     ownShop,
                     available,
                     shop,
+                    variant.productSlug(),
                     List.of(),
                     List.of());
         }
@@ -152,6 +153,7 @@ class CartCheckoutService implements CartApi {
                 false,
                 available,
                 shop,
+                variant.productSlug(),
                 shopQuote.offers(),
                 quote.wallet());
     }

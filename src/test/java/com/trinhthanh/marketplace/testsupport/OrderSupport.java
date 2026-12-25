@@ -92,6 +92,22 @@ public final class OrderSupport {
         return checkoutWith(buyer, buyNowBody(addressId, variantId, quantity, shopVoucherId, platformVoucherId));
     }
 
+    /** {@code GET /api/v1/me/checkouts/buy-now-quote} with these vouchers (null for none). */
+    public static MockHttpServletRequestBuilder buyNowQuote(
+            Tokens buyer, Object variantId, int quantity, UUID shopVoucherId, UUID platformVoucherId) {
+        MockHttpServletRequestBuilder request = get(CHECKOUTS + "/buy-now-quote")
+                .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
+                .param("variantId", variantId.toString())
+                .param("quantity", String.valueOf(quantity));
+        if (shopVoucherId != null) {
+            request.param("shopVoucherId", shopVoucherId.toString());
+        }
+        if (platformVoucherId != null) {
+            request.param("platformVoucherId", platformVoucherId.toString());
+        }
+        return request;
+    }
+
     /** Checks out and returns the 201 body. */
     public static String checkoutOk(MockMvc mvc, Tokens buyer, UUID addressId) throws Exception {
         var response = mvc.perform(checkout(buyer, addressId)).andReturn().getResponse();
