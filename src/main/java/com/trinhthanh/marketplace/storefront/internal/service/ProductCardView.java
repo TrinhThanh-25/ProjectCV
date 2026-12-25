@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.storefront.internal.service;
 
 import com.trinhthanh.marketplace.shared.money.Money;
+import java.math.BigDecimal;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -15,4 +16,6 @@ public record ProductCardView(
         boolean inStock,
         UUID shopId,
         String shopSlug,
-        String shopName) {}
+        String shopName,
+        @Nullable BigDecimal rating,
+        long reviewCount) {}

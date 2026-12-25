@@ -212,7 +212,9 @@ class ProductPageIT {
                         "variants",
                         "minPrice",
                         "maxPrice",
-                        "shop");
+                        "shop",
+                        "rating",
+                        "reviewCount");
         assertThat(JsonPath.<Map<String, Object>>read(body, "$.variants[0]").keySet())
                 .containsExactlyInAnyOrder("id", "optionValueIds", "price", "image", "available", "inStock");
         assertThat(JsonPath.<Map<String, Object>>read(body, "$.shop").keySet())

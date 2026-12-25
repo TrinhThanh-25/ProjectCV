@@ -135,7 +135,17 @@ class ProductListIT {
         assertThat(JsonPath.<Object>read(page2, "$.nextCursor")).isNull();
         Map<String, Object> card = JsonPath.read(page1, "$.content[0]");
         assertThat(card.keySet())
-                .containsExactlyInAnyOrder("id", "slug", "name", "image", "minPrice", "maxPrice", "inStock", "shop");
+                .containsExactlyInAnyOrder(
+                        "id",
+                        "slug",
+                        "name",
+                        "image",
+                        "minPrice",
+                        "maxPrice",
+                        "inStock",
+                        "shop",
+                        "rating",
+                        "reviewCount");
         assertThat(JsonPath.<Map<String, Object>>read(page1, "$.content[0].shop")
                         .keySet())
                 .containsExactlyInAnyOrder("id", "slug", "name");

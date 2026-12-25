@@ -3,6 +3,7 @@ package com.trinhthanh.marketplace.storefront.internal.web.buyer.response;
 import com.trinhthanh.marketplace.shared.image.ImageResponse;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.storefront.internal.service.ShopPageView;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -18,7 +19,9 @@ public record ShopPageResponse(
         @Nullable ImageResponse banner,
         Instant joinedAt,
         long activeProductCount,
-        long followerCount) {
+        long followerCount,
+        @Nullable BigDecimal rating,
+        long reviewCount) {
 
     public static ShopPageResponse from(ShopPageView shop, ImageUrls imageUrls) {
         return new ShopPageResponse(
@@ -31,6 +34,8 @@ public record ShopPageResponse(
                 imageUrls.ofNullable(shop.bannerImageId()),
                 shop.joinedAt(),
                 shop.activeProductCount(),
-                shop.followerCount());
+                shop.followerCount(),
+                shop.rating(),
+                shop.reviewCount());
     }
 }

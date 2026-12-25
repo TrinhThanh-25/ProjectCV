@@ -65,6 +65,8 @@ public class ProductPageQueryService {
                 product.shopId(),
                 product.shopSlug(),
                 product.shopName(),
-                product.shopLogoImageId());
+                product.shopLogoImageId(),
+                product.rating(),
+                product.reviewCount());
     }
 }

@@ -15,6 +15,7 @@
             "catalog::event",
             "shop::event",
             "inventory::event",
+            "review::event",
             "engagement::event",
             "identity::id",
             "shop::id"

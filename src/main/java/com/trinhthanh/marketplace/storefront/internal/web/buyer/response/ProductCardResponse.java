@@ -4,6 +4,7 @@ import com.trinhthanh.marketplace.shared.image.ImageResponse;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.shared.money.Money;
 import com.trinhthanh.marketplace.storefront.internal.service.ProductCardView;
+import java.math.BigDecimal;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -16,7 +17,9 @@ public record ProductCardResponse(
         Money minPrice,
         Money maxPrice,
         boolean inStock,
-        ShopRef shop) {
+        ShopRef shop,
+        @Nullable BigDecimal rating,
+        long reviewCount) {
 
     /** The Shop a card belongs to. */
     public record ShopRef(UUID id, String slug, String name) {}
@@ -30,6 +33,8 @@ public record ProductCardResponse(
                 card.minPrice(),
                 card.maxPrice(),
                 card.inStock(),
-                new ShopRef(card.shopId(), card.shopSlug(), card.shopName()));
+                new ShopRef(card.shopId(), card.shopSlug(), card.shopName()),
+                card.rating(),
+                card.reviewCount());
     }
 }

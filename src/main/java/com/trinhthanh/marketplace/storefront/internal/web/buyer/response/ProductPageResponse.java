@@ -4,6 +4,7 @@ import com.trinhthanh.marketplace.shared.image.ImageResponse;
 import com.trinhthanh.marketplace.shared.image.ImageUrls;
 import com.trinhthanh.marketplace.shared.money.Money;
 import com.trinhthanh.marketplace.storefront.internal.service.ProductPageView;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -23,7 +24,9 @@ public record ProductPageResponse(
         List<VariantResponse> variants,
         Money minPrice,
         Money maxPrice,
-        ShopSummary shop) {
+        ShopSummary shop,
+        @Nullable BigDecimal rating,
+        long reviewCount) {
 
     public ProductPageResponse {
         images = List.copyOf(images);
@@ -89,6 +92,8 @@ public record ProductPageResponse(
                 view.minPrice(),
                 view.maxPrice(),
                 new ShopSummary(
-                        view.shopId(), view.shopSlug(), view.shopName(), imageUrls.ofNullable(view.shopLogoImageId())));
+                        view.shopId(), view.shopSlug(), view.shopName(), imageUrls.ofNullable(view.shopLogoImageId())),
+                view.rating(),
+                view.reviewCount());
     }
 }

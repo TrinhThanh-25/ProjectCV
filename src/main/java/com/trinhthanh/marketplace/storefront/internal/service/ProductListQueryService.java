@@ -55,7 +55,9 @@ public class ProductListQueryService {
                                 r.inStock(),
                                 r.shopId(),
                                 r.shopSlug(),
-                                r.shopName()))
+                                r.shopName(),
+                                r.rating(),
+                                r.reviewCount()))
                         .toList(),
                 next);
     }

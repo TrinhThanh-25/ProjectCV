@@ -4371,6 +4371,11 @@ components:
           $ref: "#/components/schemas/Money"
         name:
           type: string
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+          format: int64
         shop:
           $ref: "#/components/schemas/ShopRef"
         slug:

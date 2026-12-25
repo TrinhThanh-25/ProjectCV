@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.storefront.internal.repository;
 
 import com.trinhthanh.marketplace.catalog.event.ProductChangedEvent;
+import com.trinhthanh.marketplace.review.event.ProductRatingChangedEvent;
 import com.trinhthanh.marketplace.shared.money.Money;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -76,6 +77,26 @@ public class ProductProjectionRepository {
                         .param("maxPrice", max == null ? null : max.amount())
                         .param("currency", min == null ? null : min.currency().getCurrencyCode())
                         .param("now", utc(now))
+                        .update()
+                == 1;
+    }
+
+    /**
+     * Stores the rating totals only if the snapshot is newer than the stored one, in one statement (ADR-0029). False
+     * means stale, repeated, or for a Product this module has not seen yet: nothing changed.
+     */
+    public boolean applyRating(ProductRatingChangedEvent event) {
+        return jdbc.sql("""
+                        UPDATE storefront_products
+                        SET rating_sum = :sum, rating_count = :count,
+                            rating = CASE WHEN :count > 0 THEN round(:sum::numeric / :count, 1) END,
+                            rating_version = :version
+                        WHERE id = :id AND rating_version < :version
+                        """)
+                        .param("sum", event.ratingSum())
+                        .param("count", event.ratingCount())
+                        .param("version", event.version())
+                        .param("id", event.productId())
                         .update()
                 == 1;
     }

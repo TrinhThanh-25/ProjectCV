@@ -27,7 +27,9 @@ public class ProductListRepository {
             boolean inStock,
             UUID shopId,
             String shopSlug,
-            String shopName) {}
+            String shopName,
+            @Nullable BigDecimal rating,
+            long reviewCount) {}
 
     /** The order of the list. */
     public enum Order {
@@ -65,7 +67,8 @@ public class ProductListRepository {
                        EXISTS (SELECT 1 FROM storefront_variants v
                                JOIN storefront_stocks st ON st.variant_id = v.id
                                WHERE v.product_id = p.id AND st.available > 0) AS in_stock,
-                       s.id AS shop_id, s.slug AS shop_slug, s.name AS shop_name
+                       s.id AS shop_id, s.slug AS shop_slug, s.name AS shop_name,
+                       p.rating, p.rating_count
                 FROM storefront_products p
                 JOIN storefront_shops s ON s.id = p.shop_id
                 WHERE p.status = 'ACTIVE' AND s.status = 'ACTIVE'
@@ -131,7 +134,9 @@ public class ProductListRepository {
                         rs.getBoolean("in_stock"),
                         rs.getObject("shop_id", UUID.class),
                         rs.getString("shop_slug"),
-                        rs.getString("shop_name")))
+                        rs.getString("shop_name"),
+                        rs.getBigDecimal("rating"),
+                        rs.getLong("rating_count")))
                 .list();
     }
 }

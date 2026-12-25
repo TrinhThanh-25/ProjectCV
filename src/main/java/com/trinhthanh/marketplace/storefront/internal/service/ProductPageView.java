@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.storefront.internal.service;
 
 import com.trinhthanh.marketplace.shared.money.Money;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -20,7 +21,9 @@ public record ProductPageView(
         UUID shopId,
         String shopSlug,
         String shopName,
-        @Nullable UUID shopLogoImageId) {
+        @Nullable UUID shopLogoImageId,
+        @Nullable BigDecimal rating,
+        long reviewCount) {
 
     public ProductPageView {
         imageIds = List.copyOf(imageIds);

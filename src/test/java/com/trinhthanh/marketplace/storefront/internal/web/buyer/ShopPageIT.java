@@ -171,7 +171,9 @@ class ShopPageIT {
                         "banner",
                         "joinedAt",
                         "activeProductCount",
-                        "followerCount");
+                        "followerCount",
+                        "rating",
+                        "reviewCount");
     }
 
     @Test

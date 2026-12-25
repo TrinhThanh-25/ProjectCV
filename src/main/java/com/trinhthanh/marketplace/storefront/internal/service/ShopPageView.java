@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.storefront.internal.service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -15,4 +16,6 @@ public record ShopPageView(
         @Nullable UUID bannerImageId,
         Instant joinedAt,
         long activeProductCount,
-        long followerCount) {}
+        long followerCount,
+        @Nullable BigDecimal rating,
+        long reviewCount) {}

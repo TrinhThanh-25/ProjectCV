@@ -1,5 +1,7 @@
 package com.trinhthanh.marketplace.storefront.internal.repository;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,7 +24,9 @@ public class ShopPageRepository {
             @Nullable UUID bannerImageId,
             Instant joinedAt,
             long activeProductCount,
-            long followerCount) {}
+            long followerCount,
+            @Nullable BigDecimal rating,
+            long reviewCount) {}
 
     private final JdbcClient jdbc;
 
@@ -38,7 +42,9 @@ public class ShopPageRepository {
                                (SELECT count(*) FROM storefront_products p
                                 WHERE p.shop_id = s.id AND p.status = 'ACTIVE') AS active_product_count,
                                (SELECT count(*) FROM storefront_shop_follows f
-                                WHERE f.shop_id = s.id AND f.following) AS follower_count
+                                WHERE f.shop_id = s.id AND f.following) AS follower_count,
+                               (SELECT sum(p.rating_sum) FROM storefront_products p WHERE p.shop_id = s.id) AS rating_sum,
+                               (SELECT sum(p.rating_count) FROM storefront_products p WHERE p.shop_id = s.id) AS rating_count
                         FROM storefront_shops s
                         WHERE s.slug = ? AND s.status = 'ACTIVE'
                         """)
@@ -54,7 +60,15 @@ public class ShopPageRepository {
                         rs.getObject("joined_at", java.time.OffsetDateTime.class)
                                 .toInstant(),
                         rs.getLong("active_product_count"),
-                        rs.getLong("follower_count")))
+                        rs.getLong("follower_count"),
+                        rs.getLong("rating_count") == 0
+                                ? null
+                                : BigDecimal.valueOf(rs.getLong("rating_sum"))
+                                        .divide(
+                                                BigDecimal.valueOf(rs.getLong("rating_count")),
+                                                1,
+                                                RoundingMode.HALF_UP),
+                        rs.getLong("rating_count")))
                 .optional();
     }
 }

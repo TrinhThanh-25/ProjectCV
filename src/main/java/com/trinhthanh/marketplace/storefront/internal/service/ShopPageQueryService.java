@@ -31,7 +31,9 @@ public class ShopPageQueryService {
                         s.bannerImageId(),
                         s.joinedAt(),
                         s.activeProductCount(),
-                        s.followerCount()))
+                        s.followerCount(),
+                        s.rating(),
+                        s.reviewCount()))
                 .orElseThrow(() -> new ResourceNotFoundException(StorefrontErrorCode.STOREFRONT_SHOP_NOT_FOUND));
     }
 }
