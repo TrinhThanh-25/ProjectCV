@@ -3,7 +3,6 @@ package com.trinhthanh.marketplace.review.internal.repository;
 import com.trinhthanh.marketplace.review.internal.entity.ReviewableItem;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -40,14 +39,10 @@ public interface ReviewableItemRepository extends JpaRepository<ReviewableItem, 
             @Param("windowEndsAt") Instant windowEndsAt,
             @Param("now") Instant now);
 
-    /** The Buyer's own item, or empty for an unknown or someone else's. */
-    Optional<ReviewableItem> findByIdAndBuyerId(UUID id, UUID buyerId);
-
     /** The first page of the Buyer's items whose window is still open, soonest deadline first. */
     @Query("""
             select r from ReviewableItem r
             where r.buyerId = :buyerId and r.windowEndsAt > :now
-              and not exists (select 1 from Review v where v.orderItemId = r.id)
             order by r.windowEndsAt, r.id
             """)
     List<ReviewableItem> firstPage(@Param("buyerId") UUID buyerId, @Param("now") Instant now, Limit limit);
@@ -56,7 +51,6 @@ public interface ReviewableItemRepository extends JpaRepository<ReviewableItem, 
     @Query("""
             select r from ReviewableItem r
             where r.buyerId = :buyerId and r.windowEndsAt > :now
-              and not exists (select 1 from Review v where v.orderItemId = r.id)
               and (r.windowEndsAt > :at or (r.windowEndsAt = :at and r.id > :id))
             order by r.windowEndsAt, r.id
             """)
