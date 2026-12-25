@@ -35,7 +35,8 @@ public class ProductListRepository {
     public enum Order {
         NEWEST,
         PRICE_ASC,
-        PRICE_DESC
+        PRICE_DESC,
+        RATING_DESC
     }
 
     /**
@@ -103,6 +104,20 @@ public class ProductListRepository {
             if (sort == Order.NEWEST) {
                 sql.append(" AND (p.first_published_at, p.id) < (?, ?)\n");
                 args.add(OffsetDateTime.ofInstant(Instant.parse(afterKey), java.time.ZoneOffset.UTC));
+            } else if (sort == Order.RATING_DESC) {
+                // The key is "rating/time"; rating "-" is an unrated Product, which sorts after every rating.
+                String[] key = afterKey.split("/", 2);
+                OffsetDateTime at = OffsetDateTime.ofInstant(Instant.parse(key[1]), java.time.ZoneOffset.UTC);
+                if (key[0].equals("-")) {
+                    sql.append(" AND p.rating IS NULL AND (p.first_published_at, p.id) < (?, ?)\n");
+                } else {
+                    sql.append(
+                            " AND (p.rating < ? OR p.rating IS NULL OR (p.rating = ? AND (p.first_published_at, p.id) < (?, ?)))\n");
+                    BigDecimal rating = new BigDecimal(key[0]);
+                    args.add(rating);
+                    args.add(rating);
+                }
+                args.add(at);
             } else {
                 sql.append(
                         sort == Order.PRICE_ASC
@@ -117,6 +132,7 @@ public class ProductListRepository {
                     case NEWEST -> " ORDER BY p.first_published_at DESC, p.id DESC";
                     case PRICE_ASC -> " ORDER BY p.min_price ASC, p.id ASC";
                     case PRICE_DESC -> " ORDER BY p.min_price DESC, p.id DESC";
+                    case RATING_DESC -> " ORDER BY p.rating DESC NULLS LAST, p.first_published_at DESC, p.id DESC";
                 });
         sql.append(" LIMIT ?");
         args.add(filter.limit());

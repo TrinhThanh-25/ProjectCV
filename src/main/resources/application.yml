@@ -99,7 +99,7 @@ marketplace:
     max-request-body-size: 1MB
   rate-limit:
     # security.md#abuse-protection. Bucket4j, in memory. "requests" per "per", refilled steadily, per key (an IP, a
-    # normalised email or a Session). Review creation is still an open decision.
+    # normalised email or a Session).
     limits:
       login-ip: {requests: 20, per: 1m}
       login-account: {requests: 10, per: 1m}
@@ -122,6 +122,8 @@ marketplace:
       checkout-user: {requests: 10, per: 1m}
       # Voucher Claim: per User, success and failure alike.
       voucher-claim-user: {requests: 10, per: 15m}
+      # Writing a Review: per User, taken before the Idempotency-Key is claimed, so a replay counts too. Edits aren't limited.
+      review-create: {requests: 20, per: 1h}
 
   order:
     # The flat shipping fee in VND added to every Order of a Checkout (one per Shop).

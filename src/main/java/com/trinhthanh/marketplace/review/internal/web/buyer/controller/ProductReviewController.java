@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.lang.reflect.Method;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -31,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 class ProductReviewController {
 
     /** The only query parameters of the list; any other name is refused, so a typo never shows the wrong list. */
-    private static final Set<String> PARAMETERS = Set.of("cursor", "size");
+    private static final Set<String> PARAMETERS = Set.of("cursor", "size", "rating", "withImages");
 
     /** The handler method, which {@link MethodArgumentNotValidException} wants to name. */
     private static final Method LIST = Objects.requireNonNull(ReflectionUtils.findMethod(
@@ -47,10 +48,12 @@ class ProductReviewController {
 
     @ApiResponse(
             responseCode = "200",
-            description = "One page of the Product's Reviews, newest first; empty for an unknown Product")
+            description =
+                    "One page of the Product's Reviews, newest first, of the chosen ratings and with photos if asked; empty for an unknown Product")
     @ApiResponse(
             responseCode = "400",
-            description = "VALIDATION_FAILED: an unknown parameter, a size out of range or a bad cursor",
+            description =
+                    "VALIDATION_FAILED: an unknown parameter, a rating outside 1 to 5, a size out of range or a bad cursor",
             content = @Content)
     @GetMapping("/reviews")
     KeysetPage<ProductReviewResponse> list(
@@ -61,6 +64,18 @@ class ProductReviewController {
                 throw refused(name, "is not a parameter of this list");
             }
         }
+        Set<Integer> ratings = new HashSet<>();
+        String[] stars = request.getParameterValues("rating");
+        for (String star : stars == null ? new String[0] : stars) {
+            if (!star.matches("[1-5]")) {
+                throw refused("rating", "must be 1 to 5");
+            }
+            ratings.add(Integer.parseInt(star));
+        }
+        String images = request.getParameter("withImages");
+        if (images != null && !images.equals("true") && !images.equals("false")) {
+            throw refused("withImages", "must be true or false");
+        }
         String cursor = page.cursor();
         if (cursor != null) {
             try {
@@ -69,7 +84,8 @@ class ProductReviewController {
                 throw refused("cursor", "is not a cursor");
             }
         }
-        return queries.ofProduct(productId, page).map(item -> ProductReviewResponse.from(item, imageUrls));
+        return queries.ofProduct(productId, ratings, "true".equals(images), page)
+                .map(item -> ProductReviewResponse.from(item, imageUrls));
     }
 
     @ApiResponse(

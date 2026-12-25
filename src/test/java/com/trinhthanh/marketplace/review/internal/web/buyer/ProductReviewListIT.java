@@ -164,4 +164,47 @@ class ProductReviewListIT {
 
         assertThat(forMany).isEqualTo(forOne);
     }
+
+    @Test
+    @DisplayName("Story 28: rating=5&rating=4 keeps those stars and drops the rest, newest first")
+    void ratingFilterKeepsChosenStars() throws Exception {
+        Listed listed = listed();
+        String five = JsonPath.read(reviewed(mvc, jdbc, listed, 5, "a", 0).json(), "$.id");
+        reviewed(mvc, jdbc, listed, 2, "b", 0);
+        String four = JsonPath.read(reviewed(mvc, jdbc, listed, 4, "c", 0).json(), "$.id");
+
+        assertThat(JsonPath.<List<String>>read(list(listed.product(), "rating=5&rating=4"), "$.content[*].id"))
+                .containsExactly(four, five);
+        assertThat(JsonPath.<List<Integer>>read(list(listed.product(), "rating=2"), "$.content[*].rating"))
+                .containsExactly(2);
+    }
+
+    @Test
+    @DisplayName("Story 28: a rating of 0, 6 or text is 400 VALIDATION_FAILED")
+    void ratingZeroIs400() throws Exception {
+        for (String bad : List.of("rating=0", "rating=6", "rating=x", "rating=4&rating=0")) {
+            assertThat(status(UUID.randomUUID(), bad)).as(bad).isEqualTo(400);
+        }
+        assertThat(JsonPath.<String>read(list(UUID.randomUUID(), "rating=0"), "$.code"))
+                .isEqualTo("VALIDATION_FAILED");
+    }
+
+    @Test
+    @DisplayName("Story 29: withImages=true keeps only reviews with a photo, and pages through them")
+    void withImagesKeepsReviewsWithPhotos() throws Exception {
+        Listed listed = listed();
+        String older = JsonPath.read(reviewed(mvc, jdbc, listed, 5, "a", 1).json(), "$.id");
+        reviewed(mvc, jdbc, listed, 5, "b", 0);
+        String newer = JsonPath.read(reviewed(mvc, jdbc, listed, 3, "c", 2).json(), "$.id");
+
+        String first = list(listed.product(), "withImages=true&size=1");
+        String second =
+                list(listed.product(), "withImages=true&size=1&cursor=" + JsonPath.<String>read(first, "$.nextCursor"));
+
+        assertThat(JsonPath.<List<String>>read(first, "$.content[*].id")).containsExactly(newer);
+        assertThat(JsonPath.<List<String>>read(second, "$.content[*].id")).containsExactly(older);
+        assertThat(JsonPath.<List<String>>read(list(listed.product(), "withImages=false"), "$.content[*].id"))
+                .hasSize(3);
+        assertThat(status(listed.product(), "withImages=maybe")).isEqualTo(400);
+    }
 }

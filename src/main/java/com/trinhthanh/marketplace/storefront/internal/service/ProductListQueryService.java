@@ -5,6 +5,7 @@ import com.trinhthanh.marketplace.shared.paging.KeysetPage;
 import com.trinhthanh.marketplace.shared.paging.KeysetPageRequest;
 import com.trinhthanh.marketplace.storefront.internal.repository.ProductListRepository;
 import com.trinhthanh.marketplace.storefront.internal.repository.ProductListRepository.CardRow;
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,9 +39,14 @@ public class ProductListQueryService {
         String next = null;
         if (more) {
             CardRow last = shown.getLast();
-            String key = filter.sort() == ProductSort.NEWEST
-                    ? last.firstPublishedAt().toString()
-                    : last.minPrice().toPlainString();
+            String key = switch (filter.sort()) {
+                case NEWEST -> last.firstPublishedAt().toString();
+                case RATING_DESC -> {
+                    BigDecimal rating = last.rating();
+                    yield (rating == null ? "-" : rating.toPlainString()) + "/" + last.firstPublishedAt();
+                }
+                default -> last.minPrice().toPlainString();
+            };
             next = new ProductCursor(filter.sort(), key, last.id()).encode();
         }
         return new KeysetPage<>(

@@ -23,6 +23,9 @@ marketplace:
       password-reset-submit-ip: {requests: 100000, per: 1h}
       checkout-user: {requests: 100000, per: 1m}
       voucher-claim-user: {requests: 100000, per: 15m}
+      # Per User and no test writes 20 reviews as one User, so the production value stays (ReviewCreateRateLimitIT).
+      # A @TestPropertySource here would add a cached context and its pool.
+      review-create: {requests: 20, per: 1h}
   # The Google client IDs of the test apps (TestGoogleIdToken). The key source is the test server (GoogleKeysTestServer).
   google:
     client-ids:

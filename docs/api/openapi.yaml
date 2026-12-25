@@ -1970,7 +1970,7 @@ paths:
           type:
           - string
           - "null"
-          pattern: newest|priceAsc|priceDesc
+          pattern: newest|priceAsc|priceDesc|ratingDesc
       - in: query
         name: cursor
         required: false
@@ -2045,11 +2045,11 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/KeysetPageProductReviewResponse"
-          description: "One page of the Product's Reviews, newest first; empty for\
-            \ an unknown Product"
+          description: "One page of the Product's Reviews, newest first, of the chosen\
+            \ ratings and with photos if asked; empty for an unknown Product"
         "400":
-          description: "VALIDATION_FAILED: an unknown parameter, a size out of range\
-            \ or a bad cursor"
+          description: "VALIDATION_FAILED: an unknown parameter, a rating outside\
+            \ 1 to 5, a size out of range or a bad cursor"
       tags:
       - product-review-controller
   /api/v1/products/{slug}:

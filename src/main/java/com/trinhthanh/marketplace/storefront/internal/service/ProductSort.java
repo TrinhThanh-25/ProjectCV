@@ -7,7 +7,8 @@ import java.util.Optional;
 public enum ProductSort {
     NEWEST("newest"),
     PRICE_ASC("priceAsc"),
-    PRICE_DESC("priceDesc");
+    PRICE_DESC("priceDesc"),
+    RATING_DESC("ratingDesc");
 
     private final String parameter;
 

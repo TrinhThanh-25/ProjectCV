@@ -2,6 +2,8 @@ package com.trinhthanh.marketplace.review.internal.service;
 
 import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
+import com.trinhthanh.marketplace.platform.api.NamedLimitApi;
+import com.trinhthanh.marketplace.platform.api.RateLimitApi;
 import com.trinhthanh.marketplace.review.exception.ReviewErrorCode;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.util.UUID;
@@ -17,19 +19,26 @@ import org.springframework.stereotype.Service;
 @Service
 public class ReviewService {
 
-    private final ReviewWriter writer;
+    /** The entry of {@code marketplace.rate-limit.limits} that holds the per-User create limit. */
+    static final String CREATE_LIMIT = "review-create";
 
-    ReviewService(ReviewWriter writer) {
+    private final ReviewWriter writer;
+    private final NamedLimitApi createLimit;
+
+    ReviewService(ReviewWriter writer, RateLimitApi rateLimits) {
         this.writer = writer;
+        this.createLimit = rateLimits.limit(CREATE_LIMIT);
     }
 
     /**
      * Creates the caller's Review of one Order item.
      *
-     * @throws DomainException with {@code REVIEW_ORDER_ITEM_NOT_FOUND}, {@code REVIEW_ALREADY_EXISTS},
+     * @throws DomainException with {@code RATE_LIMITED} (taken first, before the key, so a replay counts too),
+     *     {@code REVIEW_ORDER_ITEM_NOT_FOUND}, {@code REVIEW_ALREADY_EXISTS},
      *     {@code REVIEW_WINDOW_CLOSED}, {@code REVIEW_IMAGE_INVALID} or {@code IDEMPOTENCY_KEY_PAYLOAD_MISMATCH}
      */
     public ReviewView create(UserId buyer, UUID orderItemId, ReviewDetails details, IdempotentRequest key) {
+        createLimit.take(buyer.value().toString());
         try {
             return writer.create(buyer, orderItemId, details, key);
         } catch (DataIntegrityViolationException ex) {

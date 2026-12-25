@@ -2,6 +2,7 @@ package com.trinhthanh.marketplace.review.internal.repository;
 
 import com.trinhthanh.marketplace.review.internal.entity.Review;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -85,18 +86,35 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
     List<Review> pageOfBuyerAfter(
             @Param("buyerId") UUID buyerId, @Param("at") Instant at, @Param("id") UUID id, Limit limit);
 
-    /** The first page of the Product's Reviews, newest first. */
-    @Query("select r from Review r where r.productId = :productId order by r.createdAt desc, r.id desc")
-    List<Review> firstPageOfProduct(@Param("productId") UUID productId, Limit limit);
-
-    /** The Product's Reviews after the cursor {@code (createdAt, id)}, newest first. */
+    /**
+     * The first page of the Product's Reviews of these {@code ratings}, newest first; {@code withImages} keeps those
+     * with a photo.
+     */
     @Query("""
             select r from Review r
-            where r.productId = :productId and (r.createdAt < :at or (r.createdAt = :at and r.id < :id))
+            where r.productId = :productId and r.rating in :ratings and (:withImages = false or r.imageCount > 0)
+            order by r.createdAt desc, r.id desc
+            """)
+    List<Review> firstPageOfProduct(
+            @Param("productId") UUID productId,
+            @Param("ratings") Collection<Integer> ratings,
+            @Param("withImages") boolean withImages,
+            Limit limit);
+
+    /** As {@link #firstPageOfProduct}, after the cursor {@code (createdAt, id)}. */
+    @Query("""
+            select r from Review r
+            where r.productId = :productId and r.rating in :ratings and (:withImages = false or r.imageCount > 0)
+              and (r.createdAt < :at or (r.createdAt = :at and r.id < :id))
             order by r.createdAt desc, r.id desc
             """)
     List<Review> pageOfProductAfter(
-            @Param("productId") UUID productId, @Param("at") Instant at, @Param("id") UUID id, Limit limit);
+            @Param("productId") UUID productId,
+            @Param("ratings") Collection<Integer> ratings,
+            @Param("withImages") boolean withImages,
+            @Param("at") Instant at,
+            @Param("id") UUID id,
+            Limit limit);
 
     /** The Product's rating totals, or empty while it has none. */
     @Query(nativeQuery = true, value = """

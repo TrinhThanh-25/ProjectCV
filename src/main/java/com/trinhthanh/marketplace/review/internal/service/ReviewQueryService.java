@@ -13,10 +13,12 @@ import com.trinhthanh.marketplace.shared.paging.KeysetPageRequest;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -56,16 +58,18 @@ public class ReviewQueryService {
         return toPage(rows, page.size());
     }
 
-    /** A page of the Product's Reviews, newest first, whatever the Product's or the reviewer's status. An unknown Product has none. */
+    /** A page of the Product's Reviews of these stars (all when none) and, if {@code withImages}, with a photo, newest first, whatever the Product's or the reviewer's status. An unknown Product has none. */
     @Transactional(readOnly = true)
-    public KeysetPage<ReviewListItem> ofProduct(UUID productId, KeysetPageRequest page) {
+    public KeysetPage<ReviewListItem> ofProduct(
+            UUID productId, Set<Integer> ratings, boolean withImages, KeysetPageRequest page) {
+        Collection<Integer> stars = ratings.isEmpty() ? List.of(1, 2, 3, 4, 5) : ratings;
         Limit limit = Limit.of(page.size() + 1);
         List<Review> rows;
         if (page.cursor() == null) {
-            rows = reviews.firstPageOfProduct(productId, limit);
+            rows = reviews.firstPageOfProduct(productId, stars, withImages, limit);
         } else {
             ReviewCursor after = ReviewCursor.decode(page.cursor());
-            rows = reviews.pageOfProductAfter(productId, after.createdAt(), after.id(), limit);
+            rows = reviews.pageOfProductAfter(productId, stars, withImages, after.createdAt(), after.id(), limit);
         }
         return toPage(rows, page.size());
     }

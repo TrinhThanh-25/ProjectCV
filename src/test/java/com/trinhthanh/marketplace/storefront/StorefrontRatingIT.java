@@ -136,4 +136,61 @@ class StorefrontRatingIT {
         assertThat(JsonPath.<Double>read(shop, "$.rating")).isEqualTo(4.0);
         assertThat(JsonPath.<Integer>read(shop, "$.reviewCount")).isEqualTo(3);
     }
+
+    private int statusOf(String url) throws Exception {
+        return mvc.perform(get(url)).andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    @DisplayName("Story 30: ratingDesc lists best first, ties newest first, unrated last, stable across cursor pages")
+    void ratingDescSortsBestFirstUnratedLast() throws Exception {
+        Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
+        Listed unrated = listed(seller);
+        Listed four = listed(seller);
+        Listed five = listed(seller);
+        Listed alsoFour = listed(seller);
+        reviewed(mvc, jdbc, four, 4, "a", 0);
+        reviewed(mvc, jdbc, five, 5, "b", 0);
+        reviewed(mvc, jdbc, alsoFour, 4, "c", 0);
+        awaitCount(four.product(), 1);
+        awaitCount(five.product(), 1);
+        awaitCount(alsoFour.product(), 1);
+        String shop = shopSlugOf(unrated.product());
+
+        List<String> all = new java.util.ArrayList<>();
+        String cursor = null;
+        do {
+            String json = body("/api/v1/products?shop=" + shop + "&sort=ratingDesc&size=1"
+                    + (cursor == null ? "" : "&cursor=" + cursor));
+            all.addAll(JsonPath.<List<String>>read(json, "$.content[*].id"));
+            cursor = JsonPath.read(json, "$.nextCursor");
+        } while (cursor != null);
+
+        assertThat(all)
+                .containsExactly(
+                        five.product().toString(),
+                        alsoFour.product().toString(),
+                        four.product().toString(),
+                        unrated.product().toString());
+    }
+
+    @Test
+    @DisplayName("Story 30: a cursor from another sort, and an unknown sort, are 400")
+    void cursorFromAnotherSortIs400() throws Exception {
+        Tokens seller = SellerSupport.registerSellerWithShop(mvc, db, AuthSupport.newEmail());
+        Listed a = listed(seller);
+        listed(seller);
+        reviewed(mvc, jdbc, a, 5, "a", 0);
+        awaitCount(a.product(), 1);
+        String shop = shopSlugOf(a.product());
+        String newestCursor = JsonPath.read(body("/api/v1/products?shop=" + shop + "&size=1"), "$.nextCursor");
+        String ratingCursor =
+                JsonPath.read(body("/api/v1/products?shop=" + shop + "&sort=ratingDesc&size=1"), "$.nextCursor");
+
+        assertThat(statusOf("/api/v1/products?sort=ratingDesc&cursor=" + newestCursor))
+                .isEqualTo(400);
+        assertThat(statusOf("/api/v1/products?sort=priceAsc&cursor=" + ratingCursor))
+                .isEqualTo(400);
+        assertThat(statusOf("/api/v1/products?sort=ratingAsc")).isEqualTo(400);
+    }
 }

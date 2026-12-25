@@ -9,7 +9,8 @@ import java.util.UUID;
 
 /**
  * Where the next page of the Product list starts: the last card's sort key and ID. On the wire it is the Base64URL of
- * {@code sort|key|id}; the key is the first publication time for {@code newest} and the minimum price otherwise.
+ * {@code sort|key|id}; the key is the first publication time for {@code newest}, {@code rating/time} for {@code ratingDesc} (rating
+ * {@code -} for an unrated Product) and the minimum price otherwise.
  */
 public record ProductCursor(ProductSort sort, String key, UUID id) {
 
@@ -28,6 +29,19 @@ public record ProductCursor(ProductSort sort, String key, UUID id) {
         if (expected == ProductSort.NEWEST) {
             try {
                 Instant.parse(parts[1]);
+            } catch (DateTimeParseException e) {
+                throw new IllegalArgumentException("Not a time", e);
+            }
+        } else if (expected == ProductSort.RATING_DESC) {
+            String[] key = parts[1].split("/", -1);
+            if (key.length != 2) {
+                throw new IllegalArgumentException("Not a rating key");
+            }
+            if (!key[0].equals("-")) {
+                new BigDecimal(key[0]);
+            }
+            try {
+                Instant.parse(key[1]);
             } catch (DateTimeParseException e) {
                 throw new IllegalArgumentException("Not a time", e);
             }

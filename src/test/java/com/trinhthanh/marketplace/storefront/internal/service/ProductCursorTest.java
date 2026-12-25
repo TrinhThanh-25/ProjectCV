@@ -17,8 +17,12 @@ class ProductCursorTest {
     @DisplayName("A cursor survives a round trip for each sort")
     void roundTrip() {
         for (ProductSort sort : ProductSort.values()) {
-            ProductCursor cursor = new ProductCursor(
-                    sort, sort == ProductSort.NEWEST ? "2026-12-23T10:00:00.123456Z" : "100000.00", id);
+            String key = switch (sort) {
+                case NEWEST -> "2026-12-23T10:00:00.123456Z";
+                case RATING_DESC -> "4.5/2026-12-23T10:00:00.123456Z";
+                default -> "100000.00";
+            };
+            ProductCursor cursor = new ProductCursor(sort, key, id);
 
             assertThat(ProductCursor.decode(cursor.encode(), sort)).isEqualTo(cursor);
         }
@@ -37,6 +41,18 @@ class ProductCursorTest {
             assertThatThrownBy(() -> ProductCursor.decode(bad, ProductSort.NEWEST))
                     .isInstanceOf(IllegalArgumentException.class);
         }
+    }
+
+    @Test
+    @DisplayName("An unrated Product's rating cursor key is accepted, a malformed one refused")
+    void ratingKey() {
+        assertThat(ProductCursor.decode(
+                        new ProductCursor(ProductSort.RATING_DESC, "-/2026-12-23T10:00:00Z", id).encode(),
+                        ProductSort.RATING_DESC))
+                .isNotNull();
+        String bad = new ProductCursor(ProductSort.RATING_DESC, "4.5", id).encode();
+        assertThatThrownBy(() -> ProductCursor.decode(bad, ProductSort.RATING_DESC))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

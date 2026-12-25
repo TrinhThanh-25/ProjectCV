@@ -19,7 +19,10 @@ public record ProductListParams(
         @Nullable String shop,
         @Nullable Boolean inStock,
 
-        @Pattern(regexp = "newest|priceAsc|priceDesc", message = "must be newest, priceAsc or priceDesc") @Nullable String sort) {
+        @Pattern(
+                regexp = "newest|priceAsc|priceDesc|ratingDesc",
+                message = "must be newest, priceAsc, priceDesc or ratingDesc")
+        @Nullable String sort) {
 
     public ProductListFilter filter() {
         return new ProductListFilter(
