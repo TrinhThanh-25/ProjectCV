@@ -8,7 +8,7 @@ servers:
 paths:
   /api/v1/admin/orders:
     get:
-      operationId: list_12
+      operationId: list_13
       parameters:
       - in: query
         name: status
@@ -243,7 +243,7 @@ paths:
       - admin-voucher-controller
   /api/v1/admin/shops:
     get:
-      operationId: list_11
+      operationId: list_12
       parameters:
       - in: query
         name: name
@@ -310,7 +310,7 @@ paths:
       - admin-shop-controller
   /api/v1/admin/users:
     get:
-      operationId: list_10
+      operationId: list_11
       parameters:
       - in: query
         name: q
@@ -1204,7 +1204,7 @@ paths:
       - email-verification-controller
   /api/v1/me/followed-shops:
     get:
-      operationId: list_9
+      operationId: list_10
       parameters:
       - in: query
         name: cursor
@@ -1341,7 +1341,7 @@ paths:
       - image-controller
   /api/v1/me/orders:
     get:
-      operationId: list_8
+      operationId: list_9
       parameters:
       - in: query
         name: status
@@ -1496,6 +1496,37 @@ paths:
           description: OK
       tags:
       - password-controller
+  /api/v1/me/pending-reviews:
+    get:
+      operationId: list_8
+      parameters:
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPagePendingReviewResponse"
+          description: "One page of Order items the caller can still review, soonest\
+            \ deadline first"
+        "400":
+          description: "VALIDATION_FAILED: a size out of range or a bad cursor"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - pending-review-controller
   /api/v1/me/profile:
     get:
       operationId: profile
@@ -3499,6 +3530,15 @@ components:
             $ref: "#/components/schemas/OrderSummaryResponse"
         nextCursor:
           type: string
+    KeysetPagePendingReviewResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/PendingReviewResponse"
+        nextCursor:
+          type: string
     KeysetPageProductCardResponse:
       type: object
       properties:
@@ -3874,6 +3914,32 @@ components:
           type: string
           enum:
           - COD
+    PendingReviewResponse:
+      type: object
+      properties:
+        completedAt:
+          type: string
+          format: date-time
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        optionValues:
+          type: array
+          items:
+            type: string
+        orderId:
+          type: string
+          format: uuid
+        orderItemId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        windowEndsAt:
+          type: string
+          format: date-time
     PlatformVoucherEditRequest:
       type: object
       properties:
