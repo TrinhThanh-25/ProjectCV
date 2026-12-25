@@ -4,7 +4,7 @@
  * {@code reviewable_items}, {@code reviews}, {@code review_images} and {@code product_rating_stats}. Depends on {@code shared}, on
  * {@code order::event} (the {@code OrderCompletedEvent} that makes an Order item reviewable) and on
  * {@code identity::api}, {@code identity::id} (the caller) and {@code identity::profile-read} (the reviewer snapshot), and on
- * {@code media::api} and {@code media::exception} (the photos). {@code platform::api} (idempotency, rate limit) arrives with the tickets that use it. It never reads {@code order} or {@code catalog}: the event carries what it shows.
+ * {@code media::api} and {@code media::exception} (the photos). {@code platform::api} (the create's idempotency key). It never reads {@code order} or {@code catalog}: the event carries what it shows.
  */
 @NullMarked
 @ApplicationModule(

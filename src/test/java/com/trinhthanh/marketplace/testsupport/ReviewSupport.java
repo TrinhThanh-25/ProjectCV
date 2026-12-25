@@ -48,8 +48,14 @@ public final class ReviewSupport {
         return mvc.perform(pending(buyer, query)).andReturn().getResponse().getContentAsString();
     }
 
-    /** {@code POST /api/v1/me/reviews} with a raw JSON body. */
+    /** {@code POST /api/v1/me/reviews} with a raw JSON body and a fresh {@code Idempotency-Key}. */
     public static MockHttpServletRequestBuilder createReview(Tokens buyer, String body) {
+        return unkeyedCreateReview(buyer, body)
+                .header(OrderSupport.IDEMPOTENCY_KEY, UUID.randomUUID().toString());
+    }
+
+    /** As {@link #createReview} with no key: the test adds its own, or none. */
+    public static MockHttpServletRequestBuilder unkeyedCreateReview(Tokens buyer, String body) {
         return post(REVIEWS)
                 .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
                 .contentType(MediaType.APPLICATION_JSON)

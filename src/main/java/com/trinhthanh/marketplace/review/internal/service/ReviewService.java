@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.review.internal.service;
 
 import com.trinhthanh.marketplace.identity.id.UserId;
+import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.review.exception.ReviewErrorCode;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import java.util.UUID;
@@ -26,11 +27,11 @@ public class ReviewService {
      * Creates the caller's Review of one Order item.
      *
      * @throws DomainException with {@code REVIEW_ORDER_ITEM_NOT_FOUND}, {@code REVIEW_ALREADY_EXISTS},
-     *     {@code REVIEW_WINDOW_CLOSED} or {@code REVIEW_IMAGE_INVALID}
+     *     {@code REVIEW_WINDOW_CLOSED}, {@code REVIEW_IMAGE_INVALID} or {@code IDEMPOTENCY_KEY_PAYLOAD_MISMATCH}
      */
-    public ReviewView create(UserId buyer, UUID orderItemId, ReviewDetails details) {
+    public ReviewView create(UserId buyer, UUID orderItemId, ReviewDetails details, IdempotentRequest key) {
         try {
-            return writer.create(buyer, orderItemId, details);
+            return writer.create(buyer, orderItemId, details, key);
         } catch (DataIntegrityViolationException ex) {
             if (violated(ex, "uk_reviews_order_item_id")) {
                 throw new DomainException(ReviewErrorCode.REVIEW_ALREADY_EXISTS);

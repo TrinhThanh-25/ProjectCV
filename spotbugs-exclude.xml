@@ -91,7 +91,7 @@
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
         <Class name="com.trinhthanh.marketplace.review.internal.service.ReviewWriter"/>
-        <Method name="create"/>
+        <Method name="write"/>
     </Match>
 
     <!-- The logged values are the Voucher's and the Order's or Checkout's IDs: UUIDs, hex digits and hyphens only. -->

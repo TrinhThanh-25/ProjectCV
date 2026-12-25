@@ -5,6 +5,8 @@ import com.trinhthanh.marketplace.identity.profileread.ProfileReadApi;
 import com.trinhthanh.marketplace.identity.profileread.ProfileView;
 import com.trinhthanh.marketplace.media.api.MediaApi;
 import com.trinhthanh.marketplace.media.exception.MediaErrorCode;
+import com.trinhthanh.marketplace.platform.api.IdempotencyApi;
+import com.trinhthanh.marketplace.platform.api.IdempotentRequest;
 import com.trinhthanh.marketplace.review.event.ProductRatingChangedEvent;
 import com.trinhthanh.marketplace.review.exception.ReviewErrorCode;
 import com.trinhthanh.marketplace.review.internal.entity.Review;
@@ -25,7 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * One attempt to write a Review, in one transaction. A unique violation on the Order item rolls it back and surfaces to
+ * One attempt to write a Review, in one transaction that also claims the request's {@code Idempotency-Key}. A unique violation on the Order item rolls it back and surfaces to
  * {@link ReviewService}, which answers it outside any transaction (transactions.md#propagation-and-isolation).
  */
 @Service
@@ -39,6 +41,7 @@ class ReviewWriter {
     private final ProfileReadApi profiles;
     private final ApplicationEventPublisher publisher;
     private final Clock clock;
+    private final IdempotencyApi idempotency;
 
     ReviewWriter(
             ReviewRepository reviews,
@@ -46,13 +49,15 @@ class ReviewWriter {
             MediaApi media,
             ProfileReadApi profiles,
             ApplicationEventPublisher publisher,
-            Clock clock) {
+            Clock clock,
+            IdempotencyApi idempotency) {
         this.reviews = reviews;
         this.items = items;
         this.media = media;
         this.profiles = profiles;
         this.publisher = publisher;
         this.clock = clock;
+        this.idempotency = idempotency;
     }
 
     /**
@@ -61,7 +66,16 @@ class ReviewWriter {
      * the review row, then the statistics row.
      */
     @Transactional
-    ReviewView create(UserId buyer, UUID orderItemId, ReviewDetails details) {
+    ReviewView create(UserId buyer, UUID orderItemId, ReviewDetails details, IdempotentRequest key) {
+        // The key is claimed in this transaction: a refused attempt leaves it free, a retry replays the first Review.
+        return idempotency.execute(
+                IdempotencyApi.scope(buyer.value(), "review-create"),
+                key,
+                ReviewView.class,
+                () -> write(buyer, orderItemId, details));
+    }
+
+    private ReviewView write(UserId buyer, UUID orderItemId, ReviewDetails details) {
         ReviewableItem item = items.findByIdAndBuyerId(orderItemId, buyer.value())
                 .orElseThrow(() -> new ResourceNotFoundException(ReviewErrorCode.REVIEW_ORDER_ITEM_NOT_FOUND));
         if (reviews.existsByOrderItemId(orderItemId)) {

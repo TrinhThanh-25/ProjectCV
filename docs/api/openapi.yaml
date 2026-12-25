@@ -1620,6 +1620,13 @@ paths:
   /api/v1/me/reviews:
     post:
       operationId: create_3
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -1643,7 +1650,7 @@ paths:
         "409":
           description: REVIEW_ALREADY_EXISTS
         "422":
-          description: REVIEW_WINDOW_CLOSED or REVIEW_IMAGE_INVALID
+          description: "REVIEW_WINDOW_CLOSED, REVIEW_IMAGE_INVALID or IDEMPOTENCY_KEY_PAYLOAD_MISMATCH"
       tags:
       - review-controller
   /api/v1/me/seller-registration:
