@@ -1,6 +1,7 @@
 package com.trinhthanh.marketplace.order.internal.web.buyer.controller;
 
 import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
+import com.trinhthanh.marketplace.order.internal.service.BuyNow;
 import com.trinhthanh.marketplace.order.internal.service.CheckoutService;
 import com.trinhthanh.marketplace.order.internal.web.buyer.request.CheckoutRequest;
 import com.trinhthanh.marketplace.order.internal.web.buyer.response.CheckoutResponse;
@@ -10,6 +11,7 @@ import com.trinhthanh.marketplace.user.id.AddressId;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -36,10 +38,12 @@ class CheckoutController {
     @ApiResponse(responseCode = "400", description = "VALIDATION_FAILED", content = @Content)
     @ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED", content = @Content)
     @ApiResponse(responseCode = "403", description = "IDENTITY_EMAIL_NOT_VERIFIED", content = @Content)
+    @ApiResponse(responseCode = "404", description = "PROMOTION_VOUCHER_NOT_FOUND", content = @Content)
     @ApiResponse(responseCode = "409", description = "INVENTORY_INSUFFICIENT_STOCK", content = @Content)
     @ApiResponse(
             responseCode = "422",
-            description = "ORDER_NO_SELECTED_ITEMS, ORDER_ITEMS_UNAVAILABLE (items[] lists cartItemId and reason),"
+            description = "ORDER_NO_SELECTED_ITEMS, ORDER_OWN_PRODUCT,"
+                    + " ORDER_ITEMS_UNAVAILABLE (items[] lists cartItemId, null on buy now, variantId and reason),"
                     + " ORDER_VOUCHER_INELIGIBLE (voucherId and reason: an applied voucher no longer qualifies),"
                     + " ORDER_ADDRESS_NOT_FOUND or IDEMPOTENCY_KEY_PAYLOAD_MISMATCH",
             content = @Content)
@@ -48,6 +52,12 @@ class CheckoutController {
     @ResponseStatus(HttpStatus.CREATED)
     CheckoutResponse checkout(@Valid @RequestBody CheckoutRequest request, IdempotentRequest key) {
         return CheckoutResponse.from(
-                checkouts.checkoutCod(currentUser.id(), new AddressId(request.addressId()), key), imageUrls);
+                checkouts.checkoutCod(currentUser.id(), new AddressId(request.addressId()), key, buyNow(request)),
+                imageUrls);
+    }
+
+    private static @Nullable BuyNow buyNow(CheckoutRequest request) {
+        CheckoutRequest.BuyNow b = request.buyNow();
+        return b == null ? null : new BuyNow(b.variantId(), b.quantity(), b.shopVoucherId(), b.platformVoucherId());
     }
 }

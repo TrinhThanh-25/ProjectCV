@@ -178,16 +178,27 @@ public class VoucherQuoteService implements PromotionApi {
 
     @Override
     @Transactional(readOnly = true)
-    public void checkApplicable(UserId buyer, UUID voucherId, Target target) {
+    public void requireOfScope(UUID voucherId, @Nullable ShopId shopId) {
+        ofScope(voucherId, shopId);
+    }
+
+    private Voucher ofScope(UUID voucherId, @Nullable ShopId shop) {
         Voucher voucher = vouchers.findById(voucherId)
                 .orElseThrow(() -> new ResourceNotFoundException(PromotionErrorCode.PROMOTION_VOUCHER_NOT_FOUND));
-        @Nullable ShopId shop = target.shopId();
         boolean ofScope = shop == null
                 ? voucher.getKind() == VoucherKind.PLATFORM
                 : voucher.getKind() == VoucherKind.SHOP && shop.value().equals(voucher.getShopId());
         if (!ofScope) {
             throw new ResourceNotFoundException(PromotionErrorCode.PROMOTION_VOUCHER_NOT_FOUND);
         }
+        return voucher;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void checkApplicable(UserId buyer, UUID voucherId, Target target) {
+        @Nullable ShopId shop = target.shopId();
+        Voucher voucher = ofScope(voucherId, shop);
         @Nullable PromotionErrorCode reason = shop == null ? heldReason(buyer, voucher) : null;
         if (reason == null) {
             String other = reasonOf(

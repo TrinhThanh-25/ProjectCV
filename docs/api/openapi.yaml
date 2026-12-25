@@ -1105,12 +1105,14 @@ paths:
           description: AUTHENTICATION_REQUIRED
         "403":
           description: IDENTITY_EMAIL_NOT_VERIFIED
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND
         "409":
           description: INVENTORY_INSUFFICIENT_STOCK
         "422":
-          description: "ORDER_NO_SELECTED_ITEMS, ORDER_ITEMS_UNAVAILABLE (items[]\
-            \ lists cartItemId and reason), ORDER_VOUCHER_INELIGIBLE (voucherId and\
-            \ reason: an applied voucher no longer qualifies), ORDER_ADDRESS_NOT_FOUND\
+          description: "ORDER_NO_SELECTED_ITEMS, ORDER_OWN_PRODUCT, ORDER_ITEMS_UNAVAILABLE\
+            \ (items[] lists cartItemId, null on buy now, variantId and reason), ORDER_VOUCHER_INELIGIBLE\
+            \ (voucherId and reason: an applied voucher no longer qualifies), ORDER_ADDRESS_NOT_FOUND\
             \ or IDEMPOTENCY_KEY_PAYLOAD_MISMATCH"
         "429":
           description: RATE_LIMITED
@@ -3237,6 +3239,25 @@ components:
           format: uuid
       required:
       - imageId
+    BuyNow:
+      type: object
+      properties:
+        platformVoucherId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+        shopVoucherId:
+          type: string
+          format: uuid
+        variantId:
+          type: string
+          format: uuid
+      required:
+      - quantity
+      - variantId
     BuyerCancelRequest:
       type: object
       properties:
@@ -3318,6 +3339,8 @@ components:
         addressId:
           type: string
           format: uuid
+        buyNow:
+          $ref: "#/components/schemas/BuyNow"
         paymentMethod:
           type: string
           pattern: ^COD$
@@ -4027,6 +4050,7 @@ components:
           - ORDER_ITEMS_UNAVAILABLE
           - ORDER_NOT_FOUND
           - ORDER_NO_SELECTED_ITEMS
+          - ORDER_OWN_PRODUCT
           - ORDER_VOUCHER_INELIGIBLE
           - PAYLOAD_TOO_LARGE
           - PROMOTION_ALREADY_REDEEMED

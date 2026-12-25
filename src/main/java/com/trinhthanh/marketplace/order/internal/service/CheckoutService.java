@@ -1,8 +1,10 @@
 package com.trinhthanh.marketplace.order.internal.service;
 
+import com.trinhthanh.marketplace.cart.api.BuyNowBasket;
 import com.trinhthanh.marketplace.cart.api.CartApi;
 import com.trinhthanh.marketplace.cart.api.CheckoutCart;
 import com.trinhthanh.marketplace.cart.api.CheckoutItem;
+import com.trinhthanh.marketplace.cart.api.UnavailableReason;
 import com.trinhthanh.marketplace.identity.api.IdentityApi;
 import com.trinhthanh.marketplace.identity.exception.IdentityErrorCode;
 import com.trinhthanh.marketplace.identity.id.UserId;
@@ -43,6 +45,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -109,28 +112,41 @@ public class CheckoutService {
      * before the key is claimed, so a replay counts toward it too.
      */
     @Transactional
-    public CheckoutView checkoutCod(UserId buyer, AddressId addressId, IdempotentRequest key) {
+    public CheckoutView checkoutCod(UserId buyer, AddressId addressId, IdempotentRequest key, @Nullable BuyNow buyNow) {
         checkoutLimit.take(buyer.value().toString());
         return idempotency.execute(
                 IdempotencyApi.scope(buyer.value(), "checkout"),
                 key,
                 CheckoutView.class,
-                () -> place(buyer, addressId));
+                () -> place(buyer, addressId, buyNow));
     }
 
-    private CheckoutView place(UserId buyer, AddressId addressId) {
+    private CheckoutView place(UserId buyer, AddressId addressId, @Nullable BuyNow buyNow) {
         if (!identity.isEmailVerified(buyer)) {
             throw new DomainException(IdentityErrorCode.IDENTITY_EMAIL_NOT_VERIFIED);
         }
-        CheckoutCart read = cart.selectedForCheckout(buyer);
-        List<CheckoutItem> items = read.items();
-        if (items.isEmpty()) {
-            throw new DomainException(OrderErrorCode.ORDER_NO_SELECTED_ITEMS);
-        }
+        CheckoutCart read;
         List<UnavailableItem> unavailable = new ArrayList<>();
+        if (buyNow == null) {
+            read = cart.selectedForCheckout(buyer);
+            if (read.items().isEmpty()) {
+                throw new DomainException(OrderErrorCode.ORDER_NO_SELECTED_ITEMS);
+            }
+        } else {
+            BuyNowBasket basket = cart.buyNow(
+                    buyer, buyNow.variantId(), buyNow.quantity(), buyNow.shopVoucherId(), buyNow.platformVoucherId());
+            if (basket.ownShop()) {
+                throw new DomainException(OrderErrorCode.ORDER_OWN_PRODUCT);
+            }
+            read = basket.cart();
+            if (read.items().isEmpty()) {
+                unavailable.add(new UnavailableItem(null, buyNow.variantId(), UnavailableReason.PRODUCT_UNAVAILABLE));
+            }
+        }
+        List<CheckoutItem> items = read.items();
         for (CheckoutItem item : items) {
             if (item.unavailableReason() != null) {
-                unavailable.add(new UnavailableItem(item.cartItemId(), item.unavailableReason()));
+                unavailable.add(new UnavailableItem(item.cartItemId(), item.variantId(), item.unavailableReason()));
             }
         }
         if (!unavailable.isEmpty()) {
@@ -221,7 +237,9 @@ public class CheckoutService {
                 placed.stream()
                         .map(order -> new NewPaymentLine(order.getId(), order.getPayableTotal()))
                         .toList());
-        cart.remove(buyer, items.stream().map(CheckoutItem::cartItemId).toList(), checkedOutShops);
+        if (buyNow == null) {
+            cart.remove(buyer, items.stream().map(CheckoutItem::cartItemId).toList(), checkedOutShops);
+        }
         events.placed(placed);
         log.info("Checkout {} placed by User {} with {} Orders", checkout.getId(), buyer.value(), placed.size());
         return CheckoutView.of(checkout, placed, payment);

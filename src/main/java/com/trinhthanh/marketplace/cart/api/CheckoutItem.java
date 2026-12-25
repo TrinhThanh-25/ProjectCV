@@ -9,11 +9,12 @@ import org.jspecify.annotations.Nullable;
 /**
  * A selected Cart item as checkout reads it.
  *
+ * @param cartItemId null on buy now, which has no Cart item
  * @param unitPrice the Variant's current price
  * @param unavailableReason null while the item can be bought
  */
 public record CheckoutItem(
-        UUID cartItemId,
+        @Nullable UUID cartItemId,
         UUID variantId,
         UUID productId,
         ShopId shopId,

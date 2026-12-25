@@ -78,7 +78,7 @@ Rationale:
   | send Verification code (including the one sent at register, and an Email change start) | 20 / hour | 1 / minute and 5 / hour per User |
   | request an Image upload slot | — | 30 / hour per User |
   | Google sign-in (ID-token exchange) | 20 / minute | — |
-  | checkout (taken before the `Idempotency-Key` is claimed, so a replay counts too) | — | 10 / minute per User |
+  | checkout, the Cart path and buy now alike (taken before the `Idempotency-Key` is claimed, so a replay counts too) | — | 10 / minute per User |
   | voucher Claim (success and failure alike; the entered code is never logged) | — | 10 / 15 minutes per User |
 
 - **Rate-limit names:** each name a caller takes from `RateLimitApi` is checked against `marketplace.rate-limit.limits` when the caller's bean is built, and a missing name stops startup. *(auto: `Bucket4jRateLimiterTest`, `AuthRateLimitTest`, `SlotRateLimitConfigTest`)*
