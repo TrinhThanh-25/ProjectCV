@@ -64,8 +64,11 @@ A multi-vendor marketplace: many sellers' shops on one platform. Use these terms
 | **Claim** | A buyer adding a code-only platform voucher to their wallet by entering its code. | Redeem (that is Redemption) |
 | **Redemption** | One use of a Voucher by a User. | |
 | **Platform discount share** | The part of a Checkout's platform voucher discount that one Order carries, split by the Orders' amounts. A cancelled Order's share is not handed back. | Allocation (that is the old per-user quantity) |
-| **Review** | A buyer's rating and text for a purchased Product, optionally with images. An Admin may hide one, which removes it from public lists and ratings. | |
-| **Pending review** | An order item its Buyer may still review but hasn't. | Unreviewed order |
+| **Review** | A Buyer's rating and optional text and images for one Order item of a completed Order. The Buyer may edit it until the Review window closes, and can't delete it. (Planned) An Admin may hide one, which removes it from public lists and ratings. | |
+| **Pending review** | An Order item of a completed Order its Buyer hasn't reviewed while the Review window is open. | Unreviewed order |
+| **Review window** | The 30 days after an Order's completion during which its Buyer may write and edit Reviews of its Order items. | Review deadline, review period |
+| **Product rating** | The mean of a Product's Reviews, with how many there are. | Score, stars |
+| **Shop rating** | The mean of every Review of the Shop's Products, not a mean of the Product ratings. | Score, stars |
 | **Wishlist** | The Products a Buyer saved to come back to, each at most once. A saved Product that is hidden, archived, sold out, or whose Shop is no longer active stays on it, marked unpurchasable, until the Buyer removes it. | Favourites, saved products |
 | **Follow** | A Buyer following a Shop. A Seller can't follow their own Shop. While the Shop isn't active, its Follows are kept but not shown. | Subscription |
 | **Follower count** | How many Follows a Shop has, shown on its page. | Followers (as a number), fan count |

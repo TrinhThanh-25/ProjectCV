@@ -1,0 +1,46 @@
+package com.trinhthanh.marketplace.testsupport;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
+import com.trinhthanh.marketplace.testsupport.OrderSupport.Placed;
+import java.util.UUID;
+import org.springframework.http.HttpHeaders;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/** Arranges completed Orders and builds the review requests of a Buyer. */
+public final class ReviewSupport {
+
+    public static final String PENDING = "/api/v1/me/pending-reviews";
+
+    private ReviewSupport() {}
+
+    /** A COD Order of one unit of each of the Listed Product's Variants, shipped by its Seller and received by the Buyer. */
+    public static Placed received(MockMvc mvc, IdentityDb db, CartSupport.Listed listed) throws Exception {
+        Tokens buyer = OrderSupport.verifiedBuyer(mvc, db);
+        return received(mvc, buyer, listed);
+    }
+
+    /** As {@link #received(MockMvc, IdentityDb, CartSupport.Listed)}, for this existing Buyer. */
+    public static Placed received(MockMvc mvc, Tokens buyer, CartSupport.Listed listed) throws Exception {
+        for (UUID variant : listed.variants()) {
+            CartSupport.addOk(mvc, buyer, variant, 1);
+        }
+        Placed placed = new Placed(buyer, OrderSupport.placeOne(mvc, buyer, OrderSupport.address(mvc, buyer)));
+        mvc.perform(OrderSupport.sellerConfirm(listed.seller(), placed.order())).andReturn();
+        mvc.perform(OrderSupport.sellerShip(listed.seller(), placed.order(), null))
+                .andReturn();
+        mvc.perform(OrderSupport.confirmReceipt(buyer, placed.order())).andReturn();
+        return placed;
+    }
+
+    /** {@code GET /api/v1/me/pending-reviews} with a raw query string such as {@code size=2}. */
+    public static MockHttpServletRequestBuilder pending(Tokens buyer, String query) {
+        return get(PENDING + (query.isEmpty() ? "" : "?" + query)).header(HttpHeaders.AUTHORIZATION, buyer.bearer());
+    }
+
+    public static String pendingJson(MockMvc mvc, Tokens buyer, String query) throws Exception {
+        return mvc.perform(pending(buyer, query)).andReturn().getResponse().getContentAsString();
+    }
+}

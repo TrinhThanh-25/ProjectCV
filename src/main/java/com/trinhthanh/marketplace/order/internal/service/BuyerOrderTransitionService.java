@@ -15,6 +15,7 @@ import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
 import java.time.Clock;
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
@@ -127,7 +128,15 @@ public class BuyerOrderTransitionService {
                 order.getShopId(),
                 order.getItems().stream()
                         .map(item -> new OrderCompletedEvent.ItemEvent(
-                                item.getVariantId(), item.getProductId(), item.getQuantity()))
-                        .toList()));
+                                item.getVariantId(),
+                                item.getProductId(),
+                                item.getQuantity(),
+                                item.getId(),
+                                item.getProductName(),
+                                item.getOptionValues(),
+                                item.getImageId()))
+                        .toList(),
+                order.getBuyerId(),
+                Objects.requireNonNull(order.getCompletedAt())));
     }
 }
