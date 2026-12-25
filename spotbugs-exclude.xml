@@ -96,7 +96,10 @@
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
         <Class name="com.trinhthanh.marketplace.review.internal.service.ReviewWriter"/>
-        <Method name="write"/>
+        <Or>
+            <Method name="write"/>
+            <Method name="edit"/>
+        </Or>
     </Match>
 
     <!-- The logged values are a Product's UUID and a version number. -->

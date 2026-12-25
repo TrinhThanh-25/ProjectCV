@@ -2,6 +2,7 @@ package com.trinhthanh.marketplace.testsupport;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.trinhthanh.marketplace.testsupport.AuthSupport.Tokens;
 import com.trinhthanh.marketplace.testsupport.CartSupport.Listed;
@@ -64,6 +65,23 @@ public final class ReviewSupport {
                 .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
+    }
+
+    /** {@code PUT /api/v1/me/reviews/{id}} with a raw JSON body. It takes no {@code Idempotency-Key}. */
+    public static MockHttpServletRequestBuilder editReview(Tokens buyer, String reviewId, String body) {
+        return put(REVIEWS + "/" + reviewId)
+                .header(HttpHeaders.AUTHORIZATION, buyer.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+    }
+
+    /** The body of an edit: a rating, a comment and images. */
+    public static String editBody(int rating, String comment, UUID... imageIds) {
+        String ids = java.util.Arrays.stream(imageIds)
+                .map(id -> "\"" + id + "\"")
+                .collect(java.util.stream.Collectors.joining(","));
+        return """
+                {"rating":%d,"comment":"%s","imageIds":[%s]}""".formatted(rating, comment, ids);
     }
 
     /** The body of a create: no comment, no images. */

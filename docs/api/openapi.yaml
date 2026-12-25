@@ -182,7 +182,7 @@ paths:
       tags:
       - admin-voucher-controller
     put:
-      operationId: edit_2
+      operationId: edit_3
       parameters:
       - in: path
         name: id
@@ -700,7 +700,7 @@ paths:
       tags:
       - address-controller
     put:
-      operationId: edit_1
+      operationId: edit_2
       parameters:
       - in: path
         name: id
@@ -1680,6 +1680,41 @@ paths:
           description: REVIEW_ALREADY_EXISTS
         "422":
           description: "REVIEW_WINDOW_CLOSED, REVIEW_IMAGE_INVALID or IDEMPOTENCY_KEY_PAYLOAD_MISMATCH"
+      tags:
+      - review-controller
+  /api/v1/me/reviews/{reviewId}:
+    put:
+      operationId: edit_1
+      parameters:
+      - in: path
+        name: reviewId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditReviewRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReviewResponse"
+          description: The edited Review
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "REVIEW_NOT_FOUND: unknown or someone else's"
+        "409":
+          description: CONCURRENT_MODIFICATION
+        "422":
+          description: REVIEW_WINDOW_CLOSED or REVIEW_IMAGE_INVALID
       tags:
       - review-controller
   /api/v1/me/seller-registration:
@@ -3535,6 +3570,27 @@ components:
       required:
       - orderItemId
       - rating
+    EditReviewRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        imageIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 10
+          minItems: 0
+        rating:
+          type: integer
+          format: int32
+          maximum: 5
+          minimum: 1
+      required:
+      - rating
     FieldViolation:
       type: object
       description: One rejected field.
@@ -4298,6 +4354,7 @@ components:
           - RATE_LIMITED
           - REVIEW_ALREADY_EXISTS
           - REVIEW_IMAGE_INVALID
+          - REVIEW_NOT_FOUND
           - REVIEW_ORDER_ITEM_NOT_FOUND
           - REVIEW_WINDOW_CLOSED
           - SHOP_ALREADY_EXISTS

@@ -110,6 +110,52 @@ class ReviewWriter {
         return ReviewView.of(review, item);
     }
 
+    /**
+     * Replaces the caller's Review whole. Checks in the spec's order: ownership, window, images. The Review is flushed
+     * before the statistics statement, so the lock order holds: the review row, then the statistics row. An overlapping
+     * edit fails the {@code @Version} check and surfaces as 409 {@code CONCURRENT_MODIFICATION}.
+     */
+    @Transactional
+    ReviewView edit(UserId buyer, UUID reviewId, ReviewDetails details) {
+        Review review = reviews.findByIdAndBuyerId(reviewId, buyer.value())
+                .orElseThrow(() -> new ResourceNotFoundException(ReviewErrorCode.REVIEW_NOT_FOUND));
+        ReviewableItem item = items.findByIdAndBuyerId(review.getOrderItemId(), buyer.value())
+                .orElseThrow(() -> new ResourceNotFoundException(ReviewErrorCode.REVIEW_NOT_FOUND));
+        Instant now = clock.instant();
+        if (!now.isBefore(item.getWindowEndsAt())) {
+            throw new DomainException(ReviewErrorCode.REVIEW_WINDOW_CLOSED);
+        }
+        requireUsable(buyer, details);
+        ProfileView profile = profiles.profileOf(buyer);
+        int oldRating = review.getRating();
+        review.clearImages();
+        reviews.flush(); // the new photos reuse the old positions
+        review.replace(
+                (short) details.rating(),
+                details.comment(),
+                details.imageIds(),
+                profile.displayName(),
+                profile.avatarImageId(),
+                now);
+        reviews.saveAndFlush(review);
+        if (oldRating != details.rating()) {
+            RatingTotals totals = reviews.changeRating(item.getProductId(), oldRating, details.rating(), now);
+            publisher.publishEvent(new ProductRatingChangedEvent(
+                    item.getProductId(),
+                    item.getShopId(),
+                    totals.getRatingSum(),
+                    totals.getRatingCount(),
+                    totals.getVersion()));
+        }
+        log.info(
+                "Review {} edited by {} for Product {}, {} stars",
+                review.getId(),
+                buyer.value(),
+                item.getProductId(),
+                details.rating());
+        return ReviewView.of(review, item);
+    }
+
     private void requireUsable(UserId buyer, ReviewDetails details) {
         var ids = new HashSet<>(details.imageIds());
         if (ids.size() != details.imageIds().size()) {

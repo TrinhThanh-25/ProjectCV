@@ -40,6 +40,15 @@ public class ReviewService {
         }
     }
 
+    /**
+     * Replaces the caller's Review whole.
+     *
+     * @throws DomainException with {@code REVIEW_NOT_FOUND}, {@code REVIEW_WINDOW_CLOSED} or {@code REVIEW_IMAGE_INVALID}
+     */
+    public ReviewView edit(UserId buyer, UUID reviewId, ReviewDetails details) {
+        return writer.edit(buyer, reviewId, details);
+    }
+
     /** Reads the constraint name Hibernate took from the driver's error, not the message text. */
     private static boolean violated(DataIntegrityViolationException ex, String constraint) {
         for (Throwable t = ex; t != null; t = t.getCause()) {

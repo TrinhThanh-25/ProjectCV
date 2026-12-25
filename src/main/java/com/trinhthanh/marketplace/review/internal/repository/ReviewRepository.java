@@ -45,6 +45,33 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
             @Param("rating") int rating,
             @Param("now") Instant now);
 
+    /** The Buyer's own Review, or empty for an unknown or someone else's. */
+    Optional<Review> findByIdAndBuyerId(UUID id, UUID buyerId);
+
+    /**
+     * Moves one Review of a Product from {@code oldRating} to {@code newRating} stars, in one statement: the sum takes
+     * the difference, one count moves between the star columns, the count stays and {@code version} increments
+     * (ADR-0029). It takes the row's lock, after the Review's own. Both ratings are 1 to 5.
+     */
+    @Query(nativeQuery = true, value = """
+            update product_rating_stats
+               set rating_sum = rating_sum + (:newRating - :oldRating),
+                   stars_1 = stars_1 - case when :oldRating = 1 then 1 else 0 end + case when :newRating = 1 then 1 else 0 end,
+                   stars_2 = stars_2 - case when :oldRating = 2 then 1 else 0 end + case when :newRating = 2 then 1 else 0 end,
+                   stars_3 = stars_3 - case when :oldRating = 3 then 1 else 0 end + case when :newRating = 3 then 1 else 0 end,
+                   stars_4 = stars_4 - case when :oldRating = 4 then 1 else 0 end + case when :newRating = 4 then 1 else 0 end,
+                   stars_5 = stars_5 - case when :oldRating = 5 then 1 else 0 end + case when :newRating = 5 then 1 else 0 end,
+                   version = version + 1,
+                   updated_at = :now
+             where id = :productId
+            returning rating_sum as ratingSum, rating_count as ratingCount, version as version
+            """)
+    RatingTotals changeRating(
+            @Param("productId") UUID productId,
+            @Param("oldRating") int oldRating,
+            @Param("newRating") int newRating,
+            @Param("now") Instant now);
+
     /** The first page of the Buyer's Reviews, newest first. */
     @Query("select r from Review r where r.buyerId = :buyerId order by r.createdAt desc, r.id desc")
     List<Review> firstPageOfBuyer(@Param("buyerId") UUID buyerId, Limit limit);

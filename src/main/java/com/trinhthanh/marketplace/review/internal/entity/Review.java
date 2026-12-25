@@ -114,6 +114,30 @@ public class Review {
         return review;
     }
 
+    /** Drops the photos. Flush before {@link #replace}: the new rows reuse the old positions. */
+    public void clearImages() {
+        images.clear();
+    }
+
+    /** Replaces what the Buyer wrote and the reviewer snapshot, with the photos in order. {@code comment} is already trimmed, or null. */
+    public void replace(
+            short rating,
+            @Nullable String comment,
+            List<UUID> imageIds,
+            String reviewerName,
+            @Nullable UUID reviewerAvatarImageId,
+            Instant now) {
+        this.rating = rating;
+        this.comment = comment;
+        this.imageCount = (short) imageIds.size();
+        this.reviewerName = reviewerName;
+        this.reviewerAvatarImageId = reviewerAvatarImageId;
+        this.updatedAt = now; // always dirty, so @Version guards every edit
+        for (int position = 0; position < imageIds.size(); position++) {
+            images.add(new ReviewImage(this, (short) position, imageIds.get(position)));
+        }
+    }
+
     @Override
     public boolean equals(Object other) {
         return this == other || (other instanceof Review that && id != null && id.equals(that.id));
