@@ -1,6 +1,6 @@
 # Google sign-in
 
-Status: ready-for-agent
+Status: done. Frozen as a record on 2026-12-05 (specs.md#lifecycle): every ticket is closed with its tests named, after the standards review. A later behaviour change updates the standards and CONTEXT.md.
 Grilling: agreed with the user on 2026-11-30. Q1 (the flow) is recorded in ADR-0028. The user accepted every other recommendation (decisions 2–13) and the test seams as written.
 Roadmap: step 19 of [the backend rebuild roadmap](../backend-rebuild/spec.md#6-implementation-order-and-feature-folders). The one item it must settle is linking to an existing account with the same email (decision 2).
 Blocked by: `accounts-and-auth` (step 1), `email-verification-and-reset` (step 2), `admin-user-management` (step 3, for Account status), and step 5 (email change, for story 9).
@@ -44,7 +44,7 @@ Each Google sign-in opens a Session exactly like login does: the same token resp
    - Independent test: two Google sign-ins with the same `sub` give access tokens with the same `sub` claim, and one User row.
 8. [P2] As a Google User whose Google email changed, I want to land in my existing account, so that a Gmail rename doesn't split my history.
    - Independent test: sign in with `sub` S and email A, then with `sub` S and email B; same User, and the stored email is still A.
-9. [P2] As a Google User who changed my email here (step 5), I want Google sign-in to keep working, so that the two emails needn't match.
+9. [P2] As a Google User who changed my email here (step 5), I want Google sign-in to keep working, so that the two emails needn't match. *(Built and tested by [profile-and-avatar ticket 05](../profile-and-avatar/issues/05-after-the-switch-and-recipient-directory.md) (ticket 07 before the 2026-12-13 revision), because it needs the Email change. No Google sign-in ticket covers it.)*
    - Independent test: create through Google, change the email through the profile API, sign in with the same `sub`; same User.
 10. [P1] As a new Google User, I want other modules told I registered, so that I'm in the Recipient directory like any other User.
     - Independent test: story 1 publishes `UserRegisteredEvent` with the User ID, the normalised email and the display name.
@@ -106,7 +106,7 @@ The P1 stories 1–7, 10–13, 16, 17, 18, 20 and 23 are a viable slice on their
 | Limits | Google sign-in per IP: 20 / minute, a configuration property. | API test (story 26). |
 | Limits | Display name from Google is trimmed and truncated to 100 characters; a blank `name` falls back to the email's local part. | API test. |
 | Timing | None of our own. ID tokens live as long as Google sets (about an hour). Google's keys are cached and refetched on an unknown `kid`. | Review. |
-| Concurrency | Two first-time Google sign-ins with the same `sub` create one User: the unique constraints on `google_sub` and on email decide, and the loser retries as a returning sign-in or gets 409. | API test with two concurrent calls. |
+| Concurrency | Two first-time Google sign-ins with the same `sub` create one User: the unique constraints on `google_sub` and on email decide, and the loser retries as a returning sign-in or gets 409. The unverified takeover locks the User row, and the row count of `markEmailVerified` decides whether the password, the lockout and the Sessions are cleared. A password login or a password change racing the takeover locks the row only while its hash is still the one it checked, and is refused otherwise (commit fc89c35). | API test with two concurrent calls (`GoogleSignInIT`); `GoogleTakeoverRaceIT` for the takeover against a password login and a password change. |
 | Performance | None set. No password hash runs on the Google path. | none |
 | Retention | A Linked Google account lives as long as its User. | none |
 | Observability | The ID token and Google `sub` are never logged. An email in a log is masked. A rejected token is logged at `INFO` with the reason (signature, issuer, audience, expiry, unverified), never with the token. | Review. |
@@ -160,12 +160,12 @@ The cross-cutting codes used are `VALIDATION_FAILED` and `RATE_LIMITED`. A suspe
 ### Schema
 In schema `identity`, as new expand-only migrations.
 - `users.password_hash` becomes nullable. Only an expand: existing rows keep their hash.
-- `google_account`: `user_id` (unique, FK to `users`), `google_sub` (unique, non-blank), the audit columns. No Google email is stored. Deleted with its User.
+- `google_accounts`: `user_id` (unique, FK to `users`), `google_sub` (unique, non-blank), the audit columns. No Google email is stored. Deleted with its User.
 
 ### Behaviour that needs care
 - **Order of checks:** validation, rate limit, token checks (signature, `iss`, `aud`, `exp`), `email_verified`, then find by `sub`, then find by email. Account status is checked on the User found or linked, before a Session opens.
 - **Linking is one transaction:** the takeover, the link and the new Session commit together, so a failure leaves the unverified User untouched.
-- **Concurrency is settled by unique constraints** ([concurrency.md](../../docs/standards/concurrency.md)): on `google_account.google_sub`, `google_account.user_id` and `users.email`. A first sign-in that loses a race on `google_sub` reads the winner and continues as a returning sign-in. Losing on `user_id` means another Google account was just linked: 409.
+- **Concurrency** ([concurrency.md](../../docs/standards/concurrency.md)): the unverified takeover locks the User row, and a password login or password change racing it refuses to proceed once the hash it checked is gone (commit fc89c35). Creating and linking are settled by unique constraints on `google_accounts.google_sub`, `google_accounts.user_id` and `users.email`. A first sign-in that loses a race on `google_sub` reads the winner and continues as a returning sign-in. Losing on `user_id` means another Google account was just linked: 409.
 - **Keys:** the decoder caches Google's JWKS and refetches on an unknown `kid`. Tests replace the key source, never the checks: `iss`, `aud` and `email_verified` are checked in our code on the decoded token.
 - **Password-less checks:** login, change password and the dummy hash must handle a null hash without a `NullPointerException` and without a timing difference from an unknown email.
 
@@ -199,7 +199,7 @@ A test checks what a client sees: the status, the Problem Details `code`, the to
 - Other providers (Facebook, Apple): removed in ticket 07. ADR-0006 names Google only.
 - The server-side OAuth2 redirect flow: rejected in ADR-0028.
 - A `nonce` check: rejected (decision 12).
-- Showing the sign-in method on a Session in the sessions list: not now. It can be added as a P3 later.
+- Showing the sign-in method on a Session in the sessions list: deferred, with no owner and no step. It would be added here as a P3 story if wanted. The reason it was left out was not recorded, so none is invented here (standards review S17).
 - Storing Google's email or watching it change: rejected (decision 3).
 - Google Workspace domain (`hd`) restrictions: rejected. The marketplace is public.
 

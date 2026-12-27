@@ -4,13 +4,24 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Addresses](../spec.md)
 
-- [ ] Create locks the owning User's row before counting their Addresses.
-- [ ] Creating an eleventh Address returns 422 `USER_ADDRESS_LIMIT_REACHED`. The code is added to `UserErrorCode`.
-- [ ] OpenAPI spec regenerated.
-- [ ] Tests (HTTP seam):
+- [x] Create locks the owning User's row before counting their Addresses.
+- [x] Creating an eleventh Address returns 422 `USER_ADDRESS_LIMIT_REACHED`. The code is added to `UserErrorCode`.
+- [x] OpenAPI spec regenerated.
+- [x] Tests (HTTP seam):
   - the tenth create succeeds and the eleventh returns 422;
-  - with 9 Addresses, two creates released together leave exactly 10, and one of them gets 422.
+  - twelve creates released together from none (more than the cap, concurrency.md#conditional-updates) save exactly 10, two get 422, and one default remains.
+
+## Requirements → tests
+
+| Requirement | Test |
+|---|---|
+| Story 9 (cap of 10) | `AddressCapIT.eleventhIsRefused` |
+| Story 9, race (more than the cap) | `AddressCapIT.racingCreatesStopAtTen` (12 creates, exactly 10 saved, one default) |
+
+**Contended writes:** 
+
+- **Creates racing the cap.** `AddressCapIT.racingCreatesStopAtTen` releases 12 creates together and asserts 10 saved, 2 refused and one default.

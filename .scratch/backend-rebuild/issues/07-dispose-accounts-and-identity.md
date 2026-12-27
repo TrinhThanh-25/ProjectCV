@@ -36,7 +36,7 @@ Every row in areas 1–3, plus the implied rows in scope, has a disposition. Row
 
 | Inventory row | Disposition | Audience and what changes |
 |---|---|---|
-| View and update own profile | Redesigned | Any user. Username is gone (this also closes FIX-04). Changing the email sets it back to unverified. The other fields (display name, phone, gender, date of birth, avatar) stay. |
+| View and update own profile | Redesigned | Any user. Username is gone (this also closes FIX-04). The other fields (display name, phone, gender, date of birth, avatar) stay. *Amended 2026-12-01 by [profile-and-avatar](../../profile-and-avatar/spec.md): phone, gender and date of birth are dropped, and an Email change switches only once the new address is proven, so it never resets verification.* |
 | Public user profile | Removed | Nothing needs it. Reviews keep the reviewer's display data inside `review`. |
 | Addresses (CRUD) | Retained | Buyer. The rules for the default address are left to the spec. |
 

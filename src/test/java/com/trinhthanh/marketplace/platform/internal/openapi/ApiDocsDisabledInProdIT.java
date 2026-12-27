@@ -10,11 +10,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.env.Environment;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** security.md#transport-and-exposure: the live spec and Swagger UI are off in {@code prod}. */
 @IntegrationTest
 @ActiveProfiles({"test", "prod"})
+// prod refuses to start without an issuer (security.md#access-token)
+@TestPropertySource(properties = "marketplace.security.jwt.issuer=https://api.example.test")
 @AutoConfigureMockMvc
 class ApiDocsDisabledInProdIT {
 

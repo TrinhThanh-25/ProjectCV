@@ -1,0 +1,5 @@
+Xin chào,
+
+Email của tài khoản bạn vừa được đổi sang địa chỉ [[${newEmail}]]. Từ bây giờ bạn đăng nhập bằng địa chỉ mới; địa chỉ này không còn được dùng cho tài khoản.
+
+Nếu bạn không thực hiện thay đổi này, hãy đặt lại mật khẩu ngay và liên hệ bộ phận hỗ trợ.

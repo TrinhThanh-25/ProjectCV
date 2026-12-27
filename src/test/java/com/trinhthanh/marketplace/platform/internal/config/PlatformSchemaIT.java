@@ -3,8 +3,8 @@ package com.trinhthanh.marketplace.platform.internal.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
+import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -27,7 +27,7 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** The {@code platform} schema: the event publication registry and ShedLock, both with {@code timestamptz}. */
+/** The platform tables: the event publication registry and ShedLock, both with {@code timestamptz}. */
 @IntegrationTest
 @Import(PlatformSchemaIT.Listening.class)
 class PlatformSchemaIT {
@@ -57,7 +57,7 @@ class PlatformSchemaIT {
             @ApplicationModuleListener
             void on(PingEvent event) {
                 INCOMPLETE_WHILE_RUNNING.set(Objects.requireNonNull(jdbc.queryForObject(
-                        "select count(*) from platform.event_publication"
+                        "select count(*) from event_publication"
                                 + " where completion_date is null and serialized_event like ?",
                         Integer.class,
                         "%\"" + event.id() + "\"%")));
@@ -85,13 +85,13 @@ class PlatformSchemaIT {
     private List<@Nullable String> columnTypes(String table) {
         return jdbc.queryForList(
                 "select column_name || ':' || data_type from information_schema.columns "
-                        + "where table_schema = 'platform' and table_name = ? order by column_name",
+                        + "where table_schema = 'public' and table_name = ? order by column_name",
                 String.class,
                 table);
     }
 
     @Test
-    @DisplayName("Flyway created the event publication registry in the platform schema, with timestamptz columns")
+    @DisplayName("Flyway created the event publication registry, with timestamptz columns")
     void eventPublicationTable() {
         // when / then
         assertThat(columnTypes("event_publication"))
@@ -105,7 +105,7 @@ class PlatformSchemaIT {
     }
 
     @Test
-    @DisplayName("Flyway created the ShedLock table in the platform schema, with timestamptz columns")
+    @DisplayName("Flyway created the ShedLock table, with timestamptz columns")
     void shedlockTable() {
         // when / then
         assertThat(columnTypes("shedlock"))
@@ -117,12 +117,13 @@ class PlatformSchemaIT {
     }
 
     @Test
-    @DisplayName(
-            "Platform migrations are recorded in the platform module's own Flyway history as applied and successful")
+    @DisplayName("Platform migrations are recorded in the one Flyway history as applied and successful")
     void migrationsAreApplied() {
         // when
         var descriptions = jdbc.queryForList(
-                "select description from public.flyway_schema_history_platform where success order by installed_rank",
+                "select description from flyway_schema_history"
+                        + " where success and description in ('create event publication', 'create shedlock')"
+                        + " order by installed_rank",
                 String.class);
 
         // then
@@ -142,7 +143,7 @@ class PlatformSchemaIT {
             assertThat(Listening.INCOMPLETE_WHILE_RUNNING.get()).isEqualTo(1);
             // completion-mode: delete (ADR-0026): a completed publication leaves no row behind
             Integer remaining = jdbc.queryForObject(
-                    "select count(*) from platform.event_publication where serialized_event like ?",
+                    "select count(*) from event_publication where serialized_event like ?",
                     Integer.class,
                     "%\"ping-1\"%");
             assertThat(remaining).isZero();
@@ -150,17 +151,17 @@ class PlatformSchemaIT {
     }
 
     @Test
-    @DisplayName("ShedLock's JDBC provider locks against the platform timestamptz table, and releases the lock")
+    @DisplayName("ShedLock's JDBC provider locks against the timestamptz table, and releases the lock")
     void shedlockLocksAgainstTheTable() {
         // given
         JdbcTemplateLockProvider provider =
                 new JdbcTemplateLockProvider(JdbcTemplateLockProvider.Configuration.builder()
                         .withJdbcTemplate(new JdbcTemplate(dataSource))
-                        .withTableName("platform.shedlock")
+                        .withTableName("shedlock")
                         .usingDbTime()
                         .build());
         LockConfiguration job =
-                new LockConfiguration(Instant.now(), "nightly-job", Duration.ofMinutes(5), Duration.ZERO);
+                new LockConfiguration(TestInfrastructure.NOW, "nightly-job", Duration.ofMinutes(5), Duration.ZERO);
 
         // when
         Optional<SimpleLock> first = provider.lock(job);
@@ -170,8 +171,7 @@ class PlatformSchemaIT {
         assertThat(first).isPresent();
         assertThat(whileHeld).isEmpty();
         assertThat(jdbc.queryForObject(
-                        "select pg_typeof(lock_until)::text from platform.shedlock where name = 'nightly-job'",
-                        String.class))
+                        "select pg_typeof(lock_until)::text from shedlock where name = 'nightly-job'", String.class))
                 .isEqualTo("timestamp with time zone");
 
         first.orElseThrow().unlock();

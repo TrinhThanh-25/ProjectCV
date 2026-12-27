@@ -1,12 +1,12 @@
 package com.trinhthanh.marketplace.testsupport;
 
+import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.error.ErrorCode;
 import com.trinhthanh.marketplace.shared.error.ResourceNotFoundException;
 import com.trinhthanh.marketplace.shared.money.Money;
 import com.trinhthanh.marketplace.shared.paging.KeysetPageRequest;
 import com.trinhthanh.marketplace.shared.paging.OffsetPageRequest;
-import com.trinhthanh.marketplace.shared.security.CurrentUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -62,9 +62,9 @@ public class ProbeController {
 
     public record WithMoney(Money price) {}
 
-    private final CurrentUser currentUser;
+    private final CurrentUserApi currentUser;
 
-    public ProbeController(CurrentUser currentUser) {
+    public ProbeController(CurrentUserApi currentUser) {
         this.currentUser = currentUser;
     }
 
@@ -116,6 +116,15 @@ public class ProbeController {
     public String busy() {
         throw new DomainException(
                 ProbeCode.PROBE_BUSY, "The probe is busy.", Map.of(HttpHeaders.RETRY_AFTER, "30", "X-Probe", "busy"));
+    }
+
+    @GetMapping("/api/v1/me/listed")
+    public String listed() {
+        throw new DomainException(
+                ProbeCode.PROBE_CONFLICT,
+                "The probe is taken.",
+                Map.of(),
+                Map.of("items", List.of(Map.of("name", "first"))));
     }
 
     @GetMapping("/api/v1/me/stale")

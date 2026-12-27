@@ -1,6 +1,8 @@
 # Admin user management
 
-Status: ready-for-agent
+> Superseded in part, 2026-12-14: the suspend and reinstate endpoints, their two events and the codes `ALREADY_SUSPENDED`, `NOT_SUSPENDED` and `ADMIN_NOT_SUSPENDABLE` were removed by [the draft ADR](../../docs/adr/draft-user-suspend-and-reinstate-endpoints-removed.md). The Account status, its checks, the list, detail and Admin bootstrap parts stand.
+
+Status: done. Frozen as a record on 2026-12-05 (specs.md#lifecycle): every ticket is closed with its tests named, after the standards review. A later behaviour change updates the standards and CONTEXT.md.
 Agreed with the user (2026-11-30) over two rounds of grilling (17 questions). Every recommendation was accepted.
 Roadmap: step 3 of [the backend rebuild roadmap](../backend-rebuild/spec.md#6-implementation-order-and-feature-folders)
 Blocked by: [Accounts and auth](../accounts-and-auth/spec.md) (step 1) and [Email verification and password reset](../email-verification-and-reset/spec.md) (step 2).
@@ -157,7 +159,7 @@ Expand-only migrations in schema `identity`:
 - **Suspension** runs in one transaction:
   1. a conditional update sets the status, time and reason `WHERE status = 'ACTIVE'`, and zero rows means 409 (or 404 when the User doesn't exist);
   2. the target's roles are checked first, so an Admin is refused before anything changes;
-  3. every Session is revoked with `UPDATE session SET revoked_at = now WHERE user_id = ? AND revoked_at IS NULL`;
+  3. every Session is revoked with `UPDATE sessions SET revoked_at = now WHERE user_id = ? AND revoked_at IS NULL`;
   4. `UserSuspendedEvent` is published.
 - **Refresh** marks its Session used with `WHERE revoked_at IS NULL` and reads the User's status in the same transaction. A suspended status fails like a revoked Session (`USER_REFRESH_TOKEN_INVALID`). Because both write the same Session row, Postgres orders them: a refresh that goes second fails, and a refresh that goes first has its new token revoked by the Suspension.
 - **Reinstatement** is a conditional update `WHERE status = 'SUSPENDED'` that clears the time and reason, then publishes `UserReinstatedEvent`. It doesn't restore Sessions or touch the Login lockout.
@@ -166,7 +168,7 @@ Expand-only migrations in schema `identity`:
   - the request skips publishing for a suspended User but does comparable work, so its timing matches;
   - the submit checks the status before changing anything, and doesn't consume the link.
 - **The Admin bootstrap:**
-  - Property `user.admin.bootstrap-emails`, a list, empty by default. Each entry is normalised like a login email.
+  - Property `marketplace.admin.bootstrap-emails`, a list, empty by default. Each entry is normalised like a login email.
   - On `ApplicationReadyEvent`, every `ACTIVE` User with a listed email and a verified email gets `ADMIN`.
   - Completing Email verification or a Password reset runs the same check for that User, in the same transaction.
   - The grant is an `INSERT … ON CONFLICT DO NOTHING`, so repeats and parallel instances are safe.
@@ -188,7 +190,7 @@ A test checks what a client sees: the HTTP status, the Problem Details `code`, t
 
 ### Conventions
 - Follow [testing.md](../../docs/standards/testing.md) and the conventions in [accounts-and-auth](../accounts-and-auth/spec.md#conventions).
-- List tests can't assume an empty table, because Users are never truncated. Each test registers Users with a unique marker in their email or display name and searches with `q` for that marker.
+- Tables are truncated between tests ([testing.md](../../docs/standards/testing.md#infrastructure)). A list test still registers Users with a unique marker in their email or display name and searches with `q` for that marker, so it does not depend on what other tests left behind.
 - The suspend-vs-refresh race (story 16) is tested with real parallel requests, repeated enough times to hit both orders.
 - Every admin endpoint has a test that a `BUYER` and a `SELLER` get 403, and an anonymous caller gets 401.
 

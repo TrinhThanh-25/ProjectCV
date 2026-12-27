@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Đơn hàng đã bị hủy</title>
+</head>
+<body style="font-family: Arial, sans-serif; color: #222;">
+<p>Xin chào,</p>
+<p>Đơn hàng <strong th:text="${orderId}">orderId</strong> tại cửa hàng <strong th:text="${shopName}">shopName</strong> đã bị hủy bởi: <strong th:text="${actor}">actor</strong>.</p>
+<p>Lý do: <strong th:text="${reason}">reason</strong></p>
+</body>
+</html>

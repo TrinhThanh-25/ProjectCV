@@ -3,6 +3,12 @@
 Status: approved by the user (2026-11-29)
 Map: [Backend rebuild](map.md)
 
+> **Superseded in part (2026-12-05).** This roadmap is a frozen record, so its text below is left as written. Later decisions changed three things in it:
+> - SonarQube Cloud is dropped ([ADR-0038](../../docs/adr/0038-quality-gate-stack.md)): §3 (the public repository for SonarQube) and step 5 of §5 no longer apply to the quality gate.
+> - MapStruct is dropped ([ADR-0039](../../docs/adr/0039-dto-mapping-by-record-factories.md)): the MapStruct spike in §3 is not needed.
+> - Open items are now tracked as `OD-NN` in [open-decisions.md](../../docs/standards/open-decisions.md). Step 6, `seller-shop`, still has to settle OD-04 (the seller registration endpoint). The other open item it lists, OD-09 (role changes and live tokens), is resolved.
+> - (2026-12-14) Admin features are planned for later, not built now ([seller-shop spec](../seller-shop/spec.md)). Step 6 drops admin shop suspend and reinstate, keeping only the read-only admin shop list and detail. User suspension and reinstatement (step 3) are removed. The Shop status is `ACTIVE`/`INACTIVE`, set by the Seller, and `SUSPENDED` is kept back for the planned admin feature.
+
 This roadmap takes the marketplace backend from the frozen legacy code to a greenfield rebuild on the approved stack and standards. It is the hand-off point for feature work. Each feature below is planned with grill-with-docs in its own `.scratch/<feature>/`, one step ahead of building it.
 
 The roadmap is an index. Each decision lives in its ticket or ADR, and this file gives the gist and links to it. Where this file and a ticket disagree, the ticket wins. The standards in `docs/standards/` and `docs/adr/` are the source of truth for every convention.
@@ -105,7 +111,7 @@ The order is from [Decide the implementation order](issues/17-decide-implementat
 | 8 | `storefront-browse` | Public product list, product detail, shop page, category reads | `storefront` | shop visibility details |
 | 9 | `cart` | Cart without vouchers | `cart` | add-item semantics; change-variant merge rules |
 | 10 | `addresses` | Buyer addresses | | default address rules |
-| 11–13 | `order-lifecycle` | 11: checkout with COD, the idempotency store, order-placed and new-order emails, read-only admin orders. 12: seller confirm and ship, auto-completion, shipped email. 13: buyer and seller cancel, cancelled email. | `order`, `payment` | order state machine (including MoMo's states); order history filters; auto-completion N; checkout rate limits |
+| 11–13 | `order-lifecycle` | 11: checkout with COD (adopts the idempotency store of the `idempotency-keys` feature), order-placed and new-order emails, read-only admin orders. 12: seller confirm and ship, auto-completion, shipped email. 13: buyer and seller cancel, cancelled email. | `order`, `payment` | order state machine (including MoMo's states); order history filters; auto-completion N; checkout rate limits |
 
 ### Milestones
 
@@ -121,9 +127,17 @@ The order is from [Decide the implementation order](issues/17-decide-implementat
 | 14 | `momo-payment` | MoMo payment, partial refunds, retry until expiry, refunded email | | nothing new: it implements the designed states |
 | 15 | `vouchers` | Wallet and claims, vouchers in cart and checkout, admin and seller voucher management | `promotion` | voucher scopes; the platform voucher's share on cancel |
 | 16 | `reviews` | Reviews, public reads, my and pending reviews, admin hiding | `review` | review eligibility window; review rate limits |
-| 17 | `wishlist-and-follows` | Wishlist and followed shops | `engagement` | |
+| 17 | `wishlist-and-follows` | Wishlist and followed shops. Moved up to run right after step 9 `cart` (user decision, 2026-12-23) | `engagement` | |
 | 18 | `recommendations-and-feed` | Recommendations and the followed-shops feed | `recommendation` | recommendation algorithm |
 | 19 | `google-sign-in`, then `buy-now`, then `keyword-search` | One folder each | | Google: linking to an existing account with the same email |
+
+### Deferred refactors
+
+Not scheduled. Each one gets its own `.scratch/<folder>/` and goes through grill-with-docs when the user picks it up.
+
+| Folder (proposed) | Intent | Noted |
+|---|---|---|
+| `identity-user-decoupling` | `identity` and `user` are still tightly coupled after the [identity-module](../identity-module/spec.md) refactor. Make them more independent: rethink which module owns what and shrink the contract between them. | 2026-12-14 |
 
 ## 7. How a feature is planned
 

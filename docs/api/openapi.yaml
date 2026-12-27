@@ -6,6 +6,426 @@ servers:
 - description: The server that serves this document.
   url: /
 paths:
+  /api/v1/admin/orders:
+    get:
+      operationId: list_15
+      parameters:
+      - in: query
+        name: status
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: AWAITING_PAYMENT|AWAITING_CONFIRMATION|CONFIRMED|SHIPPED|COMPLETED|CANCELLED|EXPIRED
+      - in: query
+        name: shopId
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: buyerId
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OffsetPageOrderSummaryResponse"
+          description: "One page of Orders of any status, newest first"
+        "400":
+          description: "VALIDATION_FAILED: an unknown status, a malformed ID or a\
+            \ page or size out of range"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not an Admin"
+      tags:
+      - admin-order-controller
+  /api/v1/admin/orders/{id}:
+    get:
+      operationId: detail_6
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AdminOrderDetailResponse"
+          description: The Order with its Buyer's User ID
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not an Admin"
+        "404":
+          description: ORDER_NOT_FOUND
+      tags:
+      - admin-order-controller
+  /api/v1/admin/platform-vouchers:
+    get:
+      operationId: list_4
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OffsetPageVoucherResponse"
+          description: "One page of Platform vouchers, newest first"
+        "400":
+          description: "VALIDATION_FAILED: a page or size out of range"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not an Admin"
+      tags:
+      - admin-voucher-controller
+    post:
+      operationId: create_5
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformVoucherRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VoucherResponse"
+          description: "The created Voucher, with a usedCount of 0"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not an Admin"
+        "409":
+          description: PROMOTION_CODE_TAKEN
+        "422":
+          description: IDEMPOTENCY_KEY_PAYLOAD_MISMATCH
+      tags:
+      - admin-voucher-controller
+  /api/v1/admin/platform-vouchers/{id}:
+    get:
+      operationId: detail_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VoucherResponse"
+          description: The Voucher
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not an Admin"
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND
+      tags:
+      - admin-voucher-controller
+    put:
+      operationId: edit_3
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformVoucherEditRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VoucherResponse"
+          description: The Voucher with its new terms
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not an Admin"
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND
+        "409":
+          description: "PROMOTION_VOUCHER_DEACTIVATED, PROMOTION_TERMS_LOCKED (a used\
+            \ voucher's money terms) or CONCURRENT_MODIFICATION"
+        "422":
+          description: PROMOTION_USAGE_LIMIT_BELOW_USED
+      tags:
+      - admin-voucher-controller
+  /api/v1/admin/platform-vouchers/{id}/deactivate:
+    post:
+      operationId: deactivate_2
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Voucher is deactivated, also when it already was"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not an Admin"
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND
+      tags:
+      - admin-voucher-controller
+  /api/v1/admin/shops:
+    get:
+      operationId: list_14
+      parameters:
+      - in: query
+        name: name
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          maxLength: 100
+          minLength: 1
+      - in: query
+        name: status
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: ACTIVE|INACTIVE
+      - in: query
+        name: sort
+        required: false
+        schema:
+          type: string
+          pattern: "createdAt,(asc|desc)"
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OffsetPageAdminShopResponse"
+          description: OK
+      tags:
+      - admin-shop-controller
+  /api/v1/admin/shops/{id}:
+    get:
+      operationId: detail_5
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AdminShopDetailResponse"
+          description: OK
+      tags:
+      - admin-shop-controller
+  /api/v1/admin/users:
+    get:
+      operationId: list_13
+      parameters:
+      - in: query
+        name: q
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          maxLength: 100
+          minLength: 1
+      - in: query
+        name: role
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          enum:
+          - BUYER
+          - SELLER
+          - ADMIN
+      - in: query
+        name: status
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: ACTIVE|SUSPENDED
+      - in: query
+        name: emailVerified
+        required: false
+        schema:
+          type:
+          - boolean
+          - "null"
+      - in: query
+        name: sort
+        required: false
+        schema:
+          type: string
+          pattern: "createdAt,(asc|desc)|email,(asc|desc)"
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OffsetPageAdminUserResponse"
+          description: OK
+      tags:
+      - admin-user-controller
+  /api/v1/admin/users/{id}:
+    get:
+      operationId: detail_4
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AdminUserDetailResponse"
+          description: OK
+      tags:
+      - admin-user-controller
+  /api/v1/auth/google:
+    post:
+      operationId: google
+      parameters:
+      - in: header
+        name: X-Client-Type
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: header
+        name: User-Agent
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleSignInRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+          description: OK
+      tags:
+      - auth-controller
   /api/v1/auth/login:
     post:
       operationId: login
@@ -47,6 +467,48 @@ paths:
           description: OK
       tags:
       - auth-controller
+  /api/v1/auth/password-reset:
+    post:
+      operationId: reset
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+        required: true
+      responses:
+        "204":
+          description: The password was set and every session was signed out
+      tags:
+      - password-reset-controller
+  /api/v1/auth/password-reset/request:
+    post:
+      operationId: request
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+        required: true
+      responses:
+        "202":
+          description: Accepted. A Reset link is emailed if the address is registered
+      tags:
+      - password-reset-controller
   /api/v1/auth/refresh:
     post:
       operationId: refresh
@@ -81,7 +543,7 @@ paths:
       - auth-controller
   /api/v1/auth/register:
     post:
-      operationId: register
+      operationId: register_1
       parameters:
       - in: header
         name: X-Client-Type
@@ -112,6 +574,968 @@ paths:
           description: OK
       tags:
       - auth-controller
+  /api/v1/categories:
+    get:
+      operationId: tree
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryResponse"
+          description: OK
+      tags:
+      - category-controller
+  /api/v1/me:
+    get:
+      operationId: me
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+          description: The caller's User
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - me-controller
+  /api/v1/me/addresses:
+    get:
+      operationId: list_3
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AddressResponse"
+          description: "The caller's Addresses, the Default address first"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - address-controller
+    post:
+      operationId: create_4
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressCreateRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+          description: The saved Address
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "409":
+          description: USER_ADDRESS_DEFAULT_CONFLICT
+        "422":
+          description: USER_ADDRESS_LIMIT_REACHED
+      tags:
+      - address-controller
+  /api/v1/me/addresses/{id}:
+    delete:
+      operationId: delete
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: Deleted; a deleted default passes to the newest remaining one
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: USER_ADDRESS_NOT_FOUND
+        "409":
+          description: USER_ADDRESS_DEFAULT_CONFLICT
+      tags:
+      - address-controller
+    get:
+      operationId: get_2
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+          description: The Address
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: USER_ADDRESS_NOT_FOUND
+      tags:
+      - address-controller
+    put:
+      operationId: edit_2
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressEditRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+          description: The edited Address
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: USER_ADDRESS_NOT_FOUND
+      tags:
+      - address-controller
+  /api/v1/me/addresses/{id}/make-default:
+    post:
+      operationId: makeDefault
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Address is the Default address now, or already was"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: USER_ADDRESS_NOT_FOUND
+        "409":
+          description: USER_ADDRESS_DEFAULT_CONFLICT
+      tags:
+      - address-controller
+  /api/v1/me/cart:
+    get:
+      operationId: get_3
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: "The Cart, grouped by Shop, newest first"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - cart-controller
+  /api/v1/me/cart/items:
+    post:
+      operationId: add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCartItemRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart after the add
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "422":
+          description: "CART_VARIANT_UNAVAILABLE, CART_VARIANT_OUT_OF_STOCK, CART_OWN_PRODUCT,\
+            \ CART_QUANTITY_EXCEEDS_STOCK or CART_FULL"
+      tags:
+      - cart-controller
+  /api/v1/me/cart/items/{itemId}:
+    delete:
+      operationId: remove_1
+      parameters:
+      - in: path
+        name: itemId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: The item is removed
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: CART_ITEM_NOT_FOUND
+      tags:
+      - cart-controller
+  /api/v1/me/cart/items/{itemId}/quantity:
+    put:
+      operationId: setQuantity
+      parameters:
+      - in: path
+        name: itemId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetQuantityRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart after the change
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: CART_ITEM_NOT_FOUND
+        "422":
+          description: CART_QUANTITY_EXCEEDS_STOCK
+      tags:
+      - cart-controller
+  /api/v1/me/cart/items/{itemId}/selection:
+    put:
+      operationId: select
+      parameters:
+      - in: path
+        name: itemId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetSelectionRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart after the change
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: CART_ITEM_NOT_FOUND
+      tags:
+      - cart-controller
+  /api/v1/me/cart/items/{itemId}/variant:
+    put:
+      operationId: changeVariant
+      parameters:
+      - in: path
+        name: itemId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeVariantRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart after the switch; the same Variant changes nothing
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: CART_ITEM_NOT_FOUND
+        "422":
+          description: "CART_VARIANT_OF_OTHER_PRODUCT, CART_VARIANT_UNAVAILABLE or\
+            \ CART_VARIANT_OUT_OF_STOCK"
+      tags:
+      - cart-controller
+  /api/v1/me/cart/platform-voucher:
+    delete:
+      operationId: removePlatformVoucher
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart without a Platform voucher; the same when none was
+            applied
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - cart-controller
+    put:
+      operationId: applyPlatformVoucher
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyVoucherRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart with the Platform voucher applied; it replaces any
+            earlier one
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND
+        "422":
+          description: "PROMOTION_VOUCHER_NOT_IN_WALLET, PROMOTION_VOUCHER_NOT_ACTIVE,\
+            \ PROMOTION_MIN_SPEND_NOT_MET or PROMOTION_USAGE_EXHAUSTED"
+      tags:
+      - cart-controller
+  /api/v1/me/cart/selection:
+    put:
+      operationId: selectAll
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetSelectionRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart after the change; an empty Cart is fine
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - cart-controller
+  /api/v1/me/cart/shops/{shopId}/voucher:
+    delete:
+      operationId: removeShopVoucher
+      parameters:
+      - in: path
+        name: shopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart without the Shop's voucher; the same when none was
+            applied
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - cart-controller
+    put:
+      operationId: applyShopVoucher
+      parameters:
+      - in: path
+        name: shopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyVoucherRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+          description: The Cart with the Shop voucher applied; it replaces any earlier
+            one
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND
+        "422":
+          description: "CART_SHOP_NOT_IN_CART, PROMOTION_VOUCHER_NOT_ACTIVE, PROMOTION_MIN_SPEND_NOT_MET\
+            \ or PROMOTION_USAGE_EXHAUSTED"
+      tags:
+      - cart-controller
+  /api/v1/me/checkouts:
+    post:
+      operationId: checkout
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CheckoutResponse"
+          description: The Checkout with one Order per Shop and its Payment
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: IDENTITY_EMAIL_NOT_VERIFIED
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND
+        "409":
+          description: INVENTORY_INSUFFICIENT_STOCK
+        "422":
+          description: "ORDER_NO_SELECTED_ITEMS, ORDER_OWN_PRODUCT, ORDER_ITEMS_UNAVAILABLE\
+            \ (items[] lists cartItemId, null on buy now, variantId and reason), ORDER_VOUCHER_INELIGIBLE\
+            \ (voucherId and reason: an applied voucher no longer qualifies), ORDER_ADDRESS_NOT_FOUND\
+            \ or IDEMPOTENCY_KEY_PAYLOAD_MISMATCH"
+        "429":
+          description: RATE_LIMITED
+      tags:
+      - checkout-controller
+  /api/v1/me/checkouts/buy-now-quote:
+    get:
+      operationId: buyNowQuote
+      parameters:
+      - in: query
+        name: variantId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: quantity
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+      - in: query
+        name: shopVoucherId
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: platformVoucherId
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BuyNowQuoteResponse"
+          description: "What the buy now would cost, with flags instead of refusals"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND
+        "422":
+          description: "ORDER_OWN_PRODUCT or ORDER_ITEMS_UNAVAILABLE (an unknown Variant,\
+            \ or a Product or Shop that is not visible: items[] lists only variantId\
+            \ and reason)"
+      tags:
+      - checkout-controller
+  /api/v1/me/email-change:
+    post:
+      operationId: start
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartEmailChangeRequest"
+        required: true
+      responses:
+        "202":
+          description: A code was sent to the new address
+      tags:
+      - email-change-controller
+  /api/v1/me/email-change/verify:
+    post:
+      operationId: verify_1
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+          description: The email switched; the caller's User
+      tags:
+      - email-change-controller
+  /api/v1/me/email-verification:
+    post:
+      operationId: verify
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailRequest"
+        required: true
+      responses:
+        "204":
+          description: "Verified, or already verified"
+      tags:
+      - email-verification-controller
+  /api/v1/me/email-verification/code:
+    post:
+      operationId: requestCode
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "202":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CodeRequestedResponse"
+          description: A new code was sent; it expires at expiresAt
+      tags:
+      - email-verification-controller
+  /api/v1/me/followed-shops:
+    get:
+      operationId: list_12
+      parameters:
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPageFollowedShopResponse"
+          description: "One page of followed active Shops, newest followed first"
+        "400":
+          description: "VALIDATION_FAILED: a size out of range or a bad cursor"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - followed-shop-controller
+  /api/v1/me/followed-shops/{shopId}:
+    delete:
+      operationId: unfollow
+      parameters:
+      - in: path
+        name: shopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Shop is not followed, whether it was or not"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - followed-shop-controller
+    get:
+      operationId: following
+      parameters:
+      - in: path
+        name: shopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/FollowingResponse"
+          description: Whether the caller follows the Shop; false for an unknown one
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - followed-shop-controller
+    put:
+      operationId: follow
+      parameters:
+      - in: path
+        name: shopId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Shop is followed, or already was"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "ENGAGEMENT_SHOP_NOT_FOUND: unknown or inactive"
+        "422":
+          description: "ENGAGEMENT_OWN_SHOP: the Shop is the caller's own"
+      tags:
+      - followed-shop-controller
+  /api/v1/me/images:
+    post:
+      operationId: requestSlot
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadSlotRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UploadSlotResponse"
+          description: A PENDING Image and the presigned URL to PUT its file to
+      tags:
+      - image-controller
+  /api/v1/me/images/{id}/confirm:
+    post:
+      operationId: confirm_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ImageResponse"
+          description: The Image is confirmed; its three public URLs
+      tags:
+      - image-controller
+  /api/v1/me/orders:
+    get:
+      operationId: list_11
+      parameters:
+      - in: query
+        name: status
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: AWAITING_PAYMENT|AWAITING_CONFIRMATION|CONFIRMED|SHIPPED|COMPLETED|CANCELLED|EXPIRED
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPageOrderSummaryResponse"
+          description: "One page of the caller's Orders, newest first"
+        "400":
+          description: "VALIDATION_FAILED: an unknown status, a size out of range\
+            \ or a bad cursor"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - buyer-order-controller
+  /api/v1/me/orders/counts:
+    get:
+      operationId: counts_1
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrderCountResponse"
+          description: "A count for every status but EXPIRED, zero included, in the\
+            \ lifecycle's order"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - buyer-order-controller
+  /api/v1/me/orders/{id}:
+    get:
+      operationId: detail_3
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OrderDetailResponse"
+          description: "The Order with its items, steps, Payment line and Shipping"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "ORDER_NOT_FOUND: unknown, or another Buyer's"
+      tags:
+      - buyer-order-controller
+  /api/v1/me/orders/{id}/cancel:
+    post:
+      operationId: cancel_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BuyerCancelRequest"
+      responses:
+        "204":
+          description: The Order is CANCELLED (also when it already was)
+        "400":
+          description: "VALIDATION_FAILED: an unknown reason or a note over 500 characters"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "ORDER_NOT_FOUND: unknown, another Buyer's or not yet paid"
+        "409":
+          description: "ORDER_INVALID_TRANSITION: the Seller has already confirmed\
+            \ the Order"
+      tags:
+      - buyer-order-controller
+  /api/v1/me/orders/{id}/confirm-receipt:
+    post:
+      operationId: confirmReceipt
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: The Order is COMPLETED (also when it already was)
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "ORDER_NOT_FOUND: unknown, another Buyer's or not yet paid"
+        "409":
+          description: "ORDER_INVALID_TRANSITION: the Order is not shipped"
+      tags:
+      - buyer-order-controller
   /api/v1/me/password:
     post:
       operationId: change
@@ -126,6 +1550,251 @@ paths:
           description: OK
       tags:
       - password-controller
+  /api/v1/me/pending-reviews:
+    get:
+      operationId: list_10
+      parameters:
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPagePendingReviewResponse"
+          description: "One page of Order items the caller can still review, soonest\
+            \ deadline first"
+        "400":
+          description: "VALIDATION_FAILED: a size out of range or a bad cursor"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - pending-review-controller
+  /api/v1/me/profile:
+    get:
+      operationId: profile
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+          description: The caller's Profile
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - profile-controller
+    put:
+      operationId: renameProfile
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+          description: The Profile with its new display name
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - profile-controller
+  /api/v1/me/profile/avatar:
+    delete:
+      operationId: removeAvatar
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Avatar is removed, or there was none"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - profile-controller
+    put:
+      operationId: setAvatar
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvatarRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+          description: The Profile with its new Avatar
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "422":
+          description: "MEDIA_IMAGE_NOT_USABLE: the Image is unknown, not the caller's\
+            \ or not confirmed"
+      tags:
+      - profile-controller
+  /api/v1/me/reviews:
+    get:
+      operationId: list_2
+      parameters:
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPageMyReviewResponse"
+          description: "One page of the caller's Reviews, newest first"
+        "400":
+          description: "VALIDATION_FAILED: a size out of range or a bad cursor"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - my-review-controller
+    post:
+      operationId: create_3
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReviewResponse"
+          description: The created Review
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "REVIEW_ORDER_ITEM_NOT_FOUND: unknown, someone else's, or its\
+            \ Order is not completed"
+        "409":
+          description: REVIEW_ALREADY_EXISTS
+        "422":
+          description: "REVIEW_WINDOW_CLOSED, REVIEW_IMAGE_INVALID or IDEMPOTENCY_KEY_PAYLOAD_MISMATCH"
+      tags:
+      - review-controller
+  /api/v1/me/reviews/{reviewId}:
+    put:
+      operationId: edit_1
+      parameters:
+      - in: path
+        name: reviewId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditReviewRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReviewResponse"
+          description: The edited Review
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "REVIEW_NOT_FOUND: unknown or someone else's"
+        "409":
+          description: CONCURRENT_MODIFICATION
+        "422":
+          description: REVIEW_WINDOW_CLOSED or REVIEW_IMAGE_INVALID
+      tags:
+      - review-controller
+  /api/v1/me/seller-registration:
+    post:
+      operationId: register
+      parameters:
+      - in: header
+        name: X-Client-Type
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+          description: New tokens that carry SELLER
+        "401":
+          description: "AUTHENTICATION_REQUIRED, IDENTITY_REFRESH_TOKEN_INVALID"
+        "403":
+          description: IDENTITY_EMAIL_NOT_VERIFIED
+      tags:
+      - seller-registration-controller
   /api/v1/me/sessions:
     delete:
       operationId: revokeOthers
@@ -135,7 +1804,7 @@ paths:
       tags:
       - session-controller
     get:
-      operationId: list
+      operationId: list_9
       responses:
         "200":
           content:
@@ -162,8 +1831,1754 @@ paths:
           description: OK
       tags:
       - session-controller
+  /api/v1/me/voucher-wallet:
+    get:
+      operationId: wallet
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PublicVoucherResponse"
+          description: "The wallet, soonest-ending first, unpaged"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - voucher-wallet-controller
+  /api/v1/me/voucher-wallet/claims:
+    post:
+      operationId: claim
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClaimRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PublicVoucherResponse"
+          description: "Already claimed: the voucher"
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PublicVoucherResponse"
+          description: "A new Claim: the voucher"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "PROMOTION_VOUCHER_NOT_FOUND: no code-only voucher has this\
+            \ code"
+        "422":
+          description: "PROMOTION_VOUCHER_NOT_ACTIVE: expired or deactivated"
+        "429":
+          description: "RATE_LIMITED, with Retry-After"
+      tags:
+      - voucher-wallet-controller
+  /api/v1/me/wishlist:
+    get:
+      operationId: list_8
+      parameters:
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPageWishlistItemResponse"
+          description: "One page of saved Products, newest saved first"
+        "400":
+          description: "VALIDATION_FAILED: a size out of range or a bad cursor"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - wishlist-controller
+  /api/v1/me/wishlist/products/{productId}:
+    delete:
+      operationId: remove
+      parameters:
+      - in: path
+        name: productId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Product is not on the Wishlist, whether it was or not"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - wishlist-controller
+    get:
+      operationId: saved
+      parameters:
+      - in: path
+        name: productId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SavedResponse"
+          description: Whether the caller saved the Product; false for an unknown
+            one
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+      tags:
+      - wishlist-controller
+    put:
+      operationId: save
+      parameters:
+      - in: path
+        name: productId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Product is saved, or already was"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "404":
+          description: "ENGAGEMENT_PRODUCT_NOT_FOUND: unknown, hidden, archived or\
+            \ of an inactive Shop"
+      tags:
+      - wishlist-controller
+  /api/v1/products:
+    get:
+      operationId: list_6
+      parameters:
+      - in: query
+        name: category
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: minPrice
+        required: false
+        schema:
+          type:
+          - number
+          - "null"
+          minimum: 0.0
+      - in: query
+        name: maxPrice
+        required: false
+        schema:
+          type:
+          - number
+          - "null"
+          minimum: 0.0
+      - in: query
+        name: shop
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: inStock
+        required: false
+        schema:
+          type:
+          - boolean
+          - "null"
+      - in: query
+        name: sort
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: newest|priceAsc|priceDesc|ratingDesc
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPageProductCardResponse"
+          description: "One page of cards, newest first unless sorted"
+        "400":
+          description: "VALIDATION_FAILED: an unknown parameter, sort or cursor, or\
+            \ a reversed price range"
+      tags:
+      - product-list-controller
+  /api/v1/products/{productId}/review-statistics:
+    get:
+      operationId: statistics
+      parameters:
+      - in: path
+        name: productId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReviewStatisticsResponse"
+          description: "The average, count and star counts; no average and all zeros\
+            \ for a Product with no Reviews or an unknown one"
+      tags:
+      - product-review-controller
+  /api/v1/products/{productId}/reviews:
+    get:
+      operationId: list_7
+      parameters:
+      - in: path
+        name: productId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPageProductReviewResponse"
+          description: "One page of the Product's Reviews, newest first, of the chosen\
+            \ ratings and with photos if asked; empty for an unknown Product"
+        "400":
+          description: "VALIDATION_FAILED: an unknown parameter, a rating outside\
+            \ 1 to 5, a size out of range or a bad cursor"
+      tags:
+      - product-review-controller
+  /api/v1/products/{slug}:
+    get:
+      operationId: page_1
+      parameters:
+      - in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      responses:
+        "404":
+          description: STOREFRONT_PRODUCT_NOT_FOUND
+      tags:
+      - product-page-controller
+  /api/v1/seller/orders:
+    get:
+      operationId: list_5
+      parameters:
+      - in: query
+        name: status
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: AWAITING_PAYMENT|AWAITING_CONFIRMATION|CONFIRMED|SHIPPED|COMPLETED|CANCELLED|EXPIRED
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OffsetPageOrderSummaryResponse"
+          description: "One page of the Shop's paid Orders, newest first"
+        "400":
+          description: "VALIDATION_FAILED: an unknown status or a page or size out\
+            \ of range"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+      tags:
+      - seller-order-controller
+  /api/v1/seller/orders/counts:
+    get:
+      operationId: counts
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrderCountResponse"
+          description: "A count for every status but AWAITING_PAYMENT and EXPIRED,\
+            \ zero included"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+      tags:
+      - seller-order-controller
+  /api/v1/seller/orders/{id}:
+    get:
+      operationId: detail_2
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OrderDetailResponse"
+          description: "The Order with its items, recipient copy, steps and Shipping"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: "SHOP_NOT_FOUND, or ORDER_NOT_FOUND: unknown, another Shop's\
+            \ or not yet paid"
+      tags:
+      - seller-order-controller
+  /api/v1/seller/orders/{id}/cancel:
+    post:
+      operationId: cancel
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SellerCancelRequest"
+        required: true
+      responses:
+        "204":
+          description: The Order is CANCELLED (also when it already was)
+        "400":
+          description: "VALIDATION_FAILED: no reason, an unknown one or a note over\
+            \ 500 characters"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: "SHOP_NOT_FOUND, or ORDER_NOT_FOUND: unknown, another Shop's\
+            \ or not yet paid"
+        "409":
+          description: "ORDER_INVALID_TRANSITION: the Order is already shipped or\
+            \ completed"
+      tags:
+      - seller-order-controller
+  /api/v1/seller/orders/{id}/confirm:
+    post:
+      operationId: confirm
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: The Order is CONFIRMED (also when it already was)
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: "SHOP_NOT_FOUND, or ORDER_NOT_FOUND: unknown, another Shop's\
+            \ or not yet paid"
+        "409":
+          description: "ORDER_INVALID_TRANSITION: the Order is not awaiting confirmation"
+      tags:
+      - seller-order-controller
+  /api/v1/seller/orders/{id}/ship:
+    post:
+      operationId: ship
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShipRequest"
+      responses:
+        "204":
+          description: The Order is SHIPPED (also when it already was)
+        "400":
+          description: "VALIDATION_FAILED: a value over 100 characters"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: "SHOP_NOT_FOUND, or ORDER_NOT_FOUND: unknown, another Shop's\
+            \ or not yet paid"
+        "409":
+          description: "ORDER_INVALID_TRANSITION: the Order is not confirmed"
+      tags:
+      - seller-order-controller
+  /api/v1/seller/products:
+    get:
+      operationId: list_1
+      parameters:
+      - in: query
+        name: sort
+        required: false
+        schema:
+          type: string
+          pattern: "createdAt,(asc|desc)"
+      - in: query
+        name: status
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: ACTIVE|HIDDEN|ARCHIVED
+      - in: query
+        name: name
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 1
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OffsetPageProductSummaryResponse"
+          description: One page of the caller's Products
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+      tags:
+      - product-controller
+    post:
+      operationId: create_2
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+          description: "The created Product, HIDDEN"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+        "422":
+          description: CATALOG_CATEGORY_NOT_USABLE or MEDIA_IMAGE_NOT_USABLE
+      tags:
+      - product-controller
+  /api/v1/seller/products/{id}:
+    get:
+      operationId: get_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+          description: The Product
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+      tags:
+      - product-controller
+    put:
+      operationId: replace_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+          description: The updated Product
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "422":
+          description: "CATALOG_CATEGORY_NOT_USABLE, MEDIA_IMAGE_NOT_USABLE or CATALOG_ACTIVE_PRODUCT_NEEDS_IMAGE"
+      tags:
+      - product-controller
+  /api/v1/seller/products/{id}/archive:
+    post:
+      operationId: archive
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+          description: "The Product, ARCHIVED for good (unchanged if it already was)"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+      tags:
+      - product-controller
+  /api/v1/seller/products/{id}/hide:
+    post:
+      operationId: hide
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+          description: "The Product, HIDDEN (unchanged if it already was)"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: CATALOG_PRODUCT_ARCHIVED
+      tags:
+      - product-controller
+  /api/v1/seller/products/{id}/options:
+    post:
+      operationId: createOption
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OptionRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OptionResponse"
+          description: The created Option
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: "CATALOG_OPTIONS_LOCKED: the Product already has a Variant;\
+            \ CATALOG_OPTION_NAME_TAKEN: the Product has an Option of this name"
+        "422":
+          description: "CATALOG_LIMIT_EXCEEDED: the Product already has 3 Options"
+      tags:
+      - product-controller
+  /api/v1/seller/products/{id}/options/{optionId}:
+    delete:
+      operationId: deleteOption
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: optionId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: The Option and its values are deleted
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: "CATALOG_OPTIONS_LOCKED: the Product already has a Variant"
+      tags:
+      - product-controller
+    put:
+      operationId: replaceOption
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: optionId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OptionEditRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OptionResponse"
+          description: The updated Option
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: "CATALOG_OPTION_VALUE_IN_USE: a Variant uses a value the request\
+            \ leaves out; CATALOG_OPTION_NAME_TAKEN: the Product has another Option\
+            \ of this name"
+        "422":
+          description: "CATALOG_OPTION_VALUE_UNKNOWN: a value id is not the Option's,\
+            \ or is repeated"
+      tags:
+      - product-controller
+  /api/v1/seller/products/{id}/publish:
+    post:
+      operationId: publish
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+          description: "The Product, ACTIVE (unchanged if it already was)"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: "CATALOG_PRODUCT_NOT_PUBLISHABLE: no Variant, no Image or the\
+            \ Shop is not active"
+      tags:
+      - product-controller
+  /api/v1/seller/products/{id}/variants:
+    post:
+      operationId: createVariant
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VariantRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VariantResponse"
+          description: The created Variant
+        "400":
+          description: VALIDATION_FAILED or MALFORMED_REQUEST
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: CATALOG_SKU_TAKEN or CATALOG_COMBINATION_TAKEN
+        "422":
+          description: "CATALOG_COMBINATION_INVALID, CATALOG_LIMIT_EXCEEDED or MEDIA_IMAGE_NOT_USABLE"
+      tags:
+      - product-controller
+  /api/v1/seller/products/{id}/variants/{variantId}:
+    delete:
+      operationId: deleteVariant
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: variantId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: The Variant and its Stock are deleted
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: "CATALOG_VARIANT_PUBLISHED: the Product has been published"
+      tags:
+      - product-controller
+    put:
+      operationId: replaceVariant
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: variantId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VariantReplaceRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VariantResponse"
+          description: The updated Variant
+        "400":
+          description: VALIDATION_FAILED or MALFORMED_REQUEST
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND or CATALOG_PRODUCT_NOT_FOUND
+        "409":
+          description: CATALOG_SKU_TAKEN or INVENTORY_ON_HAND_BELOW_RESERVED
+        "422":
+          description: MEDIA_IMAGE_NOT_USABLE
+      tags:
+      - product-controller
+  /api/v1/seller/shop:
+    get:
+      operationId: get
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShopResponse"
+          description: The caller's Shop
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+      tags:
+      - shop-controller
+    post:
+      operationId: create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShopRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShopResponse"
+          description: The created Shop
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "409":
+          description: SHOP_ALREADY_EXISTS or SHOP_NAME_TAKEN
+        "422":
+          description: MEDIA_IMAGE_NOT_USABLE
+      tags:
+      - shop-controller
+    put:
+      operationId: replace
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShopRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShopResponse"
+          description: The updated Shop
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+        "409":
+          description: SHOP_NAME_TAKEN
+        "422":
+          description: MEDIA_IMAGE_NOT_USABLE
+      tags:
+      - shop-controller
+  /api/v1/seller/shop/deactivate:
+    post:
+      operationId: deactivate_1
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShopResponse"
+          description: "The Shop, now INACTIVE"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+      tags:
+      - shop-controller
+  /api/v1/seller/shop/reactivate:
+    post:
+      operationId: reactivate
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShopResponse"
+          description: "The Shop, now ACTIVE"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "ACCESS_DENIED: the caller is not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+      tags:
+      - shop-controller
+  /api/v1/seller/vouchers:
+    get:
+      operationId: list
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OffsetPageVoucherResponse"
+          description: "One page of the Shop's vouchers, newest first"
+        "400":
+          description: "VALIDATION_FAILED: a page or size out of range"
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+      tags:
+      - seller-voucher-controller
+    post:
+      operationId: create_1
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShopVoucherRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VoucherResponse"
+          description: "The created Voucher, with a usedCount of 0"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: SHOP_NOT_FOUND
+        "409":
+          description: PROMOTION_CODE_TAKEN
+        "422":
+          description: IDEMPOTENCY_KEY_PAYLOAD_MISMATCH
+      tags:
+      - seller-voucher-controller
+  /api/v1/seller/vouchers/{id}:
+    get:
+      operationId: detail
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VoucherResponse"
+          description: The Voucher
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND or SHOP_NOT_FOUND
+      tags:
+      - seller-voucher-controller
+    put:
+      operationId: edit
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformVoucherEditRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VoucherResponse"
+          description: The Voucher with its new terms
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND or SHOP_NOT_FOUND
+        "409":
+          description: "PROMOTION_VOUCHER_DEACTIVATED, PROMOTION_TERMS_LOCKED (a used\
+            \ voucher's money terms) or CONCURRENT_MODIFICATION"
+        "422":
+          description: PROMOTION_USAGE_LIMIT_BELOW_USED
+      tags:
+      - seller-voucher-controller
+  /api/v1/seller/vouchers/{id}/deactivate:
+    post:
+      operationId: deactivate
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "The Voucher is deactivated, also when it already was"
+        "400":
+          description: VALIDATION_FAILED
+        "401":
+          description: AUTHENTICATION_REQUIRED
+        "403":
+          description: "FORBIDDEN: not a Seller"
+        "404":
+          description: PROMOTION_VOUCHER_NOT_FOUND or SHOP_NOT_FOUND
+      tags:
+      - seller-voucher-controller
+  /api/v1/shops/{slug}:
+    get:
+      operationId: page
+      parameters:
+      - in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      responses:
+        "404":
+          description: STOREFRONT_SHOP_NOT_FOUND
+      tags:
+      - shop-page-controller
+  /api/v1/shops/{slug}/vouchers:
+    get:
+      operationId: ofShop
+      parameters:
+      - in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: availability
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: active|upcoming
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPagePublicVoucherResponse"
+          description: "One page of the Shop's vouchers, soonest-ending first"
+        "400":
+          description: "VALIDATION_FAILED: a bad availability, size or cursor"
+        "404":
+          description: "SHOP_NOT_FOUND: unknown or inactive"
+      tags:
+      - public-voucher-controller
+  /api/v1/vouchers:
+    get:
+      operationId: global
+      parameters:
+      - in: query
+        name: availability
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: active|upcoming
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KeysetPagePublicVoucherResponse"
+          description: "One page of global Platform vouchers, soonest-ending first"
+        "400":
+          description: "VALIDATION_FAILED: a bad availability, size or cursor"
+      tags:
+      - public-voucher-controller
 components:
   schemas:
+    AddCartItemRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+        variantId:
+          type: string
+          format: uuid
+      required:
+      - quantity
+      - variantId
+    AddressCreateRequest:
+      type: object
+      properties:
+        isDefault:
+          type: boolean
+        line:
+          type: string
+          maxLength: 255
+          minLength: 12
+        phone:
+          type: string
+          pattern: "^0[0-9]{9}$"
+        recipientName:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - line
+      - phone
+      - recipientName
+    AddressEditRequest:
+      type: object
+      properties:
+        line:
+          type: string
+          maxLength: 255
+          minLength: 12
+        phone:
+          type: string
+          pattern: "^0[0-9]{9}$"
+        recipientName:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - line
+      - phone
+      - recipientName
+    AddressResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        isDefault:
+          type: boolean
+        line:
+          type: string
+        phone:
+          type: string
+        recipientName:
+          type: string
+    AdminOrderDetailResponse:
+      type: object
+      properties:
+        buyerId:
+          type: string
+          format: uuid
+        cancelNote:
+          type: string
+        cancelReason:
+          type: string
+        cancelledAt:
+          type: string
+          format: date-time
+        cancelledBy:
+          type: string
+        carrierName:
+          type: string
+        completedAt:
+          type: string
+          format: date-time
+        confirmedAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemResponse"
+        merchandiseTotal:
+          $ref: "#/components/schemas/Money"
+        payableTotal:
+          $ref: "#/components/schemas/Money"
+        payment:
+          $ref: "#/components/schemas/Payment"
+        placedAt:
+          type: string
+          format: date-time
+        platformDiscount:
+          $ref: "#/components/schemas/Money"
+        platformVoucherCode:
+          type: string
+        recipient:
+          $ref: "#/components/schemas/Recipient"
+        shippedAt:
+          type: string
+          format: date-time
+        shippingFee:
+          $ref: "#/components/schemas/Money"
+        shop:
+          $ref: "#/components/schemas/OrderShopResponse"
+        shopDiscount:
+          $ref: "#/components/schemas/Money"
+        shopVoucherCode:
+          type: string
+        status:
+          type: string
+        trackingNumber:
+          type: string
+    AdminShopDetailResponse:
+      type: object
+      properties:
+        addressLine:
+          type: string
+        banner:
+          $ref: "#/components/schemas/ImageResponse"
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type: string
+        id:
+          type: string
+          format: uuid
+        logo:
+          $ref: "#/components/schemas/ImageResponse"
+        name:
+          type: string
+        ownerId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        status:
+          type: string
+    AdminShopResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        ownerId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        status:
+          type: string
+    AdminUserDetailResponse:
+      type: object
+      properties:
+        avatar:
+          $ref: "#/components/schemas/ImageResponse"
+        createdAt:
+          type: string
+          format: date-time
+        displayName:
+          type: string
+        email:
+          type: string
+        emailVerified:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        lastActiveAt:
+          type: string
+          format: date-time
+        loginLockedUntil:
+          type: string
+          format: date-time
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - BUYER
+            - SELLER
+            - ADMIN
+        status:
+          type: string
+        suspendedAt:
+          type: string
+          format: date-time
+        suspensionReason:
+          type: string
+    AdminUserResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        displayName:
+          type: string
+        email:
+          type: string
+        emailVerified:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - BUYER
+            - SELLER
+            - ADMIN
+        status:
+          type: string
+    AppliedVoucher:
+      type: object
+      properties:
+        applicable:
+          type: boolean
+        code:
+          type: string
+        reason:
+          type: string
+        savings:
+          $ref: "#/components/schemas/Money"
+        title:
+          type: string
+        voucherId:
+          type: string
+          format: uuid
+    ApplyVoucherRequest:
+      type: object
+      properties:
+        voucherId:
+          type: string
+          format: uuid
+      required:
+      - voucherId
+    AvatarRequest:
+      type: object
+      properties:
+        imageId:
+          type: string
+          format: uuid
+      required:
+      - imageId
+    BuyNow:
+      type: object
+      properties:
+        platformVoucherId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+        shopVoucherId:
+          type: string
+          format: uuid
+        variantId:
+          type: string
+          format: uuid
+      required:
+      - quantity
+      - variantId
+    BuyNowQuoteResponse:
+      type: object
+      properties:
+        item:
+          $ref: "#/components/schemas/Item"
+        merchandiseTotal:
+          $ref: "#/components/schemas/Money"
+        payableTotal:
+          $ref: "#/components/schemas/Money"
+        platformDiscount:
+          $ref: "#/components/schemas/Money"
+        platformVoucher:
+          $ref: "#/components/schemas/AppliedVoucher"
+        shippingFee:
+          $ref: "#/components/schemas/Money"
+        shop:
+          $ref: "#/components/schemas/Shop"
+        shopDiscount:
+          $ref: "#/components/schemas/Money"
+        shopVoucher:
+          $ref: "#/components/schemas/AppliedVoucher"
+        shopVouchers:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoucherOffer"
+        wallet:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoucherOffer"
+    BuyerCancelRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 500
+          minLength: 0
+        reason:
+          type: string
+          enum:
+          - CHANGED_MIND
+          - ORDERED_BY_MISTAKE
+          - FOUND_CHEAPER
+          - OTHER
+    CartResponse:
+      type: object
+      properties:
+        merchandiseTotal:
+          $ref: "#/components/schemas/Money"
+        platformDiscount:
+          $ref: "#/components/schemas/Money"
+        platformVoucher:
+          $ref: "#/components/schemas/AppliedVoucher"
+        selectedCount:
+          type: integer
+          format: int32
+        selectedQuantity:
+          type: integer
+          format: int32
+        shopDiscountTotal:
+          $ref: "#/components/schemas/Money"
+        shops:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShopGroup"
+        subtotal:
+          $ref: "#/components/schemas/Money"
+        wallet:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoucherOffer"
+    CategoryResponse:
+      type: object
+      properties:
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryResponse"
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
     ChangePasswordRequest:
       type: object
       properties:
@@ -178,6 +3593,108 @@ components:
       required:
       - currentPassword
       - newPassword
+    ChangeVariantRequest:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+      required:
+      - variantId
+    CheckoutRequest:
+      type: object
+      properties:
+        addressId:
+          type: string
+          format: uuid
+        buyNow:
+          $ref: "#/components/schemas/BuyNow"
+        paymentMethod:
+          type: string
+          pattern: ^COD$
+      required:
+      - addressId
+      - paymentMethod
+    CheckoutResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderResponse"
+        payment:
+          $ref: "#/components/schemas/PaymentResponse"
+        placedAt:
+          type: string
+          format: date-time
+        platformDiscountTotal:
+          $ref: "#/components/schemas/Money"
+        platformVoucherCode:
+          type: string
+    ClaimRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 50
+          minLength: 0
+      required:
+      - code
+    CodeRequestedResponse:
+      type: object
+      properties:
+        expiresAt:
+          type: string
+          format: date-time
+    CreateReviewRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        imageIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 10
+          minItems: 0
+        orderItemId:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          format: int32
+          maximum: 5
+          minimum: 1
+      required:
+      - orderItemId
+      - rating
+    EditReviewRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        imageIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 10
+          minItems: 0
+        rating:
+          type: integer
+          format: int32
+          maximum: 5
+          minimum: 1
+      required:
+      - rating
     FieldViolation:
       type: object
       description: One rejected field.
@@ -191,6 +3708,188 @@ components:
       required:
       - field
       - message
+    FollowedShopResponse:
+      type: object
+      properties:
+        followedAt:
+          type: string
+          format: date-time
+        logo:
+          $ref: "#/components/schemas/ImageResponse"
+        name:
+          type: string
+        shopId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+    FollowingResponse:
+      type: object
+      properties:
+        following:
+          type: boolean
+    GoogleSignInRequest:
+      type: object
+      properties:
+        idToken:
+          type: string
+          maxLength: 8192
+          minLength: 0
+      required:
+      - idToken
+    ImageResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        urls:
+          $ref: "#/components/schemas/Urls"
+    Item:
+      type: object
+      properties:
+        addedAt:
+          type: string
+          format: date-time
+        availableQuantity:
+          type: integer
+          format: int32
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        itemId:
+          type: string
+          format: uuid
+        lineTotal:
+          $ref: "#/components/schemas/Money"
+        optionValues:
+          type: array
+          items:
+            type: string
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        productSlug:
+          type: string
+        purchasable:
+          type: boolean
+        quantity:
+          type: integer
+          format: int32
+        selected:
+          type: boolean
+        unavailableReason:
+          type: string
+          enum:
+          - PRODUCT_UNAVAILABLE
+          - SHOP_UNAVAILABLE
+          - OUT_OF_STOCK
+          - EXCEEDS_STOCK
+        unitPrice:
+          $ref: "#/components/schemas/Money"
+        variantId:
+          type: string
+          format: uuid
+    ItemResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        lineTotal:
+          $ref: "#/components/schemas/Money"
+        optionValues:
+          type: array
+          items:
+            type: string
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        unitPrice:
+          $ref: "#/components/schemas/Money"
+        variantId:
+          type: string
+          format: uuid
+    KeysetPageFollowedShopResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/FollowedShopResponse"
+        nextCursor:
+          type: string
+    KeysetPageMyReviewResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/MyReviewResponse"
+        nextCursor:
+          type: string
+    KeysetPageOrderSummaryResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderSummaryResponse"
+        nextCursor:
+          type: string
+    KeysetPagePendingReviewResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/PendingReviewResponse"
+        nextCursor:
+          type: string
+    KeysetPageProductCardResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductCardResponse"
+        nextCursor:
+          type: string
+    KeysetPageProductReviewResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductReviewResponse"
+        nextCursor:
+          type: string
+    KeysetPagePublicVoucherResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicVoucherResponse"
+        nextCursor:
+          type: string
+    KeysetPageWishlistItemResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/WishlistItemResponse"
+        nextCursor:
+          type: string
     LoginRequest:
       type: object
       properties:
@@ -205,6 +3904,468 @@ components:
       required:
       - email
       - password
+    MeResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        email:
+          type: string
+        emailVerified:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        pendingEmail:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - BUYER
+            - SELLER
+            - ADMIN
+    Money:
+      type: object
+      properties:
+        amount:
+          type: number
+        currency:
+          type: object
+          properties:
+            currencyCode:
+              type: string
+            defaultFractionDigits:
+              type: integer
+              format: int32
+            displayName:
+              type: string
+            numericCode:
+              type: integer
+              format: int32
+            numericCodeAsString:
+              type: string
+            symbol:
+              type: string
+        negative:
+          type: boolean
+        zero:
+          type: boolean
+    MyReviewResponse:
+      type: object
+      properties:
+        comment:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImageResponse"
+        product:
+          $ref: "#/components/schemas/Product"
+        rating:
+          type: integer
+          format: int32
+        updatedAt:
+          type: string
+          format: date-time
+        windowEndsAt:
+          type: string
+          format: date-time
+    OffsetPageAdminShopResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminShopResponse"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    OffsetPageAdminUserResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUserResponse"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    OffsetPageOrderSummaryResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderSummaryResponse"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    OffsetPageProductSummaryResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductSummaryResponse"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    OffsetPageVoucherResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoucherResponse"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    OptionEditRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 30
+          minLength: 0
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/Value"
+          maxItems: 20
+          minItems: 1
+      required:
+      - name
+      - values
+    OptionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 30
+          minLength: 0
+        values:
+          type: array
+          items:
+            type: string
+            maxLength: 50
+            minLength: 0
+          maxItems: 20
+          minItems: 1
+      required:
+      - name
+      - values
+    OptionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValueResponse"
+    OrderCountResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int64
+        status:
+          type: string
+    OrderDetailResponse:
+      type: object
+      properties:
+        cancelNote:
+          type: string
+        cancelReason:
+          type: string
+        cancelledAt:
+          type: string
+          format: date-time
+        cancelledBy:
+          type: string
+        carrierName:
+          type: string
+        completedAt:
+          type: string
+          format: date-time
+        confirmedAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemResponse"
+        merchandiseTotal:
+          $ref: "#/components/schemas/Money"
+        payableTotal:
+          $ref: "#/components/schemas/Money"
+        payment:
+          $ref: "#/components/schemas/Payment"
+        placedAt:
+          type: string
+          format: date-time
+        platformDiscount:
+          $ref: "#/components/schemas/Money"
+        platformVoucherCode:
+          type: string
+        recipient:
+          $ref: "#/components/schemas/Recipient"
+        shippedAt:
+          type: string
+          format: date-time
+        shippingFee:
+          $ref: "#/components/schemas/Money"
+        shop:
+          $ref: "#/components/schemas/OrderShopResponse"
+        shopDiscount:
+          $ref: "#/components/schemas/Money"
+        shopVoucherCode:
+          type: string
+        status:
+          type: string
+        trackingNumber:
+          type: string
+    OrderResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemResponse"
+        merchandiseTotal:
+          $ref: "#/components/schemas/Money"
+        payableTotal:
+          $ref: "#/components/schemas/Money"
+        placedAt:
+          type: string
+          format: date-time
+        platformDiscount:
+          $ref: "#/components/schemas/Money"
+        recipient:
+          $ref: "#/components/schemas/Recipient"
+        shippingFee:
+          $ref: "#/components/schemas/Money"
+        shopDiscount:
+          $ref: "#/components/schemas/Money"
+        shopId:
+          type: string
+          format: uuid
+        shopVoucherCode:
+          type: string
+        status:
+          type: string
+    OrderShopResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+    OrderSummaryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Item"
+        payableTotal:
+          $ref: "#/components/schemas/Money"
+        placedAt:
+          type: string
+          format: date-time
+        shop:
+          $ref: "#/components/schemas/OrderShopResponse"
+        status:
+          type: string
+    PageInfo:
+      type: object
+      properties:
+        number:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    PasswordResetRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          minLength: 0
+      required:
+      - email
+    Payment:
+      type: object
+      properties:
+        method:
+          type: string
+          enum:
+          - COD
+        status:
+          type: string
+          enum:
+          - UNPAID
+          - PAID
+          - VOIDED
+    PaymentLineResponse:
+      type: object
+      properties:
+        amount:
+          $ref: "#/components/schemas/Money"
+        orderId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - UNPAID
+          - PAID
+          - VOIDED
+    PaymentResponse:
+      type: object
+      properties:
+        amount:
+          $ref: "#/components/schemas/Money"
+        id:
+          type: string
+          format: uuid
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentLineResponse"
+        method:
+          type: string
+          enum:
+          - COD
+    PendingReviewResponse:
+      type: object
+      properties:
+        completedAt:
+          type: string
+          format: date-time
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        optionValues:
+          type: array
+          items:
+            type: string
+        orderId:
+          type: string
+          format: uuid
+        orderItemId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        windowEndsAt:
+          type: string
+          format: date-time
+    PlatformVoucherEditRequest:
+      type: object
+      properties:
+        discountType:
+          type: string
+          pattern: FIXED_AMOUNT|PERCENTAGE
+        maxDiscount:
+          $ref: "#/components/schemas/Money"
+        minSpend:
+          $ref: "#/components/schemas/Money"
+        title:
+          type: string
+          maxLength: 100
+          minLength: 0
+        usageLimit:
+          type: integer
+          format: int32
+          minimum: 1
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+        value:
+          type: integer
+          format: int64
+          minimum: 1
+      required:
+      - discountType
+      - title
+      - validFrom
+      - validUntil
+      - value
+    PlatformVoucherRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          pattern: "[A-Z0-9]{4,20}"
+        discountType:
+          type: string
+          pattern: FIXED_AMOUNT|PERCENTAGE
+        kind:
+          type: string
+          pattern: GLOBAL|CODE_ONLY
+        maxDiscount:
+          $ref: "#/components/schemas/Money"
+        minSpend:
+          $ref: "#/components/schemas/Money"
+        title:
+          type: string
+          maxLength: 100
+          minLength: 0
+        usageLimit:
+          type: integer
+          format: int32
+          minimum: 1
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+        value:
+          type: integer
+          format: int64
+          minimum: 1
+      required:
+      - code
+      - discountType
+      - kind
+      - title
+      - validFrom
+      - validUntil
+      - value
     ProblemDetails:
       type: object
       description: RFC 9457 Problem Details. The code is the only problem identity
@@ -217,23 +4378,99 @@ components:
           enum:
           - ACCESS_DENIED
           - AUTHENTICATION_REQUIRED
+          - CART_FULL
+          - CART_ITEM_NOT_FOUND
+          - CART_OWN_PRODUCT
+          - CART_QUANTITY_EXCEEDS_STOCK
+          - CART_SHOP_NOT_IN_CART
+          - CART_VARIANT_OF_OTHER_PRODUCT
+          - CART_VARIANT_OUT_OF_STOCK
+          - CART_VARIANT_UNAVAILABLE
+          - CATALOG_ACTIVE_PRODUCT_NEEDS_IMAGE
+          - CATALOG_CATEGORY_NOT_USABLE
+          - CATALOG_COMBINATION_INVALID
+          - CATALOG_COMBINATION_TAKEN
+          - CATALOG_LIMIT_EXCEEDED
+          - CATALOG_OPTIONS_LOCKED
+          - CATALOG_OPTION_NAME_TAKEN
+          - CATALOG_OPTION_VALUE_IN_USE
+          - CATALOG_OPTION_VALUE_UNKNOWN
+          - CATALOG_PRODUCT_ARCHIVED
+          - CATALOG_PRODUCT_NOT_FOUND
+          - CATALOG_PRODUCT_NOT_PUBLISHABLE
+          - CATALOG_SKU_TAKEN
+          - CATALOG_VARIANT_PUBLISHED
           - CONCURRENT_MODIFICATION
-          - IDEMPOTENCY_KEY_REUSED
+          - ENGAGEMENT_OWN_SHOP
+          - ENGAGEMENT_PRODUCT_NOT_FOUND
+          - ENGAGEMENT_SHOP_NOT_FOUND
+          - IDEMPOTENCY_KEY_PAYLOAD_MISMATCH
           - IDEMPOTENCY_REQUEST_IN_PROGRESS
+          - IDENTITY_ACCOUNT_SUSPENDED
+          - IDENTITY_CURRENT_PASSWORD_INCORRECT
+          - IDENTITY_EMAIL_ALREADY_VERIFIED
+          - IDENTITY_EMAIL_NOT_VERIFIED
+          - IDENTITY_EMAIL_TAKEN
+          - IDENTITY_EMAIL_UNCHANGED
+          - IDENTITY_GOOGLE_ACCOUNT_CONFLICT
+          - IDENTITY_GOOGLE_EMAIL_NOT_VERIFIED
+          - IDENTITY_GOOGLE_TOKEN_INVALID
+          - IDENTITY_GOOGLE_UNAVAILABLE
+          - IDENTITY_INVALID_CREDENTIALS
+          - IDENTITY_LOGIN_LOCKED
+          - IDENTITY_PASSWORD_NOT_SET
+          - IDENTITY_REFRESH_TOKEN_INVALID
+          - IDENTITY_RESET_TOKEN_INVALID
+          - IDENTITY_SESSION_NOT_FOUND
+          - IDENTITY_USER_NOT_FOUND
+          - IDENTITY_VERIFICATION_CODE_EXPIRED
+          - IDENTITY_VERIFICATION_CODE_INVALID
           - INTERNAL_ERROR
+          - INVENTORY_INSUFFICIENT_STOCK
+          - INVENTORY_ON_HAND_BELOW_RESERVED
           - MALFORMED_REQUEST
+          - MEDIA_IMAGE_NOT_FOUND
+          - MEDIA_IMAGE_NOT_UPLOADED
+          - MEDIA_IMAGE_NOT_USABLE
+          - MEDIA_IMAGE_REJECTED
+          - MEDIA_PROCESSING_BUSY
+          - MEDIA_TOO_MANY_PENDING
           - METHOD_NOT_ALLOWED
           - NOT_ACCEPTABLE
           - NOT_FOUND
+          - ORDER_ADDRESS_NOT_FOUND
+          - ORDER_INVALID_TRANSITION
+          - ORDER_ITEMS_UNAVAILABLE
+          - ORDER_NOT_FOUND
+          - ORDER_NO_SELECTED_ITEMS
+          - ORDER_OWN_PRODUCT
+          - ORDER_VOUCHER_INELIGIBLE
           - PAYLOAD_TOO_LARGE
+          - PROMOTION_ALREADY_REDEEMED
+          - PROMOTION_CODE_TAKEN
+          - PROMOTION_MIN_SPEND_NOT_MET
+          - PROMOTION_TERMS_LOCKED
+          - PROMOTION_USAGE_EXHAUSTED
+          - PROMOTION_USAGE_LIMIT_BELOW_USED
+          - PROMOTION_VOUCHER_DEACTIVATED
+          - PROMOTION_VOUCHER_NOT_ACTIVE
+          - PROMOTION_VOUCHER_NOT_FOUND
+          - PROMOTION_VOUCHER_NOT_IN_WALLET
           - RATE_LIMITED
+          - REVIEW_ALREADY_EXISTS
+          - REVIEW_IMAGE_INVALID
+          - REVIEW_NOT_FOUND
+          - REVIEW_ORDER_ITEM_NOT_FOUND
+          - REVIEW_WINDOW_CLOSED
+          - SHOP_ALREADY_EXISTS
+          - SHOP_NAME_TAKEN
+          - SHOP_NOT_FOUND
+          - STOREFRONT_PRODUCT_NOT_FOUND
+          - STOREFRONT_SHOP_NOT_FOUND
           - UNSUPPORTED_MEDIA_TYPE
-          - USER_CURRENT_PASSWORD_INCORRECT
-          - USER_EMAIL_TAKEN
-          - USER_INVALID_CREDENTIALS
-          - USER_LOGIN_LOCKED
-          - USER_REFRESH_TOKEN_INVALID
-          - USER_SESSION_NOT_FOUND
+          - USER_ADDRESS_DEFAULT_CONFLICT
+          - USER_ADDRESS_LIMIT_REACHED
+          - USER_ADDRESS_NOT_FOUND
           - VALIDATION_FAILED
         detail:
           type: string
@@ -266,6 +4503,207 @@ components:
       - status
       - title
       - type
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        name:
+          type: string
+        optionValues:
+          type: array
+          items:
+            type: string
+    ProductCardResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        inStock:
+          type: boolean
+        maxPrice:
+          $ref: "#/components/schemas/Money"
+        minPrice:
+          $ref: "#/components/schemas/Money"
+        name:
+          type: string
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+          format: int64
+        shop:
+          $ref: "#/components/schemas/ShopRef"
+        slug:
+          type: string
+    ProductDetailResponse:
+      type: object
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type: string
+        firstPublishedAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImageResponse"
+        name:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/OptionResponse"
+        slug:
+          type: string
+        status:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/VariantResponse"
+    ProductRequest:
+      type: object
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        description:
+          type: string
+          maxLength: 5000
+          minLength: 0
+        imageIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 9
+          minItems: 0
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - categoryId
+      - name
+    ProductReviewResponse:
+      type: object
+      properties:
+        comment:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImageResponse"
+        optionValues:
+          type: array
+          items:
+            type: string
+        rating:
+          type: integer
+          format: int32
+        reviewer:
+          $ref: "#/components/schemas/Reviewer"
+        updatedAt:
+          type: string
+          format: date-time
+    ProductSummaryResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        firstPublishedAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        name:
+          type: string
+        slug:
+          type: string
+        status:
+          type: string
+        variantCount:
+          type: integer
+          format: int32
+    ProfileRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - displayName
+    ProfileResponse:
+      type: object
+      properties:
+        avatar:
+          $ref: "#/components/schemas/ImageResponse"
+        displayName:
+          type: string
+    PublicVoucherResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        discountType:
+          type: string
+        id:
+          type: string
+          format: uuid
+        maxDiscount:
+          $ref: "#/components/schemas/Money"
+        minSpend:
+          $ref: "#/components/schemas/Money"
+        title:
+          type: string
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+        value:
+          type: integer
+          format: int64
+    Recipient:
+      type: object
+      properties:
+        addressLine:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
     RefreshRequest:
       type: object
       properties:
@@ -291,6 +4729,94 @@ components:
       - displayName
       - email
       - password
+    ResetPasswordRequest:
+      type: object
+      properties:
+        newPassword:
+          type: string
+          maxLength: 128
+          minLength: 8
+        token:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - newPassword
+      - token
+    ReviewResponse:
+      type: object
+      properties:
+        comment:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImageResponse"
+        optionValues:
+          type: array
+          items:
+            type: string
+        productId:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          format: int32
+        reviewer:
+          $ref: "#/components/schemas/Reviewer"
+        updatedAt:
+          type: string
+          format: date-time
+        windowEndsAt:
+          type: string
+          format: date-time
+    ReviewStatisticsResponse:
+      type: object
+      properties:
+        average:
+          type: number
+        breakdown:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        count:
+          type: integer
+          format: int64
+    Reviewer:
+      type: object
+      properties:
+        avatar:
+          $ref: "#/components/schemas/ImageResponse"
+        displayName:
+          type: string
+    SavedResponse:
+      type: object
+      properties:
+        saved:
+          type: boolean
+    SellerCancelRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 500
+          minLength: 0
+        reason:
+          type: string
+          enum:
+          - OUT_OF_STOCK
+          - CANNOT_SHIP_TO_ADDRESS
+          - BUYER_REQUEST
+          - OTHER
+      required:
+      - reason
     SessionResponse:
       type: object
       properties:
@@ -307,6 +4833,175 @@ components:
           format: date-time
         userAgent:
           type: string
+    SetQuantityRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+      required:
+      - quantity
+    SetSelectionRequest:
+      type: object
+      properties:
+        selected:
+          type: boolean
+      required:
+      - selected
+    ShipRequest:
+      type: object
+      properties:
+        carrierName:
+          type: string
+          maxLength: 100
+          minLength: 0
+        trackingNumber:
+          type: string
+          maxLength: 100
+          minLength: 0
+    Shop:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+    ShopGroup:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Item"
+        name:
+          type: string
+        shopId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        subtotal:
+          $ref: "#/components/schemas/Money"
+        voucher:
+          $ref: "#/components/schemas/AppliedVoucher"
+        vouchers:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoucherOffer"
+    ShopRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+    ShopRequest:
+      type: object
+      properties:
+        addressLine:
+          type: string
+          maxLength: 255
+          minLength: 12
+        bannerImageId:
+          type: string
+          format: uuid
+        description:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        logoImageId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - addressLine
+      - name
+    ShopResponse:
+      type: object
+      properties:
+        addressLine:
+          type: string
+        banner:
+          $ref: "#/components/schemas/ImageResponse"
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type: string
+        id:
+          type: string
+          format: uuid
+        logo:
+          $ref: "#/components/schemas/ImageResponse"
+        name:
+          type: string
+        slug:
+          type: string
+        status:
+          type: string
+    ShopVoucherRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          pattern: "[A-Z0-9]{4,20}"
+        discountType:
+          type: string
+          pattern: FIXED_AMOUNT|PERCENTAGE
+        maxDiscount:
+          $ref: "#/components/schemas/Money"
+        minSpend:
+          $ref: "#/components/schemas/Money"
+        title:
+          type: string
+          maxLength: 100
+          minLength: 0
+        usageLimit:
+          type: integer
+          format: int32
+          minimum: 1
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+        value:
+          type: integer
+          format: int64
+          minimum: 1
+      required:
+      - code
+      - discountType
+      - title
+      - validFrom
+      - validUntil
+      - value
+    StartEmailChangeRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          maxLength: 128
+          minLength: 0
+        newEmail:
+          type: string
+          format: email
+          maxLength: 254
+          minLength: 0
+      required:
+      - currentPassword
+      - newEmail
     TokenResponse:
       type: object
       properties:
@@ -319,3 +5014,222 @@ components:
           type: string
         tokenType:
           type: string
+    UploadSlotRequest:
+      type: object
+      properties:
+        contentType:
+          type: string
+          pattern: image/(jpeg|png|webp)
+        sizeBytes:
+          type: integer
+          format: int64
+          maximum: 5242880
+          minimum: 1
+      required:
+      - contentType
+      - sizeBytes
+    UploadSlotResponse:
+      type: object
+      properties:
+        expiresAt:
+          type: string
+          format: date-time
+        imageId:
+          type: string
+          format: uuid
+        requiredHeaders:
+          type: object
+          additionalProperties:
+            type: string
+        uploadUrl:
+          type: string
+    Urls:
+      type: object
+      properties:
+        full:
+          type: string
+        md:
+          type: string
+        sm:
+          type: string
+    Value:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        value:
+          type: string
+          maxLength: 50
+          minLength: 0
+      required:
+      - value
+    ValueResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        value:
+          type: string
+    VariantReplaceRequest:
+      type: object
+      properties:
+        imageId:
+          type: string
+          format: uuid
+        onHand:
+          type: integer
+          format: int32
+          maximum: 1000000
+          minimum: 0
+        price:
+          $ref: "#/components/schemas/Money"
+        sku:
+          type: string
+          maxLength: 64
+          minLength: 0
+      required:
+      - onHand
+      - price
+      - sku
+    VariantRequest:
+      type: object
+      properties:
+        imageId:
+          type: string
+          format: uuid
+        onHand:
+          type: integer
+          format: int32
+          maximum: 1000000
+          minimum: 0
+        optionValueIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        price:
+          $ref: "#/components/schemas/Money"
+        sku:
+          type: string
+          maxLength: 64
+          minLength: 0
+      required:
+      - optionValueIds
+      - price
+      - sku
+    VariantResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        onHand:
+          type: integer
+          format: int32
+        optionValueIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        price:
+          $ref: "#/components/schemas/Money"
+        sku:
+          type: string
+    VerifyEmailRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          pattern: "\\d{6}"
+      required:
+      - code
+    VoucherOffer:
+      type: object
+      properties:
+        code:
+          type: string
+        reason:
+          type: string
+        savings:
+          $ref: "#/components/schemas/Money"
+        title:
+          type: string
+        voucherId:
+          type: string
+          format: uuid
+    VoucherResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        discountType:
+          type: string
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        maxDiscount:
+          $ref: "#/components/schemas/Money"
+        minSpend:
+          $ref: "#/components/schemas/Money"
+        status:
+          type: string
+          enum:
+          - UPCOMING
+          - ACTIVE
+          - EXPIRED
+          - DEACTIVATED
+        title:
+          type: string
+        usageLimit:
+          type: integer
+          format: int32
+        usedCount:
+          type: integer
+          format: int32
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+        value:
+          type: integer
+          format: int64
+    WishlistItemResponse:
+      type: object
+      properties:
+        addedAt:
+          type: string
+          format: date-time
+        image:
+          $ref: "#/components/schemas/ImageResponse"
+        maxPrice:
+          $ref: "#/components/schemas/Money"
+        minPrice:
+          $ref: "#/components/schemas/Money"
+        name:
+          type: string
+        productId:
+          type: string
+          format: uuid
+        purchasable:
+          type: boolean
+        shop:
+          $ref: "#/components/schemas/Shop"
+        slug:
+          type: string
+        unavailableReason:
+          type: string
+          enum:
+          - PRODUCT_UNAVAILABLE
+          - SHOP_UNAVAILABLE
+          - OUT_OF_STOCK

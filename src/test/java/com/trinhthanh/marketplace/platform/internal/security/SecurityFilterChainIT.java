@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.platform.internal.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -8,18 +9,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.trinhthanh.marketplace.platform.AccessTokenApi;
-import com.trinhthanh.marketplace.platform.IssuedAccessToken;
-import com.trinhthanh.marketplace.shared.id.SessionId;
-import com.trinhthanh.marketplace.shared.id.UserId;
-import com.trinhthanh.marketplace.shared.security.Role;
+import com.trinhthanh.marketplace.identity.api.Role;
+import com.trinhthanh.marketplace.identity.id.SessionId;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.testsupport.IntegrationTest;
 import com.trinhthanh.marketplace.testsupport.ProbeController;
 import com.trinhthanh.marketplace.testsupport.TestInfrastructure;
 import com.trinhthanh.marketplace.testsupport.TestJwt;
 import java.time.Duration;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -42,11 +40,9 @@ class SecurityFilterChainIT {
     private static final String FRONTEND = "http://localhost:3000";
 
     private final MockMvc mvc;
-    private final AccessTokenApi accessTokens;
 
-    SecurityFilterChainIT(MockMvc mvc, AccessTokenApi accessTokens) {
+    SecurityFilterChainIT(MockMvc mvc) {
         this.mvc = mvc;
-        this.accessTokens = accessTokens;
     }
 
     private static MockHttpServletRequestBuilder asCaller(MockHttpServletRequestBuilder request, String... roles) {
@@ -72,7 +68,8 @@ class SecurityFilterChainIT {
         // then
         expectProblem(result, 401, "AUTHENTICATION_REQUIRED")
                 .andExpect(jsonPath("$.instance").value("/api/v1/me/whoami"))
-                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, org.hamcrest.Matchers.startsWith("Bearer")));
+                .andExpect(mvcResult -> assertThat(mvcResult.getResponse().getHeader(HttpHeaders.WWW_AUTHENTICATE))
+                        .startsWith("Bearer"));
     }
 
     @Test
@@ -132,15 +129,19 @@ class SecurityFilterChainIT {
     }
 
     @Test
-    @DisplayName("A token minted by AccessTokenApi is accepted, and CurrentUser reads its user, roles and session")
+    @DisplayName("A signed token is accepted, and CurrentUserApi reads its user, roles and session")
     void issuedTokenIsAccepted() throws Exception {
         // given
         UserId user = new UserId(UUID.randomUUID());
         SessionId session = new SessionId(UUID.randomUUID());
-        IssuedAccessToken token = accessTokens.issue(user, Set.of(Role.BUYER), session);
+        String token = TestJwt.token()
+                .subject(user.value().toString())
+                .sessionId(session.value().toString())
+                .roles(Role.BUYER.name())
+                .build();
 
         // when / then
-        mvc.perform(get("/api/v1/me/whoami").header(HttpHeaders.AUTHORIZATION, "Bearer " + token.value()))
+        mvc.perform(get("/api/v1/me/whoami").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(user.value().toString()))
                 .andExpect(jsonPath("$.roles[0]").value("BUYER"))
@@ -148,7 +149,7 @@ class SecurityFilterChainIT {
     }
 
     @Test
-    @DisplayName("CurrentUser exposes the caller's ID and roles from the token")
+    @DisplayName("CurrentUserApi exposes the caller's ID and roles from the token")
     void currentUser() throws Exception {
         // given
         UUID id = UUID.randomUUID();
@@ -178,9 +179,9 @@ class SecurityFilterChainIT {
     @DisplayName("Anything no rule matches is denied: 401 for an anonymous caller, 403 for an authenticated one")
     void denyByDefault() throws Exception {
         // when / then
-        expectProblem(mvc.perform(get("/api/v1/products")), 401, "AUTHENTICATION_REQUIRED");
+        expectProblem(mvc.perform(get("/api/v1/orders")), 401, "AUTHENTICATION_REQUIRED");
         expectProblem(mvc.perform(get("/")), 401, "AUTHENTICATION_REQUIRED");
-        expectProblem(mvc.perform(asCaller(get("/api/v1/products"), "ADMIN")), 403, "ACCESS_DENIED");
+        expectProblem(mvc.perform(asCaller(get("/api/v1/orders"), "ADMIN")), 403, "ACCESS_DENIED");
         expectProblem(mvc.perform(asCaller(get("/internal/anything"), "ADMIN")), 403, "ACCESS_DENIED");
     }
 
@@ -236,7 +237,8 @@ class SecurityFilterChainIT {
                 .andExpect(header().string("Referrer-Policy", "no-referrer"))
                 .andExpect(header().string("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"))
                 .andExpect(header().string("Strict-Transport-Security", "max-age=31536000 ; includeSubDomains"))
-                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
+                .andExpect(mvcResult -> assertThat(mvcResult.getResponse().getHeader("Cache-Control"))
+                        .contains("no-store"));
         mvc.perform(get("/api/v1/me/whoami")).andExpect(header().string("X-Content-Type-Options", "nosniff"));
     }
 

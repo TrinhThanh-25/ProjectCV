@@ -24,22 +24,34 @@
          a List of records and a UserId, which are not Serializable, and making them so would add nothing. -->
     <Match>
         <Bug pattern="SE_BAD_FIELD"/>
-        <Class name="~com\.trinhthanh\.marketplace\.platform\.internal\.(error\.PageParameterException|security\.AccessTokenAuthentication)"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.error\.ParameterException|identity\.internal\.security\.AccessTokenAuthentication)"/>
     </Match>
 
     <!-- HttpSecurity.build() declares "throws Exception", so the filter chain bean methods must too, and so must
-         ApiSecurity, which hands the HttpSecurity on. -->
+         SecurityChainApi, which hands the HttpSecurity on. -->
     <Match>
         <Bug pattern="THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"/>
-        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.config\.SecurityConfiguration|platform\.ApiSecurity|user\.internal\.config\.AuthSecurityConfiguration)"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(platform\.internal\.config\.SecurityConfiguration|platform\.api\.SecurityChainApi|identity\.internal\.config\.(AuthSecurityConfiguration|AudienceSecurityConfiguration))"/>
+    </Match>
+
+    <!-- The Product list compares the names of its query parameters with a fixed whitelist and refuses any other; it
+         never uses the client-controlled name for anything else. -->
+    <Match>
+        <Bug pattern="SERVLET_PARAMETER"/>
+        <Class name="com.trinhthanh.marketplace.storefront.internal.web.buyer.controller.ProductListController"/>
+    </Match>
+    <!-- The same whitelist check for the Product's review list (ticket 04; ticket 07 adds its filters). -->
+    <Match>
+        <Bug pattern="SERVLET_PARAMETER"/>
+        <Class name="com.trinhthanh.marketplace.review.internal.web.buyer.controller.ProductReviewController"/>
     </Match>
 
     <!-- Services and the API security helper keep a reference to Spring-managed singletons (other services,
-         repositories, the Clock, the encoder) that the container injects. They never hand them out, and copying a
+         repositories, the Clock, the encoder) and, in media, the S3 clients, that the container injects. They never hand them out, and copying a
          repository or a clock is not possible. -->
     <Match>
         <Bug pattern="EI_EXPOSE_REP2"/>
-        <Class name="~com\.trinhthanh\.marketplace\.(user\.internal\.service\..*|platform\.internal\.security\.StatelessApiSecurity)"/>
+        <Class name="~com\.trinhthanh\.marketplace\.(identity\.internal\.service\..*|media\.internal\.(service|integration)\..*|platform\.internal\.security\.StatelessApiSecurity)"/>
     </Match>
 
     <!-- A controller is a Spring endpoint by definition; this informational finding says nothing about a defect. The
@@ -55,5 +67,235 @@
         <Bug pattern="CRLF_INJECTION_LOGS"/>
         <Class name="com.trinhthanh.marketplace.platform.internal.error.ProblemDetailsAdvice"/>
         <Method name="handleUnexpected"/>
+    </Match>
+
+    <!-- The logged values are the target's and the Admin's User IDs: UUIDs, which hold only hex digits and hyphens. No
+         text from the request reaches the log (the Suspension reason is never logged). -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.identity.internal.service.admin.AdminUserService"/>
+        <Method name="~suspend|reinstate"/>
+    </Match>
+
+    <!-- The logged value is the caller's User ID, a UUID: hex digits and hyphens only. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.identity.internal.service.SellerRegistrationService"/>
+        <Method name="register"/>
+    </Match>
+
+    <!-- The logged values are the Checkout's and the caller's IDs (UUIDs) and a count. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.order.internal.service.CheckoutService"/>
+        <Method name="place"/>
+    </Match>
+
+    <!-- The logged values are the Review's, the caller's and the Product's IDs (UUIDs) and the rating, a number from 1 to 5.
+         The comment is never logged. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.review.internal.service.ReviewWriter"/>
+        <Or>
+            <Method name="write"/>
+            <Method name="edit"/>
+        </Or>
+    </Match>
+
+    <!-- The logged values are a Product's UUID and a version number. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.storefront.internal.service.RatingProjectionService"/>
+        <Method name="on"/>
+    </Match>
+
+    <!-- The logged values are the Voucher's and the Order's or Checkout's IDs: UUIDs, hex digits and hyphens only. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.promotion.internal.service.VoucherRedemptionService"/>
+        <Method name="~releaseShop|releasePlatform"/>
+    </Match>
+
+    <!-- The logged value is the Voucher's ID, a UUID: hex digits and hyphens only. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.promotion.internal.service.VoucherService"/>
+        <Method name="~createPlatform|editPlatform|deactivatePlatform|createShop|editShop|deactivateShop"/>
+    </Match>
+
+    <!-- The logged values are the Voucher's, the caller's and the Checkout's IDs: UUIDs, hex digits and hyphens only. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.promotion.internal.service.VoucherRedemptionService"/>
+        <Method name="redeem"/>
+    </Match>
+
+    <!-- The logged values are the Order's ID (a UUID) and two status enum names. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.order.internal.service.SellerOrderTransitionService"/>
+        <Method name="settle"/>
+    </Match>
+
+    <!-- The logged values are the Order's ID (a UUID) and two status enum names. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.order.internal.service.BuyerOrderTransitionService"/>
+        <Method name="~confirmReceipt|cancel|autoComplete"/>
+    </Match>
+
+    <!-- The logged values are Order IDs (UUIDs), a count and status enum names; the exception is a logged throwable. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.order.internal.service.OrderAutoCompletionJob"/>
+        <Method name="~scheduledRun|run"/>
+    </Match>
+
+    <!-- A record of immutable values built from a fresh list, handed to listeners that only read it. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Class name="com.trinhthanh.marketplace.order.event.OrderCompletedEvent"/>
+    </Match>
+
+    <!-- The logged values are a Product's, Shop's, Variant's or User's ID (a UUID) and a version number. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="~com\.trinhthanh\.marketplace\.storefront\.internal\.service\.(Product|Shop|Stock|Follow)ProjectionService"/>
+        <Method name="on"/>
+    </Match>
+
+    <!-- The logged values are the Shop ID and the owner's User ID, both UUIDs: hex digits and hyphens only. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.shop.internal.service.ShopService"/>
+        <Method name="created"/>
+    </Match>
+
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.shop.internal.service.ShopWriter"/>
+        <Method name="setActive"/>
+    </Match>
+
+    <!-- The slug is made by lower-casing, then decomposing (NFD) and keeping only [a-z0-9]. The result is ASCII, so
+         the order of case mapping and normalisation cannot let a look-alike character through. -->
+    <Match>
+        <Bug pattern="IMPROPER_UNICODE"/>
+        <Class name="com.trinhthanh.marketplace.shared.text.Slugs"/>
+        <Method name="base"/>
+    </Match>
+
+    <!-- The logged reason is one of our own fixed words (signature, issuer, audience, expiry, subject, email). Nothing
+         from the ID token, which a caller controls, reaches the log. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.identity.internal.service.google.GoogleIdTokenRules"/>
+        <Method name="invalid"/>
+    </Match>
+
+    <!-- Image.width and Image.height are written by the conditional UPDATE in ImageRepository.confirm, never through the
+         entity, so SpotBugs sees no writer. -->
+    <Match>
+        <Bug pattern="UWF_UNWRITTEN_FIELD"/>
+        <Class name="com.trinhthanh.marketplace.media.internal.entity.Image"/>
+        <Or>
+            <Field name="width"/>
+            <Field name="height"/>
+        </Or>
+    </Match>
+
+    <!-- The logged value is a User ID: a UUID, hex digits and hyphens only. FindSecBugs taints UserId.value(), though
+         nothing from a request reaches the log. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.identity.internal.service.admin.AdminBootstrapService"/>
+        <Method name="grantIfListed"/>
+    </Match>
+
+    <!-- The logged value is a User ID: a UUID, hex digits and hyphens only. FindSecBugs taints UserId.value(), though
+         nothing from a request reaches the log (the addresses and the code never do). -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.identity.internal.service.verification.EmailChangeService"/>
+        <Method name="prove"/>
+    </Match>
+
+    <!-- The logged value is a User ID: a UUID, hex digits and hyphens only. FindSecBugs taints UserId.value(), though
+         nothing from a request reaches the log (the names and addresses never do). -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.notification.internal.service.RecipientDirectoryService"/>
+        <Method name="on"/>
+    </Match>
+
+    <!-- The logged values are Image IDs (UUIDs: hex digits and hyphens only) and, for a rejection, the reason of an
+         ImageRejectedException, which is always one of our own fixed sentences. No text from the upload, the request or
+         the file's metadata reaches the log, and a presigned URL never does. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.media.internal.service.ConfirmImageService"/>
+        <Method name="~confirm|deleteRawUpload|rawUploadMissing"/>
+    </Match>
+
+    <!-- The logged value is an Image ID: a UUID, hex digits and hyphens only. FindSecBugs taints database values, though
+         nothing from a request or an upload reaches the log. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.media.internal.service.PendingImageCleanupService"/>
+        <Method name="deleteRawObject"/>
+    </Match>
+
+    <!-- The logged values are the Product ID and the Shop ID, both UUIDs: hex digits and hyphens only. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.catalog.internal.service.ProductService"/>
+        <Method name="~publish|archive"/>
+    </Match>
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.catalog.internal.service.ProductWriter"/>
+        <Method name="insert"/>
+    </Match>
+
+    <!-- The logged values are the Product's, Option's and Variant's IDs (UUIDs: hex digits and hyphens only) and the
+         Product's. No text from the request reaches the log: names, SKUs and prices are never logged. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="~com\.trinhthanh\.marketplace\.catalog\.internal\.service\.(ProductOptionService|VariantWriter)"/>
+        <Method name="~create|replace|delete"/>
+    </Match>
+
+    <!-- Same reason as the size limit filter above: the shared, stateless ProblemResponseWriter singleton. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="com.trinhthanh.marketplace.platform.internal.idempotency.IdempotencyBodyFilter"/>
+    </Match>
+
+    <!-- The filter only tests that Idempotency-Key is present. The value is parsed as a UUID by the resolver, which
+         answers 400 for anything else, and it is never used before that. -->
+    <Match>
+        <Bug pattern="SERVLET_HEADER"/>
+        <Class name="com.trinhthanh.marketplace.platform.internal.idempotency.IdempotencyBodyFilter"/>
+    </Match>
+
+    <!-- The logged values are the key and the User ID, both UUIDs: hex digits and hyphens only. The key was parsed by
+         the resolver, and no request body reaches the log. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Class name="com.trinhthanh.marketplace.platform.internal.idempotency.IdempotencyStore"/>
+        <Method name="execute"/>
+    </Match>
+    <!-- The key is parsed as a UUID right away (anything else answers 422), and only the UUID is used afterwards. -->
+    <Match>
+        <Bug pattern="SERVLET_HEADER"/>
+        <Class name="com.trinhthanh.marketplace.platform.internal.idempotency.IdempotentExecutionFilter"/>
+        <Method name="doFilterInternal"/>
+    </Match>
+
+    <!-- The replayed Location is the one our own controller wrote on the first answer (a path built from a generated
+         ID), stored in the key row. No request value is echoed into it and the client never supplies it. -->
+    <Match>
+        <Bug pattern="UNVALIDATED_REDIRECT"/>
+        <Class name="~com\.trinhthanh\.marketplace\.platform\.internal\.idempotency\.IdempotentExecutionFilter(\$Answer)?"/>
     </Match>
 </FindBugsFilter>

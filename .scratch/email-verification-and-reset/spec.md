@@ -1,6 +1,6 @@
 # Email verification and password reset
 
-Status: ready-for-agent
+Status: done. Frozen as a record on 2026-12-05 (specs.md#lifecycle): every ticket is closed with its tests named, after the standards review. A later behaviour change updates the standards and CONTEXT.md.
 Agreed with the user (2026-11-30) over three rounds of grilling. Every recommendation was accepted except Q11, where the user chose to send the first Verification code at register. The test seams were confirmed separately; the user chose a movable test clock.
 Roadmap: step 2 of [the backend rebuild roadmap](../backend-rebuild/spec.md#6-implementation-order-and-feature-folders)
 Blocked by: [Accounts and auth](../accounts-and-auth/spec.md), which is built.
@@ -84,12 +84,13 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 | Retention | Delivered publications are deleted. Expired codes and tokens are cleaned up daily (stories 38, 39). | Registry and cleanup ITs. |
 | Observability | Codes and tokens never appear in logs, including listener failures (story 37). | Log capture test. |
 | Localisation | Emails are in Vietnamese with a plain-text part (stories 29, 30). | Email content test. |
+| Concurrency | The wrong-attempt counter of the Verification code is a conditional update (unexpired, under 5 attempts), so parallel wrong codes can't push `attempts` past 5 or let the right code through after the burn (story 14). A Reset link works once: the token is consumed by a conditional delete, so two submits of one token at the same moment change the password once and the other returns `USER_RESET_TOKEN_INVALID` (story 6). | `EmailVerificationIT.parallelGuessesAreCapped` (20 parallel wrong codes, `attempts` is 5 afterwards, the right code is expired) and `PasswordResetTokenRaceIT.oneTokenSwitchesThePasswordOnce` (8 parallel submits of one token, one 204, the rest 422, only the winner's password signs in). |
 | Performance | None set. | none |
 
 ## Implementation Decisions
 
 ### Modules
-- **`notification` is born.** It reacts only to events from `user` (architecture.md). It owns the Recipient directory, the email templates, and a `MailSender` port with an SMTP adapter under `internal.integration` (layering rule 18). Mailpit joins the local Compose file. Production SMTP stays with open item 8.
+- **`notification` is born.** It reacts only to events from `user` (architecture.md). It owns the Recipient directory, the email templates, and a `MailSender` port with an SMTP adapter under `internal.integration` (layering rule 18). Mailpit joins the local Compose file. Production SMTP is settled as Amazon SES over SMTP (OD-08 in [open-decisions.md](../../docs/standards/open-decisions.md), [delivery.md](../../docs/standards/delivery.md#planned)) and is set up at the `production-deploy` milestone.
 - **`user` gains** Email verification, Password reset, two new events, `UserApi.isEmailVerified(userId)` and five error codes. Its register flow also publishes the verification event.
 - **`platform`** is unchanged. The new limits are new named limits in its existing rate-limit configuration, applied through `RateLimitApi` (ADR-0025).
 - Applying the verification gate belongs to checkout (step 11) and seller registration (step 6). This feature only provides the query and the error code.
@@ -131,7 +132,7 @@ Vietnamese only, rendered by Thymeleaf with an HTML part and a plain-text part. 
 
 ### Schema
 All changes ship as new Flyway migrations.
-- `identity.users.email_verified_at timestamptz NULL`. Email change in step 5 sets it back to NULL.
+- `identity.users.email_verified_at timestamptz NULL`. Email change in step 5 sets it back to NULL. *Amended 2026-12-01 by [profile-and-avatar](../profile-and-avatar/spec.md): the email switches only once the new address is proven, which sets `email_verified_at` to now.*
 - `identity.email_verification_codes`: one row per User, with a code hash, `expires_at` and `attempts`.
 - `identity.password_reset_tokens`: one row per User, with a token hash and `expires_at`.
 - `notification`'s schema: the Recipient directory table.
@@ -189,9 +190,7 @@ Expiry is tested by moving time forward, not by backdating rows.
 - Full-context tests are `*IT`. Unit tests are `*Test`, with no Spring context or container (enforced by `TestNamingConventionTest`).
 - `@DisplayName` sentences, `// given / when / then` sections, one behaviour per test, and constructor injection in test classes.
 - A class Javadoc names the ticket it covers.
-- Isolation comes from unique data, not truncation:
-  - every test registers its own User with `AuthSupport.newEmail()`;
-  - limit tests use their own client addresses, because buckets live as long as the context.
+- Tables are truncated between tests ([testing.md](../../docs/standards/testing.md#infrastructure)). A test still registers its own User with `AuthSupport.newEmail()`, and limit tests use their own client addresses, because buckets live as long as the context.
 - The `test` profile sets every limit very high. Each new limit gets a high test value there. A test that exercises a limit lowers only that limit with `@TestPropertySource`, as `AuthRateLimitIT` does.
 - Helpers go in `testsupport`:
   - `AuthSupport` drives the endpoints;
@@ -207,12 +206,12 @@ Expiry is tested by moving time forward, not by backdating rows.
 ## Out of Scope
 
 - Applying the verification gate in checkout (step 11) and seller registration (step 6).
-- Email change resetting `email_verified_at`, and `UserEmailChangedEvent` (step 5).
+- Email change and `UserEmailChangedEvent` (step 5; it sets `email_verified_at` to now instead of resetting it, per the profile-and-avatar spec).
 - A suspended User and Password reset: decided in step 3, [admin-user-management](../admin-user-management/spec.md), decision 8.
 - Google sign-in counting as verified (step 19).
-- Production SMTP and the provider choice (open item 8, at the `production-deploy` milestone).
-- A verification link, other languages, a per-User locale, and password history.
-- Deduplicating repeated emails.
+- Production SMTP: owned by the `production-deploy` milestone. The provider is decided: Amazon SES over SMTP (OD-08, [delivery.md](../../docs/standards/delivery.md#planned)).
+- A verification link, other languages, a per-User locale, and password history: not planned, with no owner. The reason was not recorded when this spec was written, so it is not invented here (standards review S17).
+- Deduplicating repeated emails: rejected. Delivery is at-least-once and a repeated email is accepted (see the Reliability requirement and ADR-0026).
 
 ## Issues
 
@@ -229,6 +228,7 @@ Every issue is done when the "Done means" list in `CLAUDE.md` holds.
 
 ## Further Notes
 
-- testing.md says tables are truncated between tests, but the existing tests isolate with unique data instead. This feature follows the existing tests. The standard should be reconciled separately.
+- testing.md says tables are truncated between tests, and that stays the rule. The existing tests isolated with unique data instead, and the test infrastructure is being aligned with the standard (standards review IMP-05, S7).
 - ADR-0026 records why plaintext secrets travel in events, and why completed publications are deleted.
 - The test clock change touches shared test infrastructure, so it lands first and on its own.
+- **Decided 2026-12-19: a late, replaced or used event still sends its email.** The listener does not suppress a stale Verification, Reset or Email change event, so the stale-suppression requirements (NTF-24..32 in the test inventory) are not required. `StaleEmailSuppressionIT` was deleted with this decision (architecture-review ticket 01). A User who gets an older code or link sees it rejected at the endpoint, as the other stories already say.

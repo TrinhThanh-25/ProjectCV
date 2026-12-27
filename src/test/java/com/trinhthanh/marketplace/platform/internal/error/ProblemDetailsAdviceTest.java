@@ -8,11 +8,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.trinhthanh.marketplace.identity.api.CurrentUserApi;
+import com.trinhthanh.marketplace.identity.api.Role;
+import com.trinhthanh.marketplace.identity.id.SessionId;
+import com.trinhthanh.marketplace.identity.id.UserId;
 import com.trinhthanh.marketplace.platform.internal.paging.PagingArgumentResolver;
-import com.trinhthanh.marketplace.shared.id.SessionId;
-import com.trinhthanh.marketplace.shared.id.UserId;
-import com.trinhthanh.marketplace.shared.security.CurrentUser;
-import com.trinhthanh.marketplace.shared.security.Role;
 import com.trinhthanh.marketplace.testsupport.ProbeController;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
@@ -44,7 +44,7 @@ class ProblemDetailsAdviceTest {
 
     @BeforeEach
     void setUp() {
-        CurrentUser caller = new CurrentUser() {
+        CurrentUserApi caller = new CurrentUserApi() {
             @Override
             public UserId id() {
                 return new UserId(UUID.fromString("0198a5b0-0000-7000-8000-000000000001"));
@@ -229,6 +229,17 @@ class ProblemDetailsAdviceTest {
         problem(result, 429, "PROBE_BUSY")
                 .andExpect(header().string("Retry-After", "30"))
                 .andExpect(header().string("X-Probe", "busy"));
+    }
+
+    @Test
+    @DisplayName("A domain exception's extension members are written into the problem body")
+    void domainExceptionProperties() throws Exception {
+        // when
+        ResultActions result = mvc.perform(get("/api/v1/me/listed"));
+
+        // then
+        problem(result, 409, "PROBE_CONFLICT")
+                .andExpect(jsonPath("$.items[0].name").value("first"));
     }
 
     @Test

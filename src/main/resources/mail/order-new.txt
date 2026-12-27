@@ -1,0 +1,5 @@
+Xin chào,
+
+Cửa hàng [[${shopName}]] có đơn hàng mới [[${orderId}]], tổng thanh toán [[${total}]] (thanh toán khi nhận hàng).
+
+Hãy xem chi tiết đơn và xác nhận trong trang quản lý đơn hàng.

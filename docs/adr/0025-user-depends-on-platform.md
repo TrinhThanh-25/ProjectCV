@@ -1,7 +1,11 @@
 # ADR-0025: `user` depends on `platform` for tokens, rate limits and the shared filter-chain setup
 
 - Status: Accepted
+- Amended by: draft ADR "A module's public types live in named-interface folders" (public types leave the root package)
+- Amended by: draft ADR "Identity owns accounts and the access token" (the access token moves to `identity`; the rate-limit and filter-chain edges stay)
 - Date: 2026-11-30
+- Amended: 2026-12-05, see the note below
+- Amended by: [ADR-0037](0037-module-edges-declared-in-code.md) (edges are declared in code)
 
 ## Context
 The accounts-and-auth feature (`.scratch/accounts-and-auth/`) gives the `user` module three jobs that need pieces `platform` owns (ADR-0013):
@@ -24,3 +28,6 @@ The module table said `user` depends only on `shared` and `media`, so each of th
 - **`user` holds the signing keys and `platform` fetches the public keys from it:** `platform` cannot depend on `user`, and the ephemeral key pair under `local` would have to reach `platform`'s decoder by some side channel.
 - **Rate limiting as a filter in `platform` with the paths hard-coded:** `platform` would know each module's endpoints, and the per-account keys (the email in the body, the Session of a token) are not known to a filter before the body is read.
 - **Copy the chain setup into `user`:** two copies of the headers, CORS and size-limit rules that must change together.
+
+## Note (2026-12-05)
+`ApiSecurity` was renamed `SecurityChainApi`, so that every public type in a module's root package is an `*Api`, `*Event`, `*ErrorCode` or a record ([architecture.md](../standards/architecture.md#planned)). The decision is unchanged.

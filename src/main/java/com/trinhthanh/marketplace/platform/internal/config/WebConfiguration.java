@@ -1,5 +1,6 @@
 package com.trinhthanh.marketplace.platform.internal.config;
 
+import com.trinhthanh.marketplace.platform.internal.idempotency.IdempotentRequestResolver;
 import com.trinhthanh.marketplace.platform.internal.json.MoneyJacksonModule;
 import com.trinhthanh.marketplace.platform.internal.paging.PagingArgumentResolver;
 import java.util.List;
@@ -21,5 +22,6 @@ class WebConfiguration implements WebMvcConfigurer {
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
         resolvers.add(new PagingArgumentResolver());
+        resolvers.add(new IdempotentRequestResolver());
     }
 }

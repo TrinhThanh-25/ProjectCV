@@ -1,6 +1,6 @@
 package com.trinhthanh.marketplace.platform.internal.error;
 
-import com.trinhthanh.marketplace.platform.PlatformErrorCode;
+import com.trinhthanh.marketplace.platform.exception.PlatformErrorCode;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import com.trinhthanh.marketplace.shared.error.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
@@ -45,14 +45,15 @@ public final class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     ResponseEntity<Object> handleDomain(DomainException ex, HttpServletRequest request) {
         ResponseEntity.BodyBuilder response = ResponseEntity.status(ex.code().httpStatus());
         ex.responseHeaders().forEach(response::header);
-        return response.body(
-                Problems.of(ex.code(), ex.code().httpStatus(), ex.getMessage(), request.getRequestURI(), List.of()));
+        ProblemDetail problem =
+                Problems.of(ex.code(), ex.code().httpStatus(), ex.getMessage(), request.getRequestURI(), List.of());
+        ex.properties().forEach(problem::setProperty);
+        return response.body(problem);
     }
 
-    @ExceptionHandler(PageParameterException.class)
-    ResponseEntity<Object> handlePageParameter(PageParameterException ex, HttpServletRequest request) {
-        return respond(
-                PlatformErrorCode.VALIDATION_FAILED, 400, "Invalid paging parameters.", request, ex.violations());
+    @ExceptionHandler(ParameterException.class)
+    ResponseEntity<Object> handleParameter(ParameterException ex, HttpServletRequest request) {
+        return respond(PlatformErrorCode.VALIDATION_FAILED, 400, ex.getMessage(), request, ex.violations());
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)

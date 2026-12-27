@@ -95,8 +95,8 @@ class OpenApiDriftIT {
                         "PAYLOAD_TOO_LARGE",
                         "NOT_ACCEPTABLE",
                         "INTERNAL_ERROR",
-                        "USER_EMAIL_TAKEN",
-                        "USER_LOGIN_LOCKED")
+                        "IDENTITY_EMAIL_TAKEN",
+                        "IDENTITY_LOGIN_LOCKED")
                 .isSorted();
     }
 

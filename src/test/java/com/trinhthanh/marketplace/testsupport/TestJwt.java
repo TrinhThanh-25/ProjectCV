@@ -70,7 +70,8 @@ public final class TestJwt {
         private @Nullable String subject = UUID.randomUUID().toString();
         private @Nullable String sessionId = UUID.randomUUID().toString();
         private @Nullable List<?> roles = List.of("BUYER");
-        private @Nullable String issuer;
+        // The decoder requires iss under every profile, so a default token carries the default issuer.
+        private @Nullable String issuer = "marketplace";
         private Instant issuedAt = TestInfrastructure.NOW;
         private @Nullable Instant expiresAt = TestInfrastructure.NOW.plus(Duration.ofMinutes(15));
         private @Nullable Instant notBefore;
@@ -124,7 +125,7 @@ public final class TestJwt {
             return this;
         }
 
-        public Builder issuer(String issuer) {
+        public Builder issuer(@Nullable String issuer) {
             this.issuer = issuer;
             return this;
         }

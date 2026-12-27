@@ -83,6 +83,13 @@ public final class AuthSupport {
         return register(mvc, newEmail(), true);
     }
 
+    /** Registers a new User, makes them an Admin, and signs them in again so the token carries the role. */
+    public static Tokens registerAdmin(MockMvc mvc, IdentityDb db, String email) throws Exception {
+        register(mvc, email, true);
+        db.grantAdmin(email);
+        return loginMobile(mvc, email, PASSWORD);
+    }
+
     public static Tokens loginMobile(MockMvc mvc, String email, String password) throws Exception {
         return tokensOf(
                 mvc.perform(loginRequest(email, password, true)).andReturn().getResponse(), true);
@@ -106,5 +113,21 @@ public final class AuthSupport {
 
     public static @Nullable String setCookie(MockHttpServletResponse response) {
         return response.getHeader(HttpHeaders.SET_COOKIE);
+    }
+
+    /** Asks for a Reset link. */
+    public static MockHttpServletRequestBuilder resetRequest(String email) {
+        return post("/api/v1/auth/password-reset/request")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email":"%s"}""".formatted(email));
+    }
+
+    /** Submits a Reset link's token with the new password. */
+    public static MockHttpServletRequestBuilder resetSubmit(String token, String newPassword) {
+        return post("/api/v1/auth/password-reset")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"token":"%s","newPassword":"%s"}""".formatted(token, newPassword));
     }
 }

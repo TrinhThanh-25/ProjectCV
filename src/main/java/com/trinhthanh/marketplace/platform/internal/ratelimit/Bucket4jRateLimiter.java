@@ -1,8 +1,9 @@
 package com.trinhthanh.marketplace.platform.internal.ratelimit;
 
-import com.trinhthanh.marketplace.platform.PlatformErrorCode;
-import com.trinhthanh.marketplace.platform.RateLimitApi;
-import com.trinhthanh.marketplace.platform.internal.config.RateLimitProperties;
+import com.trinhthanh.marketplace.platform.api.NamedLimitApi;
+import com.trinhthanh.marketplace.platform.api.RateLimitApi;
+import com.trinhthanh.marketplace.platform.exception.PlatformErrorCode;
+import com.trinhthanh.marketplace.platform.internal.config.properties.RateLimitProperties;
 import com.trinhthanh.marketplace.shared.error.DomainException;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
@@ -36,16 +37,27 @@ public final class Bucket4jRateLimiter implements RateLimitApi {
     }
 
     @Override
-    public void check(String limit, String key) {
-        RateLimitProperties.Limit configured = limits.get(limit);
+    public NamedLimitApi limit(String name) {
+        RateLimitProperties.Limit configured = limits.get(name);
         if (configured == null) {
-            throw new IllegalArgumentException("No rate limit is configured as '" + limit + "'");
+            throw new IllegalStateException("No rate limit is configured as '" + name + "'");
         }
+        return key -> take(name, configured, key);
+    }
+
+    private void take(String limit, RateLimitProperties.Limit configured, String key) {
         if (calls.incrementAndGet() % PURGE_EVERY == 0) {
             purge();
         }
-        Entry entry = buckets.computeIfAbsent(limit + '|' + key, ignored -> newEntry(configured));
-        ConsumptionProbe probe = entry.bucket().tryConsumeAndReturnRemaining(1);
+        // Consuming inside compute makes it atomic with purge's computeIfPresent on the same key, so a purge
+        // cannot drop the bucket between the lookup and the consumption and split the quota.
+        ConsumptionProbe[] result = new ConsumptionProbe[1];
+        buckets.compute(limit + '|' + key, (ignored, existing) -> {
+            Entry entry = existing != null ? existing : newEntry(configured);
+            result[0] = entry.bucket().tryConsumeAndReturnRemaining(1);
+            return entry;
+        });
+        ConsumptionProbe probe = result[0];
         if (!probe.isConsumed()) {
             long seconds = Math.max(1, Math.ceilDiv(probe.getNanosToWaitForRefill(), NANOS_PER_SECOND));
             throw new DomainException(PlatformErrorCode.RATE_LIMITED, Map.of("Retry-After", Long.toString(seconds)));
@@ -54,7 +66,10 @@ public final class Bucket4jRateLimiter implements RateLimitApi {
 
     /** Drops the buckets that are full again. Public to the package so a test can run it. */
     void purge() {
-        buckets.values().removeIf(entry -> entry.bucket().getAvailableTokens() >= entry.capacity());
+        for (String key : buckets.keySet()) {
+            buckets.computeIfPresent(
+                    key, (ignored, entry) -> entry.bucket().getAvailableTokens() >= entry.capacity() ? null : entry);
+        }
     }
 
     int size() {

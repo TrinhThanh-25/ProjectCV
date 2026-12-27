@@ -1,0 +1,5 @@
+Xin chào,
+
+Đơn hàng [[${orderId}]] của bạn tại cửa hàng [[${shopName}]] đã được đặt, tổng thanh toán [[${total}]] (thanh toán khi nhận hàng).
+
+Cửa hàng sẽ xác nhận đơn sớm.

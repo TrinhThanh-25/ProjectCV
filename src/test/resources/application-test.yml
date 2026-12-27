@@ -1,5 +1,11 @@
 # Test profile. Many tests sign in from the same address (MockMvc is always 127.0.0.1), so the auth limits are far above
 # what they use. A test that exercises a limit overrides the one it needs with @TestPropertySource.
+# Every distinct @TestPropertySource makes another cached context with its own pool, all on one Postgres (max 100
+# connections). A small pool keeps the total under it (docs/error-log/0016).
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 4
 marketplace:
   rate-limit:
     limits:
@@ -8,3 +14,43 @@ marketplace:
       register-ip: {requests: 100000, per: 1h}
       refresh-ip: {requests: 100000, per: 1m}
       refresh-session: {requests: 100000, per: 1m}
+      google-ip: {requests: 100000, per: 1m}
+      verification-send-ip: {requests: 100000, per: 1h}
+      verification-send-user-minute: {requests: 100000, per: 1m}
+      verification-send-user-hour: {requests: 100000, per: 1h}
+      password-reset-ip: {requests: 100000, per: 1h}
+      password-reset-account: {requests: 100000, per: 1h}
+      password-reset-submit-ip: {requests: 100000, per: 1h}
+      checkout-user: {requests: 100000, per: 1m}
+      voucher-claim-user: {requests: 100000, per: 15m}
+      # Per User and no test writes 20 reviews as one User, so the production value stays (ReviewCreateRateLimitIT).
+      # A @TestPropertySource here would add a cached context and its pool.
+      review-create: {requests: 20, per: 1h}
+  # The Google client IDs of the test apps (TestGoogleIdToken). The key source is the test server (GoogleKeysTestServer).
+  google:
+    client-ids:
+      - web-client.apps.googleusercontent.com
+      - android-client.apps.googleusercontent.com
+  # Fake values for the email features: a test secret, and the sender every captured mail is checked against.
+  verification:
+    code-secret: test-only-verification-code-secret-not-for-real-use
+  mail:
+    from: no-reply@marketplace.test
+# Admin bootstrap (admin-user-management, ticket 02): fixed emails, one per test. The
+# mixed case and padding check that an entry is normalised like a login email.
+  admin:
+    bootstrap-emails:
+      - "  Bootstrap-Verify@Example.com "
+      - bootstrap-unverified@example.com
+      - bootstrap-reset@example.com
+      - bootstrap-repeat@example.com
+      - bootstrap-parallel@example.com
+      - bootstrap-suspended-verify@example.com
+      - bootstrap-suspended@example.com
+      - bootstrap-race-verify@example.com
+      - bootstrap-race-reset@example.com
+      - bootstrap-race-refresh@example.com
+      - bootstrap-startup@example.com
+      - bootstrap-roles-kept@example.com
+      - bootstrap-google@example.com
+      - bootstrap-email-change@example.com

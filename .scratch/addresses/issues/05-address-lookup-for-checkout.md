@@ -4,14 +4,23 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: [Addresses](../spec.md)
 
-- [ ] `user`'s public API gains `AddressApi.find(userId, addressId)`, returning an optional copy record with `recipientName`, `phone` and `line`.
-- [ ] An unknown ID or an Address owned by another User comes back empty.
-- [ ] The Modulith architecture tests stay green. No new dependency edge.
-- [ ] Tests (`AddressApi` seam, called directly from an integration test):
+- [x] `user`'s public API gains `AddressApi.find(UserId, AddressId)`, returning an optional copy record with `recipientName`, `phone` and `line`.
+- [x] An unknown ID or an Address owned by another User comes back empty.
+- [x] The Modulith architecture tests stay green. No new dependency edge.
+- [x] Tests (`AddressApi` seam, called directly from an integration test):
   - the owner gets the Address's fields;
   - another User gets empty;
   - an unknown ID gets empty.
+
+## Requirements → tests
+
+| Requirement | Test |
+|---|---|
+| Story 14 (lookup) | `AddressApiIT.ownerGetsFields`, `.otherUserGetsEmpty`, `.unknownIdGetsEmpty` |
+| No new dependency edge | `ModularityTest` |
+
+**Contended writes:** none. A read.

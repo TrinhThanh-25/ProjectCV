@@ -1,6 +1,6 @@
 # Accounts and auth
 
-Status: ready-for-agent
+Status: living (specs.md#lifecycle). Tickets 01–08 are done. Ticket 09 stays open on one undecided point (standards review S16 / SPEC-13), so the spec is not frozen.
 Agreed with the user (2026-11-30) over three rounds of grilling. Every recommendation was accepted. The third round reconciled the glossary and the standards with each other, and added decisions 20–22.
 Roadmap: step 1 of [the backend rebuild roadmap](../backend-rebuild/spec.md#6-implementation-order-and-feature-folders)
 Blocked by: bootstrap ([Define the project bootstrap requirements](../backend-rebuild/issues/06-define-bootstrap-requirements.md))
@@ -39,7 +39,7 @@ Repeated wrong passwords trigger a Login lockout. Rate limits slow down guessing
 7. As a visitor, I want any password of 8 to 128 characters accepted, with no composition rules, so that I can use a passphrase or a password manager.
 8. As a visitor, I want field-level validation errors for a bad email, password or display name, so that the app can show which field is wrong.
 9. As a signed-in User who registers again, I want a second User and Session to be created, with my first Session left as it was, so that the call behaves the same however it is reached.
-10. As another module, I want a `UserRegisteredEvent` with the new User's ID, email, display name and registration time, so that I can keep my own copy of the User without calling `user`.
+10. As another module, I want a `UserRegisteredEvent` with the new User's ID, email, display name and registration time, so that I can keep my own copy of the User without calling `identity`.
 
 ### Logging in
 11. As a User, I want to log in with my email and password, so that I can use my account on another device.
@@ -86,7 +86,7 @@ Repeated wrong passwords trigger a Login lockout. Rate limits slow down guessing
 42. As a locked-out User, I want even the right password to be refused until the lock ends, so that an attacker can't confirm a guess during the lock.
 43. As a User, I want wrong current passwords on change password to count toward the lockout, and a locked account to be unable to change its password, so that a stolen access token can't be used to guess my password.
 44. As a User, I want my existing Sessions to keep working while my account is locked, so that a lockout someone else triggered doesn't sign me out.
-45. As the platform, I want 5 wrong passwords sent at the same moment to still lock the account, so that sending attempts in parallel doesn't get around the lockout.
+45. As the platform, I want more wrong passwords than the threshold (for example 12 against a threshold of 5) sent at the same moment to still lock the account and leave a consistent failed-attempt count and lock time, so that sending attempts in parallel doesn't get around the lockout.
 
 ### Abuse protection
 46. As the platform, I want login limited per client IP and per email, so that one address can't try many accounts and many addresses can't hammer one account.
@@ -110,7 +110,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 | 15–19, 22, 26 | P1 | Register or log in as a browser and as a mobile client (`X-Client-Type`), then check the cookie or body, the token claims, and a refresh. |
 | 5, 9, 10, 20, 21, 23–25, 27 | P2 | Refresh with an old, expired or replayed token, or after a role change, and check the response and that the newest token still works or not. |
 | 28–38 | P2 | Log out, list, revoke and change password with a valid access token; check the Session list and that other Sessions fail on refresh. |
-| 39–45 | P2 | Send 5 wrong passwords (also in parallel) and check the lock, `Retry-After` wording and that existing Sessions still refresh. |
+| 39–45 | P2 | Send 5 wrong passwords, and more than 5 in parallel, and check the lock, the persisted failed-attempt count and locked-until, `Retry-After` wording and that existing Sessions still refresh. |
 | 46–50 | P2 | Lower one limit with `@TestPropertySource`, exceed it and check the 429 and `Retry-After`. |
 | 51–53 | P3 | Call the cleanup job directly on backdated Session rows and check which rows remain. |
 
@@ -118,7 +118,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 
 | Area | Requirement | Tested by |
 |---|---|---|
-| Security | Passwords are stored hashed. Refresh tokens are stored hashed. The access token carries no personal data (story 19). | `user` IT reading `identity` rows. |
+| Security | Passwords are stored hashed. Refresh tokens are stored hashed. The access token carries no personal data (story 19). | `identity` IT reading `identity` rows. |
 | Security | A wrong password and an unknown email give identical 401 bodies, and take the same time (stories 12, 13). | API test comparing bodies. |
 | Security | The Refresh cookie is `HttpOnly; Secure; SameSite=Strict` and scoped to the refresh path (story 15). | API test on `Set-Cookie`. |
 | Limits | Login, register and refresh are rate limited. Every value is a configuration property (stories 46–50). | Rate limit ITs. |
@@ -132,26 +132,26 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 ## Implementation Decisions
 
 ### Modules
-- **`user`** is born here. It owns Users, roles, Sessions, Refresh tokens, the Login lockout, and every sign-in decision. It publishes `UserRegisteredEvent` in its public API. It contributes the `/api/v1/auth/**` filter chain, and serves the `/api/v1/me/password` and `/api/v1/me/sessions` routes.
-- **`platform`** gains three public APIs (ADR-0025), and `user` depends on it:
-  - `AccessTokenApi` mints an access token for a User, their roles and a Session. `platform` holds the signing keys and verifies the tokens, so the token format lives in one place.
+- **`identity`** is born here. It owns Users, roles, Sessions, Refresh tokens, the Login lockout, and every sign-in decision. It publishes `UserRegisteredEvent` in its public API. It contributes the `/api/v1/auth/**` filter chain, and serves the `/api/v1/me/password` and `/api/v1/me/sessions` routes.
+- **`platform`** gains three public APIs (ADR-0025), and `identity` depends on it:
+  - `AccessToken` mints an access token for a User, their roles and a Session. `platform` holds the signing keys and verifies the tokens, so the token format lives in one place.
   - `RateLimitApi` takes one token from a named limit's bucket for a key (an IP, an email or a Session). It uses Bucket4j, in memory, for a single instance.
-  - `ApiSecurity` sets up an API filter chain and the bearer-token resource server: CORS, headers, size limit, Problem Details and token verification. A module's chain adds only its own URL rules.
+  - `SecurityChainApi` sets up an API filter chain and the bearer-token resource server: CORS, headers, size limit, Problem Details and token verification. A module's chain adds only its own URL rules.
 - **`shared`** gains `SessionId`. It also gains `CurrentUser.sessionId()`, read from the `sid` claim. A `DomainException` can carry response headers, so a domain failure can set `Retry-After` or clear a cookie without touching the web advice.
 
 ### Settled in grilling
 
 | # | Decision | Recorded in |
 |---|---|---|
-| 1 | The User table is `identity.users`. | [persistence.md](../../docs/standards/persistence.md#tables-and-columns) |
+| 1 | The User table is `users`. | [persistence.md](../../docs/standards/persistence.md#tables-and-columns) |
 | 2 | Change password belongs to this feature. | this spec |
 | 3 | The access JWT carries `sid`, the Session ID. Its claims are `sub`, `roles`, `sid`, `iss`, `iat` and `exp`, with no PII. | [security.md](../../docs/standards/security.md#access-token) |
 | 4 | The header `X-Client-Type: mobile` selects mobile delivery. Anything else is a browser. | [security.md](../../docs/standards/security.md#token-delivery) |
 | 5 | The endpoints are as listed below. | this spec |
 | 6 | Register takes `email`, `password` and `displayName`. A password is 8–128 characters, with no composition rules and no breached-password check. | this spec |
-| 7 | A taken email returns 409 `USER_EMAIL_TAKEN`. Register still signs the User in, so its answer reveals which emails exist. This is accepted, and rate limits keep it in check. | this spec |
+| 7 | A taken email returns 409 `IDENTITY_EMAIL_TAKEN`. Register still signs the User in, so its answer reveals which emails exist. This is accepted, and rate limits keep it in check. | this spec |
 | 8 | Emails are trimmed and lowercased on the way in, and uniqueness is on that value. Dots and plus-tags are kept. | this spec |
-| 9 | Login lockout is per account: 5 consecutive failures lock it for a fixed 15 minutes, and a success resets the count. Its state is kept on the User. It answers 423 `USER_LOGIN_LOCKED` with `Retry-After`. An unknown email gets the same 401 as a wrong password, after a dummy hash. | [security.md](../../docs/standards/security.md#abuse-protection) |
+| 9 | Login lockout is per account: 5 consecutive failures lock it for a fixed 15 minutes, and a success resets the count. Its state is kept on the User. It answers 423 `IDENTITY_LOGIN_LOCKED` with `Retry-After`. An unknown email gets the same 401 as a wrong password, after a dummy hash. | [security.md](../../docs/standards/security.md#abuse-protection) |
 | 10 | The auth Bucket4j values are configuration properties. | [security.md](../../docs/standards/security.md#abuse-protection) |
 | 11 | A sessions list entry has `id`, `createdAt`, `lastUsedAt`, `userAgent` and `current`. No IP is stored. There is no cap on Sessions per User. | this spec |
 | 12 | A Session's lifetime slides: each rotation gives it another 30 days. | [security.md](../../docs/standards/security.md#refresh-token) |
@@ -160,7 +160,7 @@ Per [specs.md](../../docs/standards/specs.md#user-stories). A row covers the sto
 | 15 | Register publishes `UserRegisteredEvent(userId, email, displayName, registeredAt)`, with no token in it. There are no `email_verified` or status columns yet: each is born with its own feature. | this spec |
 | 16 | The signing keys are a list with one active `kid`. Under `local`, an ephemeral key pair is generated when none is configured. | [security.md](../../docs/standards/security.md#secrets) |
 | 17 | Login, register and refresh return `{accessToken, tokenType: "Bearer", expiresIn}`, plus `refreshToken` for mobile only. There is no user object. | this spec |
-| 18 | A wrong current password on change password is 422 `USER_CURRENT_PASSWORD_INCORRECT`, and it counts toward the Login lockout. There is no new Bucket4j limit. | [security.md](../../docs/standards/security.md#abuse-protection) |
+| 18 | A wrong current password on change password is 422 `IDENTITY_CURRENT_PASSWORD_INCORRECT`, and it counts toward the Login lockout. There is no new Bucket4j limit. | [security.md](../../docs/standards/security.md#abuse-protection) |
 | 19 | Revocation isn't checked per request: an access token lives out its 15 minutes. | [security.md](../../docs/standards/security.md#access-token) |
 | 20 | Login lockout blocks change password too, not only login. | [security.md](../../docs/standards/security.md#abuse-protection) |
 | 21 | Two lockout risks are accepted: anyone can lock out an account they know the email of, and a 423 reveals that the email exists. | [security.md](../../docs/standards/security.md#abuse-protection) |
@@ -184,25 +184,25 @@ No ADR is needed beyond ADR-0025: every decision resolves an open item or adds d
 Any other path or method under `/api/v1/auth/**` is denied. Field limits: an email is at most 254 characters, a display name is non-blank and at most 100 characters, and a stored user agent is truncated to 512 characters.
 
 ### Error codes
-They are declared in the `user` module's enum ([api.md](../../docs/standards/api.md#error-code-catalog)).
+They are declared in the `identity` module's enum ([api.md](../../docs/standards/api.md#error-code-catalog)).
 
 | Code | Status | When |
 |---|---|---|
-| `USER_EMAIL_TAKEN` | 409 | Register with an email that's already in use, in any casing. |
-| `USER_INVALID_CREDENTIALS` | 401 | A wrong email or password at login. |
-| `USER_LOGIN_LOCKED` | 423 | The Login lockout is active. Comes with `Retry-After`. |
-| `USER_REFRESH_TOKEN_INVALID` | 401 | The Refresh token is missing, unknown, expired, revoked or reused. |
-| `USER_CURRENT_PASSWORD_INCORRECT` | 422 | Change password with the wrong current password. |
-| `USER_SESSION_NOT_FOUND` | 404 | The Session is unknown, already over, or another User's. |
+| `IDENTITY_EMAIL_TAKEN` | 409 | Register with an email that's already in use, in any casing. |
+| `IDENTITY_INVALID_CREDENTIALS` | 401 | A wrong email or password at login. |
+| `IDENTITY_LOGIN_LOCKED` | 423 | The Login lockout is active. Comes with `Retry-After`. |
+| `IDENTITY_REFRESH_TOKEN_INVALID` | 401 | The Refresh token is missing, unknown, expired, revoked or reused. |
+| `IDENTITY_CURRENT_PASSWORD_INCORRECT` | 422 | Change password with the wrong current password. |
+| `IDENTITY_SESSION_NOT_FOUND` | 404 | The Session is unknown, already over, or another User's. |
 
 The cross-cutting codes used are `VALIDATION_FAILED`, `AUTHENTICATION_REQUIRED` and `RATE_LIMITED`.
 
 ### Schema
-All tables are in schema `identity` (ADR-0005), with UUIDv7 keys.
+All tables are in the one `public` schema (the one-schema ADR), with UUIDv7 keys (ADR-0005).
 - `users`: the normalised, unique email; the Argon2id password hash; the display name; the lockout state (consecutive failure count, locked-until); and the audit columns and version.
-- `user_role`: a User's roles, limited to `BUYER`, `SELLER` and `ADMIN`.
-- `session`: the User, the user agent, last used, expires at, revoked at, and the audit columns. No IP.
-- `refresh_token`: every token a Session has had, as a SHA-256 of the opaque value, with a used-at time. A used token stays until its Session is deleted, so presenting it again is recognised as reuse. Tokens are deleted along with their Session.
+- `user_roles`: a User's roles, limited to `BUYER`, `SELLER` and `ADMIN`.
+- `sessions`: the User, the user agent, last used, expires at, revoked at, and the audit columns. No IP.
+- `refresh_tokens`: every token a Session has had, as a SHA-256 of the opaque value, with a used-at time. A used token stays until its Session is deleted, so presenting it again is recognised as reuse. Tokens are deleted along with their Session.
 - The lockout columns arrive in their own expand-only migration, with the lockout issue.
 
 ### Behaviour that needs care
@@ -210,7 +210,7 @@ All tables are in schema `identity` (ADR-0005), with UUIDv7 keys.
 - **Concurrency is settled in the database** ([concurrency.md](../../docs/standards/concurrency.md)):
   - A failed attempt is one atomic increment, and locking is a conditional update. Locking also resets the count, so one failure after a lock ends doesn't lock again.
   - A Refresh token is marked used by a conditional update. Of two refreshes with one token, exactly one wins, and the other counts as reuse and revokes the Session.
-  - Two registrations with one email are decided by the unique constraint, which maps to `USER_EMAIL_TAKEN`.
+  - Two registrations with one email are decided by the unique constraint, which maps to `IDENTITY_EMAIL_TAKEN`.
 - **Refresh reads the User's current roles**, so a role granted later reaches the next access token.
 - **Rate limit keys:**
   - login: client IP, and the normalised email;
@@ -254,15 +254,13 @@ No other seam is needed: the feature touches no external system.
 - Full-context tests are `*IT`. Unit tests are `*Test`, with no Spring context or container.
 - Tests use `@DisplayName` sentences, `// given / when / then` sections, one behaviour per test, and constructor injection.
 - A class Javadoc names the issue it covers.
-- Isolation comes from unique data, not truncation:
-  - every test registers its own User with a fresh email;
-  - limit tests use their own client addresses, because buckets live as long as the context.
+- Tables are truncated between tests ([testing.md](../../docs/standards/testing.md#infrastructure)). A test still registers its own User with a fresh email, and limit tests use their own client addresses, because buckets live as long as the context.
 - The `test` profile sets every limit very high. A test that exercises a limit lowers only that limit with `@TestPropertySource`.
-- Concurrency stories (45, and two refreshes with one token) are tested with real parallel requests.
+- Concurrency stories (45, and two refreshes with one token) are tested with real parallel requests on a shared start barrier. A threshold test (story 45) sends more requests than the threshold and asserts the persisted state after all have finished (testing.md#required-tests).
 - Postgres only. Mockito only at module API boundaries.
 
 ### Modules tested and prior art
-- **`user`, through the API.** There is one test class per issue area: register and login, refresh, sessions, change password, lockout, rate limits, and cleanup. Prior art is the `platform` integration tests that drive the app over HTTP, such as `ManagementEndpointsIT` and `ChunkedBodyLimitIT`.
+- **`identity`, through the API.** There is one test class per issue area: register and login, refresh, sessions, change password, lockout, rate limits, and cleanup. Prior art is the `platform` integration tests that drive the app over HTTP, such as `ManagementEndpointsIT` and `ChunkedBodyLimitIT`.
 - **`platform`, as units.** Prior art is the `platform` unit tests, such as `RequestSizeLimitFilterTest`.
 - The `ModularityTest` architecture test must pass with the new `user → platform` edge.
 
@@ -271,9 +269,14 @@ No other seam is needed: the feature touches no external system.
 - Email verification and Password reset: step 2, `email-verification-and-reset`. This feature only sets the reset request's rate limit values.
 - Account status and admin user management: step 3. There is no status column here, and refresh doesn't check one yet.
 - Profile, `GET /api/v1/me` and avatar: step 5.
-- Seller registration, and how a new role reaches live tokens (open items 4 and 9): step 6.
+- Seller registration and how a new role reaches live tokens: step 6, `seller-shop`. The endpoint's path and body are still open (OD-04 in [open-decisions.md](../../docs/standards/open-decisions.md)). How the role reaches live tokens is settled (OD-09): the seller registration response returns new tokens ([security.md](../../docs/standards/security.md#planned)).
 - Google sign-in: step 19.
-- Checking revocation per request, a refresh grace window, a cap on Sessions per User, breached-password checks and storing IPs. All of these were considered and rejected.
+- Rejected, with the decision that records each:
+  - checking revocation per request: an access token lives out its 15 minutes (decision 19, [security.md](../../docs/standards/security.md#access-token));
+  - a refresh grace window: clients run one refresh at a time (decision 13, [security.md](../../docs/standards/security.md#refresh-token));
+  - a cap on Sessions per User: decision 11;
+  - breached-password checks: decision 6, a password of 8–128 characters has no other rule;
+  - storing IPs with a Session: less personal data kept (story 35, the Privacy requirement).
 
 ## Issues
 
@@ -288,6 +291,8 @@ No other seam is needed: the feature touches no external system.
 | 07 | [Change password](issues/07-change-password.md) | 05, 06 |
 | 08 | [Auth rate limits with Bucket4j](issues/08-auth-rate-limits.md) | 03, 04 |
 | 09 | [Session cleanup job](issues/09-session-cleanup-job.md) | 02 |
+
+Ticket order and priority: tickets 02 and 04 were built with a few P2 stories (5, 9, 10 in ticket 02; 23–25 and 27 in ticket 04) beside their P1 stories, because they share one code path. specs.md#tickets asks for every P1 story to be covered before any P2 story, so this is a recorded deviation of a built feature. It is not re-cut.
 
 Every issue is done when the "Done means" list in `CLAUDE.md` holds. When an issue is picked up, check the existing code against it and update the code where it differs.
 

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Architecture review — 2026-12-19</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true, theme: 'neutral', flowchart: { curve: 'basis' } });
+</script>
+<style>
+  .badge-strong{background:#dcfce7;color:#166534}
+  .badge-explore{background:#fef9c3;color:#854d0e}
+  .badge-spec{background:#e5e7eb;color:#374151}
+  .mass{display:flex;flex-direction:column;align-items:center;gap:2px}
+  .iface{height:10px;border-radius:3px;background:#f97316}
+  .impl{border-radius:3px;background:#0ea5e9}
+  code{font-size:.85em;background:#f3f4f6;padding:0 .25rem;border-radius:.25rem}
+</style>
+</head>
+<body class="bg-stone-50 text-stone-800">
+<main class="max-w-6xl mx-auto p-8 space-y-10">
+
+<header class="space-y-2">
+  <h1 class="text-3xl font-bold">Architecture review: deepening candidates</h1>
+  <p class="text-stone-600">Branch <code>docs/idempotency-rules</code> @ <code>adec77e</code> · 444 main / 238 test files · rules: <code>docs/standards/</code>, <code>docs/adr/</code>. Evidence and file lists: <a class="underline" href="2026-12-19-survey.md">2026-12-19-survey.md</a>.</p>
+  <div class="flex gap-4 text-sm">
+    <span class="flex items-center gap-1"><span class="inline-block w-4 h-2 rounded" style="background:#f97316"></span> interface</span>
+    <span class="flex items-center gap-1"><span class="inline-block w-4 h-2 rounded" style="background:#0ea5e9"></span> implementation (behaviour behind it)</span>
+  </div>
+</header>
+
+<section class="grid md:grid-cols-4 gap-4 text-sm">
+  <div class="bg-white rounded-xl p-4 shadow"><div class="font-semibold">1 · Package tree</div><p>Module level is good (named-interface folders, declared edges). <code>identity/internal/service/*</code> sub-folders pass the file-count rule but cross-import in cycles.</p></div>
+  <div class="bg-white rounded-xl p-4 shadow"><div class="font-semibold">2 · Shallow modules</div><p>User-row lock pair, dead <code>IdentityApi</code>, twin token generators, three <code>once(...)</code> idempotency copies, <code>AuthService</code> statics.</p></div>
+  <div class="bg-white rounded-xl p-4 shadow"><div class="font-semibold">3 · Tests</div><p>28 spy classes vs “Mockito only at API boundaries”, audit-shaped packages, one <code>@Disabled</code>, one <code>Thread.sleep</code>.</p></div>
+  <div class="bg-white rounded-xl p-4 shadow"><div class="font-semibold">4 · Duplicated concerns</div><p>Idempotency: two adapters, two transaction shapes. Row locks per module are fine. Rate limits and <code>Clock</code>: consistent, no action.</p></div>
+</section>
+
+<!-- Candidate 1 -->
+<article class="bg-white rounded-2xl shadow p-6 space-y-4">
+  <div class="flex items-center justify-between"><h2 class="text-xl font-bold">1. One user-row lock module</h2><span class="badge-strong px-3 py-1 rounded-full text-sm font-semibold">Strong</span></div>
+  <p class="text-sm"><b>Files:</b> <code>identity/internal/service/UserLocks.java</code>, <code>UserLockService.java</code>, <code>LockedUser.java</code>, <code>identity/api/UserLockApi.java</code>, <code>UserRepository</code> (5 lock queries), <code>auth/AuthService.java:117-136</code>, <code>reset/PasswordResetTokenService.java:81</code>, <code>auth/AccountService.java:85</code>, <code>user/internal/service/AddressService.java</code></p>
+  <p><b>Problem.</b> One row, five lock queries, three entry points. The locking rule is one order, but nothing steers a new write to one module; concurrency.md already lists the stragglers (“Not yet on <code>UserLocks</code>”).</p>
+  <p><b>Solution.</b> <code>UserLocks.lock → LockedUser</code> is the only seam; guards are <code>LockedUser.requireActive()</code>/<code>passwordHashIs()</code>; <code>UserLockService</code> calls it; the other queries and <code>AuthService.lockActive</code> go.</p>
+  <p><b>Benefits.</b> Locality: the locking rule is checked in one class. Leverage: every account write learns one method. Existing race ITs keep testing through HTTP.</p>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div><div class="text-xs uppercase text-stone-500 mb-1">Before</div><pre class="mermaid">
+flowchart LR
+  A[AccountService] --> Q1[lockIfActiveWithPasswordHash]
+  B[AuthService.lockActive] --> Q2[lockIfActive]
+  R[PasswordResetTokenService] --> Q2
+  G[Google / Verification / EmailChange] --> UL[UserLocks] --> Q3[lockRow]
+  AD[user: AddressService] --> API[UserLockApi] --> ULS[UserLockService] --> Q4[lockById]
+  Q5[lockIfPasswordHashIs]
+    </pre></div>
+    <div><div class="text-xs uppercase text-stone-500 mb-1">After</div><pre class="mermaid">
+flowchart LR
+  A[AccountService] --> UL
+  B[AuthService] --> UL
+  R[PasswordReset] --> UL
+  G[Google / Verification / EmailChange] --> UL
+  AD[user: AddressService] --> API[UserLockApi] --> UL
+  UL[UserLocks.lock] --> Q[lockRow]
+  UL -.returns.-> LU[LockedUser: requireActive, passwordHashIs]
+    </pre></div>
+  </div>
+</article>
+
+<!-- Candidate 2 -->
+<article class="bg-white rounded-2xl shadow p-6 space-y-4">
+  <div class="flex items-center justify-between"><h2 class="text-xl font-bold">2. One idempotency seam with an honest transaction shape</h2><span class="badge-strong px-3 py-1 rounded-full text-sm font-semibold">Strong</span></div>
+  <p class="text-sm"><b>Files:</b> <code>platform/internal/idempotency/IdempotentExecutionFilter.java</code>, <code>platform/api/IdempotencyApi.java</code>, <code>shared/idempotency/Idempotent.java</code>, <code>verification/EmailVerificationService.java:51</code>, <code>reset/PasswordResetService.java:73</code>, <code>media/internal/service/UploadSlotService.java:62</code>, <code>EmailChangeController.java:34,42</code>, <code>verification/EmailChangeService.java:46-56</code></p>
+  <p><b>Problem.</b> Two adapters. The <code>@Idempotent</code> filter (22 endpoints) wraps the <i>whole request</i> in one transaction; three services instead hand-roll <code>tx.execute(idempotency.execute(...))</code>. Verified consequence: with a key, <code>POST /me/email-change</code> runs BCrypt (<code>EmailChangeService.start</code>) inside the filter’s transaction and holds the writer’s User-row lock until the filter commits. That breaks transactions.md “no slow CPU work inside a transaction” and silently merges every orchestrator/writer pair behind an <code>@Idempotent</code> endpoint.</p>
+  <p><b>Solution.</b> Decide where the idempotent transaction lives: either the filter only serves endpoints with no slow orchestrator (Email change moves to the service path), or one <code>IdempotencyApi</code> overload owns a transaction around the <i>writer</i> and the filter only resolves the key. Either way the three <code>once(...)</code> copies collapse.</p>
+  <p><b>Benefits.</b> One answer to “what runs inside the idempotent transaction”. Mechanism tested once in <code>IdempotencyIT</code>/<code>IdempotencyRaceIT</code>; endpoint tests shrink to a replay smoke test.</p>
+  <div class="border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">⚠ <b>Standard conflict.</b> concurrency.md “A service calls <code>IdempotencyApi.execute</code> inside its own transaction” describes only the manual path; the filter path is undocumented and conflicts with transactions.md. The standard changes with the fix.</div>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div><div class="text-xs uppercase text-stone-500 mb-1">Before</div><pre class="mermaid">
+flowchart TB
+  subgraph TX[filter transaction]
+    C[Controller] --> O[EmailChangeService: BCrypt] --> W[EmailChangeWriter: lock User]
+  end
+  F[IdempotentExecutionFilter] --> TX
+  S1[EmailVerificationService.once] --> T1[own tx] --> K[IdempotencyApi.execute]
+  S2[PasswordResetService.once] --> T2[own tx] --> K
+  S3[UploadSlotService.once] --> T3[own tx] --> K
+  F --> K
+    </pre></div>
+    <div><div class="text-xs uppercase text-stone-500 mb-1">After</div><pre class="mermaid">
+flowchart TB
+  F[filter: resolve key only] --> C[Controller] --> O[Orchestrator: slow work, no tx]
+  O --> I[IdempotencyApi: owns tx]
+  I --> W[Writer: short DB work]
+  S[Verification / Reset / UploadSlot] --> I
+    </pre></div>
+  </div>
+</article>
+
+<!-- Candidate 3 -->
+<article class="bg-white rounded-2xl shadow p-6 space-y-4">
+  <div class="flex items-center justify-between"><h2 class="text-xl font-bold">3. An account core for <code>identity/internal/service</code></h2><span class="badge-strong px-3 py-1 rounded-full text-sm font-semibold">Strong (parts) · Worth exploring (layout)</span></div>
+  <p class="text-sm"><b>Files:</b> <code>identity/internal/service/{auth,session,reset,verification,google,admin}/**</code>; <code>session/RefreshTokens.java</code> ≡ <code>reset/ResetTokens.java</code>; <code>identity/api/IdentityApi.java</code> + <code>UserQueryService.java</code> (only <code>EmailVerificationIT</code> uses them)</p>
+  <p><b>Problem.</b> Folders read as features, but the account core (lock, suspension check, admin grant, Pending-email wipe, token generation) lives in whichever feature wrote it first. Cycles: auth ↔ verification, session ↔ reset. “A credential change ends the old credentials” spans 4 folders.</p>
+  <p><b>Solution.</b> The service root holds the core (<code>UserLocks</code>/<code>LockedUser</code>, one <code>OpaqueTokens</code>, <code>AuthRateLimit</code>, one “credential changed” operation). Feature folders depend on the root, never sideways. Delete the dead <code>IdentityApi</code>.</p>
+  <p><b>Benefits.</b> Locality for credential rules; a new no-sideways-imports ArchUnit rule becomes possible.</p>
+  <div class="border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">⚠ architecture.md lets <code>service</code> have feature sub-packages but says nothing about dependencies between them. Proposed addition: “feature sub-packages depend only on the service root” <i>(auto)</i>. Deleting <code>IdentityApi</code> changes a public type: check the identity ADR first.</div>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div><div class="text-xs uppercase text-stone-500 mb-1">Before</div><pre class="mermaid">
+flowchart LR
+  auth <--> verification
+  session --> verification
+  session --> reset
+  reset --> session
+  reset --> verification
+  google --> verification
+  google --> auth
+  verification --> admin
+  reset --> admin
+  google --> admin
+    </pre></div>
+    <div><div class="text-xs uppercase text-stone-500 mb-1">After</div><pre class="mermaid">
+flowchart LR
+  auth --> core
+  verification --> core
+  session --> core
+  reset --> core
+  google --> core
+  admin --> core
+  core[service root: UserLocks, LockedUser, OpaqueTokens, credential-changed, AuthRateLimit]
+    </pre></div>
+  </div>
+</article>
+
+<!-- Candidate 4 -->
+<article class="bg-white rounded-2xl shadow p-6 space-y-4">
+  <div class="flex items-center justify-between"><h2 class="text-xl font-bold">4. Fault-injection spies: change the rule, share one context</h2><span class="badge-explore px-3 py-1 rounded-full text-sm font-semibold">Worth exploring</span></div>
+  <p class="text-sm"><b>Files:</b> 28 classes with <code>@MockitoSpyBean</code>, e.g. <code>VerificationResetTransactionIT</code> (5 spies), <code>EmailChangeFaultIT</code>, <code>AuthTransactionIT</code>, <code>VerificationResetIdempotencyFailureIT</code> (spies platform’s <code>IdempotencyKeyRepository</code>), <code>AddressRaceIT</code>, <code>CatalogInvariantIT</code>, <code>MediaStorageFaultIT</code>; gates in <code>testsupport/{MethodGate,PasswordCheckGate,HeldRowLock,FailCompletion}.java</code></p>
+  <p><b>Problem.</b> ~25 classes spy on internals, so refactors 1–3 break tests that only want “fail this write”. Each distinct spy set is a new Spring context (inferred ~30).</p>
+  <p><b>Solution.</b> Allow spies for fault injection in the standard; declare the fault seams once (one shared spy set in <code>IntegrationTest</code>, or the gates as the only hooks).</p>
+  <div class="border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">⚠ <b>Conflicts with testing.md</b> “Mockito is used only at module API boundaries”. The fix is to change the standard, not delete the tests.</div>
+  <div class="grid md:grid-cols-2 gap-6 items-end">
+    <div><div class="text-xs uppercase text-stone-500 mb-2">Before: many contexts</div><div class="flex gap-1 flex-wrap">
+      <script>for(let i=0;i<28;i++)document.write('<span class="inline-block w-5 h-5 rounded bg-rose-300"></span>')</script></div></div>
+    <div><div class="text-xs uppercase text-stone-500 mb-2">After: one shared context, named fault seams</div><div class="flex gap-1"><span class="inline-block w-24 h-5 rounded bg-emerald-400"></span></div></div>
+  </div>
+</article>
+
+<!-- Candidate 5 -->
+<article class="bg-white rounded-2xl shadow p-6 space-y-4">
+  <div class="flex items-center justify-between"><h2 class="text-xl font-bold">5. Move audit-scaffolding tests to their owning modules</h2><span class="badge-strong px-3 py-1 rounded-full text-sm font-semibold">Strong (cheap)</span></div>
+  <p class="text-sm"><b>Files:</b> <code>idempotencytarget/*IdempotencyTargetIT.java</code> (9 classes, 1,247 lines, stale “MISSING_CAPABILITY” docs), <code>idempotencytarget/Targets.java</code>, <code>identity/internal/web/IdentityRulesIT.java</code> (tests <i>user</i> rules), <code>catalog/.../CatalogRulesIT.java</code> (tests <i>shop</i> rules), <code>AuditEventsAndRulesIT.java</code>, ~20 “Audit tests” headers</p>
+  <p><b>Problem.</b> Tests organised by audit row, not module; breaks testing.md “test classes mirror the production package”.</p>
+  <div class="border-l-4 border-rose-500 bg-rose-50 p-3 text-sm">✖ <b>Verified standard breaks:</b> <code>notification/internal/service/StaleEmailSuppressionIT.java:52</code> is a whole <code>@Disabled</code> class (test integrity) — behaviour was dropped on 2026-12-19, so delete it with the reason; <code>identity/internal/service/UserLockApiIT.java:95</code> uses <code>Thread.sleep</code> (use <code>MethodGate.awaitBlockedOnLock</code>).</div>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div><div class="text-xs uppercase text-stone-500 mb-1">Before</div><pre class="mermaid">
+flowchart LR
+  IT[idempotencytarget/] --> shop & catalog & user & media & identity
+  IR[identity/IdentityRulesIT] --> user
+  CR[catalog/CatalogRulesIT] --> shop
+    </pre></div>
+    <div><div class="text-xs uppercase text-stone-500 mb-1">After</div><pre class="mermaid">
+flowchart LR
+  shopT[shop tests] --> shop
+  catT[catalog tests] --> catalog
+  userT[user tests] --> user
+  mediaT[media tests] --> media
+    </pre></div>
+  </div>
+</article>
+
+<!-- Candidate 6 -->
+<article class="bg-white rounded-2xl shadow p-6 space-y-4">
+  <div class="flex items-center justify-between"><h2 class="text-xl font-bold">6. Stop seeding other modules’ tests through identity’s tables</h2><span class="badge-explore px-3 py-1 rounded-full text-sm font-semibold">Worth exploring</span></div>
+  <p class="text-sm"><b>Files:</b> <code>testsupport/IdentityDb.java</code> (271 lines, 105 users, 40 outside identity), <code>testsupport/SellerSupport.java</code>, one-liner copies (<code>status</code> ×16, <code>count</code> ×17, <code>seller()</code> ×11, <code>login()</code> ×9, <code>wrongCodeFor</code> in two support classes), <code>media/internal/web/buyer/ImageUploads*.java</code></p>
+  <p><b>Problem.</b> catalog/shop/user tests know identity’s column names. <b>Solution.</b> <code>SellerSupport</code> seeds over HTTP (register → captured mail → verify → seller registration), SQL only for Admin; fold the one-liners into testsupport. A step toward testing.md’s Planned test-data builders.</p>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div><div class="text-xs uppercase text-stone-500 mb-1">Before</div><pre class="mermaid">
+flowchart LR
+  catalogIT & shopIT & userIT --> IdentityDb --> users[(identity.users)]
+    </pre></div>
+    <div><div class="text-xs uppercase text-stone-500 mb-1">After</div><pre class="mermaid">
+flowchart LR
+  catalogIT & shopIT & userIT --> SellerSupport --> HTTP[/auth + /seller-registration/]
+    </pre></div>
+  </div>
+</article>
+
+<!-- Candidates 7, 8 compact -->
+<section class="grid md:grid-cols-2 gap-6">
+  <article class="bg-white rounded-2xl shadow p-6 space-y-3">
+    <div class="flex items-center justify-between"><h2 class="text-lg font-bold">7. Drop arch tests that repeat <code>verify()</code></h2><span class="badge-explore px-3 py-1 rounded-full text-sm font-semibold">Worth exploring</span></div>
+    <p class="text-sm"><code>architecture/IdentityBoundariesTest.java</code> (~80% follows from <code>allowedDependencies</code>; keep the <code>shared.id</code> rule) and the extra notification rule in <code>ModularityTest</code>. ADR-0037 makes <code>allowedDependencies</code> the source of truth; two places for one edge contradict it.</p>
+    <div class="flex gap-6 items-end"><div class="mass"><div class="iface" style="width:120px"></div><div class="impl" style="width:120px;height:20px"></div><span class="text-xs">before: 2 places</span></div><div class="mass"><div class="iface" style="width:60px"></div><div class="impl" style="width:60px;height:20px"></div><span class="text-xs">after: 1</span></div></div>
+  </article>
+  <article class="bg-white rounded-2xl shadow p-6 space-y-3">
+    <div class="flex items-center justify-between"><h2 class="text-lg font-bold">8. One constraint-violation translator</h2><span class="badge-spec px-3 py-1 rounded-full text-sm font-semibold">Speculative</span></div>
+    <p class="text-sm"><code>catalog/internal/service/VariantService.java</code> (<code>answer</code>) and <code>shop/internal/service/ShopService.java</code> (<code>violated</code>) walk <code>getConstraintName</code> the same way. Only two copies, so per “two adapters = a real seam” it is borderline; home would be <code>platform::exception</code> or <code>shared.error</code>.</p>
+  </article>
+</section>
+
+<section class="bg-white rounded-2xl shadow p-6 space-y-2 text-sm">
+  <h2 class="text-lg font-bold">Kept on purpose (deletion test says they earn their keep)</h2>
+  <p><code>ProductLocks</code>, <code>ProductViews</code>, catalog view/input records, <code>LockedUser</code>, <code>VerificationCodes</code>, <code>GoogleIdTokenRules</code>, <code>UuidV7</code>, <code>EmailChangeWriter</code>, <code>IdempotencyStore</code>, <code>Bucket4jRateLimiter</code>. <code>StaleImageBatches</code>/<code>ImageRecords</code> are shallow but give each batch its own transaction. <code>ProfileService</code> pass-throughs and the <code>AddressApi</code> split are forced by the Profile-placement ADR: not re-litigated. Rate limits and <code>Clock</code>: one mechanism each.</p>
+</section>
+
+<section class="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 space-y-2">
+  <h2 class="text-xl font-bold">Top recommendation</h2>
+  <p>Start with <b>1 · one user-row lock module</b>, folding in the cheap part of 3 (<code>OpaqueTokens</code>, delete <code>IdentityApi</code>). It is the hottest area in recent commits, concurrency.md already marks it unfinished, existing race ITs cover it through HTTP, and it clears the ground for 2 — which needs a standards decision on where the idempotent transaction lives before any code changes. The two verified breaks in 5 can be fixed any time.</p>
+</section>
+
+<footer class="text-xs text-stone-500">Not checked: suite not run; spy context cost inferred; repositories and controllers sampled, not read in full.</footer>
+</main>
+</body>
+</html>
